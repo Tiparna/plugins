@@ -26,7 +26,7 @@ src/                         the plugin's classes, each named for its concept
 ├── OrderDeletion.php        makes the children of an order deleted for good the roots of their trees
 └── Integrations/            SequentialOrderNumbersPro, gated on wc_seq_order_number_pro()
 models/DWS_Order_Node.php    v1's global node class on the classmap, reading the _dws_lo_ order meta, with v1's setters deprecated
-includes/                    v1's @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
+includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── settings.php             v1's deprecated settings API: the raw, validated and validating reads, by v1 field id and group
 ├── post-type.php            v1's order-type API and dws_lowc_create_linked_child()
 ├── linking.php              the linking API: nodes, links and unlinks, roots and trees
@@ -42,7 +42,7 @@ changelog/                   the pending entries changelog:write turns into CHAN
 composer packages-install    # dependencies, then php-scoper into vendor-prefixed/
 composer test:unit
 composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run, which builds the scripts first
-composer test:integration:multisite  # starts .wp-env.multisite.json, then runs the Integration suite's multisite group, which the default run skips
+composer test:integration:multisite  # the same on .wp-env.multisite.json, for the Integration suite's multisite group, which the default run skips
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
 npm run setup                # both installs, the scripts' build, then the development site
@@ -102,7 +102,7 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 
 ## Limitations
 
-- Integration and end to end share the tests site, so a row that changes shared data in a separate process flushes the parent's object cache.
+- Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The end-to-end suite runs on the order tables only, as the tests site stores orders; the Integration rows cover the posts storage.
 - The release zip carries the TypeScript and SCSS sources beside the built files.
-- The bundled GitHub updater ships inert, since the entry file has no `Update URI`, and wordpress.org's reviewers may ask to remove it.
+- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.

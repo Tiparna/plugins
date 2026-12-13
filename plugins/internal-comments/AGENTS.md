@@ -8,7 +8,7 @@ v1 sites upgrade in place, so the port keeps v1's comment type, capabilities, co
 
 ```
 internal-comments.php        the entry: the @api DWS_IC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php or the built script is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
-Safeguards.php               the safeguards that refuse WordPress's own actions on internal comments until the booted plugin relaxes them, and WooCommerce's note routes, and keep them out of comment queries, feeds and listings, which the entry requires before the floor check
+Safeguards.php               the safeguards that hold before and without the boot (Convention 9)
 functions.php                the @api dws_ic_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration, v1's boot hooks and deactivation, as static closures
 uninstall.php                the framework's uninstall engine over Plugin::FOOTPRINT, with Options::DELETE_DATA's consent
 src/                         the plugin's classes, each named for its concept
@@ -29,7 +29,7 @@ src/                         the plugin's classes, each named for its concept
 └── PersonalData.php         the personal data exporter and eraser for internal comments
 models/                      DWS_Internal_Comment.php, v1's global model class on the classmap, wrapping an internal comment with the user's permissions on it
 templates/admin/             the comment list, each comment with its replies, and the meta box's forms, with the hooks they fire, loaded through load_template() and reading only $args
-includes/                    v1's @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
+includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── settings.php             v1's deprecated settings API, the raw and validated reads by v1 field id and group, and the readers of the selected post types and of private comments
 ├── comments.php             v1's comment API: create, read, thread, trash meta, privacy
 ├── deprecated.php           v1's root getters, hook-tag builders and constants, deprecated
@@ -44,7 +44,7 @@ changelog/                   the pending entries changelog:write turns into CHAN
 composer packages-install    # dependencies, then php-scoper into vendor-prefixed/
 composer test:unit
 composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run, which builds the scripts first
-composer test:integration:multisite  # starts .wp-env.multisite.json, then runs the Integration suite's multisite group, which the default run skips
+composer test:integration:multisite  # the same on .wp-env.multisite.json, for the Integration suite's multisite group, which the default run skips
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
 npm run setup                # both installs, the scripts' build, then the development site
@@ -104,9 +104,10 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires, its RES
 
 ## Limitations
 
+- Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The end-to-end suite runs on the order tables only, as the tests site stores orders; the Integration rows cover the posts storage.
 - A site that returns to 1.2.4 after the upgrade stores its new internal comments approved, and the migration that moved v1's comments does not run again on the next upgrade, so those comments stay out of the meta box and in their post's comment count until moved by hand.
-- Core's comment edit screen hides an internal comment's author, status, date and parent (`#namediv`, `#comment-status`, `.misc-pub-curtime`, `.misc-pub-reply-to`) through a style on core's element ids and classes, so a core release that renames them shows those fields again, and saving still keeps them as stored; the Comments screen hides an order's View link through core's `.comments-view-item-link` the same way.
+- Core's comment edit screen hides an internal comment's author, status, date and parent through a style on core's element ids and classes, so a core release that renames them shows those fields again, and saving still keeps them as stored; the Comments screen hides an order's View link the same way.
 - A role given the Comments screen's list capability without `see_private_dws_internal_comments`, or without access to edit every post, can see a page of internal comments run short of its size, and view counts above the rows listed, because the comments it may not see are dropped after the query, which cannot follow a private comment's chain of owners.
 - A comment turns private only before anyone replies to it, so every reply under a private comment comes from a user who could see it; code that adds the flag with `add_comment_meta()` where none is stored passes neither this rule nor the author rule, which keeps imports of private comments working. A thread that 1.2.4 made private after others had replied still loses part of its privacy when its first comment is deleted permanently: the replies become private under their own authors, who then also see the replies beneath them that the deleted comment's privacy hid from them.
 - A private comment reads as ordinary between WordPress's insert of its row and of its meta, and a reply loses the privacy it took from a comment deleted for good when the write that carries it over fails while the deletion succeeds.
@@ -115,4 +116,4 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires, its RES
 - Restoring an internal comment restores every reply in the Trash under it, a reply trashed on its own before it included, as 1.2.4 did.
 - Core's comment edit screen stores whatever comment meta its form posts, so a user who may edit an internal comment can also write its revision records.
 - Core's comment edit screen opens for an internal comment only to a user who can both edit and trash it, because core trashes, deletes, restores and moderates on the same `edit_comment` check; a role that can only edit edits in the meta box.
-- wordpress.org's reviewers may ask to remove the bundled GitHub updater, which ships inert.
+- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.

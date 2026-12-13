@@ -33,7 +33,7 @@ src/                         the plugin's classes, each named for its concept
 └── EditScreen/
     ├── Hosts/MembershipPlanTab.php   an ObjectForm host for Memberships' plan data box
     └── Stores/GrantsStore.php        an ObjectForm store that saves a grants form's grants through Grants and any other field through the host's store
-includes/                    v1's @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
+includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── grants.php               dws_lpmwc_get_locked_payment_method_ids() and dws_lpmwc_is_payment_method_locked()
 ├── unlock-strategies.php    dws_lpmwc_register_unlock_strategy(), dws_lpmwc_get_unlock_strategy() and dws_lpmwc_get_unlock_strategies()
 ├── deprecated.php           v1's root getters, hook-tag builders, constants, access checks and setting readers, deprecated
@@ -63,7 +63,7 @@ Run wp-scripts only through the npm scripts or `node_modules/.bin/wp-scripts`: `
 - `.wp-env.tests.json`: Integration and end to end, as `production`, on port 8827, behind `wp-env:tests:*`, `composer test:integration` and `npm run test:e2e`. The end-to-end suite deactivates and reactivates WooCommerce there.
 - `.wp-env.multisite.json`: a network with WooCommerce and the plugin network-activated, as `production`, on port 8830, behind `wp-env:multisite:*` and `composer test:integration:multisite`, for the Integration suite's `multisite` group.
 
-Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and the development and tests sites with Groups too; CI runs Integration and end to end on every WordPress branch from the entry's `Requires at least` up, and nightly on WordPress trunk. The monorepo's shared environment runs the Integration suite beside Linked Orders and Internal Comments, without the `groups` and `multisite` groups, and its multisite environment runs the `multisite` group.
+Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and the development and tests sites with Groups from `vendor/` too; CI runs Integration and end to end on every WordPress branch from the entry's `Requires at least` up, and nightly on WordPress trunk. The monorepo's shared environment runs the Integration suite beside Linked Orders and Internal Comments, without the `groups` and `multisite` groups, and its multisite environment runs the `multisite` group.
 
 ## Conventions
 
@@ -108,8 +108,8 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 
 ## Limitations
 
-- Integration and end to end share the tests site, so a row that changes shared data in a separate process flushes the parent's object cache.
+- Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The Memberships rows run against a double of its loader, its one function and its three hooks, since Memberships is a paid plugin absent from WP Packages. WooCommerce Memberships 1.30.3 was checked by hand on a throwaway site: the plan tab, its save and reload, a member's checkout and a deleted plan's cleanup.
 - Two writes to one subject's grants at the same moment can lose one, since each rewrites the whole list.
 - The `multisite` group seeds no v1 user grants, so their copy into every site's list is exercised only on a single site.
-- The bundled GitHub updater ships inert, since the entry file has no `Update URI`, and wordpress.org's reviewers may ask to remove it.
+- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.

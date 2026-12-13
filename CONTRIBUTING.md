@@ -44,5 +44,3 @@ Land the release commit on trunk. The split pushes it to the plugin's mirror, an
 git tag -s <slug>/v<version> -m <slug>/v<version>
 git push origin <slug>/v<version>
 ```
-
-The split forwards the tag to the mirror as `v<version>`, which starts the release there.
