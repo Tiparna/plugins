@@ -7,7 +7,7 @@ v1 sites upgrade in place, so the port keeps v1's option keys, order meta, capab
 ## Layout
 
 ```
-linked-orders-for-woocommerce.php      the entry: the @api DWS_LOWC_FILE, the safeguards, then, in one try, bootstrap load.php, the inert updater, the floor check, the build gate, the autoloader and functions.php, whose catch shows the build notice
+linked-orders-for-woocommerce.php      the entry: the @api DWS_LOWC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php or the built script is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
 Safeguards.php               an empty slot for restrictions that hold whenever the plugin cannot boot, which the entry requires before the floor check
 functions.php                the @api dws_lowc_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration, v1's boot hooks and deactivation, as static closures
 uninstall.php                the framework's uninstall engine over Plugin::FOOTPRINT, with v1's Options::DELETE_DATA consent

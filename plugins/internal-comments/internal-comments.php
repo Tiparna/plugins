@@ -23,10 +23,6 @@
  * @package DeepWebSolutions\InternalComments
  */
 
-use DeepWebSolutions\InternalComments\Safeguards;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Updater;
-
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -40,31 +36,10 @@ defined( 'ABSPATH' ) || exit;
 define( 'DWS_IC_FILE', __FILE__ );
 
 require_once __DIR__ . '/Safeguards.php'; // Before the floor gate, so the restrictions hold on any runtime that parses the plugin.
-Safeguards::register();
+DeepWebSolutions\InternalComments\Safeguards::register();
 
-try {
-	$dws_ic_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
-	if ( ! is_readable( $dws_ic_bootstrap ) ) { // The floor gate lives in the bootstrap package, so nothing built may load without it.
-		throw new RuntimeException( 'The bootstrap package is missing.' );
-	}
-
-	require_once $dws_ic_bootstrap;
-	Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
-	if ( ! Requirements::check_floors( __FILE__ ) ) {
-		return;
-	}
-
-	if ( ! is_readable( __DIR__ . '/assets/build/meta-box.asset.php' ) ) { // A checkout that skipped the script build would load without its scripts.
-		throw new RuntimeException( 'The scripts are not built.' );
-	}
-
-	require_once __DIR__ . '/vendor/autoload.php';
-	require_once __DIR__ . '/functions.php';
-} catch ( Throwable $error ) { // PHP throws an Error for a missing required file, so an incomplete build lands here.
-	if ( function_exists( 'wp_get_environment_type' ) && in_array( wp_get_environment_type(), array( 'local', 'development' ), true ) ) {
-		throw $error;
-	}
-
+$dws_ic_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+if ( ! is_readable( $dws_ic_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/meta-box.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the script build lacks its scripts, so nothing built may load.
 	add_action(
 		'all_admin_notices',
 		static function (): void {
@@ -73,4 +48,14 @@ try {
 			}
 		}
 	);
+	return;
 }
+
+require_once $dws_ic_bootstrap;
+DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+if ( ! DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
+	return;
+}
+
+require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/functions.php';

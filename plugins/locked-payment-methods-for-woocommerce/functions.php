@@ -28,7 +28,6 @@ foreach ( $dws_lpmwc_includes as $dws_lpmwc_include ) {
 	}
 }
 
-// The hooks come last, so an include that throws leaves nothing of the plugin hooked.
 add_action(
 	'plugins_loaded',
 	static function (): void {

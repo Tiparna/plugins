@@ -31,9 +31,8 @@ final class PartialDeployTest extends TestCase {
 
 	public static function missing_build_files(): array {
 		return array(
-			'bootstrap-package' => array( 'vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php', '' ),
-			'scripts-build'     => array( 'assets/build/meta-box.asset.php', '' ),
-			'autoloader'        => array( 'vendor/autoload.php', 'Failed to open stream' ),
+			'bootstrap-package' => array( 'vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php' ),
+			'scripts-build'     => array( 'assets/build/meta-box.asset.php' ),
 		);
 	}
 
@@ -45,11 +44,11 @@ final class PartialDeployTest extends TestCase {
 	}
 
 	#[DataProvider( 'missing_build_files' )]
-	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file, string $diagnostic ): void {
+	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file ): void {
 		$path = \dirname( DWS_IC_FILE ) . "/$file";
 		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request_provoking( $diagnostic, self::PROBE );
+			$request = self::request( self::PROBE );
 		} finally {
 			\rename( "$path.hidden", $path );
 		}
@@ -58,7 +57,7 @@ final class PartialDeployTest extends TestCase {
 		self::assertSame( wp_json_encode( array( 0, array( self::NOTICE, '' ) ) ), $request['last'] );
 	}
 
-	// The safeguard loads before the autoloader, so core and WooCommerce still ask the plugin before they let anyone change or read an internal comment, whatever capability lets them past their own checks.
+	// The safeguard loads before the bootstrap package, so core and WooCommerce still ask the plugin before they let anyone change or read an internal comment, whatever capability lets them past their own checks.
 	public function test_a_build_that_cannot_boot_leaves_internal_comments_unchangeable_through_core(): void {
 		$post     = (int) wp_insert_post(
 			array(
@@ -71,10 +70,10 @@ final class PartialDeployTest extends TestCase {
 		$internal = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $post ), $author );
 		$noted    = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), $author );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		$path     = \dirname( DWS_IC_FILE ) . '/vendor/autoload.php';
+		$path     = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
 		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request_provoking( 'Failed to open stream', \sprintf( self::CORE_ACTIONS, $internal, $public, $order->get_id(), $noted ) );
+			$request = self::request( \sprintf( self::CORE_ACTIONS, $internal, $public, $order->get_id(), $noted ) );
 		} finally {
 			\rename( "$path.hidden", $path );
 			wp_delete_post( $post, true );
@@ -115,10 +114,10 @@ final class PartialDeployTest extends TestCase {
 				)
 			)
 		);
-		$path = \dirname( DWS_IC_FILE ) . '/vendor/autoload.php';
+		$path = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
 		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request_provoking( 'Failed to open stream', \sprintf( self::LISTINGS, $internal, $post ) );
+			$request = self::request( \sprintf( self::LISTINGS, $internal, $post ) );
 		} finally {
 			\rename( "$path.hidden", $path );
 			wp_delete_post( $post, true );
@@ -149,10 +148,10 @@ final class PartialDeployTest extends TestCase {
 			)
 		);
 		$internal = (int) $wpdb->insert_id;
-		$path     = \dirname( DWS_IC_FILE ) . '/vendor/autoload.php';
+		$path     = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
 		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request_provoking( 'Failed to open stream', \sprintf( self::V1_LISTINGS, $internal, $post ) );
+			$request = self::request( \sprintf( self::V1_LISTINGS, $internal, $post ) );
 		} finally {
 			\rename( "$path.hidden", $path );
 			wp_delete_post( $post, true );
@@ -160,21 +159,6 @@ final class PartialDeployTest extends TestCase {
 
 		self::assertSame( 0, $request['status'], $request['output'] );
 		self::assertSame( wp_json_encode( array( 0, array(), array(), '1' ) ), $request['last'] );
-	}
-
-	public function test_an_include_that_throws_shows_the_build_notice_and_boots_nothing_without_a_log_line(): void {
-		$request = self::request_with_throwing_include( 'zz-throws.php', self::PROBE );
-
-		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, array( self::NOTICE, '' ) ) ), $request['last'] );
-	}
-
-	public function test_the_peer_getters_a_partial_deploy_defines_still_answer(): void {
-		// The include sorts right after metadata.php, so no later include loads.
-		$request = self::request_with_throwing_include( 'metadata_zz-throws.php', 'echo wp_json_encode( array( did_action( "internal_comments/boot/succeeded" ), dws_ic_get_plugin_slug(), dws_ic_get_plugin_name(), dws_ic_get_plugin_version() ) );' );
-
-		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, dws_ic_get_plugin_slug(), dws_ic_get_plugin_name(), dws_ic_get_plugin_version() ) ), $request['last'] );
 	}
 
 	#[RunInSeparateProcess]
@@ -200,16 +184,6 @@ final class PartialDeployTest extends TestCase {
 		} finally {
 			\unlink( $log );
 			update_option( Options::DELETE_DATA, $stored );
-		}
-	}
-
-	protected static function request_with_throwing_include( string $name, string $php ): array {
-		$include = \dirname( DWS_IC_FILE ) . "/includes/$name";
-		\file_put_contents( $include, "<?php\nthrow new RuntimeException( 'A partial deploy.' );\n" );
-		try {
-			return self::request( $php );
-		} finally {
-			\unlink( $include );
 		}
 	}
 }

@@ -25,7 +25,6 @@ foreach ( $dws_lowc_includes as $dws_lowc_include ) {
 	}
 }
 
-// The hooks come last, so an include that throws leaves nothing of the plugin hooked.
 add_action(
 	'plugins_loaded',
 	static function (): void {
