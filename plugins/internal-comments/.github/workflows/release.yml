@@ -54,3 +54,7 @@ jobs:
       wp-org: true
       # A pull request or a dispatch on a branch rehearses the release without publishing it.
       publish: ${{ github.ref_type == 'tag' }}
+    # The deploy reads both from this repository's wp-org-release environment, and a called workflow sees only the secrets its caller passes.
+    secrets:
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
