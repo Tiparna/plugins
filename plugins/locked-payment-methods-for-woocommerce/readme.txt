@@ -1,7 +1,7 @@
 === Locked Payment Methods for WooCommerce ===
 Contributors: ahegyes, deepwebsolutions
 Tags: payment methods, woocommerce, checkout, manual permission
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 2.0.0
 Requires at least: 7.1
 Requires PHP: 8.5

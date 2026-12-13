@@ -12,7 +12,7 @@
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Bootstrap\AdminNotice;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -78,7 +78,7 @@ $dws_lpmwc_add_lock_notice = static function (): void {
 	add_action(
 		'all_admin_notices',
 		static function (): void {
-			Requirements::print_admin_notice( esc_html__( 'While Locked Payment Methods for WooCommerce is not running, every locked payment method stays hidden from every customer.', 'locked-payment-methods-for-woocommerce' ) );
+			AdminNotice::print( esc_html__( 'While Locked Payment Methods for WooCommerce is not running, every locked payment method stays hidden from every customer.', 'locked-payment-methods-for-woocommerce' ) );
 		}
 	);
 };

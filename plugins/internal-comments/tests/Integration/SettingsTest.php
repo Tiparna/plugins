@@ -6,7 +6,7 @@ use DeepWebSolutions\InternalComments\Capabilities;
 use DeepWebSolutions\InternalComments\Options;
 use DeepWebSolutions\InternalComments\Plugin;
 use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\AdminPage\OptionsPage;
+use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Option\OptionsPage;
 use DeepWebSolutions\InternalComments\Settings;
 use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use DeepWebSolutions\InternalComments\Tests\Support\RestoresOptionsTrait;
@@ -60,7 +60,7 @@ final class SettingsTest extends TestCase {
 	public function test_the_page_keeps_v1s_parent_capability_and_tabs(): void {
 		$page = new Settings( self::$identity )->get_options_page( 'dws-internal-comments' );
 
-		self::assertSame( 'options-general.php', $page['parent'] );
+		self::assertSame( 'options-general.php', $page['parent_slug'] );
 		self::assertSame( Capabilities::MANAGE_OPTIONS, $page['capability'] );
 		self::assertSame( 'Internal Comments', $page['menu_title'] );
 		self::assertSame( array( 'general', 'plugin' ), \array_column( $page['tabs'], 'slug' ) );

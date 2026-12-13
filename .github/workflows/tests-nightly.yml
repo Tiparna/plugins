@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-version: '8.5'
@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       artifact-slug: ${{ matrix.plugin }}-nightly
@@ -47,7 +47,7 @@ jobs:
   # CI installs only the root, so the shared environment's jobs install and build the plugins it maps.
   shared-integration:
     name: Integration (shared environment)
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       project-path: '.'
       php-version: '8.5'
@@ -57,7 +57,7 @@ jobs:
 
   multisite-integration:
     name: Integration (multisite)
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       project-path: '.'
       php-version: '8.5'
@@ -67,7 +67,7 @@ jobs:
 
   shared-e2e:
     name: E2E (shared environment)
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-playwright-e2e.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       project-path: '.'
       artifact-slug: shared-environment-nightly

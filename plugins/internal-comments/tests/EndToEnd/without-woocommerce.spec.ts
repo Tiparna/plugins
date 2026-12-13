@@ -30,7 +30,7 @@ test.describe( 'Without WooCommerce', () => {
 		page,
 	} ) => {
 		expect( cli( 'eval', 'echo dws_ic_plugin()->boundary->status;' ) ).toBe(
-			'booted'
+			'succeeded'
 		);
 
 		const front = await page.goto( '/' );

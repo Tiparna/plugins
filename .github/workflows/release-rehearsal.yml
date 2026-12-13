@@ -31,7 +31,7 @@ jobs:
       attestations: write
       contents: write
       id-token: write
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-release.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-release.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       plugin-slug: ${{ matrix.plugin }}

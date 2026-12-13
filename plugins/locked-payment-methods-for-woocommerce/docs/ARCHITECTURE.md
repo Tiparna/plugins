@@ -22,7 +22,7 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 - The migration runner registers, and runs pending steps on `wp_loaded`.
 - The kernel builds each class in `Plugin::COMPONENTS` through a PHP-DI container and calls its `register_hooks()`; a conditional component, such as each unlock strategy, loads only when its static `should_load()` returns true, and each strategy that loads registers itself with `UnlockStrategies`.
 - `CapabilityGrants` gives administrators v1's four capabilities, and shop managers the user-profile and order ones, on `wp_loaded`, once per change of the declaration or the roles.
-- Once every component has registered, the boot is `booted` and `locked_payment_methods_for_woocommerce/boot/succeeded` fires. A throw anywhere in the composition makes it `failed`: `locked_payment_methods_for_woocommerce/boot/failed` fires, the failure is logged, and administrators see a notice, while local and development environments rethrow it.
+- Once every component has registered, the boot is `succeeded` and `locked_payment_methods_for_woocommerce/boot/succeeded` fires. A throw anywhere in the composition makes it `failed`: `locked_payment_methods_for_woocommerce/boot/failed` fires, the failure is logged, and administrators see a notice, while local and development environments rethrow it.
 
 The request that activates the plugin does not boot it, because WordPress includes the plugin's file after `plugins_loaded`; its strategies and migrations first run on the next request.
 

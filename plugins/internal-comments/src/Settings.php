@@ -4,8 +4,8 @@ namespace DeepWebSolutions\InternalComments;
 
 use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
 use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\AdminPage\OptionsPage;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\AdminPage\OptionsPageDefinitionInterface;
+use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Option\OptionsPage;
+use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Option\OptionsPageDefinitionInterface;
 use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Forms;
 
 \defined( 'ABSPATH' ) || exit;
@@ -73,11 +73,11 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	#[\Override]
 	public function get_options_page( string $page_id ): array {
 		return array(
-			'parent'     => 'options-general.php',
-			'capability' => Capabilities::MANAGE_OPTIONS,
-			'page_title' => __( 'Internal Comments Settings', 'internal-comments' ),
-			'menu_title' => __( 'Internal Comments', 'internal-comments' ),
-			'tabs'       => array(
+			'parent_slug' => 'options-general.php',
+			'capability'  => Capabilities::MANAGE_OPTIONS,
+			'page_title'  => __( 'Internal Comments Settings', 'internal-comments' ),
+			'menu_title'  => __( 'Internal Comments', 'internal-comments' ),
+			'tabs'        => array(
 				array(
 					'slug'  => 'general',
 					'title' => _x( 'General', 'settings tab', 'internal-comments' ),

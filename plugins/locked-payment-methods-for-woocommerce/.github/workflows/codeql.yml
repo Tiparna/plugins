@@ -21,6 +21,6 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-codeql.yml@67dfdca82b80b511dc4dfe561b98a053a2226d1d
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-codeql.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       languages: '["actions", "javascript-typescript"]'

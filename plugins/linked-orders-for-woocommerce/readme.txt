@@ -1,7 +1,7 @@
 === Linked Orders for WooCommerce ===
 Contributors: ahegyes, deepwebsolutions
 Tags: linked orders, woocommerce
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 2.0.0
 Requires at least: 7.1
 Requires PHP: 8.5
