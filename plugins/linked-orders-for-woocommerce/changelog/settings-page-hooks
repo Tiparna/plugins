@@ -1,4 +1,4 @@
 Significance: major
 Type: removed
 
-The settings/registered_options_page and settings/registered_options_groups actions; use woocommerce_settings_sections_registration and woocommerce_get_settings_advanced.
+The settings/registered_options_page and settings/registered_options_groups actions; use woocommerce_get_sections_advanced and woocommerce_get_settings_advanced.

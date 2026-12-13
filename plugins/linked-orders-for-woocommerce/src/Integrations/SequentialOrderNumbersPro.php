@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Integration;
+namespace DeepWebSolutions\LinkedOrders\Integrations;
 
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ConditionalComponentInterface;

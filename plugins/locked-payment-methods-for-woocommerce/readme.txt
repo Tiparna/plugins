@@ -1,9 +1,9 @@
 === Locked Payment Methods for WooCommerce ===
 Contributors: ahegyes, deepwebsolutions
 Tags: payment methods, woocommerce, checkout, manual permission
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 2.0.0
-Requires at least: 7.1
+Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -79,7 +79,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5 and WordPress 7.1. Update WooCommerce first: below 11.3, locked payment methods stay hidden from every customer. Settings move to WooCommerce → Settings → Advanced, and unlocked payment methods become per site. Code that re-locked a method moves to should_lock after priority 10.
+Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.3, locked payment methods stay hidden from every customer. Settings move to WooCommerce → Settings → Advanced, and unlocked payment methods become per site. Code that re-locked a method moves to should_lock after priority 10.
 
 == Changelog ==
 

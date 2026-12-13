@@ -133,7 +133,7 @@ final class SettingsTest extends TestCase {
 		$this->save( array( Options::MAX_DEPTH => $posted ) );
 
 		self::assertSame( '4', get_option( Options::MAX_DEPTH ) );
-		self::assertSame( array( "Maximum linked orders depth was not saved and keeps its previous value. The other changes were saved. $reason" ), new \ReflectionProperty( \WC_Admin_Settings::class, 'errors' )->getValue() );
+		self::assertSame( array( "Maximum linked orders depth was not saved and keeps its previous value. The other changes were saved. $reason" ), $this->errors() );
 	}
 
 	public function test_an_emptied_depth_reads_as_the_default_its_placeholder_shows(): void {
@@ -144,7 +144,7 @@ final class SettingsTest extends TestCase {
 
 		self::assertSame( '', get_option( Options::MAX_DEPTH ) );
 		self::assertSame( 1, Linking::get_max_depth() );
-		self::assertSame( array(), new \ReflectionProperty( \WC_Admin_Settings::class, 'errors' )->getValue() );
+		self::assertSame( array(), $this->errors() );
 		self::assertSame( '', $control?->getAttribute( 'value' ) );
 		self::assertSame( '1', $control?->getAttribute( 'placeholder' ) );
 	}
@@ -235,6 +235,13 @@ final class SettingsTest extends TestCase {
 		\ob_start();
 		\WC_Admin_Settings::output_fields( self::$advanced->get_settings_for_section( self::SECTION ) );
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
+	}
+
+	protected function errors(): array {
+		\ob_start();
+		\WC_Admin_Settings::show_messages();
+		$document = \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
+		return \array_map( static fn ( \Dom\Element $error ): string => $error->textContent, \iterator_to_array( $document->querySelectorAll( '.error' ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
 	// WooCommerce's form always posts its save button, so a save that changes nothing still runs.

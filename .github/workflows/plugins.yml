@@ -22,6 +22,9 @@ on:
       mirrors:
         description: 'JSON array of { plugin, repo } objects, the mirror each plugin splits to, as its composer.json name gives it.'
         value: ${{ jobs.list.outputs.mirrors }}
+      pre-floor:
+        description: 'JSON object of each plugin directory''s files that parse before its floor gate: its main file, uninstall.php and, where it has safeguards, Safeguards.php.'
+        value: ${{ jobs.list.outputs.pre-floor }}
       wordpress:
         description: 'JSON array of { plugin, wp } objects: the newest WordPress release of every branch from each plugin''s Requires at least up. Empty unless list-wordpress is true.'
         value: ${{ jobs.wordpress.outputs.wordpress }}
@@ -42,6 +45,7 @@ jobs:
       projects: ${{ steps.plugins.outputs.projects }}
       readmes: ${{ steps.plugins.outputs.readmes }}
       mirrors: ${{ steps.plugins.outputs.mirrors }}
+      pre-floor: ${{ steps.plugins.outputs.pre-floor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +57,7 @@ jobs:
           plugins=$(find plugins -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | jq -Rsc 'split("\n") | map(select(length > 0)) | if length == 0 then error("plugins/ holds no plugin.") else . end')
           mirrors='[]'
           readmes='[]'
+          pre_floor='{}'
           for plugin in $(jq -r '.[]' <<< "$plugins"); do
             if ! [[ "$plugin" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || [ ! -f "plugins/$plugin/$plugin.php" ]; then
               echo "::error::plugins/$plugin must be a kebab-case slug holding its main file, $plugin.php."
@@ -72,6 +77,11 @@ jobs:
             if [ -f "plugins/$plugin/readme.txt" ]; then
               readmes=$(jq -c --arg plugin "$plugin" '. + [$plugin]' <<< "$readmes")
             fi
+            files=$(jq -cn --arg entry "$plugin.php" '[$entry, "uninstall.php"]')
+            if [ -f "plugins/$plugin/Safeguards.php" ]; then
+              files=$(jq -c '. + ["Safeguards.php"]' <<< "$files")
+            fi
+            pre_floor=$(jq -c --arg plugin "$plugin" --argjson files "$files" '. + { ($plugin): $files }' <<< "$pre_floor")
           done
           # A release tag names the plugin it releases, so a tag naming no plugin would otherwise split nothing and pass.
           if [ "$GITHUB_REF_TYPE" = 'tag' ] && ! jq -e --arg plugin "${GITHUB_REF_NAME%%/*}" 'index($plugin) != null' <<< "$plugins" > /dev/null; then
@@ -83,6 +93,7 @@ jobs:
             echo "projects=$(jq -c '["."] + map("plugins/" + .)' <<< "$plugins")"
             echo "readmes=$readmes"
             echo "mirrors=$mirrors"
+            echo "pre-floor=$pre_floor"
           } >> "$GITHUB_OUTPUT"
 
   # Only the Tests workflow reads the versions, so a failure reaching WordPress's version API holds back no split or other lane.

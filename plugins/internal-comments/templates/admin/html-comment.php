@@ -55,8 +55,8 @@ foreach ( (array) $dws_ic_comment->get_children() as $dws_ic_child ) {
 }
 
 $dws_ic_author      = get_comment_author( $dws_ic_comment_id );
-$dws_ic_date        = get_comment_date( '', $dws_ic_comment_id );
-$dws_ic_time        = get_comment_time( '', false, true, $dws_ic_comment_id );
+$dws_ic_date        = (string) get_comment_date( '', $dws_ic_comment_id ); // Both return false only for a missing comment, which the template never receives.
+$dws_ic_time        = (string) get_comment_time( '', false, true, $dws_ic_comment_id );
 $dws_ic_keeps_trash = (bool) EMPTY_TRASH_DAYS; // WordPress deletes at once wherever the constant is falsy.
 
 // Each action names its comment, since the list holds many of each.

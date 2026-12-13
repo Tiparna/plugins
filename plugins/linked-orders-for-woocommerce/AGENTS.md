@@ -7,8 +7,7 @@ v1 sites upgrade in place, so the port keeps v1's option keys, order meta, capab
 ## Layout
 
 ```
-linked-orders-for-woocommerce.php      the entry: the @api DWS_LOWC_FILE, the safeguards, then, in one try, bootstrap load.php, the inert updater, the floor check, the build gate, the autoloader and functions.php, whose catch shows the build notice
-Safeguards.php               an empty slot for restrictions that hold whenever the plugin cannot boot, which the entry requires before the floor check
+linked-orders-for-woocommerce.php      the entry: the @api DWS_LOWC_FILE, the build gate, whose notice shows where bootstrap load.php or the built script is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
 functions.php                the @api dws_lowc_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration, v1's boot hooks and deactivation, as static closures
 uninstall.php                the framework's uninstall engine over Plugin::FOOTPRINT, with v1's Options::DELETE_DATA consent
 src/                         the plugin's classes, each named for its concept
@@ -16,7 +15,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Options.php              v1's option keys, their defaults in stored form and typed readers, which pass v1's validated read, v1's settings map and its lookup
 ├── Capabilities.php         v1's four capabilities and the roles CapabilityGrants gives them
 ├── Migrations.php           get_steps() over the protected steps, append-only
-├── LinkRepair.php           the batched step that repairs v1's links
+├── Migrations/              LinkRepair, the batched step that repairs v1's links
 ├── Linking.php              links and unlinks under the linking lock, firing link/created and link/removed: the link meta keys, rerooting, depths, the queries by link and the maximum depth
 ├── OrderTypes.php           the order types' names, add-child phrase and admin lists
 ├── Settings.php             the dws-linked-orders section on WooCommerce's Advanced tab, v1's two groups from Options' map, and the plugin row's links
@@ -25,9 +24,9 @@ src/                         the plugin's classes, each named for its concept
 ├── ListTable.php            the orders list's depth column, filters and row actions, on either storage
 ├── Autocompletion.php       completes an order's descendants when it completes, where the setting is on
 ├── OrderDeletion.php        makes the children of an order deleted for good the roots of their trees
-└── Integration/             SequentialOrderNumbersPro, gated on wc_seq_order_number_pro()
+└── Integrations/            SequentialOrderNumbersPro, gated on wc_seq_order_number_pro()
 models/DWS_Order_Node.php    v1's global node class on the classmap, reading the _dws_lo_ order meta, with v1's setters deprecated
-includes/                    v1's @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
+includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── settings.php             v1's deprecated settings API: the raw, validated and validating reads, by v1 field id and group
 ├── post-type.php            v1's order-type API and dws_lowc_create_linked_child()
 ├── linking.php              the linking API: nodes, links and unlinks, roots and trees
@@ -43,7 +42,7 @@ changelog/                   the pending entries changelog:write turns into CHAN
 composer packages-install    # dependencies, then php-scoper into vendor-prefixed/
 composer test:unit
 composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run, which builds the scripts first
-composer test:integration:multisite  # starts .wp-env.multisite.json, then runs the Integration suite's multisite group, which the default run skips
+composer test:integration:multisite  # the same on .wp-env.multisite.json, for the Integration suite's multisite group, which the default run skips
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
 npm run setup                # both installs, the scripts' build, then the development site
@@ -71,12 +70,24 @@ Each runs PHP 8.5 with WooCommerce from `vendor/` and its order tables on; CI ru
 5. **Options and data.** Each setting is one autoloaded option, its key on `Options` and its default in stored form in `DEFAULTS`, which the first migration seeds, a release that adds settings seeds again, and its field reads. Outside the safeguards and the migration steps, settings are read only through `Options`' typed readers, which pass a setting v1 had through v1's validated read, so v1's filters keep applying; v1's API in `includes/settings.php` is deprecated. v1's settings keep their `dws-lowc_` keys, mapped from v1's group and field ids by `Options::V1_SETTINGS`, and its order links their `_dws_lo_` meta; anything new lives under `dws_lowc_`, or `_dws_lowc_` for hidden meta. The footprint covers those prefixes and v1's other rows by name.
 6. **Order storage.** Order code goes through WC CRUD, `get_edit_order_url()` and WooCommerce's screen ids and list hooks, never the posts table, and every Integration row whose outcome the order storage can change runs on all four storages through `OrderStorageTrait`: posts and the order tables, each with the sync on and off. Rows that check only the order of hooks, or a stand-in plugin, use one.
 7. **v1 hooks.** A hook v1 fired keeps its v1 literal. Where its v2 name differs, the literal fires first through `apply_filters_deprecated()` or `do_action_deprecated()` with `'2.0.0'` and the v2 name, then the v2 name, and `DeprecatedHooksTest` names the pair; the six whose v2 name is v1's fire once, as `DeprecatedHooksTest::shared_hooks()` lists them. v1's settings value filters have no v2 name: they name the decision the setting feeds, `node/can_create_child` for the maximum depth, or the option's own `option_{$option}` filter.
-8. **Safeguards.** `Safeguards.php` holds none yet. A safeguard added there follows the template's safeguard recipe: `register()` hooks it as a static closure, which no code can remove by name, and the entry requires the class before the floor check, so it parses on PHP 7.4 and calls only what its hook hands it, WordPress APIs present at the oldest WordPress the bootstrap package runs on and WooCommerce APIs present since 3.6, guarding anything newer, which `phpstan.safeguards.neon` checks for WordPress. A safeguard that calls WooCommerce is hooked from one closure that `register()` runs on `woocommerce_loaded`, and it relaxes only through its own filter, with an explicit `false`, after `linked_orders_for_woocommerce/boot/succeeded`.
+8. **Safeguards.** The plugin has none, so it has no `Safeguards.php`. A first safeguard follows the template's safeguard recipe, which adds the file: `register()` hooks it as a static closure, which no code can remove by name, and the entry requires the class before the build check, so it parses on PHP 7.4 and calls only what its hook hands it, WordPress APIs present at the oldest WordPress the bootstrap package runs on and WooCommerce APIs present since 3.6, guarding anything newer, which `phpstan.safeguards.neon` checks for WordPress. A safeguard that calls WooCommerce is hooked from one closure that `register()` runs on `woocommerce_loaded`, and it relaxes only through its own filter, with an explicit `false`, after `linked_orders_for_woocommerce/boot/succeeded`.
 9. **Migrations** are append-only: a step converges from any partial state, verifies its writes and throws when one fails. A step names each stored name it touches, such as an option or meta key, and each default as a literal and reads stored rows directly, never through `Options`, `DWS_Order_Node` or a constant another class declares, so a later rename leaves what it does as it shipped; the seeding step alone reads `Options::DEFAULTS`.
 
 ## Contract
 
 The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its option, meta and capability names, the admin-post action and nonce that create a linked child, the `DWS_LOWC_DEBUG` constant a site defines, and the `linked_orders_for_woocommerce_add_new_child` label an order type sets for it. Each stored or checked name is written whole as a constant on the `src/` class that owns it, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release.
+
+## Tests
+
+- Write the fewest tests that catch a realistic regression; none is a valid result for wiring, configuration or copy that a behavioral test already covers. Keep a test, and each case of its data provider, only when a realistic code change that no other test or case catches would fail it, and prove that by breaking the line it protects and watching it fail.
+- Cover the happy path and the one to three flows that matter: a failure that loses data or access, the bug being fixed, or an error a caller branches on. A bug fix starts with a test that fails without it.
+- Drive the code through its public entry point. Assert exact values with strict equality, against literals rather than the code's own helpers, and pair a broad exception type with its message. A test never restates a constant or swallows a failure.
+- A test never reaches a non-public member of the plugin or the framework, through reflection or `Closure::bind()`. Reflection only sets or clears WordPress's or WooCommerce's static state that they offer no public way to change, or reads a closure's name, declaring class or file.
+- No test exists only to assert that a symbol exists. An existence check may guard that a test runs in the environment it assumes, or observe loading where that is the behavior under test.
+- A test reads source text only to enforce a structural rule no linter checks, such as `GlobalsTest`'s, or to keep identical a copy with a reason of its own, and never to check how a behavior is implemented.
+- Tests use real instances, and the Integration suite real WordPress and WooCommerce. Beyond a recording spy at a process or I/O boundary, such as an external command, an HTTP request or a logger's sink, a double needs the maintainer's approval.
+- Near-identical tests become one test over a `#[DataProvider]` with one kebab-case case per rule or branch it covers, and a new case extends an existing test or file before it adds one.
+- Tests mirror the namespace of what they cover and are `final` classes named `<Class>[<Aspect>]Test`, or after the family they cover, with `test_snake_case` methods and no docblocks or regions.
 
 ## Style
 
@@ -85,12 +96,13 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - A hook the plugin fires is named `linked_orders_for_woocommerce/area/name`, with `/` between levels and `_` between words, as the framework names its own, and its last level says what kind of hook it is: a past participle for an event (`linked_orders_for_woocommerce/linked_order/created`), `before_` or `after_` for a position (`linked_orders_for_woocommerce/meta_box/after_add_new_child_button`), an imperative for a scheduled hook, a predicate (`is_`, `has_`, `can_`, `should_`) for a boolean filter (`linked_orders_for_woocommerce/node/can_create_child`), and the noun of the value for any other filter, plural for a list (`linked_orders_for_woocommerce/post_type/supported_order_types`).
 - An element v1 had keeps v1's `@since`, and its `@version` names the release that last changed it.
 - Inline comments state a non-obvious why in one capitalized sentence, and every file describes the present, never the change; a `phpcs:ignore` names its sniff and gives a reason.
+- `src/` is one concept folder, so a class goes in the first place that fits: a concrete member of a framework kind that the framework keeps in a plural folder takes the framework's path (`EditScreen/Hosts/`, `EditScreen/Stores/`); a feature the plugin turns on as a whole gets a singular folder holding its gate, the gate's children and its fields class (`Greeting/`); a member of a set the plugin grows by a class per case, such as a batched migration step, an unlock strategy per rule or an integration per companion plugin, goes in the set's plural folder from its first member, beside the class that lists the members (`Migrations/`, beside `Migrations.php`); and anything else, the template's anatomy and every plugin-wide component, sits at the root. Folder names are PascalCase nouns, never a bare verb, so a folder says what it holds.
 - Markdown keeps one line per paragraph, sentence-case headings and an impersonal, present-tense voice.
 - Commit subjects are capitalized imperatives of 72 characters or fewer, with no `type(scope):` prefix and no trailing period. The body says what was wrong and why before what changed, and an agent-assisted commit ends with `Assisted-by: <agent>:<model-id>`, never `Co-Authored-By`.
 
 ## Limitations
 
-- Integration and end to end share the tests site, so a row that changes shared data in a separate process flushes the parent's object cache.
+- Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The end-to-end suite runs on the order tables only, as the tests site stores orders; the Integration rows cover the posts storage.
 - The release zip carries the TypeScript and SCSS sources beside the built files.
-- The bundled GitHub updater ships inert, since the entry file has no `Update URI`, and wordpress.org's reviewers may ask to remove it.
+- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.

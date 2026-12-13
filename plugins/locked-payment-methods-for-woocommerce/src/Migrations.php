@@ -144,7 +144,11 @@ final class Migrations {
 				continue;
 			}
 
-			$user_id                              = (int) $row['user_id'];
+			$user_id = (int) $row['user_id'];
+			if ( 1 > $user_id ) { // A row without a user has no grant to move, and deleting its key would fail the step on every run.
+				continue;
+			}
+
 			$keys[ $user_id ][ $row['meta_key'] ] = true;
 			if ( 'yes' === ( $row['meta_value'] ?? null ) ) {
 				$grants[ $user_id ][] = \substr( $row['meta_key'], \strlen( $prefix ) );
@@ -329,7 +333,7 @@ final class Migrations {
 
 		$v1_key = '_dws_wc_lpm_unlocked_payment_methods';
 		$wpdb->flush();
-		$plans = wp_parse_id_list( $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT post_id FROM %i WHERE meta_key = %s', $wpdb->postmeta, $v1_key ) ?? '' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Memberships' plan type may be unregistered, so no post query lists the plans.
+		$plans = \array_filter( wp_parse_id_list( $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT post_id FROM %i WHERE meta_key = %s', $wpdb->postmeta, $v1_key ) ?? '' ) ), static fn ( int $plan_id ): bool => 0 < $plan_id ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Memberships' plan type may be unregistered, so no post query lists the plans, and a row without a post has no plan to move.
 		if ( '' !== $wpdb->last_error ) {
 			throw new \RuntimeException( 'The v1 plan grants could not be read.' );
 		}

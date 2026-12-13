@@ -1,6 +1,5 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
-	"core": "WordPress/WordPress#tags/7.1.5",
 	"phpVersion": "8.5",
 	"port": 8821,
 	"testsEnvironment": false,
@@ -13,10 +12,11 @@
 	},
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "256M",
 		"SCRIPT_DEBUG": true,
 		"WP_ENVIRONMENT_TYPE": false
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate woocommerce --network && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate linked-orders-for-woocommerce internal-comments locked-payment-methods-for-woocommerce --network"
+		"afterStart": "node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp core update-db --network && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate woocommerce --network --context=cli && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate linked-orders-for-woocommerce internal-comments locked-payment-methods-for-woocommerce --network --context=cli"
 	}
 }

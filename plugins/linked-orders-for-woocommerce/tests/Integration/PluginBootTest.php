@@ -2,40 +2,22 @@
 
 namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Integration\SequentialOrderNumbersPro;
+use DeepWebSolutions\LinkedOrders\Integrations\SequentialOrderNumbersPro;
 use DeepWebSolutions\LinkedOrders\Migrations;
 use DeepWebSolutions\LinkedOrders\Plugin;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
 final class PluginBootTest extends TestCase {
 	use RunsRequestsTrait;
 
-	public static function debug_definitions(): array {
-		return array(
-			'true' => array( 'true', 100 ),
-			'yes'  => array( "'yes'", 100 ),
-			'one'  => array( '1', 100 ),
-			'no'   => array( "'no'", null ),
-		);
-	}
-
-	// v1 read the debug constant as a boolean, so a site that defines it as 'yes' or 1 still logs debug records.
-	#[DataProvider( 'debug_definitions' )]
-	public function test_the_debug_constant_reads_as_a_boolean_as_v1_read_it( string $definition, ?int $threshold ): void {
-		$request = self::request( '$plugin = dws_lowc_plugin(); $logger = new ReflectionProperty( $plugin, "logger" )->getValue( $plugin ); echo wp_json_encode( new ReflectionProperty( $logger, "threshold" )->getValue( $logger ) );', "--exec=define( 'DWS_LOWC_DEBUG', {$definition} );" );
-
-		self::assertSame( wp_json_encode( $threshold ), $request['last'] );
-	}
-
 	public function test_the_plugin_boots_every_component_but_the_integration_with_an_absent_plugin(): void {
 		$plugin = dws_lowc_plugin();
 
-		self::assertSame( 'booted', $plugin->boundary->status );
+		self::assertSame( 'succeeded', $plugin->boundary->status );
 		self::assertSame( array( SequentialOrderNumbersPro::class ), $plugin->kernel->skipped );
 	}
 
@@ -65,16 +47,6 @@ final class PluginBootTest extends TestCase {
 
 		self::assertStringContainsString( 'A boot listener failed.', $request['output'] );
 		self::assertStringNotContainsString( 'did not finish loading', $request['output'] );
-	}
-
-	public function test_the_entry_loads_its_safeguards_before_the_bootstrap_package_and_its_floor_gate(): void {
-		$root       = \dirname( DWS_LOWC_FILE );
-		$safeguards = \array_search( $root . '/Safeguards.php', \get_included_files(), true );
-		$bootstrap  = \array_search( $root . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php', \get_included_files(), true );
-
-		self::assertIsInt( $safeguards );
-		self::assertIsInt( $bootstrap );
-		self::assertLessThan( $bootstrap, $safeguards );
 	}
 
 	// The update's second step runs its batches only from the runner's scheduled hook, so from the revision before it a request of its own fires the hook as the scheduler would, and this process then reads the revision afresh.

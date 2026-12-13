@@ -54,19 +54,19 @@ add_action(
 
 Development needs PHP and Composer at the `Requires PHP` floor or later, Node.js and npm at `package.json`'s `engines`, and Docker for `@wordpress/env`.
 
-Install the dependencies, prefix the framework into `vendor-prefixed/` and start the development site, with WooCommerce and Groups, on <http://localhost:8826>:
+Install the dependencies, prefix the framework into `vendor-prefixed/` and start the development site, with WooCommerce and Groups:
 
 ```sh
 npm run setup
 ```
 
-Run the manifest and changelog checks, PHPCS, PHPStan, and the Unit and Integration suites, starting the tests site on <http://localhost:8827> as needed:
+Run the PHP checks and suites, starting the tests site as needed:
 
 ```sh
 composer quality-check
 ```
 
-Install the browser the end-to-end suite runs in, once per machine, then run the suite against the tests site:
+Install the browser the end-to-end suite runs in, initially and after a Playwright update that needs a new browser revision, then run the suite:
 
 ```sh
 npx playwright install chromium

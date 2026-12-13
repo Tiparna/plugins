@@ -36,19 +36,13 @@ Install the dependencies, prefix the framework into `vendor-prefixed/`, build th
 npm run setup
 ```
 
-Rebuild the orders list's script and styles on every change:
-
-```sh
-npm run start
-```
-
 Run the manifest and changelog checks, PHPCS, PHPStan, and the Unit and Integration suites, starting the tests site on <http://localhost:8823> as needed:
 
 ```sh
 composer quality-check
 ```
 
-Install the browser the end-to-end suite runs in, once per machine, then run the suite against the tests site:
+Install the browser the end-to-end suite runs in, initially and after a Playwright update that needs a new browser revision, then run the suite:
 
 ```sh
 npx playwright install chromium

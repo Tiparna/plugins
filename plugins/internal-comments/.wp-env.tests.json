@@ -1,6 +1,5 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
-	"core": "WordPress/WordPress#tags/7.1.5",
 	"phpVersion": "8.5",
 	"port": 8825,
 	"testsEnvironment": false,
@@ -10,10 +9,11 @@
 	},
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "256M",
 		"SCRIPT_DEBUG": true,
 		"WP_ENVIRONMENT_TYPE": false
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp plugin activate woocommerce && node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp plugin activate internal-comments"
+		"afterStart": "node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp core update-db && node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp plugin activate woocommerce --context=cli && node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.tests.json run cli wp plugin activate internal-comments --context=cli"
 	}
 }

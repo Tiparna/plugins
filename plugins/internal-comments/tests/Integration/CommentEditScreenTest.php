@@ -134,7 +134,7 @@ final class CommentEditScreenTest extends TestCase {
 		};
 
 		$internal = $styles( $this->comment( 'Internal' ) );
-		// WordPress 7.1's parent control offers only parents that saving an internal comment refuses.
+		// WordPress's parent control offers only parents that saving an internal comment refuses.
 		foreach ( array( '#namediv', '#comment-status', '.misc-pub-curtime', '.misc-pub-reply-to' ) as $selector ) {
 			self::assertStringContainsString( $selector, $internal );
 		}

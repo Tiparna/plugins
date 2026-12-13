@@ -423,6 +423,8 @@ final class RestRoutes implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @phpstan-param int<100, 599> $status
+	 *
 	 * @param   int $post_id The post's id.
 	 * @param   int $status  Optional. The response's status. Default 200.
 	 *

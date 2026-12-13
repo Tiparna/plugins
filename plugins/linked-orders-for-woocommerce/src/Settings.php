@@ -2,11 +2,10 @@
 
 namespace DeepWebSolutions\LinkedOrders;
 
-use Automattic\WooCommerce\Admin\Settings\SettingsSectionRegistry;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Settings\Forms;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SectionFieldsDefinitionInterface;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSection;
+use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +17,7 @@ use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\
  *
  * @phpstan-import-type Field from Forms
  */
-final class Settings implements ComponentInterface, SectionFieldsDefinitionInterface {
+final class Settings implements ComponentInterface, SettingsSectionDefinitionInterface {
 	// region FIELDS AND CONSTANTS
 
 	/**
@@ -43,9 +42,20 @@ final class Settings implements ComponentInterface, SectionFieldsDefinitionInter
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		add_action( 'woocommerce_settings_sections_registration', array( $this, 'register_section' ) );
+		new SettingsSection( self::SECTION, 'advanced', $this )->register_hooks();
 		add_filter( 'plugin_action_links_' . plugin_basename( DWS_LOWC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function get_settings_section( string $tab_id, string $section_id ): array {
+		return array( 'label' => _x( 'Linked Orders', 'settings', 'linked-orders-for-woocommerce' ) );
 	}
 
 	/**
@@ -121,29 +131,6 @@ final class Settings implements ComponentInterface, SectionFieldsDefinitionInter
 	// endregion
 
 	// region HOOKS
-
-	/**
-	 * Registers the plugin's section on the Advanced tab.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   SettingsSectionRegistry $registry WooCommerce's registry of settings sections.
-	 *
-	 * @return  void
-	 */
-	public function register_section( SettingsSectionRegistry $registry ): void {
-		$registry->register(
-			new SettingsSection(
-				self::SECTION,
-				array(
-					'tab'   => 'advanced',
-					'label' => _x( 'Linked Orders', 'settings', 'linked-orders-for-woocommerce' ),
-				),
-				$this
-			)
-		);
-	}
 
 	/**
 	 * Adds the link to the plugin's section first in its row on the Plugins screen, under v1's settings key.

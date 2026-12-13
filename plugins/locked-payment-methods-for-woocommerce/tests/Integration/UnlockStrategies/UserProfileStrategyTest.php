@@ -446,6 +446,27 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", 'dws\_wc\_lpm\_grant\_access\_%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts the rows the step deletes.
 	}
 
+	public function test_the_grants_step_passes_over_a_v1_grant_stored_without_a_user(): void {
+		global $wpdb;
+
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- No metadata API stores a row without a user.
+			$wpdb->usermeta,
+			array(
+				'user_id'    => 0,
+				'meta_key'   => 'dws_wc_lpm_grant_access_cod', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key -- A v1 grant's key.
+				'meta_value' => 'yes', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_value -- A v1 grant's value.
+			)
+		);
+		$row = (int) $wpdb->insert_id;
+
+		try {
+			Migrations::get_steps()[2]();
+			self::assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE umeta_id = %d", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the row no metadata API reaches.
+		} finally {
+			$wpdb->delete( $wpdb->usermeta, array( 'umeta_id' => $row ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Deletes the row no metadata API reaches.
+		}
+	}
+
 	public function test_the_grants_step_throws_when_a_users_grants_cannot_be_stored(): void {
 		$user = self::$users['customer'];
 		update_user_meta( $user, 'dws_wc_lpm_grant_access_cod', 'yes' );

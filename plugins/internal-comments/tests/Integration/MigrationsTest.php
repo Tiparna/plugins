@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\InternalComments\Tests\Integration;
 
 use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\CommentStatusMove;
+use DeepWebSolutions\InternalComments\Migrations\CommentStatusMove;
 use DeepWebSolutions\InternalComments\Migrations;
 use DeepWebSolutions\InternalComments\Options;
 use DeepWebSolutions\InternalComments\Plugin;

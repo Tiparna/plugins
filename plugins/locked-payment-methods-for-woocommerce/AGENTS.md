@@ -7,7 +7,7 @@ v1 sites upgrade in place: the port moves v1's settings and grants under `dws_lp
 ## Layout
 
 ```
-locked-payment-methods-for-woocommerce.php   the entry: the @api DWS_LPMWC_FILE, the safeguards, then, in one try, bootstrap load.php, the inert updater, the floor check, the autoloader and functions.php, whose catch shows the build notice
+locked-payment-methods-for-woocommerce.php   the entry: the @api DWS_LPMWC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
 Safeguards.php               the lock and v1's list filter, as static closures, with the locked ids and the lock decision, which fires v1's two lock filters; the entry requires it before the floor check
 functions.php                the @api dws_lpmwc_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration once FeaturesUtil exists, v1's boot hooks, the lock's notice on a blocked or failed boot and deactivation, as static closures
 models/                      the @api global interfaces, loaded through Composer's classmap
@@ -33,7 +33,7 @@ src/                         the plugin's classes, each named for its concept
 └── EditScreen/
     ├── Hosts/MembershipPlanTab.php   an ObjectForm host for Memberships' plan data box
     └── Stores/GrantsStore.php        an ObjectForm store that saves a grants form's grants through Grants and any other field through the host's store
-includes/                    v1's @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
+includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── grants.php               dws_lpmwc_get_locked_payment_method_ids() and dws_lpmwc_is_payment_method_locked()
 ├── unlock-strategies.php    dws_lpmwc_register_unlock_strategy(), dws_lpmwc_get_unlock_strategy() and dws_lpmwc_get_unlock_strategies()
 ├── deprecated.php           v1's root getters, hook-tag builders, constants, access checks and setting readers, deprecated
@@ -63,7 +63,7 @@ Run wp-scripts only through the npm scripts or `node_modules/.bin/wp-scripts`: `
 - `.wp-env.tests.json`: Integration and end to end, as `production`, on port 8827, behind `wp-env:tests:*`, `composer test:integration` and `npm run test:e2e`. The end-to-end suite deactivates and reactivates WooCommerce there.
 - `.wp-env.multisite.json`: a network with WooCommerce and the plugin network-activated, as `production`, on port 8830, behind `wp-env:multisite:*` and `composer test:integration:multisite`, for the Integration suite's `multisite` group.
 
-Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and the development and tests sites with Groups too; CI runs Integration and end to end on every WordPress branch from the entry's `Requires at least` up, and nightly on WordPress trunk. The monorepo's shared environment runs the Integration suite beside Linked Orders and Internal Comments, without the `groups` and `multisite` groups, and its multisite environment runs the `multisite` group.
+Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and the development and tests sites with Groups from `vendor/` too; CI runs Integration and end to end on every WordPress branch from the entry's `Requires at least` up, and nightly on WordPress trunk. The monorepo's shared environment runs the Integration suite beside Linked Orders and Internal Comments, without the `groups` and `multisite` groups, and its multisite environment runs the `multisite` group.
 
 ## Conventions
 
@@ -83,6 +83,18 @@ Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/`
 
 The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its option, order and plan meta, user-option and capability names, the built-in unlock strategies' ids, the error codes `DWS_LPMWC_Grant_Strategy`'s methods return, and the `DWS_LPMWC_DEBUG` constant a site defines. Each stored or checked name is written whole as a constant on the `src/` class that owns it, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release.
 
+## Tests
+
+- Write the fewest tests that catch a realistic regression; none is a valid result for wiring, configuration or copy that a behavioral test already covers. Keep a test, and each case of its data provider, only when a realistic code change that no other test or case catches would fail it, and prove that by breaking the line it protects and watching it fail.
+- Cover the happy path and the one to three flows that matter: a failure that loses data or access, the bug being fixed, or an error a caller branches on. A bug fix starts with a test that fails without it.
+- Drive the code through its public entry point. Assert exact values with strict equality, against literals rather than the code's own helpers, and pair a broad exception type with its message. A test never restates a constant or swallows a failure.
+- A test never reaches a non-public member of the plugin or the framework, through reflection or `Closure::bind()`. Reflection only sets or clears WordPress's or WooCommerce's static state that they offer no public way to change, or reads a closure's name, declaring class or file.
+- No test exists only to assert that a symbol exists. An existence check may guard that a test runs in the environment it assumes, or observe loading where that is the behavior under test.
+- A test reads source text only to enforce a structural rule no linter checks, such as `GlobalsTest`'s, or to keep identical a copy with a reason of its own, and never to check how a behavior is implemented.
+- Tests use real instances, and the Integration suite real WordPress and WooCommerce. Beyond a recording spy at a process or I/O boundary, such as an external command, an HTTP request or a logger's sink, a double needs the maintainer's approval.
+- Near-identical tests become one test over a `#[DataProvider]` with one kebab-case case per rule or branch it covers, and a new case extends an existing test or file before it adds one.
+- Tests mirror the namespace of what they cover and are `final` classes named `<Class>[<Aspect>]Test`, or after the family they cover, with `test_snake_case` methods and no docblocks or regions.
+
 ## Style
 
 - Every PHP file opens with `<?php declare( strict_types=1 );`, uses `array()`, `final` classes, `protected` over `private` and `#[\Override]` on overrides, and groups class members in `// region NAME` blocks outside `tests/`.
@@ -90,13 +102,14 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - A hook the plugin fires is named `locked_payment_methods_for_woocommerce/area/name`, with `/` between levels and `_` between words, as the framework names its own, and its last level says what kind of hook it is: a past participle for an event, `before_` or `after_` for a position, an imperative for a scheduled hook, a predicate (`is_`, `has_`, `can_`, `should_`) for a boolean filter (`locked_payment_methods_for_woocommerce/payment_method/should_lock`), and the noun of the value for any other filter, plural for a list (`locked_payment_methods_for_woocommerce/payment_method/locked_ids`).
 - An element v1 had keeps v1's `@since`, and its `@version` names the release that last changed it.
 - Inline comments state a non-obvious why in one capitalized sentence, and every file describes the present, never the change; a `phpcs:ignore` names its sniff and gives a reason.
+- `src/` is one concept folder, so a class goes in the first place that fits: a concrete member of a framework kind that the framework keeps in a plural folder takes the framework's path (`EditScreen/Hosts/`, `EditScreen/Stores/`); a feature the plugin turns on as a whole gets a singular folder holding its gate, the gate's children and its fields class (`Greeting/`); a member of a set the plugin grows by a class per case, such as a batched migration step, an unlock strategy per rule or an integration per companion plugin, goes in the set's plural folder from its first member, beside the class that lists the members (`Migrations/`, beside `Migrations.php`); and anything else, the template's anatomy and every plugin-wide component, sits at the root. Folder names are PascalCase nouns, never a bare verb, so a folder says what it holds.
 - Markdown keeps one line per paragraph, sentence-case headings and an impersonal, present-tense voice.
 - Commit subjects are capitalized imperatives of 72 characters or fewer, with no `type(scope):` prefix and no trailing period. The body says what was wrong and why before what changed, and an agent-assisted commit ends with `Assisted-by: <agent>:<model-id>`, never `Co-Authored-By`.
 
 ## Limitations
 
-- Integration and end to end share the tests site, so a row that changes shared data in a separate process flushes the parent's object cache.
+- Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The Memberships rows run against a double of its loader, its one function and its three hooks, since Memberships is a paid plugin absent from WP Packages. WooCommerce Memberships 1.30.3 was checked by hand on a throwaway site: the plan tab, its save and reload, a member's checkout and a deleted plan's cleanup.
 - Two writes to one subject's grants at the same moment can lose one, since each rewrites the whole list.
 - The `multisite` group seeds no v1 user grants, so their copy into every site's list is exercised only on a single site.
-- The bundled GitHub updater ships inert, since the entry file has no `Update URI`, and wordpress.org's reviewers may ask to remove it.
+- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.

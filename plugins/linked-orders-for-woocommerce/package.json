@@ -13,14 +13,31 @@
 		"npm": ">=11"
 	},
 	"devDependencies": {
-		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#67dfdca82b80b511dc4dfe561b98a053a2226d1d",
+		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#v2.0.0",
 		"@axe-core/playwright": "^4.14.0",
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "^1.65.2",
 		"@types/node": "^26.6.6",
 		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
 		"@wordpress/env": "^12.2.0",
-		"@wordpress/scripts": "^37.2.0",
+		"@wordpress/scripts": "^37.3.0",
 		"typescript": "^6.0.3"
+	},
+	"overrides": {
+		"@php-wasm/node": {
+			"ws": "^8.23.0"
+		},
+		"@php-wasm/xdebug-bridge": {
+			"ws": "^8.23.0"
+		},
+		"css-what": "^8.1.0",
+		"express": {
+			"qs": "^6.16.1"
+		},
+		"katex": "^0.18.2",
+		"markdownlint-cli": "^0.50.1",
+		"rimraf": {
+			"glob": "^14.0.6"
+		}
 	},
 	"scripts": {
 		"setup": "npm run packages-install:all && npm run build && npm run wp-env:start",
@@ -39,7 +56,7 @@
 		"format": "npm run format:scripts && npm run format:styles",
 		"format:scripts": "wp-scripts format assets/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
 		"format:styles": "npm run lint:styles -- --fix",
-		"format:all": "( composer format:php || [ $? -eq 1 ] ) && npm run format",
+		"format:all": "( composer format:php || [ $? -eq 1 ] ) && ( composer format:php:tests || [ $? -eq 1 ] ) && npm run format",
 
 		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
 		"lint:scripts": "wp-scripts lint-js assets/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",

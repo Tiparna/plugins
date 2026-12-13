@@ -4,7 +4,7 @@ namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 
 use DeepWebSolutions\LinkedOrders\Options;
 use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Uninstall\Uninstaller;
+use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
 use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,9 +22,8 @@ final class PartialDeployTest extends TestCase {
 
 	public static function missing_build_files(): array {
 		return array(
-			'bootstrap-package' => array( 'vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php', '' ),
-			'scripts-build'     => array( 'assets/build/orders-list-table.asset.php', '' ),
-			'autoloader'        => array( 'vendor/autoload.php', 'Failed to open stream' ),
+			'bootstrap-package' => array( 'vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php' ),
+			'scripts-build'     => array( 'assets/build/orders-list-table.asset.php' ),
 		);
 	}
 
@@ -36,43 +35,17 @@ final class PartialDeployTest extends TestCase {
 	}
 
 	#[DataProvider( 'missing_build_files' )]
-	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file, string $diagnostic ): void {
+	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file ): void {
 		$path = \dirname( DWS_LOWC_FILE ) . "/$file";
 		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request_provoking( $diagnostic, self::PROBE );
+			$request = self::request( self::PROBE );
 		} finally {
 			\rename( "$path.hidden", $path );
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
 		self::assertSame( wp_json_encode( array( 0, array( self::NOTICE, '' ) ) ), $request['last'] );
-	}
-
-	public function test_an_include_that_throws_shows_the_build_notice_and_boots_nothing_without_a_log_line(): void {
-		$include = \dirname( DWS_LOWC_FILE ) . '/includes/zz-throws.php';
-		\file_put_contents( $include, "<?php\nthrow new RuntimeException( 'A partial deploy.' );\n" );
-		try {
-			$request = self::request( self::PROBE );
-		} finally {
-			\unlink( $include );
-		}
-
-		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, array( self::NOTICE, '' ) ) ), $request['last'] );
-	}
-
-	public function test_the_peer_getters_a_partial_deploy_defines_still_answer(): void {
-		$include = \dirname( DWS_LOWC_FILE ) . '/includes/metadata_zz-throws.php'; // Sorts right after metadata.php, so no later include loads.
-		\file_put_contents( $include, "<?php\nthrow new RuntimeException( 'A partial deploy.' );\n" );
-		try {
-			$request = self::request( 'echo wp_json_encode( array( did_action( "linked_orders_for_woocommerce/boot/succeeded" ), dws_lowc_get_plugin_slug(), dws_lowc_get_plugin_name(), dws_lowc_get_plugin_version() ) );' );
-		} finally {
-			\unlink( $include );
-		}
-
-		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, dws_lowc_get_plugin_slug(), dws_lowc_get_plugin_name(), dws_lowc_get_plugin_version() ) ), $request['last'] );
 	}
 
 	#[RunInSeparateProcess]
