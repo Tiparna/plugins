@@ -1,4 +1,4 @@
-# The entry and the safeguards run before the floor gate, so they are analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets; the WordPress extensions are listed because composer.json keeps them from installing themselves.
+# The entry runs before the floor gate, so it is analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets; the WordPress extensions are listed because composer.json keeps them from installing themselves.
 includes:
 	- vendor/szepeviktor/phpstan-wordpress/extension.neon
 	- vendor/johnbillion/wp-compat/extension.neon
@@ -8,10 +8,6 @@ includes:
 parameters:
 	paths:
 		- linked-orders-for-woocommerce.php
-		- Safeguards.php
-	# A safeguard calls WooCommerce where the plugin requires it.
-	scanFiles:
-		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 	phpVersion: 70400
 	WPCompat:
 		requiresAtLeast: '5.2'

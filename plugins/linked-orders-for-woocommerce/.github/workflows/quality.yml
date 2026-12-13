@@ -57,7 +57,7 @@ jobs:
     uses: ahegyes/wordpress-configs/.github/workflows/reusable-php-syntax-check.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
     with:
       php-versions: '["7.4"]'
-      paths: ${{ format('["{0}.php", "uninstall.php", "Safeguards.php"]', needs.slug.outputs.slug) }}
+      paths: ${{ format('["{0}.php", "uninstall.php"]', needs.slug.outputs.slug) }}
 
   readme-lint:
     name: readme.txt lint

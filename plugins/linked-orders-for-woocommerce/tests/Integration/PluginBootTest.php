@@ -67,16 +67,6 @@ final class PluginBootTest extends TestCase {
 		self::assertStringNotContainsString( 'did not finish loading', $request['output'] );
 	}
 
-	public function test_the_entry_loads_its_safeguards_before_the_bootstrap_package_and_its_floor_gate(): void {
-		$root       = \dirname( DWS_LOWC_FILE );
-		$safeguards = \array_search( $root . '/Safeguards.php', \get_included_files(), true );
-		$bootstrap  = \array_search( $root . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php', \get_included_files(), true );
-
-		self::assertIsInt( $safeguards );
-		self::assertIsInt( $bootstrap );
-		self::assertLessThan( $bootstrap, $safeguards );
-	}
-
 	// The update's second step runs its batches only from the runner's scheduled hook, so from the revision before it a request of its own fires the hook as the scheduler would, and this process then reads the revision afresh.
 	public function test_the_stored_data_reaches_the_revision_of_the_code_once_the_runners_hook_runs(): void {
 		self::assertInstanceOf( MigrationRunner::class, dws_lowc_plugin()->migrations );

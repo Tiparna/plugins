@@ -13,7 +13,7 @@ wordpress-plugins/
 ├── tests/
 │   └── EndToEnd/                         the shared environment's checks: every plugin is active and boots, and the plugins work side by side
 ├── .github/workflows/
-│   ├── plugins.yml                       lists the plugins, their mirrors and readmes for the other workflows, checks a release tag names one, and lists each one's WordPress versions for Tests
+│   ├── plugins.yml                       lists the plugins, their mirrors, readmes and pre-floor files for the other workflows, checks a release tag names one, and lists each one's WordPress versions for Tests
 │   ├── quality.yml, tests.yml, tests-nightly.yml, audit.yml    the plugins' own lanes, once per plugin; Quality's script lint and the audit also over the root, and Tests and the nightly also over the shared and multisite environments
 │   ├── codeql.yml, workflow-checks.yml   the template's, workflow-checks.yml also linting each plugin's workflows
 │   ├── release-rehearsal.yml             rehearses each plugin's release, from build to the built-artifact test, on pull requests and trunk, publishing nothing
