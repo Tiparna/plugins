@@ -53,7 +53,7 @@
 		"format": "npm run format:scripts && npm run format:styles",
 		"format:scripts": "wp-scripts format tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
 		"format:styles": "npm run lint:styles -- --fix",
-		"format:all": "( composer format:php || [ $? -eq 1 ] ) && npm run format",
+		"format:all": "( composer format:php || [ $? -eq 1 ] ) && ( composer format:php:tests || [ $? -eq 1 ] ) && npm run format",
 
 		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
 		"lint:scripts": "wp-scripts lint-js tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
