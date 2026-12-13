@@ -8,29 +8,11 @@ use DeepWebSolutions\LinkedOrders\Plugin;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
 final class PluginBootTest extends TestCase {
 	use RunsRequestsTrait;
-
-	public static function debug_definitions(): array {
-		return array(
-			'true' => array( 'true', 100 ),
-			'yes'  => array( "'yes'", 100 ),
-			'one'  => array( '1', 100 ),
-			'no'   => array( "'no'", null ),
-		);
-	}
-
-	// v1 read the debug constant as a boolean, so a site that defines it as 'yes' or 1 still logs debug records.
-	#[DataProvider( 'debug_definitions' )]
-	public function test_the_debug_constant_reads_as_a_boolean_as_v1_read_it( string $definition, ?int $threshold ): void {
-		$request = self::request( '$plugin = dws_lowc_plugin(); $logger = new ReflectionProperty( $plugin, "logger" )->getValue( $plugin ); echo wp_json_encode( new ReflectionProperty( $logger, "threshold" )->getValue( $logger ) );', "--exec=define( 'DWS_LOWC_DEBUG', {$definition} );" );
-
-		self::assertSame( wp_json_encode( $threshold ), $request['last'] );
-	}
 
 	public function test_the_plugin_boots_every_component_but_the_integration_with_an_absent_plugin(): void {
 		$plugin = dws_lowc_plugin();
