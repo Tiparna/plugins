@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"phpVersion": "8.5",
+	"port": 8834,
+	"testsEnvironment": false,
+	"mappings": {
+		"wp-content/plugins/internal-comments": ".",
+		"wp-content/plugins/redis-cache": "./vendor/wp-plugin/redis-cache",
+		"wp-content/plugins/woocommerce": "./vendor/wp-plugin/woocommerce"
+	},
+	"config": {
+		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "256M",
+		"SCRIPT_DEBUG": true,
+		"WP_ENVIRONMENT_TYPE": false,
+		"WP_REDIS_HOST": "host.docker.internal",
+		"WP_REDIS_PORT": 8836,
+		"WP_REDIS_CLIENT": "predis",
+		"WP_REDIS_TIMEOUT": 1,
+		"WP_REDIS_READ_TIMEOUT": 1
+	},
+	"lifecycleScripts": {
+		"afterStart": "docker rm --force internal-comments-redis > /dev/null 2>&1; docker run --detach --name internal-comments-redis --publish 8836:6379 redis:8-alpine > /dev/null && node_modules/.bin/wp-env --config .wp-env.redis.json run cli cp wp-content/plugins/redis-cache/includes/object-cache.php wp-content/object-cache.php && node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp core update-db && node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp plugin activate woocommerce --context=cli && node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp plugin activate internal-comments --context=cli",
+		"afterCleanup": "docker rm --force internal-comments-redis > /dev/null 2>&1 || true",
+		"afterDestroy": "docker rm --force internal-comments-redis > /dev/null 2>&1 || true"
+	}
+}

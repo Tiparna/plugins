@@ -57,6 +57,8 @@
 		"php-stubs/woocommerce-stubs": "^11.3",
 		"phpunit/phpunit": "^13",
 		"pronamic/changelog-md-to-wordpress-plugin-readme-txt": "^1.0",
+		"wp-plugin/redis-cache": "^3.0",
+		"wp-plugin/sqlite-object-cache": "^1.6",
 		"wp-plugin/woocommerce": "^11.3"
 	},
 
@@ -121,7 +123,7 @@
 			"Composer\\Config::disableProcessTimeout",
 			"@putenv CI=1",
 			"npm --prefix=. run build",
-			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/internal-comments vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite"
+			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/plugins/internal-comments vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite"
 		],
 		"test:integration:multisite": [
 			"Composer\\Config::disableProcessTimeout",
@@ -134,6 +136,32 @@
 			"@putenv CI=1",
 			"npm --prefix=. run build",
 			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/internal-comments vendor/bin/phpunit --testsuite=Integration --group=multisite"
+		],
+		"test:integration:redis": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:redis:start",
+			"@test:integration:redis:run"
+		],
+		"test:integration:redis:run": [
+			"@putenv CI=1",
+			"@putenv WP_ENV_CONFIG_FILE=.wp-env.redis.json",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp cache set lane-probe kept lane",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp eval \"'kept' === wp_cache_get( 'lane-probe', 'lane' ) || WP_CLI::error( 'No persistent object cache kept a value from one process to the next.' );\"",
+			"@test:integration:run"
+		],
+		"test:integration:sqlite": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:sqlite:start",
+			"@test:integration:sqlite:run"
+		],
+		"test:integration:sqlite:run": [
+			"@putenv CI=1",
+			"@putenv WP_ENV_CONFIG_FILE=.wp-env.sqlite.json",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp cache set lane-probe kept lane",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp eval \"'kept' === wp_cache_get( 'lane-probe', 'lane' ) || WP_CLI::error( 'No persistent object cache kept a value from one process to the next.' );\"",
+			"@test:integration:run"
 		],
 
 		"quality-check": [
