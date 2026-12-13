@@ -2,6 +2,7 @@
 
 namespace DeepWebSolutions\LinkedOrders;
 
+use DeepWebSolutions\LinkedOrders\Migrations\LinkRepair;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;

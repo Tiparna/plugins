@@ -1,8 +1,8 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration\Integration;
+namespace DeepWebSolutions\LinkedOrders\Tests\Integration\Integrations;
 
-use DeepWebSolutions\LinkedOrders\Integration\SequentialOrderNumbersPro;
+use DeepWebSolutions\LinkedOrders\Integrations\SequentialOrderNumbersPro;
 use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;

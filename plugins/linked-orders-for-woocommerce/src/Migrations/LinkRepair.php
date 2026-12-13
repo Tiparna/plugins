@@ -1,7 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace DeepWebSolutions\LinkedOrders\Migrations;
 
+use DeepWebSolutions\LinkedOrders\Linking;
+use DeepWebSolutions\LinkedOrders\OrderTypes;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;

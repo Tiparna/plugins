@@ -65,7 +65,7 @@ final class Plugin {
 		ListTable::class,
 		Autocompletion::class,
 		OrderDeletion::class,
-		Integration\SequentialOrderNumbersPro::class,
+		Integrations\SequentialOrderNumbersPro::class,
 	);
 
 	/**

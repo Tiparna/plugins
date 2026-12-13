@@ -16,7 +16,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Options.php              each setting's row, its default in stored form and typed readers, the boolean one passing v1's group filter, v1's settings map and its lookup
 ├── Capabilities.php         v1's twelve capabilities and the roles CapabilityGrants gives them
 ├── Migrations.php           get_steps() over the protected steps, append-only: v1's settings rows, then the defaults
-├── CommentStatusMove.php    the batched step that moves v1's comments to the status
+├── Migrations/              CommentStatusMove, the batched step that moves v1's comments to the status
 ├── Settings.php             v1's settings page under Settings, its General and Plugin tabs from Options' map, and the plugin row's links
 ├── Permissions.php          v1's three meta capabilities, and core's edit_comment on an internal comment
 ├── Comments.php             the comment type, status and private meta, the guards that keep internal comments under their status, and the revision record
@@ -86,6 +86,7 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires, its RES
 - A hook the plugin fires is named `internal_comments/area/name`, with `/` between levels and `_` between words, as the framework names its own, and its last level says what kind of hook it is: a past participle for an event (`internal_comments/boot/succeeded`), `before_` or `after_` for a position (`internal_comments/internal_comment/before_insert`), an imperative for a scheduled hook, a predicate (`is_`, `has_`, `can_`, `should_`) for a boolean filter, and the noun of the value for any other filter, plural for a list (`internal_comments/meta_box/comment_classes`).
 - An element v1 had keeps v1's `@since`, and its `@version` names the release that last changed it.
 - Inline comments state a non-obvious why in one capitalized sentence, and every file describes the present, never the change; a `phpcs:ignore` names its sniff and gives a reason.
+- `src/` is one concept folder, so a class goes in the first place that fits: a concrete member of a framework kind that the framework keeps in a plural folder takes the framework's path (`EditScreen/Hosts/`, `EditScreen/Stores/`); a feature the plugin turns on as a whole gets a singular folder holding its gate, the gate's children and its fields class (`Greeting/`); a member of a set the plugin grows by a class per case, such as a batched migration step, an unlock strategy per rule or an integration per companion plugin, goes in the set's plural folder from its first member, beside the class that lists the members (`Migrations/`, beside `Migrations.php`); and anything else, the template's anatomy and every plugin-wide component, sits at the root. Folder names are PascalCase nouns, never a bare verb, so a folder says what it holds.
 - Markdown keeps one line per paragraph, sentence-case headings and an impersonal, present-tense voice.
 - Commit subjects are capitalized imperatives of 72 characters or fewer, with no `type(scope):` prefix and no trailing period. The body says what was wrong and why before what changed, and an agent-assisted commit ends with `Assisted-by: <agent>:<model-id>`, never `Co-Authored-By`.
 

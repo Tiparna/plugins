@@ -2,7 +2,7 @@
 
 namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\LinkRepair;
+use DeepWebSolutions\LinkedOrders\Migrations\LinkRepair;
 use DeepWebSolutions\LinkedOrders\Migrations;
 use DeepWebSolutions\LinkedOrders\Options;
 use DeepWebSolutions\LinkedOrders\Plugin;

@@ -2,7 +2,7 @@
 
 namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Integration\SequentialOrderNumbersPro;
+use DeepWebSolutions\LinkedOrders\Integrations\SequentialOrderNumbersPro;
 use DeepWebSolutions\LinkedOrders\Migrations;
 use DeepWebSolutions\LinkedOrders\Plugin;
 use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;

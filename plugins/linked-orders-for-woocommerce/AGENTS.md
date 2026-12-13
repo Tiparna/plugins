@@ -15,7 +15,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Options.php              v1's option keys, their defaults in stored form and typed readers, which pass v1's validated read, v1's settings map and its lookup
 ├── Capabilities.php         v1's four capabilities and the roles CapabilityGrants gives them
 ├── Migrations.php           get_steps() over the protected steps, append-only
-├── LinkRepair.php           the batched step that repairs v1's links
+├── Migrations/              LinkRepair, the batched step that repairs v1's links
 ├── Linking.php              links and unlinks under the linking lock, firing link/created and link/removed: the link meta keys, rerooting, depths, the queries by link and the maximum depth
 ├── OrderTypes.php           the order types' names, add-child phrase and admin lists
 ├── Settings.php             the dws-linked-orders section on WooCommerce's Advanced tab, v1's two groups from Options' map, and the plugin row's links
@@ -24,7 +24,7 @@ src/                         the plugin's classes, each named for its concept
 ├── ListTable.php            the orders list's depth column, filters and row actions, on either storage
 ├── Autocompletion.php       completes an order's descendants when it completes, where the setting is on
 ├── OrderDeletion.php        makes the children of an order deleted for good the roots of their trees
-└── Integration/             SequentialOrderNumbersPro, gated on wc_seq_order_number_pro()
+└── Integrations/            SequentialOrderNumbersPro, gated on wc_seq_order_number_pro()
 models/DWS_Order_Node.php    v1's global node class on the classmap, reading the _dws_lo_ order meta, with v1's setters deprecated
 includes/                    v1's @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── settings.php             v1's deprecated settings API: the raw, validated and validating reads, by v1 field id and group
@@ -84,6 +84,7 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - A hook the plugin fires is named `linked_orders_for_woocommerce/area/name`, with `/` between levels and `_` between words, as the framework names its own, and its last level says what kind of hook it is: a past participle for an event (`linked_orders_for_woocommerce/linked_order/created`), `before_` or `after_` for a position (`linked_orders_for_woocommerce/meta_box/after_add_new_child_button`), an imperative for a scheduled hook, a predicate (`is_`, `has_`, `can_`, `should_`) for a boolean filter (`linked_orders_for_woocommerce/node/can_create_child`), and the noun of the value for any other filter, plural for a list (`linked_orders_for_woocommerce/post_type/supported_order_types`).
 - An element v1 had keeps v1's `@since`, and its `@version` names the release that last changed it.
 - Inline comments state a non-obvious why in one capitalized sentence, and every file describes the present, never the change; a `phpcs:ignore` names its sniff and gives a reason.
+- `src/` is one concept folder, so a class goes in the first place that fits: a concrete member of a framework kind that the framework keeps in a plural folder takes the framework's path (`EditScreen/Hosts/`, `EditScreen/Stores/`); a feature the plugin turns on as a whole gets a singular folder holding its gate, the gate's children and its fields class (`Greeting/`); a member of a set the plugin grows by a class per case, such as a batched migration step, an unlock strategy per rule or an integration per companion plugin, goes in the set's plural folder from its first member, beside the class that lists the members (`Migrations/`, beside `Migrations.php`); and anything else, the template's anatomy and every plugin-wide component, sits at the root. Folder names are PascalCase nouns, never a bare verb, so a folder says what it holds.
 - Markdown keeps one line per paragraph, sentence-case headings and an impersonal, present-tense voice.
 - Commit subjects are capitalized imperatives of 72 characters or fewer, with no `type(scope):` prefix and no trailing period. The body says what was wrong and why before what changed, and an agent-assisted commit ends with `Assisted-by: <agent>:<model-id>`, never `Co-Authored-By`.
 
