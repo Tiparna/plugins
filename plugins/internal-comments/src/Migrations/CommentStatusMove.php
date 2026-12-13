@@ -52,9 +52,10 @@ final class CommentStatusMove implements BatchedMigrationStepInterface {
 			}
 		}
 
-		// WooCommerce counts the moved comments under the status they left, since it adjusts its counts only on announced status changes.
+		// WooCommerce's cached counts can still hold the comments v1 stored, counted before the safeguards left them out, so the counts are rebuilt, at once, since Redis Object Cache creates a count WooCommerce adjusts while it lacks it from the adjustment alone, with no expiry.
 		if ( ( array() !== $ids || $end >= $last ) && \class_exists( 'WC_Comments' ) ) {
 			\WC_Comments::delete_comments_count_cache();
+			wp_count_comments();
 		}
 
 		if ( $end >= $last ) {

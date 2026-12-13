@@ -311,7 +311,27 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( '', get_comment_meta( $comment, '_wp_trash_meta_status', true ) );
 	}
 
-	// WooCommerce counts comments from a cache it adjusts on each status change, so moving a comment back under the internal status is announced as one.
+	// WooCommerce counts afresh without internal comments, so an internal comment's change leaves its cached counts as they were, for a public comment's insert to adjust.
+	public function test_trashing_an_internal_comment_keeps_woocommerces_counts(): void {
+		$comment = $this->comment();
+		\WC_Comments::delete_comments_count_cache();
+		$before = (array) wp_count_comments();
+
+		wp_trash_comment( $comment );
+		$trashed = (array) wp_count_comments();
+		wp_insert_comment(
+			array(
+				'comment_post_ID'  => $this->post,
+				'comment_approved' => '1',
+			)
+		);
+		$cached = (array) wp_count_comments();
+		\WC_Comments::delete_comments_count_cache();
+
+		self::assertSame( $before, $trashed );
+		self::assertSame( (array) wp_count_comments(), $cached );
+	}
+
 	public function test_moving_a_comment_back_under_the_internal_status_keeps_woocommerces_counts(): void {
 		$comment = $this->comment();
 		wp_trash_comment( $comment );

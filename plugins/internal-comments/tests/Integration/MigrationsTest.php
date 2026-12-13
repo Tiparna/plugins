@@ -216,6 +216,13 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '1', get_comment( $note )?->comment_approved );
 		self::assertSame( '2', get_post( $post )?->comment_count );
 		self::assertFalse( get_option( 'dws_ic_v1_comments_cursor' ) );
+		// Redis Object Cache creates a count WooCommerce adjusts while it lacks it from the adjustment alone.
+		wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post,
+				'comment_approved' => '1',
+			)
+		);
 		$cached = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
 		self::assertSame( (array) wp_count_comments(), $cached );
