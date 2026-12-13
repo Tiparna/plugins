@@ -11,10 +11,11 @@
 	},
 	"config": {
 		"WP_DEBUG": true,
+		"WP_MEMORY_LIMIT": "256M",
 		"SCRIPT_DEBUG": true,
 		"WP_ENVIRONMENT_TYPE": "local"
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env run cli wp plugin activate woocommerce groups && node_modules/.bin/wp-env run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env run cli wp plugin activate locked-payment-methods-for-woocommerce"
+		"afterStart": "node_modules/.bin/wp-env run cli wp plugin activate woocommerce groups --context=cli && node_modules/.bin/wp-env run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env run cli wp plugin activate locked-payment-methods-for-woocommerce --context=cli"
 	}
 }
