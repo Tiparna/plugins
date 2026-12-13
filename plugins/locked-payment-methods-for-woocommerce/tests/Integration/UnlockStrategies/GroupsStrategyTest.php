@@ -12,27 +12,30 @@ use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core
 use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
 use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use DeepWebSolutions\LockedPaymentMethods\Settings;
+use DeepWebSolutions\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\IsolatesStrategiesTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass( GroupsStrategy::class )]
 #[Group( 'groups' )]
+#[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class GroupsStrategyTest extends TestCase {
+	use ChecksStrategiesTrait;
 	use InsertsUsersTrait;
-	use IsolatesStrategiesTrait;
 	use RecordsDeprecationsTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
+	use RunsRequestsTrait;
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_GROUPS );
 
@@ -122,14 +125,9 @@ final class GroupsStrategyTest extends TestCase {
 
 		self::assertFalse( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['customer'] ) );
 		self::assertTrue( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['subscriber'] ) );
-		$holder = new \ReflectionProperty( UnlockStrategies::class, 'strategies' );
-		$on     = $holder->getValue();
-		$holder->setValue( null, self::$registered );
-		try {
-			self::assertTrue( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['customer'] ) );
-		} finally {
-			$holder->setValue( null, $on );
-		}
+		// A request of its own boots the plugin with the switch off, so no Groups strategy answers there.
+		$off = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_groups( "cod", ' . self::$users['customer'] . ' ) );' );
+		self::assertSame( 'true', $off['last'], $off['output'] );
 		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_groups', 'dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 

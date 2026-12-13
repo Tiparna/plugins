@@ -9,29 +9,32 @@ use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core
 use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
 use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use DeepWebSolutions\LockedPaymentMethods\Settings;
+use DeepWebSolutions\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\IsolatesStrategiesTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\MembershipsDouble;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
 // Memberships is a paid plugin absent from WP Packages, so these rows run against a double of its loader, its one function and its three hooks.
 #[CoversClass( WooCommerceMembershipsStrategy::class )]
 #[Group( 'wc-memberships' )]
+#[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class WooCommerceMembershipsStrategyTest extends TestCase {
+	use ChecksStrategiesTrait;
 	use InsertsUsersTrait;
-	use IsolatesStrategiesTrait;
 	use RecordsDeprecationsTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
+	use RunsRequestsTrait;
 
 	protected const string FORM = 'dws_lpmwc_membership_plan';
 
@@ -130,14 +133,9 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 		self::assertFalse( dws_lpmwc_check_payment_method_access_via_wc_memberships( 'cod', self::$users['customer'] ) );
 		self::assertTrue( dws_lpmwc_check_payment_method_access_via_wc_memberships( 'cod', self::$users['subscriber'] ) );
-		$holder = new \ReflectionProperty( UnlockStrategies::class, 'strategies' );
-		$on     = $holder->getValue();
-		$holder->setValue( null, self::$registered );
-		try {
-			self::assertTrue( dws_lpmwc_check_payment_method_access_via_wc_memberships( 'cod', self::$users['customer'] ) );
-		} finally {
-			$holder->setValue( null, $on );
-		}
+		// A request of its own boots the plugin with the switch off, so no Memberships strategy answers there, while Memberships is active and the customer a member.
+		$off = self::request( '\\' . MembershipsDouble::class . '::add( ' . self::$users['customer'] . ', ' . $this->plan . ' ); add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( \\' . WooCommerceMembershipsStrategy::class . '::is_available(), dws_lpmwc_check_payment_method_access_via_wc_memberships( "cod", ' . self::$users['customer'] . ' ) ) );', '--require=' . \dirname( __DIR__, 2 ) . '/Support/memberships-functions.php' );
+		self::assertSame( '[true,true]', $off['last'], $off['output'] );
 		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_wc_memberships', 'dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 

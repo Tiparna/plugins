@@ -14,9 +14,11 @@ use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass( UnlockStrategies::class )]
+#[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class UnlockStrategiesTest extends TestCase {
 	use InsertsUsersTrait;
 	use RecordsDeprecationsTrait;
@@ -26,8 +28,6 @@ final class UnlockStrategiesTest extends TestCase {
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, Options::FULL_ACCESS_ROLES, 'wc_memberships_version' );
 
 	protected static array $users = array();
-
-	protected array $registered = array();
 
 	protected array $wrong = array();
 
@@ -54,8 +54,7 @@ final class UnlockStrategiesTest extends TestCase {
 	}
 
 	#[Before]
-	protected function keep_the_registered_strategies(): void {
-		$this->registered = self::holder()->getValue();
+	protected function prepare_the_row(): void {
 		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
 		update_option( Options::FULL_ACCESS_ROLES, array( 'shop_manager' ) );
 		add_action( 'doing_it_wrong_run', array( $this, 'record_doing_it_wrong' ) );
@@ -63,10 +62,9 @@ final class UnlockStrategiesTest extends TestCase {
 	}
 
 	#[After]
-	protected function restore_the_registered_strategies(): void {
+	protected function clean_up(): void {
 		remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 		remove_action( 'doing_it_wrong_run', array( $this, 'record_doing_it_wrong' ) );
-		self::holder()->setValue( null, $this->registered );
 		wp_set_current_user( 0 );
 	}
 
@@ -202,9 +200,5 @@ final class UnlockStrategiesTest extends TestCase {
 				return $this->gateway_id === $gateway_id && $this->user_id === $user_id;
 			}
 		};
-	}
-
-	protected static function holder(): \ReflectionProperty {
-		return new \ReflectionProperty( UnlockStrategies::class, 'strategies' );
 	}
 }
