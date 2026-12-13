@@ -103,8 +103,15 @@ final class Comments implements ComponentInterface {
 		add_action( 'wp_insert_comment', array( $this, 'keep_inserted_internal' ) );
 		// Before wp_new_comment_notify_postauthor(), which wp_set_comment_status() hooks to mail an approved comment to the post's author.
 		add_action( 'wp_set_comment_status', array( $this, 'keep_internal' ), 1 );
-		// After every listener of WordPress's own announcement of the change the plugin undoes, such as WooCommerce's comment counts.
+		// After every listener of WordPress's own announcement of the change the plugin undoes.
 		add_action( 'transition_comment_status', array( $this, 'announce_kept_internal' ), \PHP_INT_MAX, 3 );
+		// WooCommerce adjusts its cached comment counts for every comment of a type it does not exclude, but counts afresh with queries the safeguards leave internal comments out of, so its adjustments pass over them too. Where WooCommerce hooks them otherwise, its counts drift for internal comments rather than take an adjustment twice.
+		if ( remove_action( 'wp_insert_comment', array( 'WC_Comments', 'increment_comments_count_cache_on_wp_insert_comment' ) ) ) {
+			add_action( 'wp_insert_comment', array( $this, 'count_inserted_for_woocommerce' ), 10, 2 );
+		}
+		if ( remove_action( 'transition_comment_status', array( 'WC_Comments', 'update_comments_count_cache_on_comment_status_change' ) ) ) {
+			add_action( 'transition_comment_status', array( $this, 'count_transition_for_woocommerce' ), 10, 3 );
+		}
 		add_action( 'untrash_comment', array( $this, 'prepare_restore' ) );
 		add_filter( 'get_comment_link', array( $this, 'link_to_edit_screen' ), \PHP_INT_MAX, 2 );
 		add_action( 'trashed_comment', array( $this, 'trash_replies' ) );
@@ -317,7 +324,7 @@ final class Comments implements ComponentInterface {
 	}
 
 	/**
-	 * Announces the move of an internal comment back under the internal status after WordPress announces the change the plugin undid, so whatever follows status changes, such as WooCommerce's comment counts, ends where the comment is.
+	 * Announces the move of an internal comment back under the internal status after WordPress announces the change the plugin undid, so whatever follows status changes ends where the comment is.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -336,6 +343,41 @@ final class Comments implements ComponentInterface {
 		$stored = dws_ic_get_comment( (int) $comment->comment_ID );
 		if ( ! \is_null( $stored ) && self::STATUS === $stored->comment_approved ) {
 			wp_transition_comment_status( self::STATUS, (string) $new_status, $stored );
+		}
+	}
+
+	/**
+	 * Lets WooCommerce adjust its cached comment counts for an inserted comment other than an internal one.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int|string $comment_id The comment's id.
+	 * @param   mixed      $comment    The comment.
+	 *
+	 * @return  void
+	 */
+	public function count_inserted_for_woocommerce( int|string $comment_id, mixed $comment ): void {
+		if ( $comment instanceof \WP_Comment && self::TYPE !== $comment->comment_type ) {
+			\WC_Comments::increment_comments_count_cache_on_wp_insert_comment( (int) $comment_id, $comment );
+		}
+	}
+
+	/**
+	 * Lets WooCommerce adjust its cached comment counts for a status change of a comment other than an internal one.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int|string $new_status The comment's new status.
+	 * @param   int|string $old_status The comment's old status.
+	 * @param   mixed      $comment    The comment.
+	 *
+	 * @return  void
+	 */
+	public function count_transition_for_woocommerce( int|string $new_status, int|string $old_status, mixed $comment ): void {
+		if ( $comment instanceof \WP_Comment && self::TYPE !== $comment->comment_type ) {
+			\WC_Comments::update_comments_count_cache_on_comment_status_change( $new_status, $old_status, $comment );
 		}
 	}
 
