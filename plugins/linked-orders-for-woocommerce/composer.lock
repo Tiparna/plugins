@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8c36ab1c79468695bacdf058063f94e7",
+    "content-hash": "c7611d732457b8fc9c4ccfe0069e7230",
     "packages": [],
     "packages-dev": [
         {
@@ -7566,6 +7566,70 @@
             ],
             "time": "2026-12-08T16:04:41+00:00",
             "published-time": "2026-12-08T16:04:46+00:00"
+        },
+        {
+            "name": "wp-plugin/redis-cache",
+            "version": "3.1.1",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/redis-cache/",
+                "reference": "tags/3.1.1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/redis-cache.3.1.1.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "Till Krüss"
+                }
+            ],
+            "description": "A persistent object cache backend powered by Redis®¹. Supports Predis, PhpRedis, Relay, replication, sentinels, clustering and WP-CLI.",
+            "homepage": "https://wordpress.org/plugins/redis-cache/",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/redis-cache/#developers",
+                "issues": "https://wordpress.org/support/plugin/redis-cache",
+                "source": "https://plugins.svn.wordpress.org/redis-cache"
+            },
+            "time": "2026-12-09T18:10:35+00:00",
+            "published-time": "2026-12-09T18:10:35+00:00"
+        },
+        {
+            "name": "wp-plugin/sqlite-object-cache",
+            "version": "1.7.0",
+            "source": {
+                "type": "svn",
+                "url": "https://plugins.svn.wordpress.org/sqlite-object-cache/",
+                "reference": "tags/1.7.0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://downloads.wordpress.org/plugin/sqlite-object-cache.1.7.0.zip"
+            },
+            "require": {
+                "composer/installers": "~1.0|~2.0"
+            },
+            "type": "wordpress-plugin",
+            "notification-url": "https://wp-packages.org/downloads",
+            "authors": [
+                {
+                    "name": "OllieJones"
+                }
+            ],
+            "description": "A fast persistent object cache backend for the rest of us, powered by SQLite and accelerated by APCu",
+            "homepage": "https://github.com/OllieJones/sqlite-object-cache",
+            "support": {
+                "changelog": "https://wordpress.org/plugins/sqlite-object-cache/#developers",
+                "issues": "https://wordpress.org/support/plugin/sqlite-object-cache",
+                "source": "https://plugins.svn.wordpress.org/sqlite-object-cache"
+            },
+            "time": "2026-12-11T19:30:33+00:00",
+            "published-time": "2026-12-11T19:30:33+00:00"
         },
         {
             "name": "wp-plugin/woocommerce",

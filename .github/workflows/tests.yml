@@ -73,6 +73,21 @@ jobs:
       composer-script: 'test:integration:run'
       wp-env-config-file: '.wp-env.tests.json'
 
+  object-cache:
+    name: Integration (${{ matrix.plugin }}, ${{ matrix.cache }})
+    needs: plugins
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
+        cache: [redis, sqlite]
+    uses: ahegyes/wordpress-configs/.github/workflows/reusable-phpunit.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    with:
+      project-path: plugins/${{ matrix.plugin }}
+      php-version: '8.5'
+      composer-script: 'test:integration:${{ matrix.cache }}:run'
+      wp-env-config-file: '.wp-env.${{ matrix.cache }}.json'
+
   e2e:
     name: E2E (${{ matrix.plugin }}, WordPress ${{ matrix.wp }})
     needs: plugins

@@ -48,6 +48,7 @@ composer packages-install    # dependencies, then php-scoper into vendor-prefixe
 composer test:unit
 composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run
 composer test:integration:multisite  # starts .wp-env.multisite.json, then runs the Integration suite's multisite group, which the default run skips
+composer test:integration:redis  # starts .wp-env.redis.json, then runs test:integration:run behind its persistent object cache; :sqlite likewise
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
 npm run setup                # both installs, then the development site
@@ -62,8 +63,9 @@ Run wp-scripts only through the npm scripts or `node_modules/.bin/wp-scripts`: `
 - `.wp-env.json`: development, as `local`, on port 8826, behind `npm run setup` and `wp-env:*`. The framework rethrows boot and migration failures there.
 - `.wp-env.tests.json`: Integration and end to end, as `production`, on port 8827, behind `wp-env:tests:*`, `composer test:integration` and `npm run test:e2e`. The end-to-end suite deactivates and reactivates WooCommerce there.
 - `.wp-env.multisite.json`: a network with WooCommerce and the plugin network-activated, as `production`, on port 8830, behind `wp-env:multisite:*` and `composer test:integration:multisite`, for the Integration suite's `multisite` group.
+- `.wp-env.redis.json` and `.wp-env.sqlite.json`: the tests site behind the Redis or SQLite Object Cache plugin's drop-in, as `production`, on port 8837 or 8838, the first beside a Redis server its `afterStart` script starts on 8839, behind `wp-env:redis:*`, `wp-env:sqlite:*` and `composer test:integration:redis` or `:sqlite`.
 
-Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and the development and tests sites with Groups from `vendor/` too; CI runs Integration and end to end on every WordPress branch from the entry's `Requires at least` up, and nightly on WordPress trunk. The monorepo's shared environment runs the Integration suite beside Linked Orders and Internal Comments, without the `groups` and `multisite` groups, and its multisite environment runs the `multisite` group.
+Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and every site but the network with Groups from `vendor/` too; CI runs Integration and end to end on every WordPress branch from the entry's `Requires at least` up and nightly on WordPress trunk, and Integration behind Redis and SQLite on the newest WordPress. The monorepo's shared environment runs the Integration suite beside Linked Orders and Internal Comments, without the `groups` and `multisite` groups, and its multisite environment runs the `multisite` group.
 
 ## Conventions
 
@@ -91,7 +93,7 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - A test never reaches a non-public member of the plugin or the framework, through reflection or `Closure::bind()`. Reflection only sets or clears WordPress's or WooCommerce's static state that they offer no public way to change, or reads a closure's name, declaring class or file.
 - No test exists only to assert that a symbol exists. An existence check may guard that a test runs in the environment it assumes, or observe loading where that is the behavior under test.
 - A test reads source text only to enforce a structural rule no linter checks, such as `GlobalsTest`'s, or to keep identical a copy with a reason of its own, and never to check how a behavior is implemented.
-- Tests use real instances, and the Integration suite real WordPress and WooCommerce. Beyond a recording spy at a process or I/O boundary, such as an external command, an HTTP request or a logger's sink, a double needs the maintainer's approval.
+- Tests use real instances, and the Integration suite real WordPress and WooCommerce, with and without a persistent object cache, since CI runs it behind Redis and SQLite too. Beyond a recording spy at a process or I/O boundary, such as an external command, an HTTP request or a logger's sink, a double needs the maintainer's approval.
 - Near-identical tests become one test over a `#[DataProvider]` with one kebab-case case per rule or branch it covers, and a new case extends an existing test or file before it adds one.
 - Tests mirror the namespace of what they cover and are `final` classes named `<Class>[<Aspect>]Test`, or after the family they cover, with `test_snake_case` methods and no docblocks or regions.
 
