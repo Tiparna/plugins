@@ -29,6 +29,7 @@ jobs:
     needs: plugins
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: split
     strategy:
       fail-fast: false
       matrix:
