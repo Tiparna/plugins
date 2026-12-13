@@ -3,7 +3,7 @@ Contributors: ahegyes, deepwebsolutions
 Tags: linked orders, woocommerce
 Tested up to: 7.2
 Stable tag: 2.0.0
-Requires at least: 7.1
+Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -68,7 +68,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5, WordPress 7.1 and WooCommerce 11.3. Most hooks are renamed and setting getters and node setters deprecated, v1's names still working. Removed: eight settings hooks, notice-markup hooks, accessors, Freemius. A link refuses a child with children; order reads await the boot.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.3. Most hooks are renamed and setting getters and node setters deprecated, v1's names still working. Removed: eight settings hooks, notice-markup hooks, accessors, Freemius. A link refuses a child with children; order reads await the boot.
 
 == Changelog ==
 

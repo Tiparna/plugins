@@ -6,7 +6,7 @@
  * Plugin URI:           https://github.com/ahegyes/wc-linked-orders
  * Description:          A WooCommerce extension for creating orders that are logically connected to existing ones.
  * Version:              2.0.0
- * Requires at least:    7.1
+ * Requires at least:    7.2
  * Requires PHP:         8.5
  * Requires Plugins:     woocommerce
  * WC requires at least: 11.3
