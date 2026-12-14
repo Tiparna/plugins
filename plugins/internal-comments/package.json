@@ -23,7 +23,7 @@
 		"@wordpress/env": "^12.2.0",
 		"@wordpress/i18n": "^7.2.0",
 		"@wordpress/scripts": "^37.3.0",
-		"typescript": "^6.0.3"
+		"typescript": "^7.0.2"
 	},
 	"overrides": {
 		"@php-wasm/node": {
