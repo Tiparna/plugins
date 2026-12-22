@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\InternalComments\Tests\Unit;
 
 use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\CompositeComponentInterface;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\CompositeComponentInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 

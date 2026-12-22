@@ -7,7 +7,7 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 `linked-orders-for-woocommerce.php` is the only file WordPress includes, and it parses on PHP 7.4 so that a site below the floors gets a notice instead of a fatal error:
 
 1. It defines `DWS_LOWC_FILE`; translations come from wordpress.org's language packs, which WordPress loads just in time.
-2. It checks that `vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php` and the orders list's built script are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
+2. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php` and the orders list's built script are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
 3. It requires `load.php`, registers the GitHub updater, which stays inert because the entry file has no `Update URI` header, then checks the `Requires PHP` and `Requires at least` headers. The updater comes first, so a release that lowers the floors still reaches a site below them. On a site below a floor, WordPress's own notice shows and nothing more loads.
 4. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
 

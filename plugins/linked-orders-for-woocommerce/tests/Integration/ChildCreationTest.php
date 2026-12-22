@@ -4,11 +4,11 @@ namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 
 use DeepWebSolutions\LinkedOrders\ChildCreation;
 use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\Notice;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\NoticeScope;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
 use DeepWebSolutions\LinkedOrders\Scoped\Psr\Log\NullLogger;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use DeepWebSolutions\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
 use PHPUnit\Framework\Attributes\After;

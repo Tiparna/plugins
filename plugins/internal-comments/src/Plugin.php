@@ -2,18 +2,18 @@
 
 namespace DeepWebSolutions\InternalComments;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Logging\ErrorLogLogger;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Capability\CapabilityGrants;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginBoot;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginKernel;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Scheduling\Scheduler;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Scheduling\SchedulerInterface;
 use DeepWebSolutions\InternalComments\Scoped\DI\ContainerBuilder;
 use DeepWebSolutions\InternalComments\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Logging\ErrorLogLogger;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginBoot;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginKernel;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Scheduling\Scheduler;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Scheduling\SchedulerInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

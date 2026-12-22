@@ -2,8 +2,8 @@
 
 namespace DeepWebSolutions\InternalComments;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

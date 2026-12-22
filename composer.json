@@ -1,6 +1,6 @@
 {
 	"name": "ahegyes/wordpress-plugins",
-	"description": "Plugins built on the wp-framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.",
+	"description": "Plugins built on the framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.",
 	"type": "project",
 	"license": "GPL-3.0-or-later",
 	"homepage": "https://github.com/ahegyes/wordpress-plugins",

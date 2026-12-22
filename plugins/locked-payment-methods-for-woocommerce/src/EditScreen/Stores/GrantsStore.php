@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\LockedPaymentMethods\EditScreen\Stores;
 
 use DeepWebSolutions\LockedPaymentMethods\Grants;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectStoreInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectStoreInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

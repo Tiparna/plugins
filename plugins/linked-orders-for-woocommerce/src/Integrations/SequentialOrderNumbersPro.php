@@ -2,8 +2,8 @@
 
 namespace DeepWebSolutions\LinkedOrders\Integrations;
 
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ConditionalComponentInterface;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

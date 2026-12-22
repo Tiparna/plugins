@@ -5,7 +5,7 @@ namespace DeepWebSolutions\InternalComments\Tests\Unit;
 use DeepWebSolutions\InternalComments\Capabilities;
 use DeepWebSolutions\InternalComments\Options;
 use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 

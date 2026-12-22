@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\InternalComments;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

@@ -5,7 +5,7 @@ namespace DeepWebSolutions\LinkedOrders\Tests\Unit;
 use DeepWebSolutions\LinkedOrders\Capabilities;
 use DeepWebSolutions\LinkedOrders\Options;
 use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 

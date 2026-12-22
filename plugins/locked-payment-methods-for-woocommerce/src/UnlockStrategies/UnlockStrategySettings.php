@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
 
 use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\Forms;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
 
 \defined( 'ABSPATH' ) || exit;
 

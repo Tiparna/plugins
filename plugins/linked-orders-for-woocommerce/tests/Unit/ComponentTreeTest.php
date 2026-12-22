@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\LinkedOrders\Tests\Unit;
 
 use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\CompositeComponentInterface;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\CompositeComponentInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 

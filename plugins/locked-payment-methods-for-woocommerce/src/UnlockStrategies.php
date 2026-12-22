@@ -2,8 +2,8 @@
 
 namespace DeepWebSolutions\LockedPaymentMethods;
 
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
 use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

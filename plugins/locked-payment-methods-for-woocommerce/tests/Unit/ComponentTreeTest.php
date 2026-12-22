@@ -3,7 +3,7 @@
 namespace DeepWebSolutions\LockedPaymentMethods\Tests\Unit;
 
 use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\CompositeComponentInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\CompositeComponentInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 

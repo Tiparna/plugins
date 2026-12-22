@@ -2,11 +2,11 @@
 
 namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Migrations\LinkRepair;
 use DeepWebSolutions\LinkedOrders\Migrations;
+use DeepWebSolutions\LinkedOrders\Migrations\LinkRepair;
 use DeepWebSolutions\LinkedOrders\Options;
 use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
 use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use DeepWebSolutions\LinkedOrders\Tests\Support\StoresLinksTrait;

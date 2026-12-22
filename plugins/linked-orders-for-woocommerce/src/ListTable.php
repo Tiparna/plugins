@@ -3,8 +3,8 @@
 namespace DeepWebSolutions\LinkedOrders;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

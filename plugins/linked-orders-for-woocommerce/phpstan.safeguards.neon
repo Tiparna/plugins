@@ -13,4 +13,4 @@ parameters:
 		requiresAtLeast: '5.2'
 	# The entry loads the scoped bootstrap package by path, before any autoloader.
 	scanDirectories:
-		- vendor-prefixed/ahegyes/wp-framework-bootstrap
+		- vendor-prefixed/tiparna/framework-bootstrap

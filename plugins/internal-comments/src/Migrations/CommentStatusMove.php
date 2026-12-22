@@ -2,7 +2,7 @@
 
 namespace DeepWebSolutions\InternalComments\Migrations;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Migration\BatchedMigrationStepInterface;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

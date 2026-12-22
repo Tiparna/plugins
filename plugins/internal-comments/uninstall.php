@@ -10,15 +10,15 @@
 
 use DeepWebSolutions\InternalComments\Options;
 use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Requirements;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 $dws_ic_file = __DIR__ . '/internal-comments.php';
 try {
-	$dws_ic_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+	$dws_ic_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 	if ( ! is_readable( $dws_ic_bootstrap ) ) {
 		throw new RuntimeException( 'its bootstrap package is missing.' );
 	}

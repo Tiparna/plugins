@@ -3,9 +3,9 @@
 namespace DeepWebSolutions\LinkedOrders;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Storage\Lock;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Storage\LockClaim;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 
 \defined( 'ABSPATH' ) || exit;
 

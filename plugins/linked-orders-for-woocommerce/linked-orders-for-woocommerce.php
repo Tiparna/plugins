@@ -36,7 +36,7 @@ defined( 'ABSPATH' ) || exit;
  */
 define( 'DWS_LOWC_FILE', __FILE__ );
 
-$dws_lowc_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+$dws_lowc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 if ( ! is_readable( $dws_lowc_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/orders-list-table.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the script build lacks its scripts, so nothing built may load.
 	add_action(
 		'all_admin_notices',
@@ -50,8 +50,8 @@ if ( ! is_readable( $dws_lowc_bootstrap ) || ! is_readable( __DIR__ . '/assets/b
 }
 
 require_once $dws_lowc_bootstrap;
-DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
-if ( ! DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
+DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+if ( ! DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }
 

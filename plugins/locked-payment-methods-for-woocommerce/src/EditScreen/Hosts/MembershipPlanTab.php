@@ -2,11 +2,11 @@
 
 namespace DeepWebSolutions\LockedPaymentMethods\EditScreen\Hosts;
 
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectForm;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectFormHostInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectStoreInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\Stores\MetadataStore;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\Forms;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectForm;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectFormHostInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectStoreInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\Stores\MetadataStore;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
 
 \defined( 'ABSPATH' ) || exit;
 

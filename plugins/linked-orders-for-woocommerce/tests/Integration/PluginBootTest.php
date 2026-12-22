@@ -5,7 +5,7 @@ namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
 use DeepWebSolutions\LinkedOrders\Integrations\SequentialOrderNumbersPro;
 use DeepWebSolutions\LinkedOrders\Migrations;
 use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;

@@ -13,5 +13,5 @@ For each plugin, only the latest 2.x release receives security fixes. 1.x receiv
 In scope: every plugin under `plugins/`, its prefixing configuration and its workflows, and the monorepo's own workflows.
 
 Out of scope, reported upstream instead:
-- the wp-framework packages, to `ahegyes/wordpress-framework`;
+- the framework packages, to `tiparna/framework`;
 - WordPress, WooCommerce and the other Composer and npm dependencies, to their projects.

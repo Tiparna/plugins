@@ -4,7 +4,7 @@ namespace DeepWebSolutions\InternalComments\Tests\Integration;
 
 use DeepWebSolutions\InternalComments\Migrations;
 use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\InternalComments\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -59,7 +59,7 @@ final class PluginBootTest extends TestCase {
 	public function test_the_entry_loads_its_safeguards_before_the_bootstrap_package_and_its_floor_gate(): void {
 		$root       = \dirname( DWS_IC_FILE );
 		$safeguards = \array_search( $root . '/Safeguards.php', \get_included_files(), true );
-		$bootstrap  = \array_search( $root . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php', \get_included_files(), true );
+		$bootstrap  = \array_search( $root . '/vendor-prefixed/tiparna/framework-bootstrap/load.php', \get_included_files(), true );
 
 		self::assertIsInt( $safeguards );
 		self::assertIsInt( $bootstrap );

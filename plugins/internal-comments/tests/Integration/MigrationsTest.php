@@ -3,11 +3,11 @@
 namespace DeepWebSolutions\InternalComments\Tests\Integration;
 
 use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\Migrations\CommentStatusMove;
 use DeepWebSolutions\InternalComments\Migrations;
+use DeepWebSolutions\InternalComments\Migrations\CommentStatusMove;
 use DeepWebSolutions\InternalComments\Options;
 use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use DeepWebSolutions\InternalComments\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;

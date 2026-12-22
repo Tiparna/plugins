@@ -38,7 +38,7 @@ define( 'DWS_IC_FILE', __FILE__ );
 require_once __DIR__ . '/Safeguards.php'; // Before the floor gate, so the restrictions hold on any runtime that parses the plugin.
 DeepWebSolutions\InternalComments\Safeguards::register();
 
-$dws_ic_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+$dws_ic_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 if ( ! is_readable( $dws_ic_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/meta-box.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the script build lacks its scripts, so nothing built may load.
 	add_action(
 		'all_admin_notices',
@@ -52,8 +52,8 @@ if ( ! is_readable( $dws_ic_bootstrap ) || ! is_readable( __DIR__ . '/assets/bui
 }
 
 require_once $dws_ic_bootstrap;
-DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
-if ( ! DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
+DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+if ( ! DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }
 

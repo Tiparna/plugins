@@ -14,23 +14,23 @@
 	"repositories": [
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-bootstrap"
+			"url": "https://github.com/tiparna/framework-bootstrap"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-shared"
+			"url": "https://github.com/tiparna/framework-shared"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-core"
+			"url": "https://github.com/tiparna/framework-core"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-settings"
+			"url": "https://github.com/tiparna/framework-settings"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-woocommerce"
+			"url": "https://github.com/tiparna/framework-woocommerce"
 		},
 		{
 			"type": "composer",
@@ -43,11 +43,6 @@
 		"php": ">=8.5"
 	},
 	"require-dev": {
-		"ahegyes/wp-framework-bootstrap": "^2.0",
-		"ahegyes/wp-framework-core": "^2.0",
-		"ahegyes/wp-framework-settings": "^2.0",
-		"ahegyes/wp-framework-shared": "^2.0",
-		"ahegyes/wp-framework-woocommerce": "^2.0",
 		"automattic/jetpack-changelogger": "^7",
 		"composer/semver": "^3.4",
 		"humbug/php-scoper": "^0.18",
@@ -58,6 +53,11 @@
 		"phpunit/phpunit": "^13",
 		"pronamic/changelog-md-to-wordpress-plugin-readme-txt": "^1.0",
 		"tiparna/configs": "^2.0",
+		"tiparna/framework-bootstrap": "^2.0",
+		"tiparna/framework-core": "^2.0",
+		"tiparna/framework-settings": "^2.0",
+		"tiparna/framework-shared": "^2.0",
+		"tiparna/framework-woocommerce": "^2.0",
 		"wp-plugin/redis-cache": "^3.0",
 		"wp-plugin/sqlite-object-cache": "^1.6",
 		"wp-plugin/woocommerce": "^11.3"

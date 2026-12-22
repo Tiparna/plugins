@@ -12,7 +12,7 @@
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Bootstrap\AdminNotice;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\AdminNotice;
 
 defined( 'ABSPATH' ) || exit;
 

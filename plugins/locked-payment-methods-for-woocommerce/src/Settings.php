@@ -2,10 +2,10 @@
 
 namespace DeepWebSolutions\LockedPaymentMethods;
 
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\Forms;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSection;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSection;
+use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
 use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\UnlockStrategySettings;
 
 \defined( 'ABSPATH' ) || exit;

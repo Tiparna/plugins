@@ -39,7 +39,7 @@ define( 'DWS_LPMWC_FILE', __FILE__ );
 require_once __DIR__ . '/Safeguards.php'; // Before the floor gate, so the restrictions hold on any runtime that parses the plugin.
 DeepWebSolutions\LockedPaymentMethods\Safeguards::register();
 
-$dws_lpmwc_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+$dws_lpmwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 if ( ! is_readable( $dws_lpmwc_bootstrap ) ) { // The floor gate lives in the bootstrap package, so nothing built may load without it.
 	add_action(
 		'all_admin_notices',
@@ -53,8 +53,8 @@ if ( ! is_readable( $dws_lpmwc_bootstrap ) ) { // The floor gate lives in the bo
 }
 
 require_once $dws_lpmwc_bootstrap;
-DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
-if ( ! DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
+DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+if ( ! DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }
 

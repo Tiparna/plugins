@@ -1,6 +1,6 @@
 # DWS WordPress plugins
 
-Plugins built on the wp-framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.
+Plugins built on the framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.
 
 | Plugin | Mirror | Distribution |
 | --- | --- | --- |

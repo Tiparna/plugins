@@ -2,10 +2,10 @@
 
 namespace DeepWebSolutions\LinkedOrders;
 
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Settings\Forms;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSection;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Settings\Forms;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSection;
+use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

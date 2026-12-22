@@ -1,6 +1,6 @@
 # wordpress-plugins
 
-The monorepo of the DWS v2 WordPress plugins, each built on the wp-framework packages from wordpress-plugin-template. Every directory under `plugins/` is a complete plugin repository, split to its own read-only mirror on each push to `trunk`, where the plugin's own CI runs and its releases are made. Composer `ahegyes/wordpress-plugins`, GPL-3.0-or-later. Each plugin's `AGENTS.md` covers its code; this file covers the monorepo.
+The monorepo of the DWS v2 WordPress plugins, each built on the framework packages from wordpress-plugin-template. Every directory under `plugins/` is a complete plugin repository, split to its own read-only mirror on each push to `trunk`, where the plugin's own CI runs and its releases are made. Composer `ahegyes/wordpress-plugins`, GPL-3.0-or-later. Each plugin's `AGENTS.md` covers its code; this file covers the monorepo.
 
 ## Layout
 

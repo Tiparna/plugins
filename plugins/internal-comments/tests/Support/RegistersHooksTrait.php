@@ -2,7 +2,7 @@
 
 namespace DeepWebSolutions\InternalComments\Tests\Support;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use PHPUnit\Framework\Attributes\After;
 
 // A row registers its own component, whose hooks read settings the booted plugin read before the row changed them.
