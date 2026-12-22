@@ -1,8 +1,8 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+namespace Tiparna\LockedPaymentMethods\UnlockStrategies;
 
-use DeepWebSolutions\LockedPaymentMethods\Safeguards;
+use Tiparna\LockedPaymentMethods\Safeguards;
 
 \defined( 'ABSPATH' ) || exit;
 

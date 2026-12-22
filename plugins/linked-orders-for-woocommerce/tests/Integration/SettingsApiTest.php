@@ -1,13 +1,13 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class SettingsApiTest extends TestCase {

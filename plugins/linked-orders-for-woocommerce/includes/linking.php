@@ -5,10 +5,10 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LinkedOrders
+ * @package Tiparna\LinkedOrders
  */
 
-use DeepWebSolutions\LinkedOrders\Linking;
+use Tiparna\LinkedOrders\Linking;
 
 defined( 'ABSPATH' ) || exit;
 

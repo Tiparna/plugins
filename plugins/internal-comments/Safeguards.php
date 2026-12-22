@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -240,7 +240,7 @@ final class Safeguards {
 		 * @param   bool $restricted Whether WordPress's actions on the comment stay refused.
 		 * @param   int  $comment_id The comment's id.
 		 */
-		return ! self::is_relaxed( apply_filters( 'internal_comments/core_comment_actions/should_restrict', true, $comment_id ) ); // @phpstan-ignore WPCompat.parameterNotAvailable.applyfilters.args (WordPress 6.0 only formalized the arguments that older versions already passed on.)
+		return ! self::is_relaxed( apply_filters( 'internal_comments/core_comment_actions/should_restrict', true, $comment_id ) );
 	}
 
 	/**

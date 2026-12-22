@@ -1,34 +1,28 @@
 {
-	"name": "@ahegyes/linked-orders-for-woocommerce",
+	"name": "@tiparna/linked-orders-for-woocommerce",
 	"private": true,
 	"description": "A WooCommerce extension for creating orders that are logically connected to existing ones.",
 	"license": "GPL-3.0-or-later",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/ahegyes/wc-linked-orders.git"
+		"url": "git+https://github.com/tiparna/linked-orders-for-woocommerce.git"
 	},
-	"bugs": "https://github.com/ahegyes/wordpress-plugins/issues",
+	"bugs": "https://github.com/tiparna/plugins/issues",
 	"engines": {
 		"node": ">=26",
 		"npm": ">=11"
 	},
 	"devDependencies": {
-		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#v2.0.0",
 		"@axe-core/playwright": "^4.14.0",
 		"@playwright/test": "^1.65.2",
+		"@tiparna/configs": "git+https://github.com/tiparna/configs.git#v2.0.0",
 		"@types/node": "^26.6.6",
-		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
-		"@wordpress/env": "^12.2.0",
-		"@wordpress/scripts": "^37.3.0",
+		"@wordpress/e2e-test-utils-playwright": "^3.5.1",
+		"@wordpress/env": "^12.4.1",
+		"@wordpress/scripts": "^38.0.1",
 		"typescript": "^6.0.3"
 	},
 	"overrides": {
-		"@php-wasm/node": {
-			"ws": "^8.23.0"
-		},
-		"@php-wasm/xdebug-bridge": {
-			"ws": "^8.23.0"
-		},
 		"css-what": "^8.1.0",
 		"express": {
 			"qs": "^6.16.1"

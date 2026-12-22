@@ -1,6 +1,6 @@
 @use "comments";
 
-.dws-ic-column .button-link {
+.tiparna-ic-column .button-link {
 	display: block;
 	margin-top: 4px;
 }
@@ -9,12 +9,12 @@
 // number only in its own comments column.
 @media screen and (max-width: 782px) {
 
-	.dws-ic-column .post-com-count [aria-hidden="true"] {
+	.tiparna-ic-column .post-com-count [aria-hidden="true"] {
 		display: none;
 	}
 }
 
-.dws-ic-quick-view {
+.tiparna-ic-quick-view {
 	width: min(40em, 90vw);
 	max-height: 70vh;
 	overflow: auto;
@@ -29,16 +29,16 @@
 
 	@include comments.list;
 
-	.dws-internal-comment__content {
+	.tiparna-internal-comment__content {
 		padding: 8px 10px;
 	}
 
-	.dws-internal-comment__meta {
+	.tiparna-internal-comment__meta {
 		margin: 4px 0 12px;
 		font-size: 12px;
 	}
 
-	.dws-internal-comment__actions {
+	.tiparna-internal-comment__actions {
 		display: none;
 	}
 }

@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 
 #[CoversNothing]
 final class DeprecatedApiTest extends TestCase {

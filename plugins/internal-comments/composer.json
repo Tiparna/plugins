@@ -1,36 +1,32 @@
 {
-	"name": "ahegyes/wp-internal-comments",
+	"name": "tiparna/internal-comments",
 	"description": "Lets the people who run a site leave comments on its posts, pages, products and orders that only they can read.",
 	"type": "wordpress-plugin",
 	"license": "GPL-3.0-or-later",
-	"homepage": "https://github.com/ahegyes/wp-internal-comments",
+	"homepage": "https://github.com/tiparna/internal-comments",
 	"authors": [
 		{
-			"name": "Contributors",
-			"homepage": "https://github.com/ahegyes/wp-internal-comments/graphs/contributors"
+			"name": "Tiparna contributors",
+			"homepage": "https://github.com/tiparna/internal-comments/graphs/contributors"
 		}
 	],
 
 	"repositories": [
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-bootstrap"
+			"url": "https://github.com/tiparna/framework-bootstrap"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-shared"
+			"url": "https://github.com/tiparna/framework-shared"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-core"
+			"url": "https://github.com/tiparna/framework-core"
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/ahegyes/wp-framework-settings"
-		},
-		{
-			"type": "vcs",
-			"url": "https://github.com/ahegyes/wordpress-configs"
+			"url": "https://github.com/tiparna/framework-settings"
 		},
 		{
 			"type": "composer",
@@ -43,11 +39,6 @@
 		"php": ">=8.5"
 	},
 	"require-dev": {
-		"ahegyes/wordpress-configs": "^2.0",
-		"ahegyes/wp-framework-bootstrap": "^2.0",
-		"ahegyes/wp-framework-core": "^2.0",
-		"ahegyes/wp-framework-settings": "^2.0",
-		"ahegyes/wp-framework-shared": "^2.0",
 		"automattic/jetpack-changelogger": "^7",
 		"composer/semver": "^3.4",
 		"humbug/php-scoper": "^0.18",
@@ -57,9 +48,14 @@
 		"php-stubs/woocommerce-stubs": "^11.3",
 		"phpunit/phpunit": "^13",
 		"pronamic/changelog-md-to-wordpress-plugin-readme-txt": "^1.0",
+		"tiparna/configs": "^2.0",
+		"tiparna/framework-bootstrap": "^2.0",
+		"tiparna/framework-core": "^2.0",
+		"tiparna/framework-settings": "^2.0",
+		"tiparna/framework-shared": "^2.0",
 		"wp-plugin/redis-cache": "^3.0",
 		"wp-plugin/sqlite-object-cache": "^1.6",
-		"wp-plugin/woocommerce": "^11.3"
+		"wp-plugin/woocommerce": "^11.4"
 	},
 
 	"minimum-stability": "dev",
@@ -67,7 +63,7 @@
 
 	"autoload": {
 		"psr-4": {
-			"DeepWebSolutions\\InternalComments\\": "src/"
+			"Tiparna\\InternalComments\\": "src/"
 		},
 		"classmap": [
 			"models/"
@@ -78,13 +74,13 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"DeepWebSolutions\\InternalComments\\Tests\\": "tests/"
+			"Tiparna\\InternalComments\\Tests\\": "tests/"
 		}
 	},
 
 	"scripts": {
 		"post-autoload-dump": [
-			"DeepWebSolutions\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
+			"Tiparna\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
 		],
 
 		"generate-autoloader": "@composer dump-autoload -o",
@@ -181,7 +177,7 @@
 
 	"extra": {
 		"text-domain": "internal-comments",
-		"scoping-prefix": "DeepWebSolutions\\InternalComments\\Scoped",
+		"scoping-prefix": "Tiparna\\InternalComments\\Scoped",
 		"installer-paths": {
 			"vendor/{$vendor}/{$name}/": [
 				"type:wordpress-plugin",

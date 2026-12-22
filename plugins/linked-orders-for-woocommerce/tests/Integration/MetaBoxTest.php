@@ -1,20 +1,20 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\LinkedOrders\MetaBox;
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Tests\Support\CreatesUsersTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\MetaBox;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
+use Tiparna\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
+use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
+use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( MetaBox::class )]
 final class MetaBoxTest extends TestCase {
@@ -78,7 +78,7 @@ final class MetaBoxTest extends TestCase {
 
 		$box = $this->render( $order->get_id() );
 
-		$parent = $box->querySelector( '.dws-linked-orders__parent a' );
+		$parent = $box->querySelector( '.tiparna-linked-orders__parent a' );
 		self::assertSame( wc_get_order( $root->get_id() )->get_edit_order_url(), $parent?->getAttribute( 'href' ) );
 		self::assertSame( 'Order #' . $root->get_order_number() . ' - Pending payment (opens in a new tab)', \preg_replace( '/\s+/', ' ', \trim( (string) $parent?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		$link = $box->querySelector( '#linked-order-' . $child->get_id() . ' a' );
@@ -93,7 +93,7 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( 'dws_lowc_create_linked_child', $query['action'] ?? null );
 		self::assertSame( (string) $order->get_id(), $query['parent_id'] ?? null );
 		self::assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'dws_create_linked_child' ) );
-		$tree = $box->querySelector( 'a.dws-linked-orders__tree' );
+		$tree = $box->querySelector( 'a.tiparna-linked-orders__tree' );
 		self::assertSame( add_query_arg( '_dws_linked_order_id', $order->get_id(), OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' ) ), $tree?->getAttribute( 'href' ) );
 		self::assertSame( '_blank', $tree?->getAttribute( 'target' ) );
 		self::assertSame( 'View all linked (opens in a new tab)', \preg_replace( '/\s+/', ' ', \trim( (string) $tree?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
@@ -108,9 +108,9 @@ final class MetaBoxTest extends TestCase {
 
 		$box = $this->render( $child->get_id() );
 
-		self::assertSame( 'There are no attached children. Order #' . $child->get_order_number() . ' is at the maximum linked orders depth, set under WooCommerce > Settings > Advanced > Linked Orders.', \preg_replace( '/\s+/', ' ', \trim( (string) $box->querySelector( '.dws-linked-orders__no-children' )?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( 'There are no attached children. Order #' . $child->get_order_number() . ' is at the maximum linked orders depth, set under WooCommerce > Settings > Advanced > Linked Orders.', \preg_replace( '/\s+/', ' ', \trim( (string) $box->querySelector( '.tiparna-linked-orders__no-children' )?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertNull( $box->querySelector( 'a.button' ) );
-		self::assertNull( $this->render( $this->create_order()->get_id() )->querySelector( 'a.dws-linked-orders__tree' ) );
+		self::assertNull( $this->render( $this->create_order()->get_id() )->querySelector( 'a.tiparna-linked-orders__tree' ) );
 	}
 
 	// v1 1.2.0 linked any order type its filter named, such as another plugin's.
@@ -125,7 +125,7 @@ final class MetaBoxTest extends TestCase {
 
 		self::assertSame( 'Linked orders', $this->register( wc_get_order( $root->get_id() ), wc_get_page_screen_id( self::ORDER_TYPE ) )['title'] ?? null );
 		$box = $this->render( $root->get_id(), wc_get_page_screen_id( self::ORDER_TYPE ) );
-		self::assertSame( add_query_arg( '_dws_linked_order_id', $root->get_id(), $list ), $box->querySelector( 'a.dws-linked-orders__tree' )?->getAttribute( 'href' ) );
+		self::assertSame( add_query_arg( '_dws_linked_order_id', $root->get_id(), $list ), $box->querySelector( 'a.tiparna-linked-orders__tree' )?->getAttribute( 'href' ) );
 		self::assertStringStartsWith( 'Test order #' . $child->get_order_number(), \trim( (string) $box->querySelector( '#linked-order-' . $child->get_id() . ' a' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertSame( 'Add new child test order', \trim( (string) $box->querySelector( 'a.button' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}

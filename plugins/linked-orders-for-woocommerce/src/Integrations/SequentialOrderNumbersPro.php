@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Integrations;
+namespace Tiparna\LinkedOrders\Integrations;
 
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ConditionalComponentInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

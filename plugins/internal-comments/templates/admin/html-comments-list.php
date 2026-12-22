@@ -7,7 +7,7 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\InternalComments
+ * @package Tiparna\InternalComments
  *
  * @var     array{comments: list<DWS_Internal_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
  */
@@ -15,9 +15,9 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( array() === $args['comments'] ) : ?>
-	<p class="dws-internal-comments__empty"><?php echo esc_html( $args['empty'] ); ?></p>
+	<p class="tiparna-internal-comments__empty"><?php echo esc_html( $args['empty'] ); ?></p>
 <?php else : ?>
-	<ul class="dws-internal-comments__list">
+	<ul class="tiparna-internal-comments__list">
 		<?php
 		foreach ( $args['comments'] as $dws_ic_comment ) {
 			load_template(

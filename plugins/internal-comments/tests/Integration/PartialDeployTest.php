@@ -1,15 +1,15 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
-use DeepWebSolutions\InternalComments\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
+use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 final class PartialDeployTest extends TestCase {
@@ -31,7 +31,7 @@ final class PartialDeployTest extends TestCase {
 
 	public static function missing_build_files(): array {
 		return array(
-			'bootstrap-package' => array( 'vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php' ),
+			'bootstrap-package' => array( 'vendor-prefixed/tiparna/framework-bootstrap/load.php' ),
 			'scripts-build'     => array( 'assets/build/meta-box.asset.php' ),
 		);
 	}
@@ -70,7 +70,7 @@ final class PartialDeployTest extends TestCase {
 		$internal = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $post ), $author );
 		$noted    = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), $author );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		$path     = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+		$path     = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 		\rename( $path, "$path.hidden" );
 		try {
 			$request = self::request( \sprintf( self::CORE_ACTIONS, $internal, $public, $order->get_id(), $noted ) );
@@ -114,7 +114,7 @@ final class PartialDeployTest extends TestCase {
 				)
 			)
 		);
-		$path = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+		$path = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 		\rename( $path, "$path.hidden" );
 		try {
 			$request = self::request( \sprintf( self::LISTINGS, $internal, $post ) );
@@ -148,7 +148,7 @@ final class PartialDeployTest extends TestCase {
 			)
 		);
 		$internal = (int) $wpdb->insert_id;
-		$path     = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+		$path     = \dirname( DWS_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 		\rename( $path, "$path.hidden" );
 		try {
 			$request = self::request( \sprintf( self::V1_LISTINGS, $internal, $post ) );

@@ -5,21 +5,21 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LockedPaymentMethods
+ * @package Tiparna\LockedPaymentMethods
  */
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\WooCommerce\Uninstallation\MetaTypes;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Requirements;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Uninstallation\MetaTypes;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 $dws_lpmwc_file = __DIR__ . '/locked-payment-methods-for-woocommerce.php';
 try {
-	$dws_lpmwc_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+	$dws_lpmwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 	if ( ! is_readable( $dws_lpmwc_bootstrap ) ) {
 		throw new RuntimeException( 'its bootstrap package is missing.' );
 	}

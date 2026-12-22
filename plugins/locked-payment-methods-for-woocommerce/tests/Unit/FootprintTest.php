@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Unit;
+namespace Tiparna\LockedPaymentMethods\Tests\Unit;
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 
 #[CoversNothing]
 final class FootprintTest extends TestCase {

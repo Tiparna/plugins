@@ -1,13 +1,13 @@
 {
-	"name": "ahegyes/wordpress-plugins",
-	"description": "Plugins built on the wp-framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.",
+	"name": "tiparna/plugins",
+	"description": "Plugins built on the framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.",
 	"type": "project",
 	"license": "GPL-3.0-or-later",
-	"homepage": "https://github.com/ahegyes/wordpress-plugins",
+	"homepage": "https://github.com/tiparna/plugins",
 	"authors": [
 		{
-			"name": "Contributors",
-			"homepage": "https://github.com/ahegyes/wordpress-plugins/graphs/contributors"
+			"name": "Tiparna contributors",
+			"homepage": "https://github.com/tiparna/plugins/graphs/contributors"
 		}
 	],
 
@@ -23,7 +23,7 @@
 		"php": ">=8.5"
 	},
 	"require-dev": {
-		"wp-plugin/woocommerce": "^11.3"
+		"wp-plugin/woocommerce": "^11.4"
 	},
 
 	"minimum-stability": "dev",

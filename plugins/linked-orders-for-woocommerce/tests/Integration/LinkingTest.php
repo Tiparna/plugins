@@ -1,24 +1,23 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStore;
-use DeepWebSolutions\LinkedOrders\Capabilities;
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Storage\Lock;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Storage\LockClaim;
-use DeepWebSolutions\LinkedOrders\Tests\Support\CreatesUsersTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\StoresLinksTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
+use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
+use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
+use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 
 #[CoversNothing]
 final class LinkingTest extends TestCase {
@@ -287,7 +286,7 @@ final class LinkingTest extends TestCase {
 		self::assertSame( array( $child->get_id(), $grandchild->get_id() ), dws_lowc_get_orders_tree( $child->get_id() ) );
 	}
 
-	// The posts storage's orders list and WordPress's scheduled trash emptying delete an order through the posts API, which fires no WooCommerce action, while on the order tables the order's post is a placeholder WordPress deletes or a copy WooCommerce keeps.
+	// The posts storage's orders list and WordPress's scheduled trash emptying delete an order through the posts API, which does not fire woocommerce_before_delete_order, while on the order tables WooCommerce refuses to delete the post of an order that exists.
 	#[DataProvider( 'storages' )]
 	public function test_deleting_an_order_post_for_good_roots_its_children_only_on_the_posts_storage( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -295,19 +294,12 @@ final class LinkingTest extends TestCase {
 		$child  = $this->create_order();
 		self::assertTrue( dws_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
 
-		try {
-			self::assertSame( ! ( $hpos && $sync ), wp_delete_post( $parent->get_id(), true ) instanceof \WP_Post );
+		self::assertSame( ! $hpos, wp_delete_post( $parent->get_id(), true ) instanceof \WP_Post );
 
-			$stored = wc_get_order( $child->get_id() );
-			self::assertSame( $hpos, wc_get_order( $parent->get_id() ) instanceof \WC_Order );
-			self::assertSame( $hpos ? '1' : '0', (string) $stored->get_meta( '_dws_lo_depth' ) );
-			self::assertSame( $hpos ? (string) $parent->get_id() : '', (string) $stored->get_meta( '_dws_lo_parent' ) );
-		} finally {
-			// Deleted the usual way, an order whose placeholder is gone leaves a deletion still to sync, which the tests site's next start refuses, so its order-tables rows go directly.
-			if ( $hpos && ! $sync ) {
-				wc_get_container()->get( OrdersTableDataStore::class )->delete_order_data_from_custom_order_tables( $parent->get_id() );
-			}
-		}
+		$stored = wc_get_order( $child->get_id() );
+		self::assertSame( $hpos, wc_get_order( $parent->get_id() ) instanceof \WC_Order );
+		self::assertSame( $hpos ? '1' : '0', (string) $stored->get_meta( '_dws_lo_depth' ) );
+		self::assertSame( $hpos ? (string) $parent->get_id() : '', (string) $stored->get_meta( '_dws_lo_parent' ) );
 	}
 
 	// An unlink takes an order out of its tree with its subtree, so the order can join another tree.

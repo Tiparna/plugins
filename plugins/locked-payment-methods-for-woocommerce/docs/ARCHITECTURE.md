@@ -8,7 +8,7 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 
 1. It defines `DWS_LPMWC_FILE`; translations come from wordpress.org's language packs, which WordPress loads just in time.
 2. It requires `Safeguards.php` and registers its safeguards, whose lock holds on any runtime that parses the plugin: below the floors, on a partial deploy and when the boot fails.
-3. It checks that `vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php` is present; where it is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
+3. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php` is present; where it is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
 4. It requires `load.php`, registers the GitHub updater, which stays inert because the entry file has no `Update URI` header, then checks the `Requires PHP` and `Requires at least` headers. The updater comes first, so a release that lowers the floors still reaches a site below them. On a site below a floor, WordPress's own notice shows and nothing past the safeguards loads.
 5. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
 
@@ -53,4 +53,4 @@ The request that activates the plugin does not boot it, because WordPress includ
 
 ## Prefixing and distribution
 
-Every development install runs php-scoper through wordpress-configs, which copies the framework, PHP-DI and their dependencies into `vendor-prefixed/` under `DeepWebSolutions\LockedPaymentMethods\Scoped\`, so each plugin carries its own copy and never meets another plugin's. A tag publishes a GitHub release and deploys the zip to the wordpress.org directory, which offers it to sites. The listing's banners, icons and screenshots stay in the directory's SVN, since the plugin ships no `.wordpress-org/`.
+Every development install runs php-scoper through configs, which copies the framework, PHP-DI and their dependencies into `vendor-prefixed/` under `Tiparna\LockedPaymentMethods\Scoped\`, so each plugin carries its own copy and never meets another plugin's. A tag publishes a GitHub release and deploys the zip to the wordpress.org directory, which offers it to sites. The listing's banners, icons and screenshots stay in the directory's SVN, since the plugin ships no `.wordpress-org/`.

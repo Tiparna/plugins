@@ -2,7 +2,7 @@
 
 // A row that breaks the plugin on disk repairs it in a finally block, which an aborted run never reaches, so the suite refuses to test what such a run left behind.
 $dws_lpmwc_leftovers = array();
-foreach ( array( 'includes/zz-*.php', 'includes/*_zz-*.php', 'blocks/build/*.hidden', 'assets/build/*.hidden', 'vendor-prefixed/ahegyes/*/*.hidden', 'vendor-prefixed/ahegyes/*/src/*.hidden' ) as $dws_lpmwc_pattern ) {
+foreach ( array( 'includes/zz-*.php', 'includes/*_zz-*.php', 'blocks/build/*.hidden', 'assets/build/*.hidden', 'vendor-prefixed/tiparna/*/*.hidden', 'vendor-prefixed/tiparna/*/src/*.hidden' ) as $dws_lpmwc_pattern ) {
 	$dws_lpmwc_found = glob( dirname( __DIR__, 2 ) . '/' . $dws_lpmwc_pattern );
 	if ( false === $dws_lpmwc_found ) {
 		throw new RuntimeException( "The plugin's $dws_lpmwc_pattern could not be listed." );

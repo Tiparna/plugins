@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Support;
+namespace Tiparna\LinkedOrders\Tests\Support;
 
 use PHPUnit\Framework\Attributes\After;
 

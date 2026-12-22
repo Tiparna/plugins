@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\EditScreen\Hosts;
+namespace Tiparna\LockedPaymentMethods\EditScreen\Hosts;
 
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectForm;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectFormHostInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectStoreInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\Stores\MetadataStore;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\Forms;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectForm;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectFormHostInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectStoreInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\Stores\MetadataStore;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
 
 \defined( 'ABSPATH' ) || exit;
 

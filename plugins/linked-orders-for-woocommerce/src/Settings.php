@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace Tiparna\LinkedOrders;
 
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Settings\Forms;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSection;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Settings\Forms;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSection;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSectionDefinitionInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

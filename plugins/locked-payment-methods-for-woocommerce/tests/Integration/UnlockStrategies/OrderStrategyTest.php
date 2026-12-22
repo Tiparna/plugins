@@ -1,25 +1,25 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
 
-use DeepWebSolutions\LockedPaymentMethods\Migrations;
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Migrations;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\OrderStorageTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 
 #[CoversClass( OrderStrategy::class )]
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.

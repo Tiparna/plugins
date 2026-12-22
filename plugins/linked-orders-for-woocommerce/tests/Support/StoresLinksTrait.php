@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Support;
+namespace Tiparna\LinkedOrders\Tests\Support;
 
 // Stands in for links v1 stored without the checks a link makes now.
 trait StoresLinksTrait {

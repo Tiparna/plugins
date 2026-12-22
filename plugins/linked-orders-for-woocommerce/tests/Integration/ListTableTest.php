@@ -1,21 +1,21 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\LinkedOrders\ListTable;
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Tests\Support\CreatesUsersTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\ListTable;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
+use Tiparna\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
+use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
+use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( ListTable::class )]
 final class ListTableTest extends TestCase {
@@ -153,11 +153,11 @@ final class ListTableTest extends TestCase {
 		$_GET['_dws_lo_depth']  = '1';
 
 		try {
-			self::assertNull( $this->parse_filters()->querySelector( '.dws-linked-orders__filter' ) );
+			self::assertNull( $this->parse_filters()->querySelector( '.tiparna-linked-orders__filter' ) );
 
 			$_GET['_dws_linked_order_id'] = (string) $order->get_id();
 			$_GET['_guest_customer_user'] = 'guest+bar@example.com';
-			$lines                        = \iterator_to_array( $this->parse_filters()->querySelectorAll( '.dws-linked-orders__filter' ) );
+			$lines                        = \iterator_to_array( $this->parse_filters()->querySelectorAll( '.tiparna-linked-orders__filter' ) );
 		} finally {
 			$_SERVER['REQUEST_URI'] = $uri;
 		}

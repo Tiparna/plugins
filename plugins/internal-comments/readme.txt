@@ -27,7 +27,7 @@ Here is a short overview of the features this plugin offers:
 
 == Installation ==
 
-There are no prerequisites other than the minimum WordPress and PHP versions. Internal comments on WooCommerce orders are tested with WooCommerce 11.3 or newer.
+There are no prerequisites other than the minimum WordPress and PHP versions. Internal comments on WooCommerce orders are tested with WooCommerce 11.4 or newer.
 
 ### INSTALL FROM WITHIN WORDPRESS
 
@@ -81,7 +81,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5 and WordPress 7.2. Internal comments move to a status 1.2.4 does not show and comment queries must name. Reading one needs edit access to its post. Settings get a row each. Hooks are renamed, v1 names deprecated; v1 AJAX actions, accessors and framework hooks go.
+Requires PHP 8.5 and WordPress 7.2. Internal comments move to a status 1.2.4 does not show and comment queries must name. Reading one needs edit access to its post. Settings get a row each. Hooks and CSS classes renamed, most v1 hooks deprecated; v1 AJAX actions, accessors and framework hooks go.
 
 == Changelog ==
 
@@ -89,4 +89,4 @@ Requires PHP 8.5 and WordPress 7.2. Internal comments move to a status 1.2.4 doe
 
 <!-- End changelog -->
 
-[See the full changelog on GitHub.](https://github.com/ahegyes/wp-internal-comments/blob/trunk/CHANGELOG.md)
+[See the full changelog on GitHub.](https://github.com/tiparna/internal-comments/blob/trunk/CHANGELOG.md)

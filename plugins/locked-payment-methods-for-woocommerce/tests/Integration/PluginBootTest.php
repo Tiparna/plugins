@@ -1,16 +1,16 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use DeepWebSolutions\LockedPaymentMethods\Migrations;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Migrations;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 #[CoversNothing]
 final class PluginBootTest extends TestCase {
@@ -54,7 +54,7 @@ final class PluginBootTest extends TestCase {
 	public function test_the_entry_loads_its_safeguards_before_the_bootstrap_package_and_its_floor_gate(): void {
 		$root       = \dirname( DWS_LPMWC_FILE );
 		$safeguards = \array_search( $root . '/Safeguards.php', \get_included_files(), true );
-		$bootstrap  = \array_search( $root . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php', \get_included_files(), true );
+		$bootstrap  = \array_search( $root . '/vendor-prefixed/tiparna/framework-bootstrap/load.php', \get_included_files(), true );
 
 		self::assertIsInt( $safeguards );
 		self::assertIsInt( $bootstrap );

@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -122,18 +122,18 @@ final class MetaBox implements ComponentInterface {
 		$can_post    = current_user_can( Capabilities::INSERT );
 		$can_private = $can_post && Comments::can_mark_private();
 		?>
-		<div class="dws-internal-comments" tabindex="-1" data-post-id="<?php echo esc_attr( (string) $object_id ); ?>">
-			<div class="dws-internal-comments__comments">
+		<div class="tiparna-internal-comments" tabindex="-1" data-post-id="<?php echo esc_attr( (string) $object_id ); ?>">
+			<div class="tiparna-internal-comments__comments">
 				<?php CommentsList::render( $object_id ); ?>
 			</div>
-			<p class="dws-internal-comments__status"></p>
+			<p class="tiparna-internal-comments__status"></p>
 			<?php if ( $can_post ) : ?>
 				<?php CommentsList::render_form( 'new', $can_private ); ?>
-				<template id="dws-ic-reply-form">
+				<template id="tiparna-ic-reply-form">
 					<?php CommentsList::render_form( 'reply' ); ?>
 				</template>
 			<?php endif; ?>
-			<template id="dws-ic-edit-form">
+			<template id="tiparna-ic-edit-form">
 				<?php CommentsList::render_form( 'edit' ); ?>
 			</template>
 		</div>

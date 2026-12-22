@@ -1,20 +1,20 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace Tiparna\LinkedOrders;
 
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Capability\CapabilityGrants;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\PluginBoot;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\PluginKernel;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Scheduling\Scheduler;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Scheduling\SchedulerInterface;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\Logging\WooCommerceLogger;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\WooCommerce\WooCommerceRequirement;
-use DeepWebSolutions\LinkedOrders\Scoped\DI\ContainerBuilder;
-use DeepWebSolutions\LinkedOrders\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use Tiparna\LinkedOrders\Scoped\DI\ContainerBuilder;
+use Tiparna\LinkedOrders\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginBoot;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginKernel;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Scheduling\Scheduler;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Scheduling\SchedulerInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommerceLogger;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\WooCommerceRequirement;
 
 \defined( 'ABSPATH' ) || exit;
 

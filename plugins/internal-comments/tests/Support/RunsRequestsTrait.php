@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Support;
+namespace Tiparna\InternalComments\Tests\Support;
 
 trait RunsRequestsTrait {
 	protected static function request( string $php, string ...$flags ): array {

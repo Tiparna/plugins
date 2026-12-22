@@ -1,13 +1,13 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Unit;
+namespace Tiparna\InternalComments\Tests\Unit;
 
-use DeepWebSolutions\InternalComments\Capabilities;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Uninstallation\Uninstaller;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Capabilities;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 
 #[CoversNothing]
 final class FootprintTest extends TestCase {

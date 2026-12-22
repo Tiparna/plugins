@@ -37,7 +37,7 @@ test.describe( 'Meta box', () => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
 		const box = page.locator( '#dws-internal-comments' );
-		const status = box.locator( '.dws-internal-comments__status' );
+		const status = box.locator( '.tiparna-internal-comments__status' );
 
 		await box.getByLabel( 'New internal comment' ).fill( 'First note' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
@@ -46,7 +46,7 @@ test.describe( 'Meta box', () => {
 			'Internal comment posted.'
 		);
 		const first = box
-			.locator( '.dws-internal-comments__list > li' )
+			.locator( '.tiparna-internal-comments__list > li' )
 			.first();
 		await expect( first ).toContainText( 'First note' );
 
@@ -60,7 +60,7 @@ test.describe( 'Meta box', () => {
 
 		// The reply sits inside its parent's item, so the parent's own actions and form are its direct children's.
 		await first
-			.locator( ':scope > .dws-internal-comment__other' )
+			.locator( ':scope > .tiparna-internal-comment__other' )
 			.getByRole( 'button', { name: 'Edit' } )
 			.click();
 		const editor = first
@@ -71,7 +71,7 @@ test.describe( 'Meta box', () => {
 		await editor.press( 'ControlOrMeta+Enter' );
 		await expect( status ).toHaveText( 'Internal comment saved.' );
 		await expect(
-			box.locator( '.dws-internal-comments__list' )
+			box.locator( '.tiparna-internal-comments__list' )
 		).toContainText( 'Edited note' );
 
 		await reply.getByRole( 'button', { name: 'Move to Trash' } ).click();
@@ -97,7 +97,7 @@ test.describe( 'Meta box', () => {
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'An internal comment cannot be empty.' );
 		await expect( page.locator( '#a11y-speak-assertive' ) ).toContainText(
 			'An internal comment cannot be empty.'
@@ -114,7 +114,7 @@ test.describe( 'Meta box', () => {
 		const box = page.locator( '#dws-internal-comments' );
 		await box.getByLabel( 'New internal comment' ).fill( 'Replied to' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
-		const item = box.locator( '.dws-internal-comments__list > li', {
+		const item = box.locator( '.tiparna-internal-comments__list > li', {
 			hasText: 'Replied to',
 		} );
 
@@ -131,13 +131,13 @@ test.describe( 'Meta box', () => {
 			'An internal comment cannot be empty.'
 		);
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toBeEmpty();
 
 		await form.getByRole( 'button', { name: 'Cancel' } ).click();
 		await expect( form ).toHaveCount( 0 );
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toBeEmpty();
 	} );
 
@@ -169,16 +169,16 @@ test.describe( 'Meta box', () => {
 		await field.press( 'ControlOrMeta+Enter' );
 		await field.press( 'ControlOrMeta+Enter' );
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText(
 			'Wait for the previous change to finish, then try again.'
 		);
 		answer();
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'Internal comment posted.' );
 		await expect(
-			box.locator( '.dws-internal-comment__content', {
+			box.locator( '.tiparna-internal-comment__content', {
 				hasText: 'Sent once',
 			} )
 		).toHaveCount( 1 );
@@ -198,7 +198,7 @@ test.describe( 'Meta box', () => {
 				await route.continue();
 			}
 		);
-		const item = box.locator( '.dws-internal-comments__list > li', {
+		const item = box.locator( '.tiparna-internal-comments__list > li', {
 			hasText: 'Sent once',
 		} );
 		await item.getByRole( 'button', { name: 'Reply' } ).click();
@@ -210,7 +210,7 @@ test.describe( 'Meta box', () => {
 		release();
 
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'Reply posted.' );
 		await expect( box.locator( '.internal-comment-reply' ) ).toContainText(
 			'Pending reply'
@@ -229,7 +229,7 @@ test.describe( 'Meta box', () => {
 		await box.getByLabel( 'Mark as private' ).check();
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
-		const item = box.locator( '.dws-internal-comment', {
+		const item = box.locator( '.tiparna-internal-comment', {
 			hasText: 'Kept private',
 		} );
 		await expect( item ).toHaveClass( /is-private/ );
@@ -276,7 +276,7 @@ test.describe( 'Meta box', () => {
 		await button.click();
 
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'The internal comment could not be stored.' );
 		await expect( field ).toHaveValue( 'Retried note' );
 		await expect( field ).toBeEditable();
@@ -286,10 +286,10 @@ test.describe( 'Meta box', () => {
 		await page.unrouteAll();
 		await button.click();
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'Internal comment posted.' );
 		await expect(
-			box.locator( '.dws-internal-comment.is-private', {
+			box.locator( '.tiparna-internal-comment.is-private', {
 				hasText: 'Retried note',
 			} )
 		).toHaveCount( 1 );
@@ -321,7 +321,7 @@ test.describe( 'Meta box', () => {
 		answer();
 
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'Internal comment posted.' );
 		await expect( field ).toBeEditable();
 	} );
@@ -333,9 +333,9 @@ test.describe( 'Meta box', () => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
 		const box = page.locator( '#dws-internal-comments' );
-		const status = box.locator( '.dws-internal-comments__status' );
+		const status = box.locator( '.tiparna-internal-comments__status' );
 		const item = ( text: string ) =>
-			box.locator( '.dws-internal-comments__list > li', {
+			box.locator( '.tiparna-internal-comments__list > li', {
 				hasText: text,
 			} );
 		for ( const content of [ 'Kept note', 'Dropped note' ] ) {
@@ -382,7 +382,7 @@ test.describe( 'Meta box', () => {
 			await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
 			await expect(
-				box.locator( '.dws-internal-comments__status' )
+				box.locator( '.tiparna-internal-comments__status' )
 			).toHaveText( 'Internal comment posted.' );
 			await expect( box ).toContainText( 'About the order' );
 		} finally {

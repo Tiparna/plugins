@@ -1,8 +1,8 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -295,7 +295,7 @@ final class CommentsScreen implements ComponentInterface {
 	 */
 	public function mark_order_comment( array $classes, mixed $css_class, mixed $comment_id, mixed $comment ): array {
 		if ( $comment instanceof \WP_Comment && self::is_comments_screen() && Comments::is_order( (int) $comment->comment_post_ID ) ) {
-			$classes[] = 'dws-ic-order-comment';
+			$classes[] = 'tiparna-ic-order-comment';
 		}
 
 		return $classes;
@@ -318,7 +318,7 @@ final class CommentsScreen implements ComponentInterface {
 
 		wp_register_style( Plugin::SLUG . '-comments-screen', false ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- A style without a file has no version to bust.
 		wp_enqueue_style( Plugin::SLUG . '-comments-screen' );
-		wp_add_inline_style( Plugin::SLUG . '-comments-screen', '.dws-ic-order-comment .comments-view-item-link { display: none; }' );
+		wp_add_inline_style( Plugin::SLUG . '-comments-screen', '.tiparna-ic-order-comment .comments-view-item-link { display: none; }' );
 	}
 
 	// endregion

@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Support;
+namespace Tiparna\InternalComments\Tests\Support;
 
 // An insert an aborted run left a login for answers a WP_Error, whose cast to an id is 1, so a cleanup would delete the site's administrator.
 trait InsertsUsersTrait {

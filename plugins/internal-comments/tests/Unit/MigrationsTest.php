@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Unit;
+namespace Tiparna\InternalComments\Tests\Unit;
 
-use DeepWebSolutions\InternalComments\Migrations;
-use DeepWebSolutions\InternalComments\Options;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Migrations;
+use Tiparna\InternalComments\Options;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {

@@ -1,16 +1,16 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 final class DeprecatedApiTest extends TestCase {

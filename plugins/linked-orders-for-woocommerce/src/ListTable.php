@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace Tiparna\LinkedOrders;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -225,7 +225,7 @@ final class ListTable implements ComponentInterface {
 
 		foreach ( $lines as $key => $line ) {
 			?>
-			<span class="dws-linked-orders__filter">
+			<span class="tiparna-linked-orders__filter">
 				<?php echo esc_html( $line ); ?>
 				<a href="<?php echo esc_url( remove_query_arg( array( $key, 'paged' ) ) ); ?>"><?php esc_html_e( 'Remove this filter', 'linked-orders-for-woocommerce' ); ?></a>
 			</span>

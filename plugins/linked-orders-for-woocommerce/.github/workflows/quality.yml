@@ -15,20 +15,20 @@ permissions:
 jobs:
   lint-php:
     name: Lint PHP
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-php-lint.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
     with:
       php-version: '8.5'
       scripts: '["lint:php:phpcs", "lint:php:phpcs:tests", "lint:php:phpstan", "changelog:validate"]'
 
   lint-scripts-styles:
     name: Lint scripts and styles
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-scripts-styles-lint.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
     with:
       scripts: '["lint:scripts", "lint:styles", "lint:types"]'
 
   block-json:
     name: block.json schema
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-block-json-check.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
 
   slug:
     name: Plugin slug
@@ -54,7 +54,7 @@ jobs:
   php-syntax:
     name: PHP syntax
     needs: slug
-    uses: ahegyes/wordpress-configs/.github/workflows/reusable-php-syntax-check.yml@3ab27078278cdae9c8499ed6da33968355c2d445 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
     with:
       php-versions: '["7.4"]'
       paths: ${{ format('["{0}.php", "uninstall.php"]', needs.slug.outputs.slug) }}

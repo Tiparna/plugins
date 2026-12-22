@@ -5,10 +5,10 @@ import './quick-view.scss';
 
 // Each popover loads its post's comments the first time it opens.
 document
-	.querySelectorAll< HTMLElement >( '.dws-ic-quick-view[popover]' )
+	.querySelectorAll< HTMLElement >( '.tiparna-ic-quick-view[popover]' )
 	.forEach( ( popover ) => {
 		const comments = popover.querySelector< HTMLElement >(
-			'.dws-ic-quick-view__comments'
+			'.tiparna-ic-quick-view__comments'
 		);
 		popover.addEventListener( 'beforetoggle', ( event ) => {
 			if (

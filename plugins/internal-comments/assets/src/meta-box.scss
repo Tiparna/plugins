@@ -5,7 +5,7 @@
 
 	@include comments.list;
 
-	.dws-internal-comment {
+	.tiparna-internal-comment {
 		padding: 0 10px;
 
 		&__content {
@@ -53,12 +53,12 @@
 			}
 		}
 
-		&.is-private > .dws-internal-comment__content::after {
+		&.is-private > .tiparna-internal-comment__content::after {
 			border-color: #fcf0f1 transparent;
 		}
 	}
 
-	.dws-internal-comments__status {
+	.tiparna-internal-comments__status {
 		margin: 0;
 
 		&:not(:empty) {
@@ -70,7 +70,7 @@
 		}
 	}
 
-	.dws-internal-comments-inline-action {
+	.tiparna-internal-comments-inline-action {
 		margin: 1em 0;
 
 		label {
@@ -103,7 +103,7 @@
 		}
 	}
 
-	.dws-ic-form__error {
+	.tiparna-ic-form__error {
 		margin: 7px 0 0;
 		color: #d63638;
 	}

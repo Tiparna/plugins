@@ -1,20 +1,20 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+namespace Tiparna\LockedPaymentMethods\UnlockStrategies;
 
-use DeepWebSolutions\LockedPaymentMethods\Capabilities;
-use DeepWebSolutions\LockedPaymentMethods\EditScreen\Hosts\MembershipPlanTab;
-use DeepWebSolutions\LockedPaymentMethods\EditScreen\Stores\GrantsStore;
-use DeepWebSolutions\LockedPaymentMethods\Grants;
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\ConditionalComponentInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectForm;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Settings\EditScreen\ObjectFormDefinitionInterface;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+use Tiparna\LockedPaymentMethods\Capabilities;
+use Tiparna\LockedPaymentMethods\EditScreen\Hosts\MembershipPlanTab;
+use Tiparna\LockedPaymentMethods\EditScreen\Stores\GrantsStore;
+use Tiparna\LockedPaymentMethods\Grants;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectForm;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectFormDefinitionInterface;
+use Tiparna\LockedPaymentMethods\UnlockStrategies;
 
 \defined( 'ABSPATH' ) || exit;
 

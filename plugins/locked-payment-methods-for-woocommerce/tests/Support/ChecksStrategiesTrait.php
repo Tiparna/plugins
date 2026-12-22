@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Support;
+namespace Tiparna\LockedPaymentMethods\Tests\Support;
 
 trait ChecksStrategiesTrait {
 	protected static function should_lock( string $gateway_id, int $user_id, int $order_id = 0 ): mixed {

@@ -1,4 +1,4 @@
 {
-	"extends": "@ahegyes/wordpress-configs/node/tsconfig.base.json",
+	"extends": "@tiparna/configs/node/tsconfig.base.json",
 	"include": ["assets/src/**/*", "tests/EndToEnd/**/*"]
 }

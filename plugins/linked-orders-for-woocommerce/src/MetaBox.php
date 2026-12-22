@@ -1,8 +1,8 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace Tiparna\LinkedOrders;
 
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -81,7 +81,7 @@ final class MetaBox implements ComponentInterface {
 		$new_tab    = __( '(opens in a new tab)' ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- Core's translation of the cue.
 		if ( ! \is_null( $parent ) ) {
 			?>
-			<div class="dws-linked-orders__parent">
+			<div class="tiparna-linked-orders__parent">
 				<?php echo esc_html_x( 'Parent:', 'metabox', 'linked-orders-for-woocommerce' ); ?>
 				<a href="<?php echo esc_url( $parent->get_order()->get_edit_order_url() ); ?>" target="_blank">
 					<?php echo wp_kses_post( $parent->get_formatted_name() ); ?>
@@ -94,7 +94,7 @@ final class MetaBox implements ComponentInterface {
 
 		if ( ! $node->has_children() ) {
 			?>
-			<div class="dws-linked-orders__no-children">
+			<div class="tiparna-linked-orders__no-children">
 				<?php esc_html_e( 'There are no attached children.', 'linked-orders-for-woocommerce' ); ?>
 				<?php if ( ! $can_create ) : ?>
 					<?php echo esc_html( ChildCreation::get_refusal( $node ) ); ?>
@@ -103,11 +103,11 @@ final class MetaBox implements ComponentInterface {
 			<?php
 		} else {
 			?>
-			<div class="dws-linked-orders__children">
+			<div class="tiparna-linked-orders__children">
 				<?php esc_html_e( 'Attached children:', 'linked-orders-for-woocommerce' ); ?>
-				<ul class="dws-linked-orders__children-list">
+				<ul class="tiparna-linked-orders__children-list">
 					<?php foreach ( $node->get_children() as $child ) : ?>
-						<li id="linked-order-<?php echo esc_attr( (string) $child->get_order()->get_id() ); ?>" class="dws-linked-order">
+						<li id="linked-order-<?php echo esc_attr( (string) $child->get_order()->get_id() ); ?>" class="tiparna-linked-order">
 							<a href="<?php echo esc_url( $child->get_order()->get_edit_order_url() ); ?>" target="_blank">
 								<?php echo wp_kses_post( $child->get_formatted_name() ); ?>
 								<span class="screen-reader-text"><?php echo esc_html( $new_tab ); ?></span>
@@ -122,7 +122,7 @@ final class MetaBox implements ComponentInterface {
 		if ( ! \is_null( $parent ) || $node->has_children() ) {
 			?>
 			<p>
-				<a class="dws-linked-orders__tree" href="<?php echo esc_url( add_query_arg( '_dws_linked_order_id', $node->get_order()->get_id(), OrderTypes::get_list_url( $node->get_post_type() ) ) ); ?>" target="_blank">
+				<a class="tiparna-linked-orders__tree" href="<?php echo esc_url( add_query_arg( '_dws_linked_order_id', $node->get_order()->get_id(), OrderTypes::get_list_url( $node->get_post_type() ) ) ); ?>" target="_blank">
 					<?php esc_html_e( 'View all linked', 'linked-orders-for-woocommerce' ); ?>
 					<span class="screen-reader-text"><?php echo esc_html( $new_tab ); ?></span>
 				</a>

@@ -5,11 +5,11 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LinkedOrders
+ * @package Tiparna\LinkedOrders
  */
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
-use DeepWebSolutions\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Plugin;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace Tiparna\LinkedOrders;
 
-use DeepWebSolutions\LinkedOrders\Migrations\LinkRepair;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\BatchedMigrationStepInterface;
+use Tiparna\LinkedOrders\Migrations\LinkRepair;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

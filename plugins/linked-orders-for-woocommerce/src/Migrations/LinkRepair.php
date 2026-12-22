@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Migrations;
+namespace Tiparna\LinkedOrders\Migrations;
 
-use DeepWebSolutions\LinkedOrders\Linking;
-use DeepWebSolutions\LinkedOrders\OrderTypes;
-use DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Core\Migration\BatchedMigrationStepInterface;
+use Tiparna\LinkedOrders\Linking;
+use Tiparna\LinkedOrders\OrderTypes;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

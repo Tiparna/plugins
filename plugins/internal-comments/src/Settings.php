@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\ComponentInterface;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Option\OptionsPage;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Option\OptionsPageDefinitionInterface;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Settings\Forms;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Forms;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPage;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPageDefinitionInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

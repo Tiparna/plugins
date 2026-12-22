@@ -1,14 +1,14 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Capabilities;
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\Permissions;
-use DeepWebSolutions\InternalComments\Tests\Support\InsertsUsersTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Capabilities;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Permissions;
+use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
 
 #[CoversClass( Permissions::class )]
 final class PermissionsTest extends TestCase {

@@ -1,21 +1,21 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Safeguards;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\AbstractLogger as PsrAbstractLogger;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Safeguards;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\AbstractLogger as PsrAbstractLogger;
+use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
+use Tiparna\LockedPaymentMethods\UnlockStrategies;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 
 #[CoversClass( UnlockStrategies::class )]
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.

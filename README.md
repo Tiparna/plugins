@@ -1,14 +1,14 @@
-# DWS WordPress plugins
+# Tiparna WordPress plugins
 
-Plugins built on the wp-framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.
+Plugins built on the framework packages are developed side by side here, so a change that crosses plugins lands and is tested in one place, while each plugin still ships from a mirror of its own.
 
 | Plugin | Mirror | Distribution |
 | --- | --- | --- |
-| [Linked Orders for WooCommerce](./plugins/linked-orders-for-woocommerce) | [`wc-linked-orders`](https://github.com/ahegyes/wc-linked-orders) | wordpress.org |
-| [Internal Comments](./plugins/internal-comments) | [`wp-internal-comments`](https://github.com/ahegyes/wp-internal-comments) | wordpress.org |
-| [Locked Payment Methods for WooCommerce](./plugins/locked-payment-methods-for-woocommerce) | [`wc-locked-payment-methods`](https://github.com/ahegyes/wc-locked-payment-methods) | wordpress.org |
+| [Linked Orders for WooCommerce](./plugins/linked-orders-for-woocommerce) | [`linked-orders-for-woocommerce`](https://github.com/tiparna/linked-orders-for-woocommerce) | wordpress.org |
+| [Internal Comments](./plugins/internal-comments) | [`internal-comments`](https://github.com/tiparna/internal-comments) | wordpress.org |
+| [Locked Payment Methods for WooCommerce](./plugins/locked-payment-methods-for-woocommerce) | [`locked-payment-methods-for-woocommerce`](https://github.com/tiparna/locked-payment-methods-for-woocommerce) | wordpress.org |
 
-Each plugin under `plugins/<slug>/` is a complete plugin repository, started from [wordpress-plugin-template](https://github.com/ahegyes/wordpress-plugin-template): its own Composer and npm manifests, prefixed framework, test environments, CI and release workflows. Every push to `trunk` splits it to its mirror, which runs the plugin's own CI and releases it.
+Each plugin under `plugins/<slug>/` is a complete plugin repository, started from [plugin-template](https://github.com/tiparna/plugin-template): its own Composer and npm manifests, prefixed framework, test environments, CI and release workflows. Every push to `trunk` splits it to its mirror, which runs the plugin's own CI and releases it.
 
 ## Working on one plugin
 

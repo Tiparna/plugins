@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Support;
+namespace Tiparna\LockedPaymentMethods\Tests\Support;
 
 // Holds the memberships the stand-in for WooCommerce Memberships' wc_memberships_get_user_active_memberships() returns, by user id.
 final class MembershipsDouble {

@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-use DeepWebSolutions\LinkedOrders\Capabilities;
-use DeepWebSolutions\LinkedOrders\ChildCreation;
-use DeepWebSolutions\LinkedOrders\Linking;
-use DeepWebSolutions\LinkedOrders\OrderTypes;
+use Tiparna\LinkedOrders\Capabilities;
+use Tiparna\LinkedOrders\ChildCreation;
+use Tiparna\LinkedOrders\Linking;
+use Tiparna\LinkedOrders\OrderTypes;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -1,20 +1,20 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Capabilities;
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\MetaBox;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Capabilities;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\MetaBox;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 
 #[CoversClass( MetaBox::class )]
 final class MetaBoxTest extends TestCase {
@@ -137,7 +137,7 @@ final class MetaBoxTest extends TestCase {
 		$role?->remove_cap( Capabilities::INSERT );
 		wp_get_current_user()->get_role_caps();
 		try {
-			$form = $this->render( 'editor' )->querySelector( 'textarea#dws-ic-new-comment' );
+			$form = $this->render( 'editor' )->querySelector( 'textarea#tiparna-ic-new-comment' );
 		} finally {
 			$role?->add_cap( Capabilities::INSERT );
 			wp_get_current_user()->get_role_caps();
@@ -145,7 +145,7 @@ final class MetaBoxTest extends TestCase {
 
 		self::assertFalse( $boxed );
 		self::assertNull( $form );
-		self::assertNotNull( $this->render( 'editor' )->querySelector( 'textarea#dws-ic-new-comment' ) );
+		self::assertNotNull( $this->render( 'editor' )->querySelector( 'textarea#tiparna-ic-new-comment' ) );
 	}
 
 	public function test_the_meta_box_lists_the_comments_and_the_forms_the_user_may_use(): void {
@@ -154,19 +154,19 @@ final class MetaBoxTest extends TestCase {
 		$admin  = $this->render( 'administrator' );
 		$editor = $this->render( 'editor' );
 
-		self::assertSame( 'First', \trim( (string) $admin->querySelector( "#comment-$comment .dws-internal-comment__content" )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertNotNull( $admin->querySelector( 'textarea#dws-ic-new-comment' ) );
-		self::assertNotNull( $admin->querySelector( 'input[type="checkbox"]#dws-ic-new-comment-private' ) );
-		self::assertNotNull( $admin->querySelector( 'template#dws-ic-edit-form' ) );
-		self::assertNotNull( $admin->querySelector( 'template#dws-ic-reply-form' ) );
-		self::assertNotNull( $admin->querySelector( '.dws-internal-comments__status' ) );
+		self::assertSame( 'First', \trim( (string) $admin->querySelector( "#comment-$comment .tiparna-internal-comment__content" )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertNotNull( $admin->querySelector( 'textarea#tiparna-ic-new-comment' ) );
+		self::assertNotNull( $admin->querySelector( 'input[type="checkbox"]#tiparna-ic-new-comment-private' ) );
+		self::assertNotNull( $admin->querySelector( 'template#tiparna-ic-edit-form' ) );
+		self::assertNotNull( $admin->querySelector( 'template#tiparna-ic-reply-form' ) );
+		self::assertNotNull( $admin->querySelector( '.tiparna-internal-comments__status' ) );
 		// The edit screen submits every named field inside the post's form, and WordPress saves `content` as the post's body.
-		self::assertNull( $admin->querySelector( '.dws-internal-comments [name]' ) );
-		self::assertSame( '-1', $admin->querySelector( '.dws-internal-comments' )?->getAttribute( 'tabindex' ) );
+		self::assertNull( $admin->querySelector( '.tiparna-internal-comments [name]' ) );
+		self::assertSame( '-1', $admin->querySelector( '.tiparna-internal-comments' )?->getAttribute( 'tabindex' ) );
 		self::assertSame( array( 'edit', 'reply', 'trash' ), $this->actions( $admin, $comment ) );
 		self::assertSame( array( 'reply' ), $this->actions( $editor, $comment ) );
 		update_option( Options::PRIVATE_COMMENTS, 'no' );
-		self::assertNull( $this->render( 'administrator' )->querySelector( '#dws-ic-new-comment-private' ) );
+		self::assertNull( $this->render( 'administrator' )->querySelector( '#tiparna-ic-new-comment-private' ) );
 	}
 
 	// The byline reads as one sentence in every language, and each action names its comment, since a list holds many of each.
@@ -181,8 +181,8 @@ final class MetaBoxTest extends TestCase {
 			$labels[ $button->getAttribute( 'data-action' ) ] = $button->getAttribute( 'aria-label' );
 		}
 
-		self::assertSame( "Added on $when by $author", \trim( (string) \preg_replace( '/\s+/', ' ', (string) $document->querySelector( "#comment-$comment .dws-internal-comment__meta" )?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertNotNull( $document->querySelector( "#comment-$comment .dws-internal-comment__meta a[href]" ) );
+		self::assertSame( "Added on $when by $author", \trim( (string) \preg_replace( '/\s+/', ' ', (string) $document->querySelector( "#comment-$comment .tiparna-internal-comment__meta" )?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertNotNull( $document->querySelector( "#comment-$comment .tiparna-internal-comment__meta a[href]" ) );
 		self::assertSame(
 			array(
 				'edit'  => "Edit internal comment by $author from $when",
@@ -202,11 +202,11 @@ final class MetaBoxTest extends TestCase {
 		$document = $this->render( 'administrator' );
 
 		self::assertNotNull( $document->querySelector( "#comment-$parent > ul#replies-comment-$parent > #reply-$reply > ul#replies-comment-$reply > #reply-$nested" ) );
-		self::assertCount( 1, $document->querySelectorAll( '.dws-internal-comments__list > li' ) );
+		self::assertCount( 1, $document->querySelectorAll( '.tiparna-internal-comments__list > li' ) );
 	}
 
 	public function test_a_post_without_comments_says_so_in_one_sentence(): void {
-		self::assertSame( 'No internal comments yet.', \trim( (string) $this->render( 'administrator' )->querySelector( '.dws-internal-comments__empty' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( 'No internal comments yet.', \trim( (string) $this->render( 'administrator' )->querySelector( '.tiparna-internal-comments__empty' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
 	public function test_a_reply_the_user_cannot_see_is_left_out_of_its_thread(): void {

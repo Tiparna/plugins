@@ -1,25 +1,25 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\CommentsList;
-use DeepWebSolutions\InternalComments\ListColumn;
-use DeepWebSolutions\InternalComments\MetaBox;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RegistersHooksTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\CommentsList;
+use Tiparna\InternalComments\ListColumn;
+use Tiparna\InternalComments\MetaBox;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\OrderStorageTrait;
+use Tiparna\InternalComments\Tests\Support\RegistersHooksTrait;
 
 // Orders live in WooCommerce's order tables, in the posts table, or in both, so each row runs on every storage.
 #[CoversNothing]
@@ -268,7 +268,7 @@ final class OrdersTest extends TestCase {
 
 		self::assertSame( 'Order #' . $order->get_order_number(), $title );
 		self::assertSame( 'Plain', $plain );
-		self::assertContains( 'dws-ic-order-comment', $classes );
+		self::assertContains( 'tiparna-ic-order-comment', $classes );
 		self::assertNotSame( 'Order #' . $order->get_order_number(), get_the_title( $order->get_id() ), 'Other screens keep the title.' );
 	}
 

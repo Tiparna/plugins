@@ -5,16 +5,16 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LockedPaymentMethods
+ * @package Tiparna\LockedPaymentMethods
  */
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Safeguards;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Safeguards;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 defined( 'ABSPATH' ) || exit;
 

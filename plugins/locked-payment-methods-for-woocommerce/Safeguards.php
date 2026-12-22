@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods;
+namespace Tiparna\LockedPaymentMethods;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -194,7 +194,7 @@ final class Safeguards {
 		 * @param   int    $user_id    The paying user, or 0 for a guest.
 		 * @param   int    $order_id   The order being paid, or 0 off the order-pay page.
 		 */
-		return ! self::is_relaxed( apply_filters( 'locked_payment_methods_for_woocommerce/payment_method/should_lock', false !== $filtered, $gateway_id, $user_id, $order_id ) ); // @phpstan-ignore WPCompat.parameterNotAvailable.applyfilters.args (WordPress 6.0 only formalized the arguments that older versions already passed on.)
+		return ! self::is_relaxed( apply_filters( 'locked_payment_methods_for_woocommerce/payment_method/should_lock', false !== $filtered, $gateway_id, $user_id, $order_id ) );
 	}
 
 	// endregion

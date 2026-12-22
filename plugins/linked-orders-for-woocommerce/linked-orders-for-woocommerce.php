@@ -3,16 +3,16 @@
  * Registers the plugin's updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package or built script is missing.
  *
  * Plugin Name:          Linked Orders for WooCommerce
- * Plugin URI:           https://github.com/ahegyes/wc-linked-orders
+ * Plugin URI:           https://github.com/tiparna/linked-orders-for-woocommerce
  * Description:          A WooCommerce extension for creating orders that are logically connected to existing ones.
  * Version:              2.0.0
  * Requires at least:    7.2
  * Requires PHP:         8.5
  * Requires Plugins:     woocommerce
- * WC requires at least: 11.3
- * WC tested up to:      11.3
- * Author:               Contributors
- * Author URI:           https://github.com/ahegyes
+ * WC requires at least: 11.4
+ * WC tested up to:      11.4
+ * Author:               Tiparna
+ * Author URI:           https://github.com/tiparna
  * License:              GPL-3.0-or-later
  * License URI:          https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:          linked-orders-for-woocommerce
@@ -21,7 +21,7 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LinkedOrders
+ * @package Tiparna\LinkedOrders
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -36,7 +36,7 @@ defined( 'ABSPATH' ) || exit;
  */
 define( 'DWS_LOWC_FILE', __FILE__ );
 
-$dws_lowc_bootstrap = __DIR__ . '/vendor-prefixed/ahegyes/wp-framework-bootstrap/load.php';
+$dws_lowc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 if ( ! is_readable( $dws_lowc_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/orders-list-table.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the script build lacks its scripts, so nothing built may load.
 	add_action(
 		'all_admin_notices',
@@ -50,8 +50,8 @@ if ( ! is_readable( $dws_lowc_bootstrap ) || ! is_readable( __DIR__ . '/assets/b
 }
 
 require_once $dws_lowc_bootstrap;
-DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
-if ( ! DeepWebSolutions\LinkedOrders\Scoped\DeepWebSolutions\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
+Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+if ( ! Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }
 

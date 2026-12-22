@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods;
+namespace Tiparna\LockedPaymentMethods;
 
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 \defined( 'ABSPATH' ) || exit;
 

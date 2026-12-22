@@ -1,16 +1,16 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\CommentEditScreen;
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\CommentEditScreen;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 
 #[CoversClass( CommentEditScreen::class )]
 final class CommentEditScreenTest extends TestCase {
@@ -88,7 +88,7 @@ final class CommentEditScreenTest extends TestCase {
 
 		$wp_meta_boxes = array();
 		$screens->add_revisions_meta_box( get_comment( $comment ) );
-		$box = $wp_meta_boxes['comment']['normal']['default']['dws-internal-comments-revisions'] ?? null;
+		$box = $wp_meta_boxes['comment']['normal']['default']['tiparna-internal-comments-revisions'] ?? null;
 		self::assertIsArray( $box );
 		\ob_start();
 		\call_user_func( $box['callback'], get_comment( $comment ), $box );

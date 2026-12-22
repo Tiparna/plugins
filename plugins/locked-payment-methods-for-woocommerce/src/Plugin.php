@@ -1,24 +1,24 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods;
+namespace Tiparna\LockedPaymentMethods;
 
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Migration\MigrationRunner;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Capability\CapabilityGrants;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginBoot;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\PluginKernel;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Scheduling\Scheduler;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\Core\Scheduling\SchedulerInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\WooCommerce\Logging\WooCommerceLogger;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DeepWebSolutions\Framework\WooCommerce\WooCommerceRequirement;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\DI\ContainerBuilder;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
+use Tiparna\LockedPaymentMethods\Scoped\DI\ContainerBuilder;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginBoot;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginKernel;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Scheduling\Scheduler;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Scheduling\SchedulerInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommerceLogger;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\WooCommerceRequirement;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 \defined( 'ABSPATH' ) || exit;
 

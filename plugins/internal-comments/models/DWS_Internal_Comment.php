@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-use DeepWebSolutions\InternalComments\Comments;
+use Tiparna\InternalComments\Comments;
 
 defined( 'ABSPATH' ) || exit;
 

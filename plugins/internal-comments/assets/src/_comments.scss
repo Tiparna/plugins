@@ -2,16 +2,16 @@
 // inside their own containers.
 @mixin list {
 
-	.dws-internal-comments__list,
-	.dws-internal-comments-replies__list {
+	.tiparna-internal-comments__list,
+	.tiparna-internal-comments-replies__list {
 		margin: 0;
 	}
 
-	.dws-internal-comment-replies {
+	.tiparna-internal-comment-replies {
 		padding-left: 15px;
 	}
 
-	.dws-internal-comment {
+	.tiparna-internal-comment {
 
 		&__content {
 			background-color: #f0f0f1;
@@ -43,7 +43,7 @@
 			font-weight: 600;
 		}
 
-		&.is-private > .dws-internal-comment__content {
+		&.is-private > .tiparna-internal-comment__content {
 			background-color: #fcf0f1;
 		}
 	}

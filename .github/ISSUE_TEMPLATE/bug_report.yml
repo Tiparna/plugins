@@ -64,7 +64,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. `git clone … && cd wordpress-plugins`
+        1. `git clone … && cd plugins`
         2. `npm run setup && npm run wp-env:tests:start`
         3. Observe Z
     validations:

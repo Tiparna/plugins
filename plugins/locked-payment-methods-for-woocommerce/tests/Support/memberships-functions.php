@@ -2,10 +2,10 @@
 /**
  * Stands in for WooCommerce Memberships once it has loaded, its loader and the one function the plugin calls, since Memberships is a paid plugin absent from WP Packages; PHPStan reads its declarations too.
  *
- * @package DeepWebSolutions\LockedPaymentMethods\Tests
+ * @package Tiparna\LockedPaymentMethods\Tests
  */
 
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\MembershipsDouble;
+use Tiparna\LockedPaymentMethods\Tests\Support\MembershipsDouble;
 
 require_once __DIR__ . '/memberships-loader.php';
 

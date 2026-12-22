@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.3, which the v2 framework needs.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4, which the v2 framework needs.

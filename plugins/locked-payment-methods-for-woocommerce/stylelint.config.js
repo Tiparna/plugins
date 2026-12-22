@@ -1,1 +1,1 @@
-module.exports = require( '@ahegyes/wordpress-configs/node/stylelint.config.base.js' );
+module.exports = require( '@tiparna/configs/node/stylelint.config.base.js' );

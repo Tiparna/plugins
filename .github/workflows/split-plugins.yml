@@ -91,7 +91,7 @@ jobs:
           TARGET_REPO: ${{ matrix.mirror.repo }}
           TARGET_REF: ${{ steps.ref.outputs.ref }}
         run: |
-          remote="https://x-access-token:${TOKEN}@github.com/ahegyes/${TARGET_REPO}.git"
+          remote="https://x-access-token:${TOKEN}@github.com/tiparna/${TARGET_REPO}.git"
           # A release tag never moves once the mirror has released it, so it goes out without --force.
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             git push "$remote" "${SPLIT_SHA}:${TARGET_REF}"
