@@ -13,22 +13,22 @@ use Tiparna\LinkedOrders\Plugin;
 
 defined( 'ABSPATH' ) || exit;
 
-$dws_lowc_includes = glob( __DIR__ . '/includes/*.php' );
-if ( false === $dws_lowc_includes ) {
+$tiparna_lowc_includes = glob( __DIR__ . '/includes/*.php' );
+if ( false === $tiparna_lowc_includes ) {
 	throw new RuntimeException( 'The includes directory could not be read.' );
 }
 
-sort( $dws_lowc_includes );
-foreach ( $dws_lowc_includes as $dws_lowc_include ) {
-	if ( ! str_starts_with( basename( $dws_lowc_include ), '_' ) ) { // An underscore prefix keeps a file from loading.
-		require_once $dws_lowc_include;
+sort( $tiparna_lowc_includes );
+foreach ( $tiparna_lowc_includes as $tiparna_lowc_include ) {
+	if ( ! str_starts_with( basename( $tiparna_lowc_include ), '_' ) ) { // An underscore prefix keeps a file from loading.
+		require_once $tiparna_lowc_include;
 	}
 }
 
 add_action(
 	'plugins_loaded',
 	static function (): void {
-		dws_lowc_plugin()->boot();
+		tiparna_lowc_plugin()->boot();
 	},
 	15
 );
@@ -36,7 +36,7 @@ add_action(
 	'before_woocommerce_init',
 	static function (): void {
 		if ( class_exists( FeaturesUtil::class ) ) { // WooCommerce fires the hook in releases older than the class, below the floor the boot checks later.
-			FeaturesUtil::declare_compatibility( 'custom_order_tables', DWS_LOWC_FILE, true );
+			FeaturesUtil::declare_compatibility( 'custom_order_tables', TIPARNA_LOWC_FILE, true );
 		}
 	}
 );
@@ -71,9 +71,9 @@ add_action(
 	PHP_INT_MIN
 );
 register_deactivation_hook(
-	DWS_LOWC_FILE,
+	TIPARNA_LOWC_FILE,
 	static function (): void {
-		dws_lowc_plugin()->deactivate();
+		tiparna_lowc_plugin()->deactivate();
 	}
 );
 
@@ -89,7 +89,7 @@ register_deactivation_hook(
  *
  * @return  Plugin
  */
-function dws_lowc_plugin(): Plugin {
+function tiparna_lowc_plugin(): Plugin {
 	static $plugin = null;
 	if ( ! $plugin instanceof Plugin ) {
 		$plugin = new Plugin();

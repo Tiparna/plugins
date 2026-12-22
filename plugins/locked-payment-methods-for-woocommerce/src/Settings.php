@@ -11,7 +11,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\UnlockStrategySettings;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Adds the plugin's section to WooCommerce's Advanced tab under v1's id, and links to it and to the support forum from the plugin's row.
+ * Adds the plugin's section to WooCommerce's Advanced tab, and links to it and to the support forum from the plugin's row.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -22,14 +22,14 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The section's id, which v1 used on the Payments tab.
+	 * The section's id.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string SECTION = 'dws-locked-payment-methods';
+	protected const string SECTION = 'tiparna-locked-payment-methods';
 
 	// endregion
 
@@ -44,7 +44,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	#[\Override]
 	public function register_hooks(): void {
 		new SettingsSection( self::SECTION, 'advanced', $this )->register_hooks();
-		add_filter( 'plugin_action_links_' . plugin_basename( DWS_LPMWC_FILE ), array( $this, 'add_settings_link' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_LPMWC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
 	}
 
@@ -96,15 +96,15 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 
 			$fields[] = array(
 				'type'  => 'title',
-				'id'    => "dws-wc-lpm_$group",
+				'id'    => "tiparna_lpmwc_$group",
 				'title' => $titles[ $group ],
 			);
 			foreach ( $group_fields as $id => $field ) {
-				$fields[] = array( 'id' => $keys[ $id ] ?? "dws-wc-lpm_{$group}_$id" ) + $field; // A field a v1 callback adds keeps the option v1 stored it under.
+				$fields[] = array( 'id' => $keys[ $id ] ?? "tiparna_lpmwc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names.
 			}
 			$fields[] = array(
 				'type' => 'sectionend',
-				'id'   => "dws-wc-lpm_$group",
+				'id'   => "tiparna_lpmwc_$group",
 			);
 		}
 
@@ -142,7 +142,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 * @return  string[]
 	 */
 	public function add_support_link( array $meta, string $basename ): array {
-		if ( plugin_basename( DWS_LPMWC_FILE ) === $basename ) {
+		if ( plugin_basename( TIPARNA_LPMWC_FILE ) === $basename ) {
 			$meta[] = \sprintf( '<a href="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/locked-payment-methods-for-woocommerce/' ), esc_html__( 'Community support', 'locked-payment-methods-for-woocommerce' ) );
 		}
 

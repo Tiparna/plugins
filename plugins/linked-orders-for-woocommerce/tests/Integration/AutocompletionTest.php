@@ -139,8 +139,8 @@ final class AutocompletionTest extends TestCase {
 		$root       = $this->create_order();
 		$child      = $this->create_order();
 		$grandchild = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
-		self::assertTrue( dws_lowc_link_orders( $child->get_id(), $grandchild->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $child->get_id(), $grandchild->get_id() ) );
 		return array( wc_get_order( $root->get_id() ), wc_get_order( $child->get_id() ), wc_get_order( $grandchild->get_id() ) );
 	}
 }

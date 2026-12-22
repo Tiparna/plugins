@@ -132,11 +132,11 @@ final class RestRoutesTest extends TestCase {
 
 		$private = array();
 		foreach ( $this->stored_comments() as $comment ) {
-			$private[ $comment->comment_content ] = dws_ic_is_private_comment( $comment->comment_ID );
+			$private[ $comment->comment_content ] = tiparna_ic_is_private_comment( $comment->comment_ID );
 		}
 		self::assertSame( 201, $allowed->get_status() );
 		self::assertSame( 403, $refused->get_status() );
-		self::assertSame( 'dws_ic_cannot_be_private', $refused->get_data()['code'] ?? null );
+		self::assertSame( 'tiparna_ic_cannot_be_private', $refused->get_data()['code'] ?? null );
 		self::assertStringContainsString( 'was not posted', $refused->get_data()['message'] ?? '' );
 		self::assertSame( 201, $public->get_status() );
 		self::assertSame(
@@ -176,7 +176,7 @@ final class RestRoutesTest extends TestCase {
 	public function test_editing_reads_and_replaces_the_text_of_a_comment_the_user_can_edit(): void {
 		$comment = $this->comment( "Raw\ntext" );
 		$extra   = static fn ( array $extra ): array => $extra + array(
-			'comment_meta'    => array( 'dws_ic_test' => 'merged' ),
+			'comment_meta'    => array( 'tiparna_ic_test' => 'merged' ),
 			'comment_content' => 'Ignored',
 		);
 		$before  = function ( array $comment, array $data ): void {
@@ -202,7 +202,7 @@ final class RestRoutesTest extends TestCase {
 		);
 		self::assertSame( 200, $update->get_status() );
 		self::assertSame( 'Changed', get_comment( $comment )?->comment_content );
-		self::assertSame( 'merged', get_comment_meta( $comment, 'dws_ic_test', true ) );
+		self::assertSame( 'merged', get_comment_meta( $comment, 'tiparna_ic_test', true ) );
 		self::assertSame( array( 'deprecated:internal_comments/ajax/update_internal_comment_data', 'deprecated:internal_comments/ajax/before_update_comment', 'before:Changed' ), $this->seen );
 		self::assertSame( 403, $this->request( 'editor', 'GET', "/internal-comments/v1/comments/$comment" )->get_status() );
 		self::assertSame( 403, $this->request( 'editor', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'Denied' ) )->get_status() );
@@ -241,12 +241,12 @@ final class RestRoutesTest extends TestCase {
 		$updated = $this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => $long ) );
 
 		self::assertSame( 400, $created->get_status() );
-		self::assertSame( 'dws_ic_too_long', $created->as_error()?->get_error_code() );
+		self::assertSame( 'tiparna_ic_too_long', $created->as_error()?->get_error_code() );
 		self::assertSame( 400, $updated->get_status() );
-		self::assertSame( 'dws_ic_too_long', $updated->as_error()?->get_error_code() );
+		self::assertSame( 'tiparna_ic_too_long', $updated->as_error()?->get_error_code() );
 		self::assertCount( 1, $this->stored_comments() );
 		self::assertSame( 'Short', get_comment( $comment )?->comment_content );
-		self::assertSame( array(), new \DWS_Internal_Comment( $comment )->get_revisions() );
+		self::assertSame( array(), new \Tiparna_Internal_Comment( $comment )->get_revisions() );
 	}
 
 	public function test_trashing_moves_a_comment_the_user_can_trash_to_the_trash(): void {
@@ -264,7 +264,7 @@ final class RestRoutesTest extends TestCase {
 	}
 
 	protected function comment( string $content, array $meta = array(), int $post = 0 ): int {
-		return (int) dws_ic_create_internal_comment(
+		return (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => 0 === $post ? $this->post : $post,
 				'comment_content' => $content,

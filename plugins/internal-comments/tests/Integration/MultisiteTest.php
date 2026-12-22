@@ -25,7 +25,7 @@ final class MultisiteTest extends TestCase {
 
 		try {
 			// WooCommerce installs itself on a new site's first request, which queries its tables before they exist and translates early on WordPress trunk, so that request runs without the plugin and only its exit status and last line count.
-			\exec( self::command( 'echo (int) defined( "DWS_IC_FILE" );', '--url=' . get_home_url( $site_id, '/' ), '--skip-plugins=' . Plugin::SLUG ) . ' 2>&1', $installed, $status ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- The warm-up's output is WooCommerce's install, which the row does not judge.
+			\exec( self::command( 'echo (int) defined( "TIPARNA_IC_FILE" );', '--url=' . get_home_url( $site_id, '/' ), '--skip-plugins=' . Plugin::SLUG ) . ' 2>&1', $installed, $status ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- The warm-up's output is WooCommerce's install, which the row does not judge.
 			$installed = \array_values( \array_filter( $installed, static fn ( string $line ): bool => '' !== \trim( $line ) ) );
 			self::assertSame( 0, $status, \implode( "\n", $installed ) );
 			self::assertSame( '0', \end( $installed ), \implode( "\n", $installed ) );

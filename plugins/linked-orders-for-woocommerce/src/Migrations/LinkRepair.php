@@ -31,11 +31,11 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 */
 	#[\Override]
 	public function process_batch(): bool {
-		$page = \filter_var( get_option( 'dws_lowc_link_repair_page', 1 ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1;
+		$page = \filter_var( get_option( 'tiparna_lowc_link_repair_page', 1 ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1;
 
 		$ids = wc_get_orders(
-			Linking::get_meta_key_args( '_dws_lo_parent' ) + array(
-				'type'    => dws_lowc_get_supported_order_types(),
+			Linking::get_meta_key_args( '_tiparna_lowc_parent' ) + array(
+				'type'    => tiparna_lowc_get_supported_order_types(),
 				'status'  => \array_values( get_post_stati() ),
 				'limit'   => 50,
 				'paged'   => $page,
@@ -97,11 +97,11 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 		}
 
 		if ( \count( $ids ) < 50 ) {
-			delete_option( 'dws_lowc_link_repair_page' );
+			delete_option( 'tiparna_lowc_link_repair_page' );
 			return false;
 		}
 
-		if ( ! update_option( 'dws_lowc_link_repair_page', $page + 1, false ) ) {
+		if ( ! update_option( 'tiparna_lowc_link_repair_page', $page + 1, false ) ) {
 			throw new \RuntimeException( "The repair of the links could not store its position after page $page." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 		}
 
@@ -124,7 +124,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 */
 	protected static function load( mixed $id ): ?\WC_Order {
 		$order = \is_int( $id ) ? OrderTypes::get_order( $id ) : null;
-		return ! \is_null( $order ) && \in_array( $order->get_type(), dws_lowc_get_supported_order_types(), true ) && ! \is_null( get_post_type_object( $order->get_type() ) ) ? $order : null;
+		return ! \is_null( $order ) && \in_array( $order->get_type(), tiparna_lowc_get_supported_order_types(), true ) && ! \is_null( get_post_type_object( $order->get_type() ) ) ? $order : null;
 	}
 
 	/**
@@ -138,7 +138,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @return  int
 	 */
 	protected static function get_depth( \WC_Order $order ): int {
-		return \filter_var( $order->get_meta( '_dws_lo_depth' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+		return \filter_var( $order->get_meta( '_tiparna_lowc_depth' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
 	}
 
 	/**
@@ -153,7 +153,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @return  \WC_Order|null
 	 */
 	protected static function get_parent( \WC_Order $order, int $depth ): ?\WC_Order {
-		return $depth > 0 ? self::load( \filter_var( $order->get_meta( '_dws_lo_parent' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) : null;
+		return $depth > 0 ? self::load( \filter_var( $order->get_meta( '_tiparna_lowc_parent' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) : null;
 	}
 
 	/**
@@ -167,7 +167,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @return  list<\WC_Order>
 	 */
 	protected static function get_children( \WC_Order $order ): array {
-		$ids = $order->get_meta( '_dws_lo_children' );
+		$ids = $order->get_meta( '_tiparna_lowc_children' );
 		$ids = \is_array( $ids ) ? \filter_var( $ids, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ) : array();
 		return \array_values( \array_filter( \array_map( self::load( ... ), \is_array( $ids ) ? $ids : array() ), static fn ( ?\WC_Order $child ): bool => ! \is_null( $child ) ) );
 	}
@@ -199,9 +199,9 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @return  void
 	 */
 	protected static function save( \WC_Order $order, int $depth, array $children ): void {
-		$order->update_meta_data( '_dws_lo_depth', (string) $depth );
-		$order->update_meta_data( '_dws_lo_parent', (string) self::get_parent( $order, $depth )?->get_id() );
-		$order->update_meta_data( '_dws_lo_children', self::get_ids( $children ) );
+		$order->update_meta_data( '_tiparna_lowc_depth', (string) $depth );
+		$order->update_meta_data( '_tiparna_lowc_parent', (string) self::get_parent( $order, $depth )?->get_id() );
+		$order->update_meta_data( '_tiparna_lowc_children', self::get_ids( $children ) );
 		$order->save();
 	}
 

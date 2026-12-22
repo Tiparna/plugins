@@ -88,12 +88,12 @@ function dws_ic_get_validated_setting( string $field_id, ?string $group = null )
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @return  list<string>
  */
-function dws_ic_get_selected_post_types(): array {
+function tiparna_ic_get_selected_post_types(): array {
 	return Options::get_list( Options::POST_TYPES );
 }
 
@@ -102,11 +102,11 @@ function dws_ic_get_selected_post_types(): array {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @return  bool
  */
-function dws_ic_are_enabled_private_comments(): bool {
+function tiparna_ic_are_enabled_private_comments(): bool {
 	return Options::get_bool( Options::PRIVATE_COMMENTS );
 }

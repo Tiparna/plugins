@@ -50,7 +50,7 @@ final class ListTableTest extends TestCase {
 			}
 			remove_all_actions( "manage_{$type}_posts_custom_column" );
 		}
-		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $_GET['_dws_lo_depth'], $_GET['_guest_customer_user'], $_GET['_dws_linked_order_id'], $_GET['_customer_user'] );
+		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $_GET['_tiparna_lowc_depth'], $_GET['_guest_customer_user'], $_GET['_tiparna_linked_order_id'], $_GET['_customer_user'] );
 		wp_dequeue_script( Plugin::SLUG . '-orders-list-table' );
 		wp_dequeue_style( Plugin::SLUG . '-orders-list-table-icons' );
 		wp_deregister_script( Plugin::SLUG . '-orders-list-table' );
@@ -63,11 +63,11 @@ final class ListTableTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$root  = $this->create_order();
 		$child = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		$screen = $this->open_list();
 
-		self::assertSame( array( 'cb', 'order_number', 'order_total', 'dws_lo_depth', 'wc_actions' ), \array_keys( apply_filters( "manage_{$screen}_columns", self::COLUMNS ) ) );
-		self::assertSame( 'Depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS )['dws_lo_depth'] );
+		self::assertSame( array( 'cb', 'order_number', 'order_total', 'tiparna_lowc_depth', 'wc_actions' ), \array_keys( apply_filters( "manage_{$screen}_columns", self::COLUMNS ) ) );
+		self::assertSame( 'Depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS )['tiparna_lowc_depth'] );
 		self::assertSame( 'Root', $this->render_cell( $root->get_id() ) );
 		self::assertSame( 'Child (level 2)', $this->render_cell( $child->get_id() ) );
 		self::assertSame( '', $this->render_cell( $child->get_id(), 'order_total' ) );
@@ -76,7 +76,7 @@ final class ListTableTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_user_without_the_columns_capability_sees_the_list_unchanged( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		wp_set_current_user( $this->create_user( 'dws-lowc-list-table-editor', 'editor' ) );
+		wp_set_current_user( $this->create_user( 'tiparna-lowc-list-table-editor', 'editor' ) );
 		$screen = $this->open_list();
 		$order  = $this->create_order();
 
@@ -91,27 +91,27 @@ final class ListTableTest extends TestCase {
 		// The shallower order is newer, so only an order by depth finds the deep one.
 		foreach ( array( 3, 1 ) as $depth ) {
 			$order = $this->create_order();
-			$order->update_meta_data( '_dws_lo_depth', (string) $depth );
+			$order->update_meta_data( '_tiparna_lowc_depth', (string) $depth );
 			$order->set_date_created( \time() + DAY_IN_SECONDS / $depth );
 			$order->save();
 		}
 		$this->open_list();
-		$_GET['_dws_lo_depth'] = '2';
+		$_GET['_tiparna_lowc_depth'] = '2';
 
 		$filters = $this->parse_filters();
 
-		$label = $filters->querySelector( 'label[for="dws_lo_depth_filter_dropdown"]' );
+		$label = $filters->querySelector( 'label[for="tiparna_lowc_depth_filter_dropdown"]' );
 		self::assertSame( 'Filter by depth', \trim( (string) $label?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertContains( 'screen-reader-text', \explode( ' ', (string) $label?->getAttribute( 'class' ) ) );
-		$options = \iterator_to_array( $filters->querySelectorAll( 'select[name="_dws_lo_depth"] option' ) );
+		$options = \iterator_to_array( $filters->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) );
 		self::assertSame( array( '', '0', '1', '2', '3' ), \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', $options ) );
 		self::assertSame( array( 'All depths', 'Roots', 'Children (level 2)', 'Children (level 3)', 'Children (level 4)' ), \array_map( static fn ( \Dom\Element $option ): string => \trim( $option->textContent ), $options ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertTrue( $options[3]->hasAttribute( 'selected' ) );
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_guest_customer_user"]' ) );
-		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_dws_linked_order_id"]' ) );
+		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_tiparna_linked_order_id"]' ) );
 
 		update_option( Options::MAX_DEPTH, '5' );
-		self::assertSame( array( '', '0', '1', '2', '3', '4', '5' ), \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $this->parse_filters()->querySelectorAll( 'select[name="_dws_lo_depth"] option' ) ) ) );
+		self::assertSame( array( '', '0', '1', '2', '3', '4', '5' ), \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $this->parse_filters()->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) ) ) );
 	}
 
 	// v1 read the deepest depth from every order of the type, whatever its status: the Trash, which the list's Trash view shows, or a status another plugin registers only as a post status.
@@ -119,13 +119,13 @@ final class ListTableTest extends TestCase {
 	public function test_the_depth_filter_counts_an_order_in_any_status_at_the_deepest_level( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$deep = $this->create_order();
-		$deep->update_meta_data( '_dws_lo_depth', '5' );
+		$deep->update_meta_data( '_tiparna_lowc_depth', '5' );
 		$this->open_list();
 
-		register_post_status( 'wc-dws-lowc-custom' );
-		$accepted = static fn ( array $statuses ): array => $statuses + array( 'wc-dws-lowc-custom' => 'Custom' );
+		register_post_status( 'wc-tiparna-custom' );
+		$accepted = static fn ( array $statuses ): array => $statuses + array( 'wc-tiparna-custom' => 'Custom' );
 		try {
-			foreach ( array( 'trash', 'dws-lowc-custom' ) as $status ) {
+			foreach ( array( 'trash', 'tiparna-custom' ) as $status ) {
 				add_filter( 'wc_order_statuses', $accepted );
 				$deep->set_status( $status );
 				$deep->save();
@@ -134,11 +134,11 @@ final class ListTableTest extends TestCase {
 
 				$filters = \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . $this->render_filters() . '</body></html>', \LIBXML_NOERROR );
 
-				self::assertSame( '5', \array_reverse( \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $filters->querySelectorAll( 'select[name="_dws_lo_depth"] option' ) ) ) )[0], $status );
+				self::assertSame( '5', \array_reverse( \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $filters->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) ) ) )[0], $status );
 			}
 		} finally {
 			remove_filter( 'wc_order_statuses', $accepted );
-			unset( $GLOBALS['wp_post_statuses']['wc-dws-lowc-custom'] );
+			unset( $GLOBALS['wp_post_statuses']['wc-tiparna-custom'] );
 		}
 	}
 
@@ -148,22 +148,22 @@ final class ListTableTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
 		$this->open_list();
-		$uri                    = $_SERVER['REQUEST_URI'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Restored unchanged after the row.
-		$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=wc-orders&paged=2&_dws_lo_depth=1&_dws_linked_order_id=' . $order->get_id() . '&_guest_customer_user=guest%2Bbar%40example.com';
-		$_GET['_dws_lo_depth']  = '1';
+		$uri                         = $_SERVER['REQUEST_URI'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Restored unchanged after the row.
+		$_SERVER['REQUEST_URI']      = '/wp-admin/admin.php?page=wc-orders&paged=2&_tiparna_lowc_depth=1&_tiparna_linked_order_id=' . $order->get_id() . '&_guest_customer_user=guest%2Bbar%40example.com';
+		$_GET['_tiparna_lowc_depth'] = '1';
 
 		try {
 			self::assertNull( $this->parse_filters()->querySelector( '.tiparna-linked-orders__filter' ) );
 
-			$_GET['_dws_linked_order_id'] = (string) $order->get_id();
-			$_GET['_guest_customer_user'] = 'guest+bar@example.com';
-			$lines                        = \iterator_to_array( $this->parse_filters()->querySelectorAll( '.tiparna-linked-orders__filter' ) );
+			$_GET['_tiparna_linked_order_id'] = (string) $order->get_id();
+			$_GET['_guest_customer_user']     = 'guest+bar@example.com';
+			$lines                            = \iterator_to_array( $this->parse_filters()->querySelectorAll( '.tiparna-linked-orders__filter' ) );
 		} finally {
 			$_SERVER['REQUEST_URI'] = $uri;
 		}
 
 		self::assertSame( array( 'Billed to guest+bar@example.com. Remove this filter', 'Linked to #' . $order->get_order_number() . '. Remove this filter' ), \array_map( static fn ( \Dom\Element $line ): string => \preg_replace( '/\s+/', ' ', \trim( $line->textContent ) ), $lines ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertSame( array( '/wp-admin/admin.php?page=wc-orders&_dws_lo_depth=1&_dws_linked_order_id=' . $order->get_id(), '/wp-admin/admin.php?page=wc-orders&_dws_lo_depth=1&_guest_customer_user=guest%2Bbar%40example.com' ), \array_map( static fn ( \Dom\Element $line ): string => (string) $line->querySelector( 'a' )?->getAttribute( 'href' ), $lines ) );
+		self::assertSame( array( '/wp-admin/admin.php?page=wc-orders&_tiparna_lowc_depth=1&_tiparna_linked_order_id=' . $order->get_id(), '/wp-admin/admin.php?page=wc-orders&_tiparna_lowc_depth=1&_guest_customer_user=guest%2Bbar%40example.com' ), \array_map( static fn ( \Dom\Element $line ): string => (string) $line->querySelector( 'a' )?->getAttribute( 'href' ), $lines ) );
 	}
 
 	// WooCommerce counts the order tables' list from its cache only when the query holds no argument beyond its own.
@@ -190,7 +190,7 @@ final class ListTableTest extends TestCase {
 		$child  = $this->create_order();
 		$other  = $this->create_order();
 		$sister = $this->create_order( array( 'customer_id' => 0 ) );
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		foreach ( array( $root, $sister ) as $guest ) {
 			$guest = wc_get_order( $guest->get_id() );
 			$guest->set_billing_email( 'guest-' . $root->get_id() . '@example.com' );
@@ -198,17 +198,17 @@ final class ListTableTest extends TestCase {
 		}
 		$this->open_list();
 
-		$_GET['_dws_lo_depth'] = '1';
+		$_GET['_tiparna_lowc_depth'] = '1';
 		self::assertSame( array( $child->get_id() ), \array_values( \array_intersect( $this->query(), array( $root->get_id(), $child->get_id(), $other->get_id() ) ) ) );
-		$_GET['_dws_lo_depth'] = '0';
+		$_GET['_tiparna_lowc_depth'] = '0';
 		self::assertSame( array( $root->get_id(), $other->get_id() ), \array_values( \array_intersect( $this->query(), array( $root->get_id(), $child->get_id(), $other->get_id() ) ) ) );
-		unset( $_GET['_dws_lo_depth'] );
+		unset( $_GET['_tiparna_lowc_depth'] );
 
 		$_GET['_guest_customer_user'] = 'guest-' . $root->get_id() . '@example.com';
 		self::assertSame( array( $root->get_id(), $sister->get_id() ), $this->query() );
 		unset( $_GET['_guest_customer_user'] );
 
-		$_GET['_dws_linked_order_id'] = (string) $child->get_id();
+		$_GET['_tiparna_linked_order_id'] = (string) $child->get_id();
 		self::assertSame( array( $root->get_id(), $child->get_id() ), $this->query() );
 	}
 
@@ -218,23 +218,23 @@ final class ListTableTest extends TestCase {
 		$root  = $this->create_order();
 		$child = $this->create_order();
 		$other = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		foreach ( array( $root, $child ) as $flagged ) {
 			$flagged = wc_get_order( $flagged->get_id() );
-			$flagged->update_meta_data( '_dws_lowc_test_flag', 'yes' );
+			$flagged->update_meta_data( '_tiparna_lowc_test_flag', 'yes' );
 			$flagged->save();
 		}
 		$this->open_list();
-		$_GET['_dws_lo_depth'] = '0';
+		$_GET['_tiparna_lowc_depth'] = '0';
 
 		$either = array(
 			'relation' => 'OR',
 			array(
-				'key'   => '_dws_lowc_test_flag',
+				'key'   => '_tiparna_lowc_test_flag',
 				'value' => 'yes',
 			),
 			array(
-				'key'   => '_dws_lowc_test_flag',
+				'key'   => '_tiparna_lowc_test_flag',
 				'value' => 'maybe',
 			),
 		);
@@ -247,9 +247,9 @@ final class ListTableTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$root  = $this->create_order();
 		$child = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		$this->open_list();
-		$_GET['_dws_linked_order_id'] = (string) $child->get_id();
+		$_GET['_tiparna_linked_order_id'] = (string) $child->get_id();
 
 		self::assertSame( array( $child->get_id() ), $this->query( array( $child->get_id(), $this->create_order()->get_id() ) ) );
 	}
@@ -259,7 +259,7 @@ final class ListTableTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$root  = $this->create_order( array( 'customer_id' => 1 ) );
 		$child = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		$this->open_list();
 		$list = OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' );
 
@@ -269,7 +269,7 @@ final class ListTableTest extends TestCase {
 		self::assertSame( add_query_arg( '_customer_user', 1, $list ), $actions['view_all_customer_orders']['url'] );
 		self::assertSame( 'View all from this customer', $actions['view_all_customer_orders']['name'] );
 		self::assertSame( 'View all from this customer (opens in a new tab)', $actions['view_all_customer_orders']['title'] ?? null );
-		self::assertSame( add_query_arg( '_dws_linked_order_id', $root->get_id(), $list ), $actions['view_all_linked_orders']['url'] );
+		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $root->get_id(), $list ), $actions['view_all_linked_orders']['url'] );
 		self::assertSame( 'View all linked', $actions['view_all_linked_orders']['name'] );
 		self::assertSame( 'View all linked (opens in a new tab)', $actions['view_all_linked_orders']['title'] ?? null );
 		self::assertArrayNotHasKey( 'title', $actions['create_empty_linked_child'] );
@@ -289,9 +289,9 @@ final class ListTableTest extends TestCase {
 			return $types;
 		};
 		foreach ( array( array( $parent, 0, array( \PHP_INT_MAX ) ), array( $orphan, 1, array() ) ) as list( $order, $depth, $children ) ) {
-			$order->update_meta_data( '_dws_lo_depth', (string) $depth );
-			$order->update_meta_data( '_dws_lo_parent', 0 === $depth ? '' : (string) \PHP_INT_MAX );
-			$order->update_meta_data( '_dws_lo_children', $children );
+			$order->update_meta_data( '_tiparna_lowc_depth', (string) $depth );
+			$order->update_meta_data( '_tiparna_lowc_parent', 0 === $depth ? '' : (string) \PHP_INT_MAX );
+			$order->update_meta_data( '_tiparna_lowc_children', $children );
 			$order->save();
 		}
 		$this->open_list();
@@ -346,7 +346,7 @@ final class ListTableTest extends TestCase {
 			self::assertFalse( $enqueued( 'shop_order' ) );
 		}
 
-		wp_set_current_user( $this->create_user( 'dws-lowc-list-table-assets-editor', 'editor' ) );
+		wp_set_current_user( $this->create_user( 'tiparna-lowc-list-table-assets-editor', 'editor' ) );
 		self::assertFalse( $enqueued( $list ) );
 	}
 
@@ -357,15 +357,15 @@ final class ListTableTest extends TestCase {
 		$this->register_order_type();
 		$root  = $this->create_typed_order();
 		$child = $this->create_typed_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		$screen = $this->open_list( self::ORDER_TYPE );
 		$list   = OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders--' . self::ORDER_TYPE ) : admin_url( 'edit.php?post_type=' . self::ORDER_TYPE );
 
-		self::assertSame( 'Depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS )['dws_lo_depth'] ?? null );
-		self::assertSame( 'Child (level 2)', $this->render_cell( $child->get_id(), 'dws_lo_depth', self::ORDER_TYPE ) );
-		self::assertSame( 'Filter by depth', \trim( (string) $this->parse_filters( self::ORDER_TYPE )->querySelector( 'label[for="dws_lo_depth_filter_dropdown"]' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( 'Depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS )['tiparna_lowc_depth'] ?? null );
+		self::assertSame( 'Child (level 2)', $this->render_cell( $child->get_id(), 'tiparna_lowc_depth', self::ORDER_TYPE ) );
+		self::assertSame( 'Filter by depth', \trim( (string) $this->parse_filters( self::ORDER_TYPE )->querySelector( 'label[for="tiparna_lowc_depth_filter_dropdown"]' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		$actions = apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $root->get_id() ) );
-		self::assertSame( add_query_arg( '_dws_linked_order_id', $root->get_id(), $list ), $actions['view_all_linked_orders']['url'] ?? null );
+		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $root->get_id(), $list ), $actions['view_all_linked_orders']['url'] ?? null );
 		self::assertSame( 'Add new child test order', $actions['create_empty_linked_child']['name'] ?? null );
 	}
 
@@ -376,7 +376,7 @@ final class ListTableTest extends TestCase {
 		return $screen;
 	}
 
-	protected function render_cell( int $order_id, string $column = 'dws_lo_depth', string $type = 'shop_order' ): string {
+	protected function render_cell( int $order_id, string $column = 'tiparna_lowc_depth', string $type = 'shop_order' ): string {
 		\ob_start();
 		if ( OrderUtil::custom_orders_table_usage_is_enabled() ) {
 			do_action( 'manage_' . wc_get_page_screen_id( $type ) . '_custom_column', $column, wc_get_order( $order_id ) );

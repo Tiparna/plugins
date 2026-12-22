@@ -63,7 +63,7 @@ final class Autocompletion implements ComponentInterface {
 			return;
 		}
 
-		$tree = dws_lowc_get_orders_tree( $order_id ) ?? array();
+		$tree = tiparna_lowc_get_orders_tree( $order_id ) ?? array();
 		$pass = \array_diff_key( \array_fill_keys( $tree, true ), $this->covered );
 		try {
 			$this->covered += $pass;
@@ -82,7 +82,7 @@ final class Autocompletion implements ComponentInterface {
 					continue;
 				}
 
-				$node = dws_lowc_get_order_node( $descendant_id );
+				$node = tiparna_lowc_get_order_node( $descendant_id );
 				if ( \is_null( $node ) ) {
 					continue;
 				}

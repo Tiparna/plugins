@@ -17,14 +17,14 @@ defined( 'ABSPATH' ) || exit;
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
  *
  * @return  WP_Comment|null
  */
-function dws_ic_get_comment( $comment ): ?WP_Comment {
+function tiparna_ic_get_comment( $comment ): ?WP_Comment {
 	if ( is_array( $comment ) ) {
 		$comment = $comment['comment_ID'] ?? null;
 	}
@@ -43,15 +43,15 @@ function dws_ic_get_comment( $comment ): ?WP_Comment {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
  *
  * @return  bool|null
  */
-function dws_ic_is_internal_comment( $comment ): ?bool {
-	$comment = dws_ic_get_comment( $comment );
+function tiparna_ic_is_internal_comment( $comment ): ?bool {
+	$comment = tiparna_ic_get_comment( $comment );
 	return is_null( $comment ) ? null : Comments::TYPE === $comment->comment_type;
 }
 
@@ -60,15 +60,15 @@ function dws_ic_is_internal_comment( $comment ): ?bool {
  *
  * @api
  *
- * @since   1.1.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   int|null $post_id Optional. The post's or order's id. Default is the current post.
  *
  * @return  bool
  */
-function dws_ic_is_selected_post_type( ?int $post_id = null ): bool {
-	return in_array( Comments::get_post_type( $post_id ), dws_ic_get_selected_post_types(), true );
+function tiparna_ic_is_selected_post_type( ?int $post_id = null ): bool {
+	return in_array( Comments::get_post_type( $post_id ), tiparna_ic_get_selected_post_types(), true );
 }
 
 /**
@@ -76,7 +76,7 @@ function dws_ic_is_selected_post_type( ?int $post_id = null ): bool {
  *
  * @api
  *
- * @since   1.1.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   array<string, mixed> $args   Optional. The comment's fields, as wp_insert_comment() takes them unslashed, and its comment_meta. Default is an empty comment on the current post.
@@ -84,7 +84,7 @@ function dws_ic_is_selected_post_type( ?int $post_id = null ): bool {
  *
  * @return  int|null
  */
-function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author = null ): ?int {
+function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $author = null ): ?int {
 	$author = $author ?? wp_get_current_user();
 	$data   = array(
 		'comment_type'     => Comments::TYPE,
@@ -110,6 +110,12 @@ function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author
 	 * @param       array<string, mixed> $data The comment's fields.
 	 */
 	$data = apply_filters_deprecated( 'internal_comments/create_comment_data', array( $data ), '2.0.0', 'internal_comments/internal_comment/creation_data' );
+
+	// Code written against v1 marks a comment private under v1's meta key, through v1's function or the filter above, and nothing reads that key.
+	if ( is_array( $data['comment_meta'] ?? null ) && isset( $data['comment_meta']['dws_ic_is_private'] ) ) {
+		$data['comment_meta'][ Comments::META_PRIVATE ] = $data['comment_meta']['dws_ic_is_private'];
+		unset( $data['comment_meta']['dws_ic_is_private'] );
+	}
 
 	/**
 	 * Filters the fields of an internal comment before it is stored.
@@ -150,16 +156,16 @@ function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   int                  $post_id        The post's id.
  * @param   array<string, mixed> $args           Optional. Further WP_Comment_Query arguments, other than count and fields. Default is the post's internal comments, threaded.
  * @param   bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default false.
  *
- * @return  list<DWS_Internal_Comment>
+ * @return  list<Tiparna_Internal_Comment>
  */
-function dws_ic_get_internal_comments( int $post_id, array $args = array(), bool $include_hidden = false ): array {
+function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), bool $include_hidden = false ): array {
 	$args = array(
 		'post_id' => $post_id,
 		'type'    => Comments::TYPE,
@@ -171,11 +177,11 @@ function dws_ic_get_internal_comments( int $post_id, array $args = array(), bool
 
 	$comments = array();
 	foreach ( (array) get_comments( $args ) as $comment ) { // @phpstan-ignore argument.type (The caller's arguments are WP_Comment_Query's own.)
-		if ( ! $comment instanceof WP_Comment || ( ! $include_hidden && ! current_user_can( 'see_dws_internal_comment', (int) $comment->comment_ID ) ) ) {
+		if ( ! $comment instanceof WP_Comment || ( ! $include_hidden && ! current_user_can( 'see_tiparna_internal_comment', (int) $comment->comment_ID ) ) ) {
 			continue;
 		}
 
-		$comments[] = new DWS_Internal_Comment( ! $include_hidden && 'threaded' === $args['hierarchical'] ? Comments::keep_visible_replies( $comment ) : $comment );
+		$comments[] = new Tiparna_Internal_Comment( ! $include_hidden && 'threaded' === $args['hierarchical'] ? Comments::keep_visible_replies( $comment ) : $comment );
 	}
 
 	return $comments;
@@ -186,27 +192,27 @@ function dws_ic_get_internal_comments( int $post_id, array $args = array(), bool
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   int    $post_id        The trashed post's id.
- * @param   string $status         Optional. The status the comments had, or 'any'. Default 'dws_internal', the internal status.
+ * @param   string $status         Optional. The status the comments had, or 'any'. Default 'tiparna_internal', the internal status.
  * @param   bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default false.
  *
- * @return  list<DWS_Internal_Comment>
+ * @return  list<Tiparna_Internal_Comment>
  */
-function dws_ic_get_internal_comments_from_trash_meta( int $post_id, string $status = 'dws_internal', bool $include_hidden = false ): array {
+function tiparna_ic_get_internal_comments_from_trash_meta( int $post_id, string $status = 'tiparna_internal', bool $include_hidden = false ): array {
 	$statuses = get_post_meta( $post_id, '_wp_trash_meta_comments_status', true );
 	// v1 recorded the internal comments of a post it trashed as approved.
 	$accepted = Comments::STATUS === $status ? array( Comments::STATUS, '1' ) : array( $status );
 
 	$comments = array();
 	foreach ( is_array( $statuses ) ? $statuses : array() as $comment_id => $comment_status ) {
-		if ( ( 'any' !== $status && ! in_array( $comment_status, $accepted, true ) ) || true !== dws_ic_is_internal_comment( $comment_id ) ) {
+		if ( ( 'any' !== $status && ! in_array( $comment_status, $accepted, true ) ) || true !== tiparna_ic_is_internal_comment( $comment_id ) ) {
 			continue;
 		}
 
-		$comment = new DWS_Internal_Comment( $comment_id );
+		$comment = new Tiparna_Internal_Comment( $comment_id );
 		if ( $include_hidden || $comment->can_see() ) {
 			$comments[] = $comment;
 		}
@@ -220,14 +226,14 @@ function dws_ic_get_internal_comments_from_trash_meta( int $post_id, string $sta
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
  *
  * @return  bool|null
  */
-function dws_ic_is_private_comment( $comment ): ?bool {
+function tiparna_ic_is_private_comment( $comment ): ?bool {
 	$owners = Comments::get_private_owners( $comment );
 	return is_null( $owners ) ? null : array() !== $owners;
 }

@@ -13,22 +13,22 @@ use Tiparna\InternalComments\Plugin;
 
 defined( 'ABSPATH' ) || exit;
 
-$dws_ic_includes = glob( __DIR__ . '/includes/*.php' );
-if ( false === $dws_ic_includes ) {
+$tiparna_ic_includes = glob( __DIR__ . '/includes/*.php' );
+if ( false === $tiparna_ic_includes ) {
 	throw new RuntimeException( 'The includes directory could not be read.' );
 }
 
-sort( $dws_ic_includes );
-foreach ( $dws_ic_includes as $dws_ic_include ) {
-	if ( ! str_starts_with( basename( $dws_ic_include ), '_' ) ) { // An underscore prefix keeps a file from loading.
-		require_once $dws_ic_include;
+sort( $tiparna_ic_includes );
+foreach ( $tiparna_ic_includes as $tiparna_ic_include ) {
+	if ( ! str_starts_with( basename( $tiparna_ic_include ), '_' ) ) { // An underscore prefix keeps a file from loading.
+		require_once $tiparna_ic_include;
 	}
 }
 
 add_action(
 	'plugins_loaded',
 	static function (): void {
-		dws_ic_plugin()->boot();
+		tiparna_ic_plugin()->boot();
 	},
 	15
 );
@@ -36,7 +36,7 @@ add_action(
 	'before_woocommerce_init',
 	static function (): void {
 		if ( class_exists( FeaturesUtil::class ) ) { // WooCommerce fires the hook in releases older than the class, below the floor the boot checks later.
-			FeaturesUtil::declare_compatibility( 'custom_order_tables', DWS_IC_FILE, true );
+			FeaturesUtil::declare_compatibility( 'custom_order_tables', TIPARNA_IC_FILE, true );
 		}
 	}
 );
@@ -71,9 +71,9 @@ add_action(
 	PHP_INT_MIN
 );
 register_deactivation_hook(
-	DWS_IC_FILE,
+	TIPARNA_IC_FILE,
 	static function (): void {
-		dws_ic_plugin()->deactivate();
+		tiparna_ic_plugin()->deactivate();
 	}
 );
 
@@ -89,7 +89,7 @@ register_deactivation_hook(
  *
  * @return  Plugin
  */
-function dws_ic_plugin(): Plugin {
+function tiparna_ic_plugin(): Plugin {
 	static $plugin = null;
 	if ( ! $plugin instanceof Plugin ) {
 		$plugin = new Plugin();

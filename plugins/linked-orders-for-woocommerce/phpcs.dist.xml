@@ -28,15 +28,20 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="dws_lowc"/>
+				<element value="tiparna_lowc"/>
 				<element value="linked_orders_for_woocommerce"/>
 				<element value="Tiparna\LinkedOrders"/>
 			</property>
 		</properties>
 	</rule>
 
-	<!-- v1 named the model class, which the plugin keeps as API. -->
+	<!-- The model class takes the organization's prefix, in the shape of the name v1 gave it. -->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound">
-		<exclude-pattern>*/models/DWS_Order_Node\.php</exclude-pattern>
+		<exclude-pattern>*/models/Tiparna_Order_Node\.php</exclude-pattern>
+	</rule>
+
+	<!-- v1 named these constants, which the plugin keeps as deprecated API. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+		<exclude-pattern>*/includes/deprecated\.php</exclude-pattern>
 	</rule>
 </ruleset>

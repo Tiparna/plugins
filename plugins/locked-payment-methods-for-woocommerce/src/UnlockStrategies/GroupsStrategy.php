@@ -23,7 +23,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * @since   2.0.0
  * @version 2.0.0
  */
-final class GroupsStrategy implements ComponentInterface, ConditionalComponentInterface, \DWS_LPMWC_Unlock_Strategy {
+final class GroupsStrategy implements ComponentInterface, ConditionalComponentInterface, \Tiparna_LPMWC_Unlock_Strategy {
 	// region FIELDS AND CONSTANTS
 
 	/**

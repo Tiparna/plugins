@@ -59,7 +59,7 @@ final class OrderDeletion implements ComponentInterface {
 	 * @return  void
 	 */
 	public function reroot_post_children( int $post_id, \WP_Post $post ): void {
-		if ( \in_array( $post->post_type, dws_lowc_get_supported_order_types(), true ) ) {
+		if ( \in_array( $post->post_type, tiparna_lowc_get_supported_order_types(), true ) ) {
 			Linking::reroot_children( $post_id );
 		}
 	}

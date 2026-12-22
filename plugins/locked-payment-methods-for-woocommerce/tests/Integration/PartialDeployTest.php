@@ -27,7 +27,7 @@ final class PartialDeployTest extends TestCase {
 	protected const string NOTICES = 'require_once ABSPATH . "wp-admin/includes/plugin.php"; wp_set_current_user( 1 ); ob_start(); do_action( "all_admin_notices" ); $html = Dom\\HTMLDocument::createFromString( "<!DOCTYPE html><html><body>" . ob_get_clean() . "</body></html>", LIBXML_NOERROR ); echo wp_json_encode( array_map( static fn ( Dom\\Element $notice ): string => trim( $notice->textContent ), iterator_to_array( $html->querySelectorAll( "div.notice" ) ) ) );';
 
 	// Finds the notice the entry hooks for an incomplete build, and prints whether the plugin booted, what an administrator and a visitor see of the notice, and whether a visitor is offered the locked cash on delivery.
-	protected const string PROBE = '$notice = null; foreach ( isset( $GLOBALS["wp_filter"]["all_admin_notices"] ) ? $GLOBALS["wp_filter"]["all_admin_notices"]->callbacks : array() as $callbacks ) { foreach ( $callbacks as $callback ) { if ( $callback["function"] instanceof Closure && DWS_LPMWC_FILE === new ReflectionFunction( $callback["function"] )->getFileName() ) { $notice = $callback["function"]; } } } $seen = array(); foreach ( array( 1, 0 ) as $user ) { wp_set_current_user( $user ); ob_start(); if ( $notice instanceof Closure ) { $notice(); } $seen[] = trim( wp_strip_all_tags( (string) ob_get_clean() ) ); } echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/succeeded" ), $seen, array_key_exists( "cod", apply_filters( "woocommerce_available_payment_gateways", WC()->payment_gateways()->payment_gateways() ) ) ) );';
+	protected const string PROBE = '$notice = null; foreach ( isset( $GLOBALS["wp_filter"]["all_admin_notices"] ) ? $GLOBALS["wp_filter"]["all_admin_notices"]->callbacks : array() as $callbacks ) { foreach ( $callbacks as $callback ) { if ( $callback["function"] instanceof Closure && TIPARNA_LPMWC_FILE === new ReflectionFunction( $callback["function"] )->getFileName() ) { $notice = $callback["function"]; } } } $seen = array(); foreach ( array( 1, 0 ) as $user ) { wp_set_current_user( $user ); ob_start(); if ( $notice instanceof Closure ) { $notice(); } $seen[] = trim( wp_strip_all_tags( (string) ob_get_clean() ) ); } echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/succeeded" ), $seen, array_key_exists( "cod", apply_filters( "woocommerce_available_payment_gateways", WC()->payment_gateways()->payment_gateways() ) ) ) );';
 
 	#[Before]
 	protected function lock_cash_on_delivery(): void {
@@ -49,7 +49,7 @@ final class PartialDeployTest extends TestCase {
 
 	#[DataProvider( 'missing_build_files' )]
 	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file ): void {
-		$path = \dirname( DWS_LPMWC_FILE ) . "/$file";
+		$path = \dirname( TIPARNA_LPMWC_FILE ) . "/$file";
 		\rename( $path, "$path.hidden" );
 		try {
 			$request = self::request( self::PROBE );
@@ -82,7 +82,7 @@ final class PartialDeployTest extends TestCase {
 	public function test_an_uninstall_whose_engine_is_missing_keeps_the_data_and_lets_the_web_delete_the_files(): void {
 		$consent = get_option( Options::DELETE_DATA );
 		update_option( Options::DELETE_DATA, 'yes' );
-		$log = (string) \tempnam( \sys_get_temp_dir(), 'dws-lpmwc-uninstall-' );
+		$log = (string) \tempnam( \sys_get_temp_dir(), 'tiparna-lpmwc-uninstall-' );
 		\ini_set( 'error_log', $log );
 		\spl_autoload_register(
 			static function ( string $class_name ): void {
@@ -95,7 +95,7 @@ final class PartialDeployTest extends TestCase {
 		);
 
 		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( DWS_LPMWC_FILE ) ) );
+			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_LPMWC_FILE ) ) );
 			self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 			self::assertStringContainsString( 'kept its data on uninstall', (string) \file_get_contents( $log ) );
 		} finally {

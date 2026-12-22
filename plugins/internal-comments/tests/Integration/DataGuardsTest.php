@@ -108,7 +108,7 @@ final class DataGuardsTest extends TestCase {
 			$mailed[] = $mail['subject'];
 			return true;
 		};
-		$refuse  = static fn ( string $query ): string => \str_contains( $query, "SET `comment_approved` = 'dws_internal'" ) ? '' : $query;
+		$refuse  = static fn ( string $query ): string => \str_contains( $query, "SET `comment_approved` = 'tiparna_internal'" ) ? '' : $query;
 		$notify  = get_option( 'comments_notify' );
 		update_option( 'comments_notify', '1' );
 		add_filter( 'pre_wp_mail', $record, 10, 2 );
@@ -263,11 +263,11 @@ final class DataGuardsTest extends TestCase {
 		foreach ( array( 'comment_approved', 'comment_date', 'comment_date_gmt', 'comment_author', 'comment_author_email', 'user_id', 'comment_post_ID', 'comment_type', 'comment_parent' ) as $field ) {
 			self::assertSame( $before?->$field, $after?->$field, "The update changed $field." );
 		}
-		$changes = get_comment_meta( $comment, '_dws_ic_change_id', false );
+		$changes = get_comment_meta( $comment, '_tiparna_ic_change_id', false );
 		self::assertCount( 1, $changes );
-		self::assertSame( 'First', get_comment_meta( $comment, "_dws_ic_previous_content_{$changes[0]}", true ) );
-		self::assertSame( (string) $this->admin, (string) get_comment_meta( $comment, "_dws_ic_changed_by_{$changes[0]}", true ) );
-		self::assertEqualsWithDelta( \time(), (int) get_comment_meta( $comment, "_dws_ic_changed_time_{$changes[0]}", true ), 60 );
+		self::assertSame( 'First', get_comment_meta( $comment, "_tiparna_ic_previous_content_{$changes[0]}", true ) );
+		self::assertSame( (string) $this->admin, (string) get_comment_meta( $comment, "_tiparna_ic_changed_by_{$changes[0]}", true ) );
+		self::assertEqualsWithDelta( \time(), (int) get_comment_meta( $comment, "_tiparna_ic_changed_time_{$changes[0]}", true ), 60 );
 	}
 
 	public function test_an_update_of_another_comment_records_no_revision(): void {
@@ -280,7 +280,7 @@ final class DataGuardsTest extends TestCase {
 			)
 		);
 
-		self::assertSame( array(), get_comment_meta( $public, '_dws_ic_change_id', false ) );
+		self::assertSame( array(), get_comment_meta( $public, '_tiparna_ic_change_id', false ) );
 	}
 
 	public function test_an_internal_comment_stored_with_another_status_is_stored_internal(): void {
@@ -375,7 +375,7 @@ final class DataGuardsTest extends TestCase {
 	// A reply written while its thread was open would otherwise make its author an owner of the private thread once the comment above it is deleted.
 	public function test_a_comment_becomes_private_only_before_anyone_replies(): void {
 		wp_set_current_user( $this->admin );
-		$reply   = fn ( int $replied_to ): int => (int) dws_ic_create_internal_comment(
+		$reply   = fn ( int $replied_to ): int => (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $this->post,
 				'comment_parent'  => $replied_to,
@@ -390,7 +390,7 @@ final class DataGuardsTest extends TestCase {
 		foreach ( array( $this->admin, 0 ) as $user ) {
 			wp_set_current_user( $user );
 			self::assertFalse( update_comment_meta( $replied, Comments::META_PRIVATE, 'yes' ) );
-			self::assertFalse( dws_ic_is_private_comment( $replied ) );
+			self::assertFalse( tiparna_ic_is_private_comment( $replied ) );
 		}
 		wp_set_current_user( $this->admin );
 		$stored = get_option( Options::PRIVATE_COMMENTS );
@@ -401,7 +401,7 @@ final class DataGuardsTest extends TestCase {
 		} finally {
 			update_option( Options::PRIVATE_COMMENTS, $stored );
 		}
-		self::assertTrue( dws_ic_is_private_comment( $alone ) );
+		self::assertTrue( tiparna_ic_is_private_comment( $alone ) );
 	}
 
 	// The meta box and the edit screen offer privacy only where the site allows it and to users who may post private comments.
@@ -428,7 +428,7 @@ final class DataGuardsTest extends TestCase {
 		self::assertFalse( $disabled );
 		self::assertFalse( $without );
 		self::assertNotFalse( $allowed );
-		self::assertTrue( dws_ic_is_private_comment( $comment ) );
+		self::assertTrue( tiparna_ic_is_private_comment( $comment ) );
 	}
 
 	public function test_only_a_comments_author_changes_whether_it_is_private(): void {
@@ -437,14 +437,46 @@ final class DataGuardsTest extends TestCase {
 		wp_set_current_user( $this->other );
 		self::assertFalse( update_comment_meta( $comment, Comments::META_PRIVATE, 'no' ) );
 		self::assertFalse( delete_comment_meta( $comment, Comments::META_PRIVATE ) );
-		self::assertTrue( dws_ic_is_private_comment( $comment ) );
+		self::assertTrue( tiparna_ic_is_private_comment( $comment ) );
 
 		wp_set_current_user( $this->admin );
 		self::assertTrue( update_comment_meta( $comment, Comments::META_PRIVATE, 'no' ) );
-		self::assertFalse( dws_ic_is_private_comment( $comment ) );
+		self::assertFalse( tiparna_ic_is_private_comment( $comment ) );
 
 		wp_set_current_user( 0 ); // Code that runs as no one, such as WP-CLI or a scheduled job, keeps its say.
 		self::assertTrue( update_comment_meta( $comment, Comments::META_PRIVATE, 'yes' ) );
+	}
+
+	// The migration's batches run on a schedule, so until they reach a comment v1 stored it keeps v1's type and status, which the plugin's own capabilities do not cover.
+	public function test_a_comment_still_under_v1s_type_stays_out_of_every_query_and_unchangeable_through_core(): void {
+		global $wpdb;
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for v1, which ran without the plugin's guards.
+			$wpdb->comments,
+			array(
+				'comment_post_ID'  => $this->post,
+				'comment_type'     => 'dws_internal',
+				'comment_approved' => '1',
+				'user_id'          => 1,
+			)
+		);
+		$comment = (int) $wpdb->insert_id;
+		wp_set_current_user( 1 );
+
+		foreach ( array( array(), array( 'type' => 'dws_internal' ), array( 'status' => array( Comments::STATUS, 'approve' ) ) ) as $args ) {
+			self::assertSame(
+				array(),
+				get_comments(
+					$args + array(
+						'post_id' => $this->post,
+						'fields'  => 'ids',
+					)
+				)
+			);
+		}
+		self::assertFalse( current_user_can( 'edit_comment', $comment ) );
+		foreach ( array( 'GET', 'PUT', 'DELETE' ) as $method ) {
+			self::assertSame( 403, rest_do_request( new \WP_REST_Request( $method, "/wp/v2/comments/$comment" ) )->get_status(), $method );
+		}
 	}
 
 	public function test_wordpress_reads_leave_internal_comments_out_without_the_plugin(): void {
@@ -463,7 +495,7 @@ final class DataGuardsTest extends TestCase {
 	}
 
 	protected function comment( string $content = 'Internal', array $meta = array() ): int {
-		return (int) dws_ic_create_internal_comment(
+		return (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $this->post,
 				'comment_content' => $content,

@@ -18,12 +18,12 @@ defined( 'ABSPATH' ) || exit;
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @return  string[]
  */
-function dws_lowc_get_supported_order_types(): array {
+function tiparna_lowc_get_supported_order_types(): array {
 	/**
 	 * Filters the order types whose orders can be linked.
 	 *
@@ -40,20 +40,20 @@ function dws_lowc_get_supported_order_types(): array {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
  * @return  bool|null
  */
-function dws_lowc_is_supported_order( $order ): ?bool {
+function tiparna_lowc_is_supported_order( $order ): ?bool {
 	if ( false === $order ) { // wc_get_order() reads the global post for false.
 		return null;
 	}
 
 	$order = OrderTypes::get_order( $order );
-	return $order instanceof WC_Order ? in_array( $order->get_type(), dws_lowc_get_supported_order_types(), true ) : null;
+	return $order instanceof WC_Order ? in_array( $order->get_type(), tiparna_lowc_get_supported_order_types(), true ) : null;
 }
 
 /**
@@ -63,7 +63,7 @@ function dws_lowc_is_supported_order( $order ): ?bool {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   string        $order_type The order type, which the order's type replaces when an order is given.
@@ -71,7 +71,7 @@ function dws_lowc_is_supported_order( $order ): ?bool {
  *
  * @return  string[]
  */
-function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_order', ?WC_Order $order = null ): array {
+function tiparna_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_order', ?WC_Order $order = null ): array {
 	$statuses   = OrderTypes::get_statuses();
 	$order_type = is_null( $order ) ? $order_type : $order->get_type();
 
@@ -95,7 +95,7 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   int                  $parent_id The id of the parent order.
@@ -103,9 +103,9 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
  *
  * @return  int|WP_Error|null
  */
-function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
+function tiparna_lowc_create_linked_child( int $parent_id, array $args = array() ) {
 	$parent = OrderTypes::get_order( $parent_id );
-	if ( ! $parent instanceof WC_Order || ! in_array( $parent->get_type(), dws_lowc_get_supported_order_types(), true ) ) {
+	if ( ! $parent instanceof WC_Order || ! in_array( $parent->get_type(), tiparna_lowc_get_supported_order_types(), true ) ) {
 		return null;
 	}
 
@@ -114,7 +114,7 @@ function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
 		array(
 			'status'          => 'pending',
 			'customer_id'     => $parent->get_customer_id(),
-			'created_via'     => 'dws-linking',
+			'created_via'     => 'tiparna-linking',
 			'create_function' => 'wc_create_order',
 		)
 	);
@@ -151,7 +151,7 @@ function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
 		return $child;
 	}
 
-	$node = $child instanceof WC_Order ? dws_lowc_get_order_node( $child ) : null;
+	$node = $child instanceof WC_Order ? tiparna_lowc_get_order_node( $child ) : null;
 	if ( ! $child instanceof WC_Order || is_null( $node ) || $parent_id === $child->get_id() || $node->has_parent() || $node->has_children() ) {
 		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' ), '1.0.0' );
 		return null;
@@ -185,9 +185,9 @@ function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
 	do_action( 'linked_orders_for_woocommerce/linked_order/created', $child, $parent );
 
 	$child->save();
-	if ( true !== dws_lowc_link_orders( $parent_id, $child->get_id() ) ) {
+	if ( true !== tiparna_lowc_link_orders( $parent_id, $child->get_id() ) ) {
 		$child->delete( true );
-		return new WP_Error( 'dws_lowc_link_refused', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
+		return new WP_Error( 'tiparna_lowc_link_refused', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
 	}
 
 	return $child->get_id();

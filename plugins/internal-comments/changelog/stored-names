@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Internal comments move from the comment type dws_internal to tiparna_internal, their meta from dws_ic_is_private and _dws_ic_ keys to _tiparna_ic_is_private and _tiparna_ic_ keys, and the plugin's capabilities from names with dws_internal_comment to the same names with tiparna_internal_comment, such as see_tiparna_internal_comments, for every role that holds or is denied one. The update moves them once and no old name keeps working, except dws_ic_is_private in the comment_meta passed when creating a comment, so code that queries the type or the meta or checks a capability needs the new name, as does a capability given to a single user.

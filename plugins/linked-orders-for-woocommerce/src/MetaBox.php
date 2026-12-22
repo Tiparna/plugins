@@ -46,13 +46,13 @@ final class MetaBox implements ComponentInterface {
 			return;
 		}
 
-		$node = dws_lowc_get_order_node( $post_or_order );
+		$node = tiparna_lowc_get_order_node( $post_or_order );
 		if ( \is_null( $node ) ) {
 			return;
 		}
 
 		add_meta_box(
-			'dws-linked-orders',
+			'tiparna-linked-orders',
 			esc_html_x( 'Linked orders', 'metabox heading', 'linked-orders-for-woocommerce' ),
 			array( $this, 'render_meta_box' ),
 			$screen_id,
@@ -71,7 +71,7 @@ final class MetaBox implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_meta_box( mixed $post_or_order ): void {
-		$node = dws_lowc_get_order_node( $post_or_order );
+		$node = tiparna_lowc_get_order_node( $post_or_order );
 		if ( \is_null( $node ) ) {
 			return;
 		}
@@ -122,7 +122,7 @@ final class MetaBox implements ComponentInterface {
 		if ( ! \is_null( $parent ) || $node->has_children() ) {
 			?>
 			<p>
-				<a class="tiparna-linked-orders__tree" href="<?php echo esc_url( add_query_arg( '_dws_linked_order_id', $node->get_order()->get_id(), OrderTypes::get_list_url( $node->get_post_type() ) ) ); ?>" target="_blank">
+				<a class="tiparna-linked-orders__tree" href="<?php echo esc_url( add_query_arg( '_tiparna_linked_order_id', $node->get_order()->get_id(), OrderTypes::get_list_url( $node->get_post_type() ) ) ); ?>" target="_blank">
 					<?php esc_html_e( 'View all linked', 'linked-orders-for-woocommerce' ); ?>
 					<span class="screen-reader-text"><?php echo esc_html( $new_tab ); ?></span>
 				</a>
@@ -147,7 +147,7 @@ final class MetaBox implements ComponentInterface {
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/meta_box/after_add_new_child_button.
 		 *
-		 * @param       \DWS_Order_Node $node The edited order's node.
+		 * @param       \Tiparna_Order_Node $node The edited order's node.
 		 */
 		do_action_deprecated( 'linked_orders_for_woocommerce/metabox_output/after_add_new_child_button', array( $node ), '2.0.0', 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button' );
 
@@ -157,7 +157,7 @@ final class MetaBox implements ComponentInterface {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   \DWS_Order_Node $node The edited order's node.
+		 * @param   \Tiparna_Order_Node $node The edited order's node.
 		 */
 		do_action( 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button', $node );
 	}

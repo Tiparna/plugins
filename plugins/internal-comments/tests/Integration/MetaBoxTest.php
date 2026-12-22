@@ -220,7 +220,7 @@ final class MetaBoxTest extends TestCase {
 	public function test_the_markup_hooks_fire_v1s_names_first_then_v2s(): void {
 		$comment = $this->comment( 'Hooked' );
 		$classes = static fn ( array $classes ): array => \array_merge( $classes, array( 'from-v2' ) );
-		$action  = static function ( \DWS_Internal_Comment $comment ): void {
+		$action  = static function ( \Tiparna_Internal_Comment $comment ): void {
 			echo '<span class="from-action">' . esc_html( (string) $comment->comment_ID ) . '</span>';
 		};
 		add_filter( 'internal_comments/meta_box/comment_classes', $classes );
@@ -329,7 +329,7 @@ final class MetaBoxTest extends TestCase {
 	}
 
 	protected function comment( string $content, array $meta = array(), int $parent_id = 0 ): int {
-		return (int) dws_ic_create_internal_comment(
+		return (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $this->post,
 				'comment_content' => $content,
@@ -341,6 +341,6 @@ final class MetaBoxTest extends TestCase {
 	}
 
 	protected static function make_assets(): Assets {
-		return new Assets( new PluginIdentity( DWS_IC_FILE, Plugin::SLUG, Plugin::PREFIX ) );
+		return new Assets( new PluginIdentity( TIPARNA_IC_FILE, Plugin::SLUG, Plugin::PREFIX ) );
 	}
 }

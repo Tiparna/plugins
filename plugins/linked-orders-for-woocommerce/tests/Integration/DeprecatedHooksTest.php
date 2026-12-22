@@ -65,7 +65,7 @@ final class DeprecatedHooksTest extends TestCase {
 		$made  = static fn ( mixed $value ): mixed => match ( true ) {
 			\is_bool( $value ) => ! $value,
 			\is_string( $value ) => $value . ' (v1)',
-			\is_array( $value ) => $value + array( 'dws_lowc_v1' => 'dws_lowc_v1' ),
+			\is_array( $value ) => $value + array( 'tiparna_lowc_v1' => 'tiparna_lowc_v1' ),
 			default => $value,
 		};
 		$spy   = static function ( mixed ...$arguments ) use ( &$fired, $made ): mixed {
@@ -111,25 +111,25 @@ final class DeprecatedHooksTest extends TestCase {
 	}
 
 	protected function read_supported_order_types(): void {
-		dws_lowc_get_supported_order_types();
+		tiparna_lowc_get_supported_order_types();
 	}
 
 	protected function read_valid_statuses(): void {
-		dws_lowc_get_valid_statuses_for_new_child();
+		tiparna_lowc_get_valid_statuses_for_new_child();
 	}
 
 	protected function create_linked_child(): void {
-		$id = dws_lowc_create_linked_child( $this->create_order()->get_id() );
+		$id = tiparna_lowc_create_linked_child( $this->create_order()->get_id() );
 		self::assertIsInt( $id );
 		$this->orders[] = $id;
 	}
 
 	protected function format_node_name(): void {
-		dws_lowc_get_order_node( $this->create_order() )?->get_formatted_name();
+		tiparna_lowc_get_order_node( $this->create_order() )?->get_formatted_name();
 	}
 
 	protected function check_child_creation(): void {
-		dws_lowc_get_order_node( $this->create_order() )?->can_create_child();
+		tiparna_lowc_get_order_node( $this->create_order() )?->can_create_child();
 	}
 
 	// A lone order's tree is the order alone, so each autocompletion filter runs once.
@@ -145,7 +145,7 @@ final class DeprecatedHooksTest extends TestCase {
 		$order  = $this->create_order();
 		$screen = wc_get_page_screen_id( 'shop-order' );
 		do_action( 'add_meta_boxes', $screen, $order );
-		$box = $wp_meta_boxes[ $screen ]['side']['default']['dws-linked-orders'];
+		$box = $wp_meta_boxes[ $screen ]['side']['default']['tiparna-linked-orders'];
 
 		\ob_start();
 		\call_user_func( $box['callback'], $order, $box );
@@ -160,7 +160,7 @@ final class DeprecatedHooksTest extends TestCase {
 	protected function render_depth_cell(): void {
 		$screen = $this->open_list();
 		\ob_start();
-		do_action( "manage_{$screen}_custom_column", 'dws_lo_depth', $this->create_order() );
+		do_action( "manage_{$screen}_custom_column", 'tiparna_lowc_depth', $this->create_order() );
 		\ob_end_clean();
 	}
 

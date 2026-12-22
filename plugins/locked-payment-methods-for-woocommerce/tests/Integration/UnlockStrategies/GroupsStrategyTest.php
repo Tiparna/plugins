@@ -51,7 +51,7 @@ final class GroupsStrategyTest extends TestCase {
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		self::$notices  = new AdminNotices( new PluginIdentity( DWS_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
+		self::$notices  = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		self::$strategy = new GroupsStrategy( self::$notices );
 		self::$strategy->register_hooks();
 		foreach ( array( 'administrator', 'shop_manager', 'customer', 'subscriber' ) as $role ) {
@@ -84,7 +84,7 @@ final class GroupsStrategyTest extends TestCase {
 			\Groups_Group::delete( $group );
 			delete_option( self::key( $group ) );
 		}
-		unset( $_POST['dws_lpmwc_group'] );
+		unset( $_POST['tiparna_lpmwc_group'] );
 		wp_set_current_user( 0 );
 	}
 
@@ -99,12 +99,12 @@ final class GroupsStrategyTest extends TestCase {
 	}
 
 	public function test_the_settings_show_the_groups_switch_while_groups_is_active(): void {
-		$fields = new Settings()->get_section_fields( 'advanced', 'dws-locked-payment-methods' );
+		$fields = new Settings()->get_section_fields( 'advanced', 'tiparna-locked-payment-methods' );
 		$switch = \array_values( \array_filter( $fields, static fn ( array $field ): bool => Options::UNLOCK_VIA_GROUPS === ( $field['id'] ?? null ) ) );
 
 		self::assertSame( 'checkbox', $switch[0]['type'] ?? null );
 		self::assertSame( 'no', $switch[0]['default'] ?? null );
-		self::assertContains( 'dws-wc-lpm_integrations', \array_column( $fields, 'id' ) );
+		self::assertContains( 'tiparna_lpmwc_integrations', \array_column( $fields, 'id' ) );
 	}
 
 	public function test_a_member_of_a_group_or_of_its_subgroup_is_unlocked_for_the_groups_methods(): void {
@@ -128,7 +128,7 @@ final class GroupsStrategyTest extends TestCase {
 		// A request of its own boots the plugin with the switch off, so no Groups strategy answers there.
 		$off = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_groups( "cod", ' . self::$users['customer'] . ' ) );' );
 		self::assertSame( 'true', $off['last'], $off['output'] );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_groups', 'dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
+		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_groups', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 
 	public function test_the_group_forms_offer_the_locked_methods_to_a_user_with_both_capabilities(): void {
@@ -183,20 +183,20 @@ final class GroupsStrategyTest extends TestCase {
 		$group = $this->create_group( 'LPM saved' );
 		wp_set_current_user( self::$users['administrator'] );
 
-		$_POST['dws_lpmwc_group'] = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
+		$_POST['tiparna_lpmwc_group'] = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 		do_action( 'groups_admin_groups_add_submit_success', $group );
 		self::assertSame( array( 'bacs' ), get_option( self::key( $group ) ) );
 		self::assertSame( 'on', $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT autoload FROM %i WHERE option_name = %s', $GLOBALS['wpdb']->options, self::key( $group ) ) ) );
 
-		$_POST['dws_lpmwc_group'] = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'paypal' ) );
+		$_POST['tiparna_lpmwc_group'] = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'paypal' ) );
 		do_action( 'groups_admin_groups_edit_submit_success', $group );
 		self::assertSame( array( 'bacs' ), get_option( self::key( $group ) ) );
-		$rejections = \array_values( \array_filter( self::$notices->get_notices( NoticeScope::User ), static fn ( Notice $notice ): bool => 'rejection-dws_lpmwc_unlocked_payment_methods' === $notice->id ) );
+		$rejections = \array_values( \array_filter( self::$notices->get_notices( NoticeScope::User ), static fn ( Notice $notice ): bool => 'rejection-tiparna_lpmwc_unlocked_payment_methods' === $notice->id ) );
 		self::assertCount( 1, $rejections );
 		self::assertStringContainsString( (string) \Groups_Group::read( $group )->name, $rejections[0]->message );
-		self::$notices->remove( 'rejection-dws_lpmwc_unlocked_payment_methods', NoticeScope::User );
+		self::$notices->remove( 'rejection-tiparna_lpmwc_unlocked_payment_methods', NoticeScope::User );
 
-		$_POST['dws_lpmwc_group'] = array( 'dws_lpmwc_unlocked_payment_methods' => '' );
+		$_POST['tiparna_lpmwc_group'] = array( 'tiparna_lpmwc_unlocked_payment_methods' => '' );
 		do_action( 'groups_admin_groups_edit_submit_success', $group );
 		self::assertFalse( get_option( self::key( $group ) ) );
 		self::assertSame(
@@ -220,7 +220,7 @@ final class GroupsStrategyTest extends TestCase {
 		try {
 			$_POST[ GROUPS_ADMIN_GROUPS_NONCE ] = wp_create_nonce( 'groups-add' );
 			$_POST['name-field']                = 'LPM submitted';
-			$_POST['dws_lpmwc_group']           = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'cod' ) );
+			$_POST['tiparna_lpmwc_group']       = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ) );
 			$group                              = (int) groups_admin_groups_add_submit();
 			$this->groups[]                     = $group;
 			self::assertGreaterThan( 0, $group );
@@ -228,7 +228,7 @@ final class GroupsStrategyTest extends TestCase {
 
 			$_POST[ GROUPS_ADMIN_GROUPS_NONCE ] = wp_create_nonce( 'groups-add' );
 			$_POST['group-id-field']            = $group;
-			$_POST['dws_lpmwc_group']           = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
+			$_POST['tiparna_lpmwc_group']       = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 			add_filter( 'wp_die_handler', $die );
 			try {
 				groups_admin_groups_edit_submit();
@@ -259,7 +259,7 @@ final class GroupsStrategyTest extends TestCase {
 				get_userdata( $user )->add_cap( $capability );
 				wp_set_current_user( $user );
 				self::assertSame( '', apply_filters( 'groups_admin_groups_edit_form_after_fields', '', $group ), $capability );
-				$_POST['dws_lpmwc_group'] = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
+				$_POST['tiparna_lpmwc_group'] = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 				do_action( 'groups_admin_groups_edit_submit_success', $group );
 				self::assertFalse( get_option( self::key( $group ) ), $capability );
 			}
@@ -270,7 +270,7 @@ final class GroupsStrategyTest extends TestCase {
 		}
 
 		wp_set_current_user( self::$users['administrator'] );
-		unset( $_POST['dws_lpmwc_group'] );
+		unset( $_POST['tiparna_lpmwc_group'] );
 		do_action( 'groups_admin_groups_edit_submit_success', $group );
 		self::assertFalse( get_option( self::key( $group ) ) );
 	}
@@ -295,8 +295,8 @@ final class GroupsStrategyTest extends TestCase {
 		update_option( "dws-wc-lpm_groups-settings_$merged", array( 'cod', 7 ) );
 		update_option( self::key( $merged ), array( 'cheque' ) );
 
-		Migrations::get_steps()[4]();
-		Migrations::get_steps()[4]();
+		Migrations::get_steps()[5]();
+		Migrations::get_steps()[5]();
 
 		self::assertSame( array( 'cod' ), get_option( self::key( $moved ) ) );
 		self::assertSame( array( 'cheque', 'cod' ), get_option( self::key( $merged ) ) );
@@ -311,7 +311,7 @@ final class GroupsStrategyTest extends TestCase {
 		add_filter( 'pre_update_option_' . self::key( $group ), $refuse, 10, 2 );
 
 		try {
-			Migrations::get_steps()[4]();
+			Migrations::get_steps()[5]();
 			self::fail( 'The step stored nothing and still went on.' );
 		} catch ( \RuntimeException ) {
 			self::assertFalse( get_option( self::key( $group ) ) );
@@ -335,14 +335,14 @@ final class GroupsStrategyTest extends TestCase {
 	}
 
 	protected static function key( int $group_id ): string {
-		return "dws_lpmwc_group_{$group_id}_unlocked_payment_methods";
+		return "tiparna_lpmwc_group_{$group_id}_unlocked_payment_methods";
 	}
 
 
 
 	protected static function choices( \Dom\HTMLDocument $form ): array {
 		$choices = array();
-		foreach ( $form->querySelectorAll( 'input[type="checkbox"][name="dws_lpmwc_group[dws_lpmwc_unlocked_payment_methods][]"]' ) as $input ) {
+		foreach ( $form->querySelectorAll( 'input[type="checkbox"][name="tiparna_lpmwc_group[tiparna_lpmwc_unlocked_payment_methods][]"]' ) as $input ) {
 			$choices[ (string) $input->getAttribute( 'value' ) ] = $input->hasAttribute( 'checked' );
 		}
 

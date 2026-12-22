@@ -24,7 +24,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * @since   2.0.0
  * @version 2.0.0
  */
-final class OrderStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \DWS_LPMWC_Grant_Strategy {
+final class OrderStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \Tiparna_LPMWC_Grant_Strategy {
 	// region FIELDS AND CONSTANTS
 
 	/**

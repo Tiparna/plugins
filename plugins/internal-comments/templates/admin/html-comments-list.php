@@ -9,7 +9,7 @@
  *
  * @package Tiparna\InternalComments
  *
- * @var     array{comments: list<DWS_Internal_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
+ * @var     array{comments: list<Tiparna_Internal_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -19,12 +19,12 @@ if ( array() === $args['comments'] ) : ?>
 <?php else : ?>
 	<ul class="tiparna-internal-comments__list">
 		<?php
-		foreach ( $args['comments'] as $dws_ic_comment ) {
+		foreach ( $args['comments'] as $tiparna_ic_comment ) {
 			load_template(
 				__DIR__ . '/html-comment.php',
 				false,
 				array(
-					'comment' => $dws_ic_comment,
+					'comment' => $tiparna_ic_comment,
 					'level'   => 0,
 				)
 			);

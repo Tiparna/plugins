@@ -68,7 +68,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. Most hooks are renamed, setting getters and node setters deprecated, old names working. Removed: eight settings hooks, notice-markup hooks, accessors, Freemius, dws- CSS classes. A link refuses a child with children; order reads await the boot.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the order meta (_tiparna_lowc_), the created_via source and the capabilities: update code that names them. Old functions and most hooks work, deprecated; settings hooks, accessors and CSS classes go.
 
 == Changelog ==
 

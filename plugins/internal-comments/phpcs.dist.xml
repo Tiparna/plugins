@@ -10,9 +10,9 @@
 	<rule ref="WordPress.WP.Capabilities">
 		<properties>
 			<property name="custom_capabilities" type="array">
-				<element value="see_dws_internal_comment"/>
-				<element value="edit_dws_internal_comment"/>
-				<element value="trash_dws_internal_comment"/>
+				<element value="see_tiparna_internal_comment"/>
+				<element value="edit_tiparna_internal_comment"/>
+				<element value="trash_tiparna_internal_comment"/>
 			</property>
 		</properties>
 	</rule>
@@ -30,15 +30,20 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="dws_ic"/>
+				<element value="tiparna_ic"/>
 				<element value="internal_comments"/>
 				<element value="Tiparna\InternalComments"/>
 			</property>
 		</properties>
 	</rule>
 
-	<!-- v1 named the model class, which the plugin keeps as API. -->
+	<!-- The model class takes the organization's prefix, in the shape of the name v1 gave it. -->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound">
-		<exclude-pattern>*/models/DWS_Internal_Comment\.php</exclude-pattern>
+		<exclude-pattern>*/models/Tiparna_Internal_Comment\.php</exclude-pattern>
+	</rule>
+
+	<!-- v1 named these constants, which the plugin keeps as deprecated API. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+		<exclude-pattern>*/includes/deprecated\.php</exclude-pattern>
 	</rule>
 </ruleset>

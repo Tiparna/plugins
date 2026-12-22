@@ -25,7 +25,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * @since   2.0.0
  * @version 2.0.0
  */
-final class UserProfileStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \DWS_LPMWC_Grant_Strategy {
+final class UserProfileStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \Tiparna_LPMWC_Grant_Strategy {
 	// region FIELDS AND CONSTANTS
 
 	/**
@@ -49,14 +49,14 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	protected const string FORM = Plugin::PREFIX . '_user_profile';
 
 	/**
-	 * The Users screen's column of each user's locked payment methods, under v1's id, which keeps the column's screen options.
+	 * The Users screen's column of each user's locked payment methods.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string COLUMN = 'dws_lpm_unlocked_for';
+	protected const string COLUMN = 'tiparna_lpmwc_unlocked_for';
 
 	/**
 	 * The Users screen's filter by unlocked payment method, whose two dropdowns post it with a _top or _bottom suffix.

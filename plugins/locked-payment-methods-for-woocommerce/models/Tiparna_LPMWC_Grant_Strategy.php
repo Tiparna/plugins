@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * @since   2.0.0
  * @version 2.0.0
  */
-interface DWS_LPMWC_Grant_Strategy extends DWS_LPMWC_Unlock_Strategy {
+interface Tiparna_LPMWC_Grant_Strategy extends Tiparna_LPMWC_Unlock_Strategy {
 	/**
 	 * Returns the ids of the payment methods granted to a subject.
 	 *

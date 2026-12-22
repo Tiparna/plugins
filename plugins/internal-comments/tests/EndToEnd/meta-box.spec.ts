@@ -10,8 +10,8 @@ test.describe( 'Meta box', () => {
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		storeSettings( {
-			dws_ic_post_types: [ 'post', 'shop_order' ],
-			dws_ic_private_comments_enabled: 'yes',
+			tiparna_ic_post_types: [ 'post', 'shop_order' ],
+			tiparna_ic_private_comments_enabled: 'yes',
 		} );
 		post = (
 			await requestUtils.rest< { id: number } >( {
@@ -25,8 +25,8 @@ test.describe( 'Meta box', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
 		storeSettings( {
-			dws_ic_post_types: [],
-			dws_ic_private_comments_enabled: 'no',
+			tiparna_ic_post_types: [],
+			tiparna_ic_private_comments_enabled: 'no',
 		} );
 	} );
 
@@ -36,7 +36,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		const status = box.locator( '.tiparna-internal-comments__status' );
 
 		await box.getByLabel( 'New internal comment' ).fill( 'First note' );
@@ -81,7 +81,7 @@ test.describe( 'Meta box', () => {
 		await expect( box ).not.toContainText( 'A reply' );
 
 		const results = await new AxeBuilder( { page } )
-			.include( '#dws-internal-comments' )
+			.include( '#tiparna-internal-comments' )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 	} );
@@ -92,7 +92,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
@@ -111,7 +111,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		await box.getByLabel( 'New internal comment' ).fill( 'Replied to' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 		const item = box.locator( '.tiparna-internal-comments__list > li', {
@@ -147,7 +147,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		const field = box.getByLabel( 'New internal comment' );
 		let posts = 0;
 		let answer = (): void => {};
@@ -223,7 +223,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 
 		await box.getByLabel( 'New internal comment' ).fill( 'Kept private' );
 		await box.getByLabel( 'Mark as private' ).check();
@@ -237,7 +237,7 @@ test.describe( 'Meta box', () => {
 		expect(
 			cli(
 				'eval',
-				`echo wp_json_encode( dws_ic_is_private_comment( ${ id } ) );`
+				`echo wp_json_encode( tiparna_ic_is_private_comment( ${ id } ) );`
 			)
 		).toBe( 'true' );
 	} );
@@ -248,7 +248,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		const field = box.getByLabel( 'New internal comment' );
 		const privacy = box.getByLabel( 'Mark as private' );
 		const button = box.getByRole( 'button', { name: 'Post comment' } );
@@ -264,7 +264,7 @@ test.describe( 'Meta box', () => {
 					status: 500,
 					contentType: 'application/json',
 					body: JSON.stringify( {
-						code: 'dws_ic_not_stored',
+						code: 'tiparna_ic_not_stored',
 						message: 'The internal comment could not be stored.',
 					} ),
 				} );
@@ -301,14 +301,14 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		const field = box.getByLabel( 'New internal comment' );
 		let answer = (): void => {};
 		const answered = new Promise< void >( ( resolve ) => {
 			answer = resolve;
 		} );
 		await page.route(
-			( url ) => url.href.includes( 'dws_ic' ),
+			( url ) => url.href.includes( 'internal-comments' ),
 			async ( route ) => {
 				await answered;
 				await route.continue();
@@ -332,7 +332,7 @@ test.describe( 'Meta box', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		const status = box.locator( '.tiparna-internal-comments__status' );
 		const item = ( text: string ) =>
 			box.locator( '.tiparna-internal-comments__list > li', {
@@ -375,7 +375,7 @@ test.describe( 'Meta box', () => {
 			await page.goto(
 				`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ order.id }`
 			);
-			const box = page.locator( '#dws-internal-comments' );
+			const box = page.locator( '#tiparna-internal-comments' );
 			await box
 				.getByRole( 'textbox', { name: 'New internal comment' } )
 				.fill( 'About the order' );

@@ -10,7 +10,7 @@ test.describe( 'Without WooCommerce', () => {
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deactivatePlugin( 'woocommerce' );
-		storeSettings( { dws_ic_post_types: [ 'post' ] } );
+		storeSettings( { tiparna_ic_post_types: [ 'post' ] } );
 		post = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -22,16 +22,16 @@ test.describe( 'Without WooCommerce', () => {
 
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
-		storeSettings( { dws_ic_post_types: [] } );
+		storeSettings( { tiparna_ic_post_types: [] } );
 		await requestUtils.activatePlugin( 'woocommerce' );
 	} );
 
 	test( 'the plugin boots and every screen still loads', async ( {
 		page,
 	} ) => {
-		expect( cli( 'eval', 'echo dws_ic_plugin()->boundary->status;' ) ).toBe(
-			'succeeded'
-		);
+		expect(
+			cli( 'eval', 'echo tiparna_ic_plugin()->boundary->status;' )
+		).toBe( 'succeeded' );
 
 		const front = await page.goto( '/' );
 		expect( front?.status() ).toBe( 200 );
@@ -48,7 +48,7 @@ test.describe( 'Without WooCommerce', () => {
 	} ) => {
 		await admin.editPost( post );
 		await openMetaBoxes( page );
-		const box = page.locator( '#dws-internal-comments' );
+		const box = page.locator( '#tiparna-internal-comments' );
 		await box.getByLabel( 'New internal comment' ).fill( 'No store here' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 		await expect(
@@ -64,7 +64,7 @@ test.describe( 'Without WooCommerce', () => {
 
 		await admin.visitAdminPage(
 			'edit-comments.php',
-			'comment_type=dws_internal'
+			'comment_type=tiparna_internal'
 		);
 		await expect( page.locator( '#the-comment-list' ) ).toContainText(
 			'No store here'

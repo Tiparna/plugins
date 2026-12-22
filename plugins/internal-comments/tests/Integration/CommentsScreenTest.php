@@ -324,7 +324,7 @@ final class CommentsScreenTest extends TestCase {
 				'post_status' => 'publish',
 			)
 		);
-		wp_trash_comment( (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $product ), get_user_by( 'id', self::$users['administrator'] ) ?: null ) );
+		wp_trash_comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $product ), get_user_by( 'id', self::$users['administrator'] ) ?: null ) );
 		wp_trash_comment( (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) ) );
 		$GLOBALS['current_screen'] = \WP_Screen::get( 'edit-comments' );
 		\WC_Comments::delete_comments_count_cache();
@@ -348,7 +348,7 @@ final class CommentsScreenTest extends TestCase {
 	}
 
 	protected function comment( string $content, array $meta = array() ): int {
-		return (int) dws_ic_create_internal_comment(
+		return (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $this->post,
 				'comment_content' => $content,

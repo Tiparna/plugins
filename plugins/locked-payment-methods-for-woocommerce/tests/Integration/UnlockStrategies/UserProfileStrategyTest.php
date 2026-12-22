@@ -21,7 +21,7 @@ final class UserProfileStrategyTest extends TestCase {
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
-	protected const string FORM = 'dws_lpmwc_user_profile';
+	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_PROFILES, Options::FULL_ACCESS_ROLES );
 
@@ -59,10 +59,10 @@ final class UserProfileStrategyTest extends TestCase {
 		wp_delete_user( self::$users['customer'] );
 		foreach ( self::$users as $user ) {
 			delete_user_meta( $user, self::key() );
-			delete_user_meta( $user, 'dws_lpmwc_unlocked_payment_methods' );
+			delete_user_meta( $user, 'tiparna_lpmwc_unlocked_payment_methods' );
 		}
-		delete_option( 'dws_lpmwc_notices' );
-		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ], $_GET['dws_lpmwc_unlocked_for_top'], $_GET['dws_lpmwc_unlocked_for_bottom'], $_GET['bottom'] );
+		delete_option( 'tiparna_lpmwc_notices' );
+		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ], $_GET['tiparna_lpmwc_unlocked_for_top'], $_GET['tiparna_lpmwc_unlocked_for_bottom'], $_GET['bottom'] );
 		$GLOBALS['pagenow'] = 'index.php';
 		unset( $GLOBALS['current_screen'] );
 		wp_set_current_user( 0 );
@@ -78,7 +78,7 @@ final class UserProfileStrategyTest extends TestCase {
 
 	public function test_a_user_is_unlocked_only_for_the_methods_their_site_grants_list_holds(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
-		update_user_meta( self::$users['editor'], 'dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		update_user_meta( self::$users['editor'], 'tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 
 		self::assertSame( array( 'cod' ), self::strategy()->get_granted_ids( self::$users['customer'] ) );
 		self::assertFalse( self::should_lock( 'cod', self::$users['customer'] ) );
@@ -172,7 +172,7 @@ final class UserProfileStrategyTest extends TestCase {
 		self::save( self::$users['customer'], array( 'bacs' ) );
 
 		self::assertSame( array( 'bacs' ), get_user_meta( self::$users['customer'], self::key(), true ) );
-		self::assertSame( '', get_user_meta( self::$users['customer'], 'dws_lpmwc_unlocked_payment_methods', true ) );
+		self::assertSame( '', get_user_meta( self::$users['customer'], 'tiparna_lpmwc_unlocked_payment_methods', true ) );
 		self::assertSame( array( array( 'user_profile', self::$users['customer'], array( 'bacs' ), array() ) ), $this->updates );
 	}
 
@@ -192,8 +192,8 @@ final class UserProfileStrategyTest extends TestCase {
 		try {
 			self::assertSame( 'Pending', self::render( self::$users['customer'] )->querySelector( 'input[name="' . self::FORM . '[acme_note]"]' )?->getAttribute( 'value' ) );
 			$_POST[ self::FORM ]            = array(
-				'dws_lpmwc_unlocked_payment_methods' => array( 'cod' ),
-				'acme_note'                          => 'Approved',
+				'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ),
+				'acme_note'                              => 'Approved',
 			);
 			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
 			do_action( 'edit_user_profile_update', self::$users['customer'] );
@@ -226,8 +226,8 @@ final class UserProfileStrategyTest extends TestCase {
 
 		try {
 			$_POST[ self::FORM ]            = array(
-				'dws_lpmwc_unlocked_payment_methods' => array( 'cod' ),
-				'acme_note'                          => 'Approved',
+				'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ),
+				'acme_note'                              => 'Approved',
 			);
 			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
 			$this->expectException( \InvalidArgumentException::class );
@@ -306,9 +306,9 @@ final class UserProfileStrategyTest extends TestCase {
 		$revoked = self::strategy()->revoke( self::$users['customer'] + 1000, 'cod' );
 
 		self::assertInstanceOf( \WP_Error::class, $granted );
-		self::assertSame( 'dws_lpmwc_subject_not_found', $granted->get_error_code() );
+		self::assertSame( 'tiparna_lpmwc_subject_not_found', $granted->get_error_code() );
 		self::assertInstanceOf( \WP_Error::class, $revoked );
-		self::assertSame( 'dws_lpmwc_subject_not_found', $revoked->get_error_code() );
+		self::assertSame( 'tiparna_lpmwc_subject_not_found', $revoked->get_error_code() );
 		self::assertSame( array(), $this->updates );
 	}
 
@@ -331,11 +331,11 @@ final class UserProfileStrategyTest extends TestCase {
 				'posts'    => 'Posts',
 			)
 		);
-		self::assertSame( array( 'username', 'role', 'dws_lpm_unlocked_for', 'posts' ), \array_keys( $columns ) );
-		self::assertSame( 'Unlocked for', $columns['dws_lpm_unlocked_for'] );
+		self::assertSame( array( 'username', 'role', 'tiparna_lpmwc_unlocked_for', 'posts' ), \array_keys( $columns ) );
+		self::assertSame( 'Unlocked for', $columns['tiparna_lpmwc_unlocked_for'] );
 
-		self::assertSame( 'Cash on delivery: unlocked by User profiles<br />Direct bank transfer: locked', apply_filters( 'manage_users_custom_column', '', 'dws_lpm_unlocked_for', self::$users['customer'] ) );
-		self::assertSame( 'Cash on delivery: unlocked by User roles<br />Direct bank transfer: unlocked by User roles', apply_filters( 'manage_users_custom_column', '', 'dws_lpm_unlocked_for', self::$users['shop_manager'] ) );
+		self::assertSame( 'Cash on delivery: unlocked by User profiles<br />Direct bank transfer: locked', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
+		self::assertSame( 'Cash on delivery: unlocked by User roles<br />Direct bank transfer: unlocked by User roles', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['shop_manager'] ) );
 		self::assertSame( 'other', apply_filters( 'manage_users_custom_column', 'other', 'posts', self::$users['customer'] ) );
 	}
 
@@ -345,7 +345,7 @@ final class UserProfileStrategyTest extends TestCase {
 		add_filter( 'manage_users_custom_column', $echoes, 9 );
 
 		try {
-			self::assertSame( 'Cash on delivery: unlocked by User profiles<br />Direct bank transfer: locked', apply_filters( 'manage_users_custom_column', '', 'dws_lpm_unlocked_for', self::$users['customer'] ) );
+			self::assertSame( 'Cash on delivery: unlocked by User profiles<br />Direct bank transfer: locked', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
 			self::assertNull( apply_filters( 'manage_users_custom_column', '', 'posts', self::$users['customer'] ) );
 		} finally {
 			remove_filter( 'manage_users_custom_column', $echoes, 9 );
@@ -358,7 +358,7 @@ final class UserProfileStrategyTest extends TestCase {
 		add_filter( 'locked_payment_methods_for_woocommerce/payment_method/should_lock', $unlock, 20, 3 );
 
 		try {
-			self::assertSame( 'Cash on delivery: locked<br />Direct bank transfer: unlocked by another rule', apply_filters( 'manage_users_custom_column', '', 'dws_lpm_unlocked_for', $editor ) );
+			self::assertSame( 'Cash on delivery: locked<br />Direct bank transfer: unlocked by another rule', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', $editor ) );
 		} finally {
 			remove_filter( 'locked_payment_methods_for_woocommerce/payment_method/should_lock', $unlock, 20 );
 		}
@@ -373,21 +373,21 @@ final class UserProfileStrategyTest extends TestCase {
 		\ob_start();
 		do_action( 'restrict_manage_users', 'top' );
 		$select = self::parse( (string) \ob_get_clean() );
-		self::assertSame( array( '', 'cod', 'bacs' ), \array_map( static fn ( \Dom\Element $option ): string => (string) $option->getAttribute( 'value' ), \iterator_to_array( $select->querySelectorAll( 'select[name="dws_lpmwc_unlocked_for_top"] option' ) ) ) );
-		self::assertNotNull( $select->querySelector( 'span > label[for="dws_lpmwc_unlocked_for_top"] + select + input[type="submit"]' ), 'The label, the select and the button share one span, so core\'s floats never split them.' );
+		self::assertSame( array( '', 'cod', 'bacs' ), \array_map( static fn ( \Dom\Element $option ): string => (string) $option->getAttribute( 'value' ), \iterator_to_array( $select->querySelectorAll( 'select[name="tiparna_lpmwc_unlocked_for_top"] option' ) ) ) );
+		self::assertNotNull( $select->querySelector( 'span > label[for="tiparna_lpmwc_unlocked_for_top"] + select + input[type="submit"]' ), 'The label, the select and the button share one span, so core\'s floats never split them.' );
 
-		$_GET['dws_lpmwc_unlocked_for_top'] = 'cod';
+		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
 		self::assertSame( array( self::$users['customer'] ), self::listed_users() );
 
-		$_GET['dws_lpmwc_unlocked_for_bottom'] = 'bacs';
-		$_GET['bottom']                        = 'Filter';
+		$_GET['tiparna_lpmwc_unlocked_for_bottom'] = 'bacs';
+		$_GET['bottom']                            = 'Filter';
 		self::assertSame( array( self::$users['editor'] ), self::listed_users() );
 	}
 
 	public function test_the_users_screen_filter_narrows_a_list_another_plugin_widened_with_or(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
-		$GLOBALS['pagenow']                 = 'users.php';
-		$_GET['dws_lpmwc_unlocked_for_top'] = 'cod';
+		$GLOBALS['pagenow']                     = 'users.php';
+		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
 		set_current_screen( 'users' );
 		$args = self::query_args() + array(
 			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Another plugin's list query, which the filter narrows.
@@ -408,8 +408,8 @@ final class UserProfileStrategyTest extends TestCase {
 
 	public function test_the_users_screen_filter_leaves_other_user_queries_alone(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
-		$GLOBALS['pagenow']                 = 'users.php';
-		$_GET['dws_lpmwc_unlocked_for_top'] = 'cod';
+		$GLOBALS['pagenow']                     = 'users.php';
+		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
 		set_current_screen( 'users' );
 
 		self::assertSame( \array_values( self::$users ), self::queried_users() );
@@ -437,8 +437,8 @@ final class UserProfileStrategyTest extends TestCase {
 		update_user_meta( $merged, 'dws_wc_lpm_grant_access_cod', 'yes' );
 		update_user_meta( $merged, self::key(), array( 'cheque' ) );
 
-		Migrations::get_steps()[2]();
-		Migrations::get_steps()[2]();
+		Migrations::get_steps()[3]();
+		Migrations::get_steps()[3]();
 		wp_cache_flush();
 
 		self::assertSame( array( 'cod' ), get_user_meta( $moved, self::key(), true ) );
@@ -460,7 +460,7 @@ final class UserProfileStrategyTest extends TestCase {
 		$row = (int) $wpdb->insert_id;
 
 		try {
-			Migrations::get_steps()[2]();
+			Migrations::get_steps()[3]();
 			self::assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE umeta_id = %d", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the row no metadata API reaches.
 		} finally {
 			$wpdb->delete( $wpdb->usermeta, array( 'umeta_id' => $row ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Deletes the row no metadata API reaches.
@@ -470,12 +470,12 @@ final class UserProfileStrategyTest extends TestCase {
 	public function test_the_grants_step_throws_when_a_users_grants_cannot_be_stored(): void {
 		$user = self::$users['customer'];
 		update_user_meta( $user, 'dws_wc_lpm_grant_access_cod', 'yes' );
-		$fail = static fn ( mixed $check, int $object_id, string $meta_key ): mixed => \str_ends_with( $meta_key, 'dws_lpmwc_unlocked_payment_methods' ) ? false : $check;
+		$fail = static fn ( mixed $check, int $object_id, string $meta_key ): mixed => \str_ends_with( $meta_key, 'tiparna_lpmwc_unlocked_payment_methods' ) ? false : $check;
 		add_filter( 'update_user_metadata', $fail, 10, 3 );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( "The payment methods unlocked for user $user could not be stored." ) );
-			Migrations::get_steps()[2]();
+			Migrations::get_steps()[3]();
 		} finally {
 			remove_filter( 'update_user_metadata', $fail );
 			self::assertSame( 'yes', get_user_meta( $user, 'dws_wc_lpm_grant_access_cod', true ) );
@@ -483,15 +483,15 @@ final class UserProfileStrategyTest extends TestCase {
 		}
 	}
 
-	protected static function strategy(): \DWS_LPMWC_Grant_Strategy {
-		$strategy = dws_lpmwc_get_unlock_strategy( UserProfileStrategy::ID );
-		self::assertInstanceOf( \DWS_LPMWC_Grant_Strategy::class, $strategy );
+	protected static function strategy(): \Tiparna_LPMWC_Grant_Strategy {
+		$strategy = tiparna_lpmwc_get_unlock_strategy( UserProfileStrategy::ID );
+		self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, $strategy );
 		return $strategy;
 	}
 
 	protected static function key(): string {
 		global $wpdb;
-		return $wpdb->get_blog_prefix() . 'dws_lpmwc_unlocked_payment_methods';
+		return $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods';
 	}
 
 
@@ -511,7 +511,7 @@ final class UserProfileStrategyTest extends TestCase {
 	}
 
 	protected static function save( int $user_id, array|string $methods ): void {
-		$_POST[ self::FORM ]            = array( 'dws_lpmwc_unlocked_payment_methods' => $methods );
+		$_POST[ self::FORM ]            = array( 'tiparna_lpmwc_unlocked_payment_methods' => $methods );
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$user_id" );
 		do_action( 'edit_user_profile_update', $user_id );
 		wp_cache_flush();

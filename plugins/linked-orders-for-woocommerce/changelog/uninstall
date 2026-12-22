@@ -1,4 +1,4 @@
 Significance: patch
 Type: fixed
 
-Uninstall, where the site consents, also removes the links on orders in WooCommerce's order tables, v1's version and notice rows, and the plugin's capabilities.
+Uninstall, where the site consents, also removes the links on orders in WooCommerce's order tables, v1's version and notice rows, and the plugin's capabilities. A site that never runs 2.0.0 while the plugin is active, such as one updated while deactivated and then deleted, keeps its data, since its consent moves with its other settings when 2.0.0 first runs there.

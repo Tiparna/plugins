@@ -39,7 +39,7 @@ final class MetaBoxTest extends TestCase {
 	}
 
 	#[DataProvider( 'storages' )]
-	public function test_the_box_sits_beside_an_orders_editor_under_its_v1_id( bool $hpos, bool $sync ): void {
+	public function test_the_box_sits_beside_an_orders_editor_under_its_id( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
 
@@ -51,7 +51,7 @@ final class MetaBoxTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_the_box_is_not_added_for_a_user_without_its_capabilities_or_beside_other_editors( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$user  = $this->create_user( 'dws-lowc-meta-box-editor', 'editor' );
+		$user  = $this->create_user( 'tiparna-lowc-meta-box-editor', 'editor' );
 		$order = $this->create_order();
 		$post  = get_post( wp_insert_post( array( 'post_title' => 'Not an order' ) ) );
 		self::assertInstanceOf( \WP_Post::class, $post );
@@ -73,8 +73,8 @@ final class MetaBoxTest extends TestCase {
 		$root  = $this->create_order();
 		$order = $this->create_order();
 		$child = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $order->get_id() ) );
-		self::assertTrue( dws_lowc_link_orders( $order->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $order->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $order->get_id(), $child->get_id() ) );
 
 		$box = $this->render( $order->get_id() );
 
@@ -90,11 +90,11 @@ final class MetaBoxTest extends TestCase {
 		$button = $box->querySelector( 'a.button' );
 		self::assertSame( 'Add new child order', \trim( (string) $button?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		\parse_str( (string) wp_parse_url( (string) $button?->getAttribute( 'href' ), \PHP_URL_QUERY ), $query );
-		self::assertSame( 'dws_lowc_create_linked_child', $query['action'] ?? null );
+		self::assertSame( 'tiparna_lowc_create_linked_child', $query['action'] ?? null );
 		self::assertSame( (string) $order->get_id(), $query['parent_id'] ?? null );
-		self::assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'dws_create_linked_child' ) );
+		self::assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'tiparna_create_linked_child' ) );
 		$tree = $box->querySelector( 'a.tiparna-linked-orders__tree' );
-		self::assertSame( add_query_arg( '_dws_linked_order_id', $order->get_id(), OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' ) ), $tree?->getAttribute( 'href' ) );
+		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $order->get_id(), OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders' ) : admin_url( 'edit.php?post_type=shop_order' ) ), $tree?->getAttribute( 'href' ) );
 		self::assertSame( '_blank', $tree?->getAttribute( 'target' ) );
 		self::assertSame( 'View all linked (opens in a new tab)', \preg_replace( '/\s+/', ' ', \trim( (string) $tree?->textContent ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
@@ -104,7 +104,7 @@ final class MetaBoxTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$root  = $this->create_order();
 		$child = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 
 		$box = $this->render( $child->get_id() );
 
@@ -120,12 +120,12 @@ final class MetaBoxTest extends TestCase {
 		$this->register_order_type();
 		$root  = $this->create_typed_order();
 		$child = $this->create_typed_order();
-		self::assertTrue( dws_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		$list = OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders--' . self::ORDER_TYPE ) : admin_url( 'edit.php?post_type=' . self::ORDER_TYPE );
 
 		self::assertSame( 'Linked orders', $this->register( wc_get_order( $root->get_id() ), wc_get_page_screen_id( self::ORDER_TYPE ) )['title'] ?? null );
 		$box = $this->render( $root->get_id(), wc_get_page_screen_id( self::ORDER_TYPE ) );
-		self::assertSame( add_query_arg( '_dws_linked_order_id', $root->get_id(), $list ), $box->querySelector( 'a.tiparna-linked-orders__tree' )?->getAttribute( 'href' ) );
+		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $root->get_id(), $list ), $box->querySelector( 'a.tiparna-linked-orders__tree' )?->getAttribute( 'href' ) );
 		self::assertStringStartsWith( 'Test order #' . $child->get_order_number(), \trim( (string) $box->querySelector( '#linked-order-' . $child->get_id() . ' a' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertSame( 'Add new child test order', \trim( (string) $box->querySelector( 'a.button' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
@@ -139,7 +139,7 @@ final class MetaBoxTest extends TestCase {
 			self::assertInstanceOf( \WP_Post::class, $post_or_order );
 		}
 		do_action( 'add_meta_boxes', $screen, $post_or_order );
-		return $wp_meta_boxes[ $screen ]['side']['default']['dws-linked-orders'] ?? null;
+		return $wp_meta_boxes[ $screen ]['side']['default']['tiparna-linked-orders'] ?? null;
 	}
 
 	protected function render( int $order_id, ?string $screen = null ): \Dom\HTMLDocument {

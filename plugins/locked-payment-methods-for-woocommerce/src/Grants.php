@@ -26,7 +26,7 @@ final class Grants {
 	 *
 	 * @var     string
 	 */
-	protected const string USER_OPTION = 'dws_lpmwc_unlocked_payment_methods';
+	protected const string USER_OPTION = 'tiparna_lpmwc_unlocked_payment_methods';
 
 	/**
 	 * The meta key of an order's grants and of a WooCommerce Memberships plan's.
@@ -36,7 +36,7 @@ final class Grants {
 	 *
 	 * @var     string
 	 */
-	public const string META_KEY = '_dws_lpmwc_unlocked_payment_methods';
+	public const string META_KEY = '_tiparna_lpmwc_unlocked_payment_methods';
 
 	/**
 	 * The id of the grants field on every grants form.
@@ -46,7 +46,7 @@ final class Grants {
 	 *
 	 * @var     string
 	 */
-	public const string FIELD = 'dws_lpmwc_unlocked_payment_methods';
+	public const string FIELD = 'tiparna_lpmwc_unlocked_payment_methods';
 
 	/**
 	 * The name of a Groups group's option, which holds its grants, as a format of the group's id.
@@ -56,7 +56,7 @@ final class Grants {
 	 *
 	 * @var     string
 	 */
-	protected const string GROUP_OPTION = 'dws_lpmwc_group_%d_unlocked_payment_methods';
+	protected const string GROUP_OPTION = 'tiparna_lpmwc_group_%d_unlocked_payment_methods';
 
 	// endregion
 
@@ -146,10 +146,10 @@ final class Grants {
 	public static function update( string $strategy_id, int $subject_id, array $ids ): true|\WP_Error {
 		$order = OrderStrategy::ID === $strategy_id ? OrderStrategy::get_order( $subject_id ) : null;
 		if ( ( UserProfileStrategy::ID === $strategy_id && ! get_userdata( $subject_id ) instanceof \WP_User ) || ( OrderStrategy::ID === $strategy_id && \is_null( $order ) ) ) {
-			return new \WP_Error( 'dws_lpmwc_subject_not_found', __( 'The user or order does not exist.', 'locked-payment-methods-for-woocommerce' ) );
+			return new \WP_Error( 'tiparna_lpmwc_subject_not_found', __( 'The user or order does not exist.', 'locked-payment-methods-for-woocommerce' ) );
 		}
 		if ( true === $order?->is_paid() ) {
-			return new \WP_Error( 'dws_lpmwc_order_paid', __( 'This order is paid, so its unlocked payment methods no longer change.', 'locked-payment-methods-for-woocommerce' ) );
+			return new \WP_Error( 'tiparna_lpmwc_order_paid', __( 'This order is paid, so its unlocked payment methods no longer change.', 'locked-payment-methods-for-woocommerce' ) );
 		}
 
 		$ids      = self::get_strings( $ids );
@@ -174,7 +174,7 @@ final class Grants {
 
 		// WooCommerce's order CRUD reports no refused write, so every write is judged by what reads back.
 		if ( self::get( $strategy_id, $subject_id ) !== $ids ) {
-			return new \WP_Error( 'dws_lpmwc_grants_not_stored', __( 'The unlocked payment methods could not be stored. Please try again.', 'locked-payment-methods-for-woocommerce' ) );
+			return new \WP_Error( 'tiparna_lpmwc_grants_not_stored', __( 'The unlocked payment methods could not be stored. Please try again.', 'locked-payment-methods-for-woocommerce' ) );
 		}
 
 		/**

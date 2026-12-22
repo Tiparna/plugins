@@ -9,9 +9,9 @@ use Tiparna\InternalComments\Options;
 #[CoversNothing]
 final class OptionsTest extends TestCase {
 	public function test_each_setting_has_a_row_of_its_own_named_whole(): void {
-		self::assertSame( 'dws_ic_post_types', Options::POST_TYPES );
-		self::assertSame( 'dws_ic_private_comments_enabled', Options::PRIVATE_COMMENTS );
-		self::assertSame( 'dws_ic_delete_data', Options::DELETE_DATA );
+		self::assertSame( 'tiparna_ic_post_types', Options::POST_TYPES );
+		self::assertSame( 'tiparna_ic_private_comments_enabled', Options::PRIVATE_COMMENTS );
+		self::assertSame( 'tiparna_ic_delete_data', Options::DELETE_DATA );
 	}
 
 	public function test_each_row_starts_with_the_value_v1_stored_as_its_default(): void {

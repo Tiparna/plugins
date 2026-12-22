@@ -22,14 +22,14 @@ final class ChildCreationTest extends TestCase {
 	use CreatesUsersTrait;
 	use OrderStorageTrait;
 
-	protected const string ACTION = 'admin_post_dws_lowc_create_linked_child';
+	protected const string ACTION = 'admin_post_tiparna_lowc_create_linked_child';
 
 	protected AdminNotices $notices;
 
 	#[Before]
 	protected function prepare_request(): void {
 		wp_set_current_user( 1 );
-		$this->notices = new AdminNotices( new PluginIdentity( DWS_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new NullLogger() );
+		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new NullLogger() );
 		add_filter( 'wp_redirect', array( $this, 'stop_at_redirect' ) );
 		add_filter( 'wp_die_handler', array( $this, 'get_die_handler' ) );
 	}
@@ -64,7 +64,7 @@ final class ChildCreationTest extends TestCase {
 
 		$location = $this->request( (string) $parent->get_id() );
 
-		$children = dws_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
+		$children = tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
 		self::assertCount( 1, $children );
 		$this->orders[] = $children[0]->get_order()->get_id();
 		self::assertSame( $children[0]->get_order()->get_edit_order_url(), $location );
@@ -77,12 +77,12 @@ final class ChildCreationTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
 
-		$url = (string) dws_lowc_get_order_node( $parent->get_id() )?->get_create_child_url();
+		$url = (string) tiparna_lowc_get_order_node( $parent->get_id() )?->get_create_child_url();
 		\parse_str( (string) wp_parse_url( $url, \PHP_URL_QUERY ), $query );
 		self::assertSame( admin_url( 'admin-post.php' ), \strtok( $url, '?' ) );
-		self::assertSame( 'dws_lowc_create_linked_child', $query['action'] ?? null );
+		self::assertSame( 'tiparna_lowc_create_linked_child', $query['action'] ?? null );
 		self::assertSame( (string) $parent->get_id(), $query['parent_id'] ?? null );
-		self::assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'dws_create_linked_child' ) );
+		self::assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'tiparna_create_linked_child' ) );
 
 		$_GET['parent_id']     = $query['parent_id'];
 		$_REQUEST['parent_id'] = $query['parent_id'];
@@ -94,7 +94,7 @@ final class ChildCreationTest extends TestCase {
 			$location = $redirect->getMessage();
 		}
 
-		$children = dws_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
+		$children = tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
 		self::assertCount( 1, $children );
 		$this->orders[] = $children[0]->get_order()->get_id();
 		self::assertSame( $children[0]->get_order()->get_edit_order_url(), $location );
@@ -110,7 +110,7 @@ final class ChildCreationTest extends TestCase {
 			do_action( self::ACTION );
 			self::fail( 'The request did not die.' );
 		} catch ( \LogicException ) {
-			self::assertSame( array(), dws_lowc_get_order_node( $parent->get_id() )?->get_children() );
+			self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
 		}
 	}
 
@@ -127,14 +127,14 @@ final class ChildCreationTest extends TestCase {
 	public function test_a_user_who_may_not_create_a_child_returns_to_the_parent_with_a_notice( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
-		$user   = $this->create_user( 'dws-lowc-child-creation-editor', 'editor' );
+		$user   = $this->create_user( 'tiparna-lowc-child-creation-editor', 'editor' );
 		wp_set_current_user( $user );
 
 		$location = $this->request( (string) $parent->get_id() );
 
 		self::assertSame( $parent->get_edit_order_url(), $location );
 		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' cannot have a new linked child.' ), \array_map( static fn ( Notice $notice ): string => $notice->message, $this->notices->get_notices( NoticeScope::User, $user ) ) );
-		self::assertSame( array(), dws_lowc_get_order_node( $parent->get_id() )?->get_children() );
+		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -159,7 +159,7 @@ final class ChildCreationTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
 		$child  = $this->create_order();
-		self::assertTrue( dws_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
 
 		$this->request( (string) $child->get_id() );
 
@@ -191,7 +191,7 @@ final class ChildCreationTest extends TestCase {
 			$this->request( $parent_id );
 		}
 
-		$children = dws_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
+		$children = tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
 		foreach ( $children as $child ) {
 			$this->orders[] = $child->get_order()->get_id();
 		}
@@ -202,7 +202,7 @@ final class ChildCreationTest extends TestCase {
 	protected function request( string $parent_id ): string {
 		$_GET['parent_id']     = $parent_id;
 		$_REQUEST['parent_id'] = $parent_id;
-		$_REQUEST['_wpnonce']  = wp_create_nonce( 'dws_create_linked_child' );
+		$_REQUEST['_wpnonce']  = wp_create_nonce( 'tiparna_create_linked_child' );
 
 		try {
 			do_action( self::ACTION );

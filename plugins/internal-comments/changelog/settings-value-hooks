@@ -1,4 +1,4 @@
 Significance: major
 Type: removed
 
-The settings/get_option_value, settings/update_option_value and settings/delete_option_value filters; use WordPress's option_{$option}, pre_update_option_{$option} and delete_option_{$option} hooks for each setting's row, such as dws_ic_post_types.
+The settings/get_option_value, settings/update_option_value and settings/delete_option_value filters; use WordPress's option_{$option}, pre_update_option_{$option} and delete_option_{$option} hooks for each setting's row, such as tiparna_ic_post_types.

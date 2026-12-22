@@ -7,7 +7,7 @@ test.describe( 'Posts list and Comments screen', () => {
 	let post = 0;
 
 	test.beforeAll( async ( { requestUtils } ) => {
-		storeSettings( { dws_ic_post_types: [ 'post' ] } );
+		storeSettings( { tiparna_ic_post_types: [ 'post' ] } );
 		post = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -24,7 +24,7 @@ test.describe( 'Posts list and Comments screen', () => {
 
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
-		storeSettings( { dws_ic_post_types: [] } );
+		storeSettings( { tiparna_ic_post_types: [] } );
 	} );
 
 	test( 'the quick view shows a post’s internal comments', async ( {
@@ -34,7 +34,7 @@ test.describe( 'Posts list and Comments screen', () => {
 		await admin.visitAdminPage( 'edit.php' );
 		const row = page.locator( `#post-${ post }` );
 		await expect(
-			row.locator( '.column-dws-internal-comments' )
+			row.locator( '.column-tiparna-internal-comments' )
 		).toContainText( '1' );
 
 		await row.getByRole( 'button', { name: 'Quick view' } ).click();
@@ -60,7 +60,7 @@ test.describe( 'Posts list and Comments screen', () => {
 		const row = page.locator( `#post-${ post }` );
 		await row.getByRole( 'button', { name: 'Show more details' } ).click();
 
-		const cell = row.locator( '.column-dws-internal-comments' );
+		const cell = row.locator( '.column-tiparna-internal-comments' );
 		await expect( cell ).toContainText( '1 internal comment' );
 		await expect( cell.locator( '[aria-hidden="true"]' ) ).toBeHidden();
 	} );
@@ -71,7 +71,7 @@ test.describe( 'Posts list and Comments screen', () => {
 	} ) => {
 		await admin.visitAdminPage(
 			'edit-comments.php',
-			'comment_type=dws_internal'
+			'comment_type=tiparna_internal'
 		);
 
 		await expect( page.locator( '#the-comment-list' ) ).toContainText(
@@ -90,7 +90,7 @@ test.describe( 'Posts list and Comments screen', () => {
 	} ) => {
 		await admin.visitAdminPage(
 			'edit-comments.php',
-			'comment_type=dws_internal'
+			'comment_type=tiparna_internal'
 		);
 		const href = await page
 			.locator( '#the-comment-list' )

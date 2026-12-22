@@ -25,15 +25,15 @@ final class UninstallTest extends TestCase {
 	#[RunInSeparateProcess]
 	public function test_an_uninstall_checks_the_floors_of_its_own_main_file(): void {
 		\define( 'WP_UNINSTALL_PLUGIN', 'another-plugin/another-plugin.php' ); // A bulk uninstall keeps the first plugin's value for every later one.
-		$source = (string) \file_get_contents( DWS_IC_FILE );
-		\file_put_contents( DWS_IC_FILE, (string) \preg_replace( '/^(\s*\*\s*Requires PHP:\s*).*$/m', '${1}99.0', $source ) );
-		$log = (string) \tempnam( \sys_get_temp_dir(), 'dws-ic-uninstall-' );
+		$source = (string) \file_get_contents( TIPARNA_IC_FILE );
+		\file_put_contents( TIPARNA_IC_FILE, (string) \preg_replace( '/^(\s*\*\s*Requires PHP:\s*).*$/m', '${1}99.0', $source ) );
+		$log = (string) \tempnam( \sys_get_temp_dir(), 'tiparna-ic-uninstall-' );
 		\ini_set( 'error_log', $log );
 
 		try {
-			include \dirname( DWS_IC_FILE ) . '/uninstall.php';
+			include \dirname( TIPARNA_IC_FILE ) . '/uninstall.php';
 		} finally {
-			\file_put_contents( DWS_IC_FILE, $source );
+			\file_put_contents( TIPARNA_IC_FILE, $source );
 		}
 
 		self::assertStringContainsString( 'below its PHP or WordPress floor', (string) \file_get_contents( $log ) );
@@ -43,7 +43,7 @@ final class UninstallTest extends TestCase {
 	// WordPress uninstalls an inactive plugin, so the request loads uninstall.php alone, never the entry file or functions.php.
 	public function test_an_uninstall_in_a_request_that_skips_the_plugin_removes_its_data(): void {
 		update_option( Options::DELETE_DATA, 'yes' );
-		$php = 'uninstall_plugin( "internal-comments/internal-comments.php" ); echo wp_json_encode( array( defined( "DWS_IC_FILE" ), get_option( "' . Options::DELETE_DATA . '" ) ) );';
+		$php = 'uninstall_plugin( "internal-comments/internal-comments.php" ); echo wp_json_encode( array( defined( "TIPARNA_IC_FILE" ), get_option( "' . Options::DELETE_DATA . '" ) ) );';
 
 		$request = self::request( $php, '--skip-plugins=' . Plugin::SLUG );
 
@@ -63,15 +63,15 @@ final class UninstallTest extends TestCase {
 	public function test_a_web_uninstall_whose_engine_fails_ends_with_its_message_and_keeps_the_consent(): void {
 		global $wpdb;
 
-		\define( 'WP_UNINSTALL_PLUGIN', plugin_basename( DWS_IC_FILE ) );
+		\define( 'WP_UNINSTALL_PLUGIN', plugin_basename( TIPARNA_IC_FILE ) );
 		update_option( Options::DELETE_DATA, 'yes' );
 		$failing = "DELETE FROM `$wpdb->options` WHERE `option_name` = '" . Plugin::PREFIX . "_revision'";
-		add_filter( 'query', static fn ( string $query ): string => \str_contains( $query, $failing ) ? 'SELECT * FROM dws_ic_missing_table' : $query );
+		add_filter( 'query', static fn ( string $query ): string => \str_contains( $query, $failing ) ? 'SELECT * FROM tiparna_ic_missing_table' : $query );
 		add_filter( 'wp_die_handler', static fn (): \Closure => static fn ( string $message, string $title, array $args ): never => throw new \LogicException( $args['response'] . ' ' . $message ) );
 		$wpdb->suppress_errors();
 
 		try {
-			include \dirname( DWS_IC_FILE ) . '/uninstall.php';
+			include \dirname( TIPARNA_IC_FILE ) . '/uninstall.php';
 			self::fail( 'The uninstall finished.' );
 		} catch ( \LogicException $died ) {
 			self::assertStringStartsWith( '500 Uninstall could not remove everything: option ' . Plugin::PREFIX . '_revision', $died->getMessage() );
@@ -115,22 +115,34 @@ final class UninstallTest extends TestCase {
 				array(
 					'comment_post_ID'  => $post,
 					'comment_content'  => "Internal, $status",
-					'comment_type'     => 'dws_internal',
+					'comment_type'     => 'tiparna_internal',
 					'comment_approved' => $status,
 				)
 			);
 		}
-		add_comment_meta( $internal[0], 'dws_ic_is_private', 'yes' );
+		add_comment_meta( $internal[0], '_tiparna_ic_is_private', 'yes' );
+		// A site can be uninstalled before its data moves off v1's names, and v1's premium edition recorded revisions on any comment.
+		$internal[] = wp_insert_comment(
+			array(
+				'comment_post_ID' => $post,
+				'comment_content' => 'Internal, under v1\'s type',
+				'comment_type'    => 'dws_internal',
+			)
+		);
+		add_comment_meta( $public, '_dws_ic_change_id', 'a-b' );
+		get_role( 'editor' )?->add_cap( Capabilities::V1_NAMES[0] );
 
-		self::assertTrue( uninstall_plugin( plugin_basename( DWS_IC_FILE ) ) );
+		self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_IC_FILE ) ) );
 		wp_cache_flush();
 		wp_roles()->for_site();
 
 		foreach ( $internal as $comment ) {
 			self::assertNull( get_comment( $comment ), "The internal comment $comment is still stored." );
 		}
-		self::assertSame( '', get_comment_meta( $internal[0], 'dws_ic_is_private', true ) );
+		self::assertSame( '', get_comment_meta( $internal[0], '_tiparna_ic_is_private', true ) );
 		self::assertInstanceOf( \WP_Comment::class, get_comment( $public ) );
+		self::assertSame( '', get_comment_meta( $public, '_dws_ic_change_id', true ) );
+		self::assertArrayNotHasKey( Capabilities::V1_NAMES[0], get_role( 'editor' )?->capabilities );
 		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ) as $option ) {
 			self::assertFalse( get_option( $option ), "The option $option is still stored." );
 		}
@@ -160,12 +172,12 @@ final class UninstallTest extends TestCase {
 			array(
 				'comment_post_ID' => $post,
 				'comment_content' => 'Kept',
-				'comment_type'    => 'dws_internal',
+				'comment_type'    => 'tiparna_internal',
 			)
 		);
 
 		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( DWS_IC_FILE ) ) );
+			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_IC_FILE ) ) );
 			wp_cache_flush();
 
 			self::assertInstanceOf( \WP_Comment::class, get_comment( $internal ) );
@@ -186,12 +198,12 @@ final class UninstallTest extends TestCase {
 			array(
 				'comment_post_ID' => $post,
 				'comment_content' => 'Never migrated',
-				'comment_type'    => 'dws_internal',
+				'comment_type'    => 'tiparna_internal',
 			)
 		);
 
 		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( DWS_IC_FILE ) ) );
+			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_IC_FILE ) ) );
 			wp_cache_flush();
 
 			self::assertInstanceOf( \WP_Comment::class, get_comment( $internal ) );
@@ -223,7 +235,7 @@ final class UninstallTest extends TestCase {
 		wp_schedule_single_event( \time() + HOUR_IN_SECONDS, 'internal_comments/migration/run' );
 		as_schedule_single_action( \time() + HOUR_IN_SECONDS, "{$prefix}seeded", array(), Plugin::PREFIX );
 
-		self::assertTrue( uninstall_plugin( plugin_basename( DWS_IC_FILE ) ) );
+		self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_IC_FILE ) ) );
 		wp_cache_flush();
 
 		self::assertFalse( get_option( Options::DELETE_DATA ) );

@@ -36,7 +36,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const string FORM = 'dws_lpmwc_membership_plan';
+	protected const string FORM = 'tiparna_lpmwc_membership_plan';
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, 'wc_memberships_version' );
 
@@ -52,7 +52,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		require_once \dirname( __DIR__, 2 ) . '/Support/memberships-functions.php';
 		register_post_type( 'wc_membership_plan' );
-		$identity       = new PluginIdentity( DWS_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
+		$identity       = new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
 		self::$strategy = new WooCommerceMembershipsStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();
 		foreach ( array( 'administrator', 'editor', 'customer', 'subscriber' ) as $role ) {
@@ -112,16 +112,16 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	// Memberships declares its loader as WordPress includes it but defines its functions only on plugins_loaded at priority 15, after the plugin's boot.
 	public function test_the_settings_show_the_memberships_switch_while_memberships_is_active(): void {
-		$fields = new Settings()->get_section_fields( 'advanced', 'dws-locked-payment-methods' );
+		$fields = new Settings()->get_section_fields( 'advanced', 'tiparna-locked-payment-methods' );
 		$switch = \array_values( \array_filter( $fields, static fn ( array $field ): bool => Options::UNLOCK_VIA_WC_MEMBERSHIPS === ( $field['id'] ?? null ) ) );
 
 		self::assertSame( 'checkbox', $switch[0]['type'] ?? null );
 		self::assertSame( 'no', $switch[0]['default'] ?? null );
-		self::assertContains( 'dws-wc-lpm_integrations', \array_column( $fields, 'id' ) );
+		self::assertContains( 'tiparna_lpmwc_integrations', \array_column( $fields, 'id' ) );
 	}
 
 	public function test_an_active_member_of_a_plan_is_unlocked_for_the_plans_methods(): void {
-		update_post_meta( $this->plan, '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		update_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		MembershipsDouble::add( self::$users['customer'], $this->plan );
 		MembershipsDouble::add( self::$users['subscriber'], $this->plan, false );
 
@@ -136,29 +136,29 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		// A request of its own boots the plugin with the switch off, so no Memberships strategy answers there, while Memberships is active and the customer a member.
 		$off = self::request( '\\' . MembershipsDouble::class . '::add( ' . self::$users['customer'] . ', ' . $this->plan . ' ); add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( \\' . WooCommerceMembershipsStrategy::class . '::is_available(), dws_lpmwc_check_payment_method_access_via_wc_memberships( "cod", ' . self::$users['customer'] . ' ) ) );', '--require=' . \dirname( __DIR__, 2 ) . '/Support/memberships-functions.php' );
 		self::assertSame( '[true,true]', $off['last'], $off['output'] );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_wc_memberships', 'dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
+		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_wc_memberships', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 
 	public function test_the_plan_data_offers_a_tab_and_its_panel_to_a_user_with_the_capability(): void {
 		$GLOBALS['post'] = get_post( $this->plan );
-		update_post_meta( $this->plan, '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		update_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 
 		wp_set_current_user( self::$users['customer'] );
 		self::assertSame( array(), apply_filters( 'wc_membership_plan_data_tabs', array() ) );
 
 		wp_set_current_user( self::$users['administrator'] );
-		self::assertSame( 'dws-lpmwc-membership-plan-data', apply_filters( 'wc_membership_plan_data_tabs', array() )[ self::FORM ]['target'] ?? null );
+		self::assertSame( 'tiparna-lpmwc-membership-plan-data', apply_filters( 'wc_membership_plan_data_tabs', array() )[ self::FORM ]['target'] ?? null );
 
 		\ob_start();
 		do_action( 'wc_membership_plan_data_panels' );
 		$panel = self::parse( (string) \ob_get_clean() );
 
 		// Memberships' panels print WooCommerce's options-panel rows, whose CSS lays out a group's choices beside its legend only inside a wc-radios list.
-		self::assertSame( 'Unlocked payment methods', \trim( (string) $panel->querySelector( '#dws-lpmwc-membership-plan-data > div.options_group > fieldset.form-field > legend' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertCount( 2, $panel->querySelectorAll( '#dws-lpmwc-membership-plan-data fieldset.form-field > ul.wc-radios[role="presentation"] > li input[type="checkbox"]' ) );
+		self::assertSame( 'Unlocked payment methods', \trim( (string) $panel->querySelector( '#tiparna-lpmwc-membership-plan-data > div.options_group > fieldset.form-field > legend' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertCount( 2, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data fieldset.form-field > ul.wc-radios[role="presentation"] > li input[type="checkbox"]' ) );
 
 		$choices = array();
-		foreach ( $panel->querySelectorAll( '#dws-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
+		foreach ( $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
 			$choices[ (string) $input->getAttribute( 'value' ) ] = $input->hasAttribute( 'checked' );
 		}
 		self::assertSame(
@@ -179,13 +179,13 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		do_action( 'wc_membership_plan_data_panels' );
 		$panel = self::parse( (string) \ob_get_clean() );
 
-		self::assertCount( 1, $panel->querySelectorAll( '#dws-lpmwc-membership-plan-data fieldset' ) );
-		self::assertCount( 1, $panel->querySelectorAll( '#dws-lpmwc-membership-plan-data legend' ) );
-		$help = $panel->querySelector( '#dws-lpmwc-membership-plan-data fieldset.form-field > ul.wc-radios > li > span.description' );
+		self::assertCount( 1, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data fieldset' ) );
+		self::assertCount( 1, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data legend' ) );
+		$help = $panel->querySelector( '#tiparna-lpmwc-membership-plan-data fieldset.form-field > ul.wc-radios > li > span.description' );
 		self::assertSame( 'The plan\'s active members may pay with these methods.', \trim( (string) $help?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 
 		$described = array();
-		foreach ( $panel->querySelectorAll( '#dws-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
+		foreach ( $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
 			$described[] = $input->getAttribute( 'aria-describedby' );
 		}
 		self::assertSame( \array_fill( 0, 2, $help?->getAttribute( 'id' ) ), $described );
@@ -193,7 +193,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	public function test_saving_the_plan_stores_the_checked_methods_under_its_own_nonce(): void {
 		wp_set_current_user( self::$users['administrator'] );
-		$_POST[ self::FORM ] = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
+		$_POST[ self::FORM ] = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . ( $this->plan + 1 ) );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
@@ -211,7 +211,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		self::assertTrue( current_user_can( 'edit_post', $this->plan ) );
 
 		self::assertSame( array(), apply_filters( 'wc_membership_plan_data_tabs', array() ) );
-		$_POST[ self::FORM ]            = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
+		$_POST[ self::FORM ]            = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$this->plan" );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
 		self::assertSame( array(), self::$strategy->get_granted_ids( $this->plan ) );
@@ -219,10 +219,10 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	public function test_the_grants_step_moves_v1s_plan_meta_to_the_plugins_key(): void {
 		update_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', array( 'cod', 7 ) );
-		update_post_meta( $this->plan, '_dws_lpmwc_unlocked_payment_methods', array( 'cheque' ) );
+		update_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cheque' ) );
 
-		Migrations::get_steps()[5]();
-		Migrations::get_steps()[5]();
+		Migrations::get_steps()[6]();
+		Migrations::get_steps()[6]();
 
 		self::assertSame( array( 'cheque', 'cod' ), self::$strategy->get_granted_ids( $this->plan ) );
 		self::assertSame( '', get_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', true ) );
@@ -230,14 +230,14 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	public function test_the_grants_step_keeps_v1s_plan_meta_when_the_plugins_key_cannot_be_stored(): void {
 		update_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', array( 'cod' ) );
-		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => '_dws_lpmwc_unlocked_payment_methods' === $key ? false : $check;
+		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => '_tiparna_lpmwc_unlocked_payment_methods' === $key ? false : $check;
 		add_filter( 'add_post_metadata', $refuse, 10, 3 );
 
 		try {
-			Migrations::get_steps()[5]();
+			Migrations::get_steps()[6]();
 			self::fail( 'The step stored nothing and still went on.' );
 		} catch ( \RuntimeException ) {
-			self::assertSame( '', get_post_meta( $this->plan, '_dws_lpmwc_unlocked_payment_methods', true ) );
+			self::assertSame( '', get_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', true ) );
 		} finally {
 			remove_filter( 'add_post_metadata', $refuse );
 		}

@@ -15,19 +15,19 @@ final class PluginBootTest extends TestCase {
 	use RunsRequestsTrait;
 
 	public function test_the_plugin_boots_every_component_but_the_integration_with_an_absent_plugin(): void {
-		$plugin = dws_lowc_plugin();
+		$plugin = tiparna_lowc_plugin();
 
 		self::assertSame( 'succeeded', $plugin->boundary->status );
 		self::assertSame( array( SequentialOrderNumbersPro::class ), $plugin->kernel->skipped );
 	}
 
 	public function test_the_entry_loads_every_include_but_those_whose_names_start_with_an_underscore(): void {
-		$includes = \dirname( DWS_LOWC_FILE ) . '/includes/';
+		$includes = \dirname( TIPARNA_LOWC_FILE ) . '/includes/';
 
 		self::assertContains( $includes . 'index.php', \get_included_files() );
-		self::assertIsInt( \file_put_contents( $includes . '_lowc-skipped.php', "<?php\nconst DWS_LOWC_SKIPPED_INCLUDE = true;\n" ) );
+		self::assertIsInt( \file_put_contents( $includes . '_lowc-skipped.php', "<?php\nconst TIPARNA_LOWC_SKIPPED_INCLUDE = true;\n" ) );
 		try {
-			$request = self::request( 'echo 0 < did_action( "linked_orders_for_woocommerce/boot/succeeded" ) ? ( defined( "DWS_LOWC_SKIPPED_INCLUDE" ) ? "loaded" : "skipped" ) : "not booted";' );
+			$request = self::request( 'echo 0 < did_action( "linked_orders_for_woocommerce/boot/succeeded" ) ? ( defined( "TIPARNA_LOWC_SKIPPED_INCLUDE" ) ? "loaded" : "skipped" ) : "not booted";' );
 		} finally {
 			\unlink( $includes . '_lowc-skipped.php' );
 		}
@@ -37,7 +37,7 @@ final class PluginBootTest extends TestCase {
 	}
 
 	public function test_a_boot_listener_that_throws_is_not_reported_as_an_incomplete_build(): void {
-		$include = \dirname( DWS_LOWC_FILE ) . '/includes/zz-boot-listener.php';
+		$include = \dirname( TIPARNA_LOWC_FILE ) . '/includes/zz-boot-listener.php';
 		\file_put_contents( $include, "<?php\nadd_action( 'linked_orders_for_woocommerce/boot/succeeded', static function (): void { throw new RuntimeException( 'A boot listener failed.' ); } );\n" );
 		try {
 			$request = self::request_provoking( 'A boot listener failed.', 'echo 1;' );
@@ -49,10 +49,10 @@ final class PluginBootTest extends TestCase {
 		self::assertStringNotContainsString( 'did not finish loading', $request['output'] );
 	}
 
-	// The update's second step runs its batches only from the runner's scheduled hook, so from the revision before it a request of its own fires the hook as the scheduler would, and this process then reads the revision afresh.
+	// The update's last step runs its batches only from the runner's scheduled hook, so from the revision before it a request of its own fires the hook as the scheduler would, and this process then reads the revision afresh.
 	public function test_the_stored_data_reaches_the_revision_of_the_code_once_the_runners_hook_runs(): void {
-		self::assertInstanceOf( MigrationRunner::class, dws_lowc_plugin()->migrations );
-		update_option( Plugin::PREFIX . '_revision', 1 );
+		self::assertInstanceOf( MigrationRunner::class, tiparna_lowc_plugin()->migrations );
+		update_option( Plugin::PREFIX . '_revision', \count( Migrations::get_steps() ) - 1 );
 
 		$request = self::request( 'do_action( "linked_orders_for_woocommerce/migration/run" );' );
 		wp_cache_flush();
@@ -64,7 +64,7 @@ final class PluginBootTest extends TestCase {
 	public function test_the_plugin_declares_itself_compatible_with_woocommerces_order_tables(): void {
 		$plugins = \Automattic\WooCommerce\Utilities\FeaturesUtil::get_compatible_plugins_for_feature( 'custom_order_tables' );
 
-		self::assertContains( plugin_basename( DWS_LOWC_FILE ), $plugins['compatible'] );
+		self::assertContains( plugin_basename( TIPARNA_LOWC_FILE ), $plugins['compatible'] );
 	}
 
 	// WooCommerce fires before_woocommerce_init in releases older than FeaturesUtil, below the floor the boot checks after this file loads.

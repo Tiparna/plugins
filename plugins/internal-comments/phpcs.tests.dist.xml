@@ -6,9 +6,9 @@
 	<rule ref="WordPress.WP.Capabilities">
 		<properties>
 			<property name="custom_capabilities" type="array">
-				<element value="see_dws_internal_comment"/>
-				<element value="edit_dws_internal_comment"/>
-				<element value="trash_dws_internal_comment"/>
+				<element value="see_tiparna_internal_comment"/>
+				<element value="edit_tiparna_internal_comment"/>
+				<element value="trash_tiparna_internal_comment"/>
 			</property>
 		</properties>
 	</rule>

@@ -40,7 +40,7 @@ final class XmlRpcTest extends TestCase {
 				'post_status' => 'publish',
 			)
 		);
-		dws_ic_create_internal_comment(
+		tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $post,
 				'comment_content' => 'Secret',
@@ -81,13 +81,13 @@ final class XmlRpcTest extends TestCase {
 				'post_status' => 'publish',
 			)
 		);
-		$private = (int) dws_ic_create_internal_comment(
+		$private = (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $post,
 				'comment_meta'    => array( Comments::META_PRIVATE => 'yes' ),
 			)
 		);
-		$reply   = (int) dws_ic_create_internal_comment(
+		$reply   = (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $post,
 				'comment_parent'  => $private,
@@ -97,7 +97,7 @@ final class XmlRpcTest extends TestCase {
 
 		try {
 			wp_delete_comment( $private, true );
-			$is_private = dws_ic_is_private_comment( $reply );
+			$is_private = tiparna_ic_is_private_comment( $reply );
 		} finally {
 			wp_delete_post( $post, true );
 		}

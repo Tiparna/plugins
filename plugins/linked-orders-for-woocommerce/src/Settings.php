@@ -10,7 +10,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSe
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Adds the plugin's section to WooCommerce's Advanced tab under v1's id, and links to it and to the support forum from the plugin's row.
+ * Adds the plugin's section to WooCommerce's Advanced tab, and links to it and to the support forum from the plugin's row.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -21,14 +21,14 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The section's id, which v1 used, so links to it keep working.
+	 * The section's id.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string SECTION = 'dws-linked-orders';
+	protected const string SECTION = 'tiparna-linked-orders';
 
 	// endregion
 
@@ -43,8 +43,13 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	#[\Override]
 	public function register_hooks(): void {
 		new SettingsSection( self::SECTION, 'advanced', $this )->register_hooks();
-		add_filter( 'plugin_action_links_' . plugin_basename( DWS_LOWC_FILE ), array( $this, 'add_settings_link' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_LOWC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
+		foreach ( \array_keys( Options::V1_SETTINGS ) as $group ) {
+			foreach ( array( 'start', 'end_end', 'end_after' ) as $place ) {
+				add_action( "woocommerce_settings_tiparna_lowc_{$group}_$place", array( $this, 'fire_v1_group_action' ), \PHP_INT_MIN );
+			}
+		}
 	}
 
 	/**
@@ -113,15 +118,15 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 
 			$fields[] = array(
 				'type'  => 'title',
-				'id'    => "dws-lowc_{$group}_start",
+				'id'    => "tiparna_lowc_{$group}_start",
 				'title' => $titles[ $group ],
 			);
 			foreach ( $group_fields as $id => $field ) {
-				$fields[] = array( 'id' => $keys[ $id ] ?? "dws-lowc_{$group}_$id" ) + $field; // A field a v1 callback adds keeps the option v1 stored it under, whatever id it names, as v1's settings adapter did.
+				$fields[] = array( 'id' => $keys[ $id ] ?? "tiparna_lowc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
 			}
 			$fields[] = array(
 				'type' => 'sectionend',
-				'id'   => "dws-lowc_{$group}_end",
+				'id'   => "tiparna_lowc_{$group}_end",
 			);
 		}
 
@@ -158,11 +163,32 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 * @return  string[]
 	 */
 	public function add_support_link( array $meta, string $basename ): array {
-		if ( plugin_basename( DWS_LOWC_FILE ) === $basename ) {
+		if ( plugin_basename( TIPARNA_LOWC_FILE ) === $basename ) {
 			$meta['support'] = \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/linked-orders-for-woocommerce/' ), esc_attr__( 'Visit community forums', 'linked-orders-for-woocommerce' ), esc_html__( 'Community support', 'linked-orders-for-woocommerce' ) );
 		}
 
 		return $meta;
+	}
+
+	/**
+	 * Fires the action v1's settings page had where WooCommerce fires one around a group's fields, since WooCommerce names it after the group's id.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function fire_v1_group_action(): void {
+		$place = \str_replace( 'woocommerce_settings_tiparna_lowc_', '', (string) current_action() );
+
+		/**
+		 * Fires before a group's fields, at their end or after them.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use the action of the group's present id, such as woocommerce_settings_tiparna_lowc_general_start.
+		 */
+		do_action_deprecated( "woocommerce_settings_dws-lowc_$place", array(), '2.0.0', "woocommerce_settings_tiparna_lowc_$place" );
 	}
 
 	// endregion

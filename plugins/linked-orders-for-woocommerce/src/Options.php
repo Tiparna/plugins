@@ -5,7 +5,7 @@ namespace Tiparna\LinkedOrders;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Names the plugin's stored settings, which keep v1's keys, and their defaults, and reads them.
+ * Names the plugin's stored settings, their defaults and the setting each of v1's settings fields moved to, and reads them.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -21,7 +21,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string MAX_DEPTH = 'dws-lowc_general_max-depth';
+	public const string MAX_DEPTH = 'tiparna_lowc_max_depth';
 
 	/**
 	 * The option that holds 'yes' where completing an order completes its descendants.
@@ -31,7 +31,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string AUTOCOMPLETE = 'dws-lowc_general_autocomplete-descendants';
+	public const string AUTOCOMPLETE = 'tiparna_lowc_autocomplete_descendants';
 
 	/**
 	 * The option that holds 'yes' where the site consents to uninstall removing the plugin's data.
@@ -41,7 +41,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string DELETE_DATA = 'dws-lowc_plugin_remove-data-uninstall';
+	public const string DELETE_DATA = 'tiparna_lowc_delete_data';
 
 	/**
 	 * The default of each option, the value v1 stored as its default, in the form the option stores it.
@@ -122,7 +122,7 @@ final class Options {
 	/**
 	 * Returns a setting's group without its '-settings' suffix, its field id and its option, which is null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/max-depth', and a field an extension adds to a group without an id of its own lives in the option WooCommerce saves it under, dws-lowc_{group}_{field}. An id read without a group that names none has an empty group.
+	 * As in v1, a read without a group names the group in the field id, such as 'general/max-depth', and a field an extension adds to a group lives in the option tiparna_lowc_{group}_{field}. An id read without a group that names none has an empty group.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -141,7 +141,7 @@ final class Options {
 			$group = \substr( $group, 0, -9 );
 		}
 
-		return array( $group, $field_id, \in_array( $group, array( 'general', 'plugin' ), true ) ? "dws-lowc_{$group}_$field_id" : null );
+		return array( $group, $field_id, isset( self::V1_SETTINGS[ $group ] ) ? self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_lowc_{$group}_$field_id" : null );
 	}
 
 	/**

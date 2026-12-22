@@ -78,7 +78,7 @@ final class UnlockStrategiesTest extends TestCase {
 			update_option( $switch, 'yes' );
 		}
 		update_option( 'wc_memberships_version', '1.27.0' );
-		$list = 'echo wp_json_encode( array_map( static fn ( DWS_LPMWC_Unlock_Strategy $strategy ): string => $strategy->get_id(), dws_lpmwc_get_unlock_strategies() ) );';
+		$list = 'echo wp_json_encode( array_map( static fn ( Tiparna_LPMWC_Unlock_Strategy $strategy ): string => $strategy->get_id(), tiparna_lpmwc_get_unlock_strategies() ) );';
 
 		$expected = array(
 			'user_role'      => 'user_role',
@@ -101,46 +101,46 @@ final class UnlockStrategiesTest extends TestCase {
 	}
 
 	public function test_without_the_boot_no_strategy_registers_and_every_locked_method_stays_locked(): void {
-		$request = self::request( 'echo wp_json_encode( array( dws_lpmwc_get_unlock_strategies(), dws_lpmwc_get_unlock_strategy( "user_role" ), dws_lpmwc_is_payment_method_locked( "cod", ' . self::$users['shop_manager'] . ' ) ) );', '--skip-plugins=woocommerce' );
+		$request = self::request( 'echo wp_json_encode( array( tiparna_lpmwc_get_unlock_strategies(), tiparna_lpmwc_get_unlock_strategy( "user_role" ), tiparna_lpmwc_is_payment_method_locked( "cod", ' . self::$users['shop_manager'] . ' ) ) );', '--skip-plugins=woocommerce' );
 
 		self::assertSame( array( array(), null, true ), \json_decode( $request['last'], true ) );
 	}
 
 	public function test_after_a_failed_boot_a_registered_strategy_is_not_answered(): void {
-		$register = 'dws_lpmwc_register_unlock_strategy( new class() implements DWS_LPMWC_Unlock_Strategy { public function get_id(): string { return "acme"; } public function get_label(): string { return "Acme"; } public function unlocks( string $gateway_id, int $user_id, int $order_id ): bool { return true; } } );';
+		$register = 'tiparna_lpmwc_register_unlock_strategy( new class() implements Tiparna_LPMWC_Unlock_Strategy { public function get_id(): string { return "acme"; } public function get_label(): string { return "Acme"; } public function unlocks( string $gateway_id, int $user_id, int $order_id ): bool { return true; } } );';
 
-		$request = self::request( $register . ' echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/failed" ), dws_lpmwc_get_unlock_strategies(), dws_lpmwc_get_unlock_strategy( "acme" ) ) );', '--require=' . \dirname( __DIR__ ) . '/Support/fails-the-boot.php' );
+		$request = self::request( $register . ' echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/failed" ), tiparna_lpmwc_get_unlock_strategies(), tiparna_lpmwc_get_unlock_strategy( "acme" ) ) );', '--require=' . \dirname( __DIR__ ) . '/Support/fails-the-boot.php' );
 
 		self::assertSame( array( 1, array(), null ), \json_decode( $request['last'], true ), $request['output'] );
 	}
 
 	public function test_a_payment_method_is_locked_for_a_user_when_it_is_listed_and_no_strategy_unlocks_it(): void {
-		self::assertTrue( dws_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
-		self::assertFalse( dws_lpmwc_is_payment_method_locked( 'cod', self::$users['shop_manager'] ) );
-		self::assertFalse( dws_lpmwc_is_payment_method_locked( 'cheque', self::$users['customer'] ) );
+		self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
+		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['shop_manager'] ) );
+		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cheque', self::$users['customer'] ) );
 		self::assertSame( array(), $this->deprecated );
 	}
 
 	public function test_a_strategy_registered_once_the_plugin_has_booted_unlocks_at_checkout_and_in_the_lock_check(): void {
-		self::assertTrue( dws_lpmwc_register_unlock_strategy( self::strategy( 'acme_credit_check', 'cod', self::$users['customer'] ) ) );
+		self::assertTrue( tiparna_lpmwc_register_unlock_strategy( self::strategy( 'acme_credit_check', 'cod', self::$users['customer'] ) ) );
 
 		wp_set_current_user( self::$users['customer'] );
 		$offered = apply_filters( 'woocommerce_available_payment_gateways', WC()->payment_gateways()->payment_gateways() );
 		self::assertArrayHasKey( 'cod', $offered );
 		self::assertArrayNotHasKey( 'bacs', $offered );
-		self::assertFalse( dws_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
-		self::assertTrue( dws_lpmwc_is_payment_method_locked( 'bacs', self::$users['customer'] ) );
-		self::assertTrue( dws_lpmwc_is_payment_method_locked( 'cod', 0 ) );
-		self::assertSame( 'acme_credit_check', dws_lpmwc_get_unlock_strategy( 'acme_credit_check' )?->get_id() );
-		self::assertArrayHasKey( 'acme_credit_check', dws_lpmwc_get_unlock_strategies() );
+		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
+		self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'bacs', self::$users['customer'] ) );
+		self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'cod', 0 ) );
+		self::assertSame( 'acme_credit_check', tiparna_lpmwc_get_unlock_strategy( 'acme_credit_check' )?->get_id() );
+		self::assertArrayHasKey( 'acme_credit_check', tiparna_lpmwc_get_unlock_strategies() );
 	}
 
 	public function test_a_second_strategy_under_a_registered_id_is_refused_and_the_first_one_kept(): void {
 		$first = self::strategy( 'acme_credit_check', 'cod', self::$users['customer'] );
 
-		self::assertTrue( dws_lpmwc_register_unlock_strategy( $first ) );
-		self::assertFalse( dws_lpmwc_register_unlock_strategy( self::strategy( 'acme_credit_check', 'bacs', self::$users['customer'] ) ) );
-		self::assertSame( $first, dws_lpmwc_get_unlock_strategy( 'acme_credit_check' ) );
+		self::assertTrue( tiparna_lpmwc_register_unlock_strategy( $first ) );
+		self::assertFalse( tiparna_lpmwc_register_unlock_strategy( self::strategy( 'acme_credit_check', 'bacs', self::$users['customer'] ) ) );
+		self::assertSame( $first, tiparna_lpmwc_get_unlock_strategy( 'acme_credit_check' ) );
 		self::assertCount( 1, $this->wrong );
 	}
 
@@ -154,7 +154,7 @@ final class UnlockStrategiesTest extends TestCase {
 		};
 		$throwing   = self::strategy( 'acme_broken', 'cod', self::$users['customer'], new \RuntimeException( 'The credit check is down.' ) );
 		$strategies = new UnlockStrategies( $logger );
-		self::assertTrue( dws_lpmwc_register_unlock_strategy( $throwing ) );
+		self::assertTrue( tiparna_lpmwc_register_unlock_strategy( $throwing ) );
 
 		self::assertTrue( $strategies->apply_strategies( true, 'cod', self::$users['customer'], 0 ) );
 		self::assertCount( 1, $logger->records );
@@ -168,7 +168,7 @@ final class UnlockStrategiesTest extends TestCase {
 		add_filter( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/bacs', '__return_false' );
 
 		try {
-			self::assertFalse( dws_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
+			self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
 			self::assertFalse( Safeguards::should_lock( true, 'bacs', self::$users['customer'], 0 ) );
 		} finally {
 			remove_filter( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/bacs', '__return_false' );
@@ -177,11 +177,11 @@ final class UnlockStrategiesTest extends TestCase {
 
 		self::assertContains( array( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
 		self::assertContains( array( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/bacs', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
-		self::assertTrue( dws_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
+		self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
 	}
 
-	protected static function strategy( string $id, string $gateway_id, int $user_id, ?\Throwable $error = null ): \DWS_LPMWC_Unlock_Strategy {
-		return new class( $id, $gateway_id, $user_id, $error ) implements \DWS_LPMWC_Unlock_Strategy {
+	protected static function strategy( string $id, string $gateway_id, int $user_id, ?\Throwable $error = null ): \Tiparna_LPMWC_Unlock_Strategy {
+		return new class( $id, $gateway_id, $user_id, $error ) implements \Tiparna_LPMWC_Unlock_Strategy {
 			public function __construct( protected string $id, protected string $gateway_id, protected int $user_id, protected ?\Throwable $error ) {}
 
 			public function get_id(): string {

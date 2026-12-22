@@ -14,7 +14,7 @@ final class PluginBootTest extends TestCase {
 	use RunsRequestsTrait;
 
 	public function test_the_plugin_boots_every_component(): void {
-		$plugin = dws_ic_plugin();
+		$plugin = tiparna_ic_plugin();
 
 		self::assertSame( 'succeeded', $plugin->boundary->status );
 		self::assertSame( array(), $plugin->kernel->skipped );
@@ -29,12 +29,12 @@ final class PluginBootTest extends TestCase {
 	}
 
 	public function test_the_entry_loads_every_include_but_those_whose_names_start_with_an_underscore(): void {
-		$includes = \dirname( DWS_IC_FILE ) . '/includes/';
+		$includes = \dirname( TIPARNA_IC_FILE ) . '/includes/';
 
 		self::assertContains( $includes . 'index.php', \get_included_files() );
-		self::assertIsInt( \file_put_contents( $includes . '_ic-skipped.php', "<?php\nconst DWS_IC_SKIPPED_INCLUDE = true;\n" ) );
+		self::assertIsInt( \file_put_contents( $includes . '_ic-skipped.php', "<?php\nconst TIPARNA_IC_SKIPPED_INCLUDE = true;\n" ) );
 		try {
-			$request = self::request( 'echo 0 < did_action( "internal_comments/boot/succeeded" ) ? ( defined( "DWS_IC_SKIPPED_INCLUDE" ) ? "loaded" : "skipped" ) : "not booted";' );
+			$request = self::request( 'echo 0 < did_action( "internal_comments/boot/succeeded" ) ? ( defined( "TIPARNA_IC_SKIPPED_INCLUDE" ) ? "loaded" : "skipped" ) : "not booted";' );
 		} finally {
 			\unlink( $includes . '_ic-skipped.php' );
 		}
@@ -44,7 +44,7 @@ final class PluginBootTest extends TestCase {
 	}
 
 	public function test_a_boot_listener_that_throws_is_not_reported_as_an_incomplete_build(): void {
-		$include = \dirname( DWS_IC_FILE ) . '/includes/zz-boot-listener.php';
+		$include = \dirname( TIPARNA_IC_FILE ) . '/includes/zz-boot-listener.php';
 		\file_put_contents( $include, "<?php\nadd_action( 'internal_comments/boot/succeeded', static function (): void { throw new RuntimeException( 'A boot listener failed.' ); } );\n" );
 		try {
 			$request = self::request_provoking( 'A boot listener failed.', 'echo 1;' );
@@ -57,7 +57,7 @@ final class PluginBootTest extends TestCase {
 	}
 
 	public function test_the_entry_loads_its_safeguards_before_the_bootstrap_package_and_its_floor_gate(): void {
-		$root       = \dirname( DWS_IC_FILE );
+		$root       = \dirname( TIPARNA_IC_FILE );
 		$safeguards = \array_search( $root . '/Safeguards.php', \get_included_files(), true );
 		$bootstrap  = \array_search( $root . '/vendor-prefixed/tiparna/framework-bootstrap/load.php', \get_included_files(), true );
 
@@ -67,7 +67,7 @@ final class PluginBootTest extends TestCase {
 	}
 
 	public function test_the_stored_data_is_at_the_revision_of_the_code(): void {
-		self::assertInstanceOf( MigrationRunner::class, dws_ic_plugin()->migrations );
+		self::assertInstanceOf( MigrationRunner::class, tiparna_ic_plugin()->migrations );
 		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
 	}
 }

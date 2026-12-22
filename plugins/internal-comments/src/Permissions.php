@@ -7,7 +7,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Maps v1's meta capabilities, and core's edit_comment on an internal comment, to the capabilities the plugin grants.
+ * Maps the plugin's meta capabilities, and core's edit_comment on an internal comment, to the capabilities the plugin grants.
  *
  * Each also needs access to edit the comment's post, and for a private comment, to be one of the users who made it private or to hold the private capability.
  *
@@ -57,14 +57,14 @@ final class Permissions implements ComponentInterface {
 				return $caps;
 			}
 
-			return self::get_unique( \array_merge( map_meta_cap( 'edit_dws_internal_comment', $user_id, (int) $comment->comment_ID ), map_meta_cap( 'trash_dws_internal_comment', $user_id, (int) $comment->comment_ID ) ) );
+			return self::get_unique( \array_merge( map_meta_cap( 'edit_tiparna_internal_comment', $user_id, (int) $comment->comment_ID ), map_meta_cap( 'trash_tiparna_internal_comment', $user_id, (int) $comment->comment_ID ) ) );
 		}
 
-		if ( ! \in_array( $cap, array( 'see_dws_internal_comment', 'edit_dws_internal_comment', 'trash_dws_internal_comment' ), true ) ) {
+		if ( ! \in_array( $cap, array( 'see_tiparna_internal_comment', 'edit_tiparna_internal_comment', 'trash_tiparna_internal_comment' ), true ) ) {
 			return $caps;
 		}
 
-		$comment = dws_ic_get_comment( $args[0] ?? null );
+		$comment = tiparna_ic_get_comment( $args[0] ?? null );
 		$owners  = Comments::get_private_owners( $comment );
 		if ( \is_null( $comment ) || \is_null( $owners ) ) {
 			return array( 'do_not_allow' );
@@ -72,8 +72,8 @@ final class Permissions implements ComponentInterface {
 
 		$is_author = 0 !== $user_id && (int) $comment->user_id === $user_id;
 		$caps      = match ( $cap ) {
-			'see_dws_internal_comment'  => $is_author ? array() : array( Capabilities::SEE ),
-			'edit_dws_internal_comment' => $is_author ? array( Capabilities::EDIT ) : array( Capabilities::EDIT_OTHERS, Capabilities::SEE ),
+			'see_tiparna_internal_comment'  => $is_author ? array() : array( Capabilities::SEE ),
+			'edit_tiparna_internal_comment' => $is_author ? array( Capabilities::EDIT ) : array( Capabilities::EDIT_OTHERS, Capabilities::SEE ),
 			default                     => array( $is_author ? Capabilities::TRASH : Capabilities::TRASH_OTHERS ),
 		};
 		if ( array() !== $owners && ! $is_author && ! \in_array( $user_id, $owners, true ) ) {
@@ -112,13 +112,13 @@ final class Permissions implements ComponentInterface {
 	public function guard_core_rest_comment( mixed $response, mixed $handler, \WP_REST_Request $request ): mixed {
 		$callback   = \is_array( $handler ) ? ( $handler['callback'] ?? null ) : null;
 		$capability = \is_array( $callback ) && ( $callback[0] ?? null ) instanceof \WP_REST_Comments_Controller ? match ( $callback[1] ?? null ) {
-			'get_item'    => 'see_dws_internal_comment',
-			'update_item' => 'edit_dws_internal_comment',
-			'delete_item' => 'trash_dws_internal_comment',
+			'get_item'    => 'see_tiparna_internal_comment',
+			'update_item' => 'edit_tiparna_internal_comment',
+			'delete_item' => 'trash_tiparna_internal_comment',
 			default       => null,
 		} : null;
 		$comment_id = \is_numeric( $request['id'] ) ? (int) $request['id'] : 0;
-		if ( is_wp_error( $response ) || \is_null( $capability ) || true !== dws_ic_is_internal_comment( $comment_id ) || current_user_can( $capability, $comment_id ) ) {
+		if ( is_wp_error( $response ) || \is_null( $capability ) || true !== tiparna_ic_is_internal_comment( $comment_id ) || current_user_can( $capability, $comment_id ) ) {
 			return $response;
 		}
 
@@ -142,7 +142,7 @@ final class Permissions implements ComponentInterface {
 		$parent_id = isset( $_POST['comment_ID'] ) && ( \is_scalar( $_POST['comment_ID'] ) || \is_array( $_POST['comment_ID'] ) ) ? absint( $_POST['comment_ID'] ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
-		if ( Comments::TYPE === $type || true === dws_ic_is_internal_comment( $parent_id ) ) {
+		if ( Comments::TYPE === $type || true === tiparna_ic_is_internal_comment( $parent_id ) ) {
 			wp_die( -1, '', array( 'response' => 403 ) );
 		}
 	}

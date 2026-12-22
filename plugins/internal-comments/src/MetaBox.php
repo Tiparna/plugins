@@ -17,14 +17,14 @@ final class MetaBox implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The meta box's id, which v1's stylesheet and the edit screen's screen options name.
+	 * The meta box's id, which the edit screen's screen options name.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	public const string ID = 'dws-internal-comments';
+	public const string ID = 'tiparna-internal-comments';
 
 	// endregion
 
@@ -173,7 +173,7 @@ final class MetaBox implements ComponentInterface {
 	 * @return  bool
 	 */
 	protected function is_shown_for( int $post_id ): bool {
-		return dws_ic_is_selected_post_type( $post_id ) && current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_METABOX ) && current_user_can( 'edit_post', $post_id );
+		return tiparna_ic_is_selected_post_type( $post_id ) && current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_METABOX ) && current_user_can( 'edit_post', $post_id );
 	}
 
 	// endregion

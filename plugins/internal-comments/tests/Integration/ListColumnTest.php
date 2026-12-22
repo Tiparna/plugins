@@ -139,7 +139,7 @@ final class ListColumnTest extends TestCase {
 		$editor = $this->cell();
 
 		self::assertSame( '2', \trim( (string) $admin->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertStringContainsString( 'comment_type=dws_internal', (string) $admin->querySelector( 'a.post-com-count' )?->getAttribute( 'href' ) );
+		self::assertStringContainsString( 'comment_type=tiparna_internal', (string) $admin->querySelector( 'a.post-com-count' )?->getAttribute( 'href' ) );
 		$button  = $admin->querySelector( 'button[popovertarget]' );
 		$popover = $admin->querySelector( '[popover]' );
 		self::assertNotNull( $button );
@@ -211,7 +211,7 @@ final class ListColumnTest extends TestCase {
 	}
 
 	protected function comment( string $content, array $meta = array() ): int {
-		return (int) dws_ic_create_internal_comment(
+		return (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $this->post,
 				'comment_content' => $content,
@@ -222,6 +222,6 @@ final class ListColumnTest extends TestCase {
 	}
 
 	protected static function make_assets(): Assets {
-		return new Assets( new PluginIdentity( DWS_IC_FILE, Plugin::SLUG, Plugin::PREFIX ) );
+		return new Assets( new PluginIdentity( TIPARNA_IC_FILE, Plugin::SLUG, Plugin::PREFIX ) );
 	}
 }

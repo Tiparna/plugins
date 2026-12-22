@@ -60,7 +60,7 @@ test( 'Linked Orders and Internal Comments share an order screen', async ( {
 	cli(
 		'option',
 		'update',
-		'dws_ic_post_types',
+		'tiparna_ic_post_types',
 		JSON.stringify( [ 'shop_order' ] ),
 		'--format=json'
 	);
@@ -74,8 +74,10 @@ test( 'Linked Orders and Internal Comments share an order screen', async ( {
 		await page.goto(
 			`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ order.id }`
 		);
-		await expect( page.locator( '#dws-linked-orders' ) ).toBeVisible();
-		await expect( page.locator( '#dws-internal-comments' ) ).toBeVisible();
+		await expect( page.locator( '#tiparna-linked-orders' ) ).toBeVisible();
+		await expect(
+			page.locator( '#tiparna-internal-comments' )
+		).toBeVisible();
 	} finally {
 		await requestUtils.rest( {
 			method: 'DELETE',
@@ -85,7 +87,7 @@ test( 'Linked Orders and Internal Comments share an order screen', async ( {
 		cli(
 			'option',
 			'update',
-			'dws_ic_post_types',
+			'tiparna_ic_post_types',
 			JSON.stringify( [] ),
 			'--format=json'
 		);
@@ -116,7 +118,7 @@ test( 'a locked payment method stays hidden from a guest on the classic and the 
 	cli(
 		'option',
 		'update',
-		'dws_lpmwc_locked_payment_methods',
+		'tiparna_lpmwc_locked_payment_methods',
 		JSON.stringify( [ 'cod' ] ),
 		'--format=json'
 	);
@@ -172,7 +174,7 @@ test( 'a locked payment method stays hidden from a guest on the classic and the 
 		cli(
 			'option',
 			'update',
-			'dws_lpmwc_locked_payment_methods',
+			'tiparna_lpmwc_locked_payment_methods',
 			'[]',
 			'--format=json'
 		);

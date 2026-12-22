@@ -37,8 +37,8 @@ test.describe( 'Checkout', () => {
 		// A new store shows its pages as coming soon to everyone but its managers, so the rows open it while they run.
 		restoreOptions = keepOptions( {
 			woocommerce_coming_soon: 'no',
-			dws_lpmwc_locked_payment_methods: [ 'cod' ],
-			dws_lpmwc_unlock_via_orders: 'yes',
+			tiparna_lpmwc_locked_payment_methods: [ 'cod' ],
+			tiparna_lpmwc_unlock_via_orders: 'yes',
 		} );
 		enabled = JSON.parse(
 			cli(
@@ -83,7 +83,7 @@ test.describe( 'Checkout', () => {
 		);
 		cli(
 			'eval',
-			`update_user_option( ${ customer }, 'dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );`
+			`update_user_option( ${ customer }, 'tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );`
 		);
 		payer = Number(
 			cli(
@@ -190,7 +190,7 @@ test.describe( 'Checkout', () => {
 				line_items: [ { product_id: product, quantity: 1 } ],
 				meta_data: [
 					{
-						key: '_dws_lpmwc_unlocked_payment_methods',
+						key: '_tiparna_lpmwc_unlocked_payment_methods',
 						value: [ 'cod' ],
 					},
 				],

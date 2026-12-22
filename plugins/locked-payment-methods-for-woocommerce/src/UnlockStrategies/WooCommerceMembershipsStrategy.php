@@ -24,7 +24,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * @since   2.0.0
  * @version 2.0.0
  */
-final class WooCommerceMembershipsStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \DWS_LPMWC_Unlock_Strategy {
+final class WooCommerceMembershipsStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \Tiparna_LPMWC_Unlock_Strategy {
 	// region FIELDS AND CONSTANTS
 
 	/**

@@ -21,7 +21,7 @@ final class SettingsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws_ic_general_extra', 'dws_ic_plugin_extra' );
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra', 'tiparna_ic_plugin_extra' );
 
 	protected static PluginIdentity $identity;
 
@@ -30,8 +30,8 @@ final class SettingsTest extends TestCase {
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/template.php';
-		self::$identity = new PluginIdentity( DWS_IC_FILE, Plugin::SLUG, Plugin::PREFIX );
-		self::$page     = new OptionsPage( self::$identity, 'dws-internal-comments', new Settings( self::$identity ) );
+		self::$identity = new PluginIdentity( TIPARNA_IC_FILE, Plugin::SLUG, Plugin::PREFIX );
+		self::$page     = new OptionsPage( self::$identity, 'tiparna-internal-comments', new Settings( self::$identity ) );
 	}
 
 	public static function setting_groups(): array {
@@ -57,8 +57,8 @@ final class SettingsTest extends TestCase {
 		unset( $_GET['tab'] );
 	}
 
-	public function test_the_page_keeps_v1s_parent_capability_and_tabs(): void {
-		$page = new Settings( self::$identity )->get_options_page( 'dws-internal-comments' );
+	public function test_the_page_keeps_v1s_parent_and_tabs_and_takes_the_plugins_capability(): void {
+		$page = new Settings( self::$identity )->get_options_page( 'tiparna-internal-comments' );
 
 		self::assertSame( 'options-general.php', $page['parent_slug'] );
 		self::assertSame( Capabilities::MANAGE_OPTIONS, $page['capability'] );
@@ -68,7 +68,7 @@ final class SettingsTest extends TestCase {
 
 	public function test_each_field_defaults_to_the_value_the_migrations_seed(): void {
 		$settings = new Settings( self::$identity );
-		$fields   = \array_merge( ...\array_map( static fn ( string $tab ): array => $settings->get_tab_fields( 'dws-internal-comments', $tab ), array( 'general', 'plugin' ) ) );
+		$fields   = \array_merge( ...\array_map( static fn ( string $tab ): array => $settings->get_tab_fields( 'tiparna-internal-comments', $tab ), array( 'general', 'plugin' ) ) );
 
 		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), \array_column( $fields, 'id' ) );
 		foreach ( $fields as $field ) {
@@ -81,12 +81,12 @@ final class SettingsTest extends TestCase {
 		delete_option( Options::PRIVATE_COMMENTS );
 
 		$form   = $this->render( 'general' );
-		$values = \array_map( static fn ( \Dom\Element $input ): string => $input->getAttribute( 'value' ), \iterator_to_array( $form->querySelectorAll( 'input[type="checkbox"][name="dws_ic_post_types[]"]' ) ) );
+		$values = \array_map( static fn ( \Dom\Element $input ): string => $input->getAttribute( 'value' ), \iterator_to_array( $form->querySelectorAll( 'input[type="checkbox"][name="tiparna_ic_post_types[]"]' ) ) );
 
 		self::assertEqualsCanonicalizing( \array_values( get_post_types( array( 'show_ui' => true ) ) ), $values );
-		self::assertNull( $form->querySelector( 'input[name="dws_ic_post_types[]"][checked]' ) );
-		self::assertNotNull( $form->querySelector( 'input[type="checkbox"][name="dws_ic_private_comments_enabled"]:not([checked])' ) );
-		self::assertNull( $form->querySelector( 'input[name="dws_ic_delete_data"]' ) );
+		self::assertNull( $form->querySelector( 'input[name="tiparna_ic_post_types[]"][checked]' ) );
+		self::assertNotNull( $form->querySelector( 'input[type="checkbox"][name="tiparna_ic_private_comments_enabled"]:not([checked])' ) );
+		self::assertNull( $form->querySelector( 'input[name="tiparna_ic_delete_data"]' ) );
 		// The meta box and the readme describe who reads a private comment in these words.
 		self::assertStringContainsString( 'only their author and the users allowed to read private comments can see', (string) $form->body?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
@@ -96,8 +96,8 @@ final class SettingsTest extends TestCase {
 
 		$form = $this->render( 'plugin' );
 
-		self::assertNotNull( $form->querySelector( 'input[type="checkbox"][name="dws_ic_delete_data"]:not([checked])' ) );
-		self::assertNull( $form->querySelector( 'input[name="dws_ic_post_types[]"]' ) );
+		self::assertNotNull( $form->querySelector( 'input[type="checkbox"][name="tiparna_ic_delete_data"]:not([checked])' ) );
+		self::assertNull( $form->querySelector( 'input[name="tiparna_ic_post_types[]"]' ) );
 	}
 
 	public function test_the_post_types_and_switches_store_each_in_a_row_of_its_own_as_v1_stored_them(): void {
@@ -114,7 +114,7 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( 'post', 'page' ), get_option( Options::POST_TYPES ) );
 		self::assertSame( 'yes', get_option( Options::PRIVATE_COMMENTS ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
-		self::assertNotNull( $this->render( 'general' )->querySelector( 'input[name="dws_ic_post_types[]"][value="page"][checked]' ) );
+		self::assertNotNull( $this->render( 'general' )->querySelector( 'input[name="tiparna_ic_post_types[]"][value="page"][checked]' ) );
 	}
 
 	// v1's form posted nothing for an empty selection, so the selection it had stayed stored.
@@ -159,13 +159,13 @@ final class SettingsTest extends TestCase {
 		add_filter( $v1_hook, $v1_extra );
 
 		try {
-			$fields = new Settings( self::$identity )->get_tab_fields( 'dws-internal-comments', $group );
+			$fields = new Settings( self::$identity )->get_tab_fields( 'tiparna-internal-comments', $group );
 		} finally {
 			remove_filter( $v1_hook, $v1_extra );
 		}
 
 		self::assertSame( array( \array_keys( $rows ) ), $seen );
-		self::assertSame( array( ...\array_values( $rows ), "dws_ic_{$group}_extra" ), \array_column( $fields, 'id' ) );
+		self::assertSame( array( ...\array_values( $rows ), "tiparna_ic_{$group}_extra" ), \array_column( $fields, 'id' ) );
 		self::assertSame( array( array( $v1_hook, 'internal_comments/options_page/fields' ) ), $this->deprecated );
 	}
 
@@ -179,12 +179,12 @@ final class SettingsTest extends TestCase {
 		add_filter( 'internal_comments/general_settings/get_group_fields', $v1_extra );
 
 		try {
-			$this->save( new OptionsPage( self::$identity, 'dws-internal-comments', new Settings( self::$identity ) ), 'general', array( 'dws_ic_general_extra' => 'saved' ) );
+			$this->save( new OptionsPage( self::$identity, 'tiparna-internal-comments', new Settings( self::$identity ) ), 'general', array( 'tiparna_ic_general_extra' => 'saved' ) );
 		} finally {
 			remove_filter( 'internal_comments/general_settings/get_group_fields', $v1_extra );
 		}
 
-		self::assertSame( 'saved', get_option( 'dws_ic_general_extra' ) );
+		self::assertSame( 'saved', get_option( 'tiparna_ic_general_extra' ) );
 		self::assertSame( 'saved', dws_ic_get_raw_setting( 'extra', 'general' ) );
 	}
 
@@ -201,21 +201,21 @@ final class SettingsTest extends TestCase {
 		add_filter( 'internal_comments/general_settings/get_group_fields', $v1_extra );
 
 		try {
-			$fields = new Settings( self::$identity )->get_tab_fields( 'dws-internal-comments', 'general' );
+			$fields = new Settings( self::$identity )->get_tab_fields( 'tiparna-internal-comments', 'general' );
 		} finally {
 			remove_filter( 'internal_comments/general_settings/get_group_fields', $v1_extra );
 		}
 
-		self::assertSame( 'dws_ic_general_listed', \array_last( \array_column( $fields, 'id' ) ) );
+		self::assertSame( 'tiparna_ic_general_listed', \array_last( \array_column( $fields, 'id' ) ) );
 	}
 
 	public function test_the_plugin_row_links_to_the_page_and_to_the_support_forum(): void {
-		$basename = plugin_basename( DWS_IC_FILE );
+		$basename = plugin_basename( TIPARNA_IC_FILE );
 
 		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
 		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
 
-		self::assertStringContainsString( esc_url( admin_url( 'options-general.php?page=dws-internal-comments' ) ), (string) \reset( $links ) );
+		self::assertStringContainsString( esc_url( admin_url( 'options-general.php?page=tiparna-internal-comments' ) ), (string) \reset( $links ) );
 		self::assertStringContainsString( 'https://wordpress.org/support/plugin/internal-comments/', \implode( '', $meta ) );
 		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );
 	}
@@ -231,7 +231,7 @@ final class SettingsTest extends TestCase {
 
 	// options.php registers the posted tab's settings, then saves each of its fields through update_option(), with null for one the form did not post; the page's filters go afterwards, so a later row saves without them.
 	protected function save( OptionsPage $page, string $tab, array $posted ): void {
-		$group                   = "dws-internal-comments_$tab";
+		$group                   = "tiparna-internal-comments_$tab";
 		$pagenow                 = $GLOBALS['pagenow'] ?? null;
 		$GLOBALS['pagenow']      = 'options.php';
 		$_REQUEST['option_page'] = $group;

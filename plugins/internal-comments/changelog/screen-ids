@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The meta box, the posts and orders lists' column and the settings page take the id tiparna-internal-comments, where v1's was dws-internal-comments, so the box returns to its default place, a user who hid the box or the column sees it again, and a bookmark of the settings page no longer opens it.

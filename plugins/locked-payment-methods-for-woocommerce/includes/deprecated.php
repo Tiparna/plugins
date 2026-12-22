@@ -26,8 +26,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * @var     array<string, string>
  */
-$dws_lpmwc_header = get_file_data(
-	DWS_LPMWC_FILE,
+$tiparna_lpmwc_header = get_file_data(
+	TIPARNA_LPMWC_FILE,
 	array(
 		'Name'        => 'Plugin Name',
 		'Version'     => 'Version',
@@ -43,9 +43,9 @@ $dws_lpmwc_header = get_file_data(
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_get_plugin_name().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_get_plugin_name().
  */
-define( 'DWS_LPMWC_NAME', $dws_lpmwc_header['Name'] );
+define( 'DWS_LPMWC_NAME', $tiparna_lpmwc_header['Name'] );
 
 /**
  * The plugin's version.
@@ -54,9 +54,9 @@ define( 'DWS_LPMWC_NAME', $dws_lpmwc_header['Name'] );
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_get_plugin_version().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_get_plugin_version().
  */
-define( 'DWS_LPMWC_VERSION', $dws_lpmwc_header['Version'] );
+define( 'DWS_LPMWC_VERSION', $tiparna_lpmwc_header['Version'] );
 
 /**
  * The path of the plugin's main file.
@@ -65,9 +65,9 @@ define( 'DWS_LPMWC_VERSION', $dws_lpmwc_header['Version'] );
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use DWS_LPMWC_FILE.
+ * @deprecated  2.0.0 Use TIPARNA_LPMWC_FILE.
  */
-define( 'DWS_LPMWC_PATH', DWS_LPMWC_FILE );
+define( 'DWS_LPMWC_PATH', TIPARNA_LPMWC_FILE );
 
 /**
  * The oldest PHP version the plugin runs on.
@@ -78,7 +78,7 @@ define( 'DWS_LPMWC_PATH', DWS_LPMWC_FILE );
  * @version     2.0.0
  * @deprecated  2.0.0
  */
-define( 'DWS_LPMWC_MIN_PHP', $dws_lpmwc_header['RequiresPHP'] );
+define( 'DWS_LPMWC_MIN_PHP', $tiparna_lpmwc_header['RequiresPHP'] );
 
 /**
  * The oldest WordPress version the plugin runs on.
@@ -89,9 +89,9 @@ define( 'DWS_LPMWC_MIN_PHP', $dws_lpmwc_header['RequiresPHP'] );
  * @version     2.0.0
  * @deprecated  2.0.0
  */
-define( 'DWS_LPMWC_MIN_WP', $dws_lpmwc_header['RequiresWP'] );
+define( 'DWS_LPMWC_MIN_WP', $tiparna_lpmwc_header['RequiresWP'] );
 
-unset( $dws_lpmwc_header );
+unset( $tiparna_lpmwc_header );
 
 /**
  * Returns the plugin's name, translated once init has fired.
@@ -100,13 +100,13 @@ unset( $dws_lpmwc_header );
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_get_plugin_name().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_get_plugin_name().
  *
  * @return      string
  */
 function dws_lpmwc_name(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_get_plugin_name()' );
-	return dws_lpmwc_get_plugin_name();
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_get_plugin_name()' );
+	return tiparna_lpmwc_get_plugin_name();
 }
 
 /**
@@ -116,13 +116,13 @@ function dws_lpmwc_name(): string {
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_get_plugin_version().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_get_plugin_version().
  *
  * @return      string
  */
 function dws_lpmwc_version(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_get_plugin_version()' );
-	return dws_lpmwc_get_plugin_version();
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_get_plugin_version()' );
+	return tiparna_lpmwc_get_plugin_version();
 }
 
 /**
@@ -230,7 +230,7 @@ function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, $
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $user_id          The user's id.
@@ -238,7 +238,7 @@ function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, $
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_for_user( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
 
 	/**
 	 * Filters whether a payment method stays locked for a user.
@@ -262,7 +262,7 @@ function dws_lpmwc_check_payment_method_access_for_user( string $locked_method_i
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $order_id         The order's id.
@@ -270,7 +270,7 @@ function dws_lpmwc_check_payment_method_access_for_user( string $locked_method_i
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_for_wc_order( string $locked_method_id, int $order_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
 	$order    = OrderStrategy::get_order( $order_id );
 	$customer = $order instanceof WC_Order ? $order->get_customer_id() : 0;
 	$lock     = true;
@@ -301,7 +301,7 @@ function dws_lpmwc_check_payment_method_access_for_wc_order( string $locked_meth
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $user_id          The user's id.
@@ -309,8 +309,8 @@ function dws_lpmwc_check_payment_method_access_for_wc_order( string $locked_meth
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_via_user_meta( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
-	return ! ( dws_lpmwc_get_unlock_strategy( UserProfileStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
+	return ! ( tiparna_lpmwc_get_unlock_strategy( UserProfileStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
 }
 
 /**
@@ -320,7 +320,7 @@ function dws_lpmwc_check_payment_method_access_via_user_meta( string $locked_met
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $user_id          The user's id.
@@ -328,8 +328,8 @@ function dws_lpmwc_check_payment_method_access_via_user_meta( string $locked_met
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_via_user_roles( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
-	return ! ( dws_lpmwc_get_unlock_strategy( UserRoleStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
+	return ! ( tiparna_lpmwc_get_unlock_strategy( UserRoleStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
 }
 
 /**
@@ -339,7 +339,7 @@ function dws_lpmwc_check_payment_method_access_via_user_roles( string $locked_me
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $user_id          The user's id.
@@ -347,8 +347,8 @@ function dws_lpmwc_check_payment_method_access_via_user_roles( string $locked_me
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_via_groups( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
-	return ! ( dws_lpmwc_get_unlock_strategy( GroupsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
+	return ! ( tiparna_lpmwc_get_unlock_strategy( GroupsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
 }
 
 /**
@@ -358,7 +358,7 @@ function dws_lpmwc_check_payment_method_access_via_groups( string $locked_method
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $user_id          The user's id.
@@ -366,8 +366,8 @@ function dws_lpmwc_check_payment_method_access_via_groups( string $locked_method
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_via_wc_memberships( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
-	return ! ( dws_lpmwc_get_unlock_strategy( WooCommerceMembershipsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
+	return ! ( tiparna_lpmwc_get_unlock_strategy( WooCommerceMembershipsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
 }
 
 /**
@@ -377,7 +377,7 @@ function dws_lpmwc_check_payment_method_access_via_wc_memberships( string $locke
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
  *
  * @param       string $locked_method_id The payment method's id.
  * @param       int    $order_id         The order's id.
@@ -385,8 +385,8 @@ function dws_lpmwc_check_payment_method_access_via_wc_memberships( string $locke
  * @return      bool
  */
 function dws_lpmwc_check_payment_method_access_via_wc_order_meta( string $locked_method_id, int $order_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lpmwc_is_payment_method_locked()' );
-	return ! ( dws_lpmwc_get_unlock_strategy( OrderStrategy::ID )?->unlocks( $locked_method_id, 0, $order_id ) ?? false );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
+	return ! ( tiparna_lpmwc_get_unlock_strategy( OrderStrategy::ID )?->unlocks( $locked_method_id, 0, $order_id ) ?? false );
 }
 
 /**

@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * @since   2.0.0
  * @version 2.0.0
  */
-interface DWS_LPMWC_Unlock_Strategy {
+interface Tiparna_LPMWC_Unlock_Strategy {
 	/**
 	 * Returns the strategy's id, unique among the registered strategies.
 	 *

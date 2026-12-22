@@ -10,7 +10,7 @@ use Tiparna\InternalComments\Options;
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
 	// The fingerprint of the key set each seeding step stores, in the order Migrations::get_steps() lists the steps; a release that adds settings appends its step and its fingerprint.
-	protected const array SEEDED_KEY_SETS = array( '9aa6a6b08ad403d2' );
+	protected const array SEEDED_KEY_SETS = array( 'ba47225dfb441b90' );
 
 	public function test_each_seeding_step_records_the_key_set_it_stores(): void {
 		$seeding = \array_filter( Migrations::get_steps(), static fn ( mixed $step ): bool => $step instanceof \Closure && 'add_settings' === new \ReflectionFunction( $step )->getName() );

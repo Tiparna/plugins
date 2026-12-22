@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Keeps v1's root getters, hook-tag builders and constants, deprecated, for code written against v1.
+ * Keeps the names v1 gave its functions, constants and model, for code written against v1.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -10,6 +10,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// Code written against v1 type-hints the model under v1's name, which stays an alias of the class.
+class_alias( Tiparna_Order_Node::class, 'DWS_Order_Node' );
+
 /**
  * The plugin's header values that v1's constants and getters returned, read once per request.
  *
@@ -18,8 +21,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * @var     array<string, string>
  */
-$dws_lowc_header = get_file_data(
-	DWS_LOWC_FILE,
+$tiparna_lowc_header = get_file_data(
+	TIPARNA_LOWC_FILE,
 	array(
 		'Name'        => 'Plugin Name',
 		'Version'     => 'Version',
@@ -35,9 +38,9 @@ $dws_lowc_header = get_file_data(
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lowc_get_plugin_name().
+ * @deprecated  2.0.0 Use tiparna_lowc_get_plugin_name().
  */
-define( 'DWS_LOWC_NAME', $dws_lowc_header['Name'] );
+define( 'DWS_LOWC_NAME', $tiparna_lowc_header['Name'] );
 
 /**
  * The plugin's version.
@@ -46,9 +49,9 @@ define( 'DWS_LOWC_NAME', $dws_lowc_header['Name'] );
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lowc_get_plugin_version().
+ * @deprecated  2.0.0 Use tiparna_lowc_get_plugin_version().
  */
-define( 'DWS_LOWC_VERSION', $dws_lowc_header['Version'] );
+define( 'DWS_LOWC_VERSION', $tiparna_lowc_header['Version'] );
 
 /**
  * The path of the plugin's main file.
@@ -57,9 +60,9 @@ define( 'DWS_LOWC_VERSION', $dws_lowc_header['Version'] );
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use DWS_LOWC_FILE.
+ * @deprecated  2.0.0 Use TIPARNA_LOWC_FILE.
  */
-define( 'DWS_LOWC_PATH', DWS_LOWC_FILE );
+define( 'DWS_LOWC_PATH', TIPARNA_LOWC_FILE );
 
 /**
  * The oldest PHP version the plugin runs on.
@@ -70,7 +73,7 @@ define( 'DWS_LOWC_PATH', DWS_LOWC_FILE );
  * @version     2.0.0
  * @deprecated  2.0.0
  */
-define( 'DWS_LOWC_MIN_PHP', $dws_lowc_header['RequiresPHP'] );
+define( 'DWS_LOWC_MIN_PHP', $tiparna_lowc_header['RequiresPHP'] );
 
 /**
  * The oldest WordPress version the plugin runs on.
@@ -81,9 +84,9 @@ define( 'DWS_LOWC_MIN_PHP', $dws_lowc_header['RequiresPHP'] );
  * @version     2.0.0
  * @deprecated  2.0.0
  */
-define( 'DWS_LOWC_MIN_WP', $dws_lowc_header['RequiresWP'] );
+define( 'DWS_LOWC_MIN_WP', $tiparna_lowc_header['RequiresWP'] );
 
-unset( $dws_lowc_header );
+unset( $tiparna_lowc_header );
 
 /**
  * Returns the plugin's name, translated once init has fired.
@@ -92,13 +95,13 @@ unset( $dws_lowc_header );
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lowc_get_plugin_name().
+ * @deprecated  2.0.0 Use tiparna_lowc_get_plugin_name().
  *
  * @return      string
  */
 function dws_lowc_name(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lowc_get_plugin_name()' );
-	return dws_lowc_get_plugin_name();
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_plugin_name()' );
+	return tiparna_lowc_get_plugin_name();
 }
 
 /**
@@ -108,13 +111,13 @@ function dws_lowc_name(): string {
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use dws_lowc_get_plugin_version().
+ * @deprecated  2.0.0 Use tiparna_lowc_get_plugin_version().
  *
  * @return      string
  */
 function dws_lowc_version(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'dws_lowc_get_plugin_version()' );
-	return dws_lowc_get_plugin_version();
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_plugin_version()' );
+	return tiparna_lowc_get_plugin_version();
 }
 
 /**
@@ -202,4 +205,167 @@ function dws_lowc_get_hook_tag( string $name, $extra = array() ): string {
 function dws_lowc_get_component_hook_tag( string $component_id, string $name, $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'linked_orders_for_woocommerce', str_replace( '-', '_', $component_id ), $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
+}
+
+/**
+ * Returns an order's node, or null when the value names no order of a supported type or the plugin has not booted.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_get_order_node().
+ *
+ * @param       mixed $order The order, its post or its id.
+ *
+ * @return      Tiparna_Order_Node|null
+ */
+function dws_lowc_get_order_node( $order ): ?Tiparna_Order_Node {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_order_node()' );
+	return tiparna_lowc_get_order_node( $order );
+}
+
+/**
+ * Returns whether an order is at the top of its tree, or null when it has no node, as no order has until the plugin has booted.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_is_root_order().
+ *
+ * @param       WC_Order|WP_Post|int|string|false|null $order The order or its id.
+ *
+ * @return      bool|null
+ */
+function dws_lowc_is_root_order( $order ): ?bool {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_is_root_order()' );
+	return tiparna_lowc_is_root_order( $order );
+}
+
+/**
+ * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
+ *
+ * @param       int $parent_id The id of the parent order.
+ * @param       int $child_id  The id of the child order.
+ *
+ * @return      bool|null
+ */
+function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_link_orders()' );
+	return tiparna_lowc_link_orders( $parent_id, $child_id );
+}
+
+/**
+ * Returns the node at the top of an order's tree, or null when the order has no node, as no order has until the plugin has booted.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_get_root_order().
+ *
+ * @param       WC_Order|WP_Post|int|string|false|null $order The order or its id.
+ *
+ * @return      Tiparna_Order_Node|null
+ */
+function dws_lowc_get_root_order( $order ): ?Tiparna_Order_Node {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_root_order()' );
+	return tiparna_lowc_get_root_order( $order );
+}
+
+/**
+ * Returns the ids of an order and its descendants, each child before the next with its own descendants, or null when the order has no node, as no order has until the plugin has booted.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_get_orders_tree().
+ *
+ * @param       WC_Order|WP_Post|int|string|false|null $order The order or its id.
+ *
+ * @return      int[]|null
+ */
+function dws_lowc_get_orders_tree( $order ): ?array {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_orders_tree()' );
+	return tiparna_lowc_get_orders_tree( $order );
+}
+
+/**
+ * Returns the order types whose orders can be linked.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_get_supported_order_types().
+ *
+ * @return      string[]
+ */
+function dws_lowc_get_supported_order_types(): array {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_supported_order_types()' );
+	return tiparna_lowc_get_supported_order_types();
+}
+
+/**
+ * Returns whether an order is of a type that can be linked, or null when it is not an order or the plugin has not booted.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_is_supported_order().
+ *
+ * @param       WC_Order|WP_Post|int|string|false|null $order The order or its id.
+ *
+ * @return      bool|null
+ */
+function dws_lowc_is_supported_order( $order ): ?bool {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_is_supported_order()' );
+	return tiparna_lowc_is_supported_order( $order );
+}
+
+/**
+ * Returns the statuses, without their 'wc-' prefix, that an order must have for a child to be created from it.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_get_valid_statuses_for_new_child().
+ *
+ * @param       string        $order_type The order type, which the order's type replaces when an order is given.
+ * @param       WC_Order|null $order      The order the child would be created from.
+ *
+ * @return      string[]
+ */
+function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_order', ?WC_Order $order = null ): array {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_valid_statuses_for_new_child()' );
+	return tiparna_lowc_get_valid_statuses_for_new_child( $order_type, $order );
+}
+
+/**
+ * Creates an order linked as the child of a supported order, with the parent's customer and addresses, and returns its id.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use tiparna_lowc_create_linked_child().
+ *
+ * @param       int                  $parent_id The id of the parent order.
+ * @param       array<string, mixed> $args      The creator's arguments, which also name the creator under 'create_function'.
+ *
+ * @return      int|WP_Error|null
+ */
+function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_create_linked_child()' );
+	return tiparna_lowc_create_linked_child( $parent_id, $args );
 }

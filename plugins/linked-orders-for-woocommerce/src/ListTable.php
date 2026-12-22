@@ -111,7 +111,7 @@ final class ListTable implements ComponentInterface {
 		$preceding = apply_filters( 'linked_orders_for_woocommerce/list_table/preceding_column', $preceding, $type, $columns );
 		$position  = \array_search( $preceding, \array_keys( $columns ), true );
 		$position  = false === $position ? \count( $columns ) : $position + 1;
-		return \array_slice( $columns, 0, $position, true ) + array( 'dws_lo_depth' => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
+		return \array_slice( $columns, 0, $position, true ) + array( 'tiparna_lowc_depth' => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
 	}
 
 	/**
@@ -126,7 +126,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_depth_cell( string $column, mixed $post_or_order ): void {
-		$node = 'dws_lo_depth' === $column ? dws_lowc_get_order_node( $post_or_order ) : null;
+		$node = 'tiparna_lowc_depth' === $column ? tiparna_lowc_get_order_node( $post_or_order ) : null;
 		if ( \is_null( $node ) ) {
 			return;
 		}
@@ -146,7 +146,7 @@ final class ListTable implements ComponentInterface {
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/list_table/column_content.
 		 *
 		 * @param       string          $label The label.
-		 * @param       \DWS_Order_Node $node  The order's node.
+		 * @param       \Tiparna_Order_Node $node  The order's node.
 		 */
 		$label = apply_filters_deprecated( 'linked_orders_for_woocommerce/list_table_output/column/content', array( $label, $node ), '2.0.0', 'linked_orders_for_woocommerce/list_table/column_content' );
 
@@ -157,7 +157,7 @@ final class ListTable implements ComponentInterface {
 		 * @version 2.0.0
 		 *
 		 * @param   string          $label The label.
-		 * @param   \DWS_Order_Node $node  The order's node.
+		 * @param   \Tiparna_Order_Node $node  The order's node.
 		 */
 		echo esc_html( apply_filters( 'linked_orders_for_woocommerce/list_table/column_content', $label, $node ) );
 	}
@@ -173,7 +173,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_filters( string $type ): void {
-		$post_type = \in_array( $type, dws_lowc_get_supported_order_types(), true ) ? get_post_type_object( $type ) : null;
+		$post_type = \in_array( $type, tiparna_lowc_get_supported_order_types(), true ) ? get_post_type_object( $type ) : null;
 		if ( ! $this->can_see() || \is_null( $post_type ) ) {
 			return;
 		}
@@ -189,15 +189,15 @@ final class ListTable implements ComponentInterface {
 				'order'   => 'DESC',
 			)
 		);
-		$deepest  = \max( Linking::get_max_depth(), ( \is_array( $deepest ) && array() !== $deepest ? dws_lowc_get_order_node( \reset( $deepest ) )?->get_depth() : null ) ?? 0 );
+		$deepest  = \max( Linking::get_max_depth(), ( \is_array( $deepest ) && array() !== $deepest ? tiparna_lowc_get_order_node( \reset( $deepest ) )?->get_depth() : null ) ?? 0 );
 		$selected = $this->get_depth_filter();
 		$email    = $this->get_guest_email();
 		$pivot    = $this->get_tree_pivot();
 		?>
-		<label class="screen-reader-text" for="dws_lo_depth_filter_dropdown"><?php esc_html_e( 'Filter by depth', 'linked-orders-for-woocommerce' ); ?></label>
+		<label class="screen-reader-text" for="tiparna_lowc_depth_filter_dropdown"><?php esc_html_e( 'Filter by depth', 'linked-orders-for-woocommerce' ); ?></label>
 		<input type="hidden" name="_guest_customer_user" value="<?php echo esc_attr( $email ); ?>"/>
-		<input type="hidden" name="_dws_linked_order_id" value="<?php echo esc_attr( (string) $pivot ); ?>"/>
-		<select name="_dws_lo_depth" id="dws_lo_depth_filter_dropdown">
+		<input type="hidden" name="_tiparna_linked_order_id" value="<?php echo esc_attr( (string) $pivot ); ?>"/>
+		<select name="_tiparna_lowc_depth" id="tiparna_lowc_depth_filter_dropdown">
 			<option value=""><?php esc_html_e( 'All depths', 'linked-orders-for-woocommerce' ); ?></option>
 			<option value="0" <?php selected( 0, $selected ); ?>><?php echo esc_html_x( 'Roots', 'list table filter', 'linked-orders-for-woocommerce' ); ?></option>
 			<?php for ( $depth = 1; $depth <= $deepest; $depth++ ) : ?>
@@ -215,8 +215,8 @@ final class ListTable implements ComponentInterface {
 		}
 
 		if ( ! \is_null( $pivot ) ) {
-			$order                         = wc_get_order( $pivot );
-			$lines['_dws_linked_order_id'] = \sprintf(
+			$order                             = wc_get_order( $pivot );
+			$lines['_tiparna_linked_order_id'] = \sprintf(
 				/* translators: %s: The order number. */
 				__( 'Linked to #%s.', 'linked-orders-for-woocommerce' ),
 				$order instanceof \WC_Order ? $order->get_order_number() : $pivot
@@ -245,7 +245,7 @@ final class ListTable implements ComponentInterface {
 	 */
 	public function filter_posts_query( array $query_vars ): array {
 		$type = $GLOBALS['typenow'] ?? null;
-		if ( ! $this->can_see() || ! \in_array( $type, dws_lowc_get_supported_order_types(), true ) ) {
+		if ( ! $this->can_see() || ! \in_array( $type, tiparna_lowc_get_supported_order_types(), true ) ) {
 			return $query_vars;
 		}
 
@@ -280,7 +280,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  array<string, mixed>
 	 */
 	public function filter_orders_query( array $args ): array {
-		if ( ! $this->can_see() || ! \in_array( $args['type'] ?? 'shop_order', dws_lowc_get_supported_order_types(), true ) ) {
+		if ( ! $this->can_see() || ! \in_array( $args['type'] ?? 'shop_order', tiparna_lowc_get_supported_order_types(), true ) ) {
 			return $args;
 		}
 
@@ -318,7 +318,7 @@ final class ListTable implements ComponentInterface {
 			return $actions;
 		}
 
-		$node = dws_lowc_get_order_node( $order );
+		$node = tiparna_lowc_get_order_node( $order );
 		if ( \is_null( $node ) ) {
 			return $actions;
 		}
@@ -343,7 +343,7 @@ final class ListTable implements ComponentInterface {
 		if ( \is_null( $this->get_tree_pivot() ) && ( 0 < $node->get_depth() || ( \is_array( $children ) && array() !== $children ) ) ) {
 			$name                            = __( 'View all linked', 'linked-orders-for-woocommerce' );
 			$added['view_all_linked_orders'] = array(
-				'url'    => add_query_arg( '_dws_linked_order_id', $order->get_id(), $list ),
+				'url'    => add_query_arg( '_tiparna_linked_order_id', $order->get_id(), $list ),
 				'name'   => $name,
 				'title'  => "{$name} {$new_tab}",
 				'action' => 'view-all-linked-orders',
@@ -410,7 +410,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  string|null
 	 */
 	protected function get_list_type( ?\WP_Screen $screen ): ?string {
-		foreach ( dws_lowc_get_supported_order_types() as $type ) {
+		foreach ( tiparna_lowc_get_supported_order_types() as $type ) {
 			if ( ! \is_null( $screen ) && ( OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type" ) === $screen->id ) {
 				return $type;
 			}
@@ -429,7 +429,7 @@ final class ListTable implements ComponentInterface {
 	 */
 	protected function get_depth_filter(): ?int {
 		return \filter_var(
-			wp_unslash( $_GET['_dws_lo_depth'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
+			wp_unslash( $_GET['_tiparna_lowc_depth'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
 			\FILTER_VALIDATE_INT,
 			array(
 				'options' => array( 'min_range' => 0 ),
@@ -503,8 +503,8 @@ final class ListTable implements ComponentInterface {
 			return null;
 		}
 
-		$root  = dws_lowc_get_root_order( $pivot );
-		$tree  = \is_null( $root ) ? array() : dws_lowc_get_orders_tree( $root->get_order() ) ?? array();
+		$root  = tiparna_lowc_get_root_order( $pivot );
+		$tree  = \is_null( $root ) ? array() : tiparna_lowc_get_orders_tree( $root->get_order() ) ?? array();
 		$found = \is_array( $found ) ? \filter_var( $found, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ) : null;
 		if ( \is_array( $found ) && array() !== $found ) {
 			$tree = \array_intersect( $tree, $found );
@@ -524,7 +524,7 @@ final class ListTable implements ComponentInterface {
 	 */
 	protected function get_tree_pivot(): ?int {
 		return \filter_var(
-			wp_unslash( $_GET['_dws_linked_order_id'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
+			wp_unslash( $_GET['_tiparna_linked_order_id'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
 			\FILTER_VALIDATE_INT,
 			array(
 				'options' => array( 'min_range' => 1 ),

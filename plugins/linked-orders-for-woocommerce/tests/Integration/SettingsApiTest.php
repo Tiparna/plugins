@@ -79,7 +79,7 @@ final class SettingsApiTest extends TestCase {
 
 	// v1 read any field of a known group from its option, such as one an extension adds through the group's field filter.
 	public function test_a_field_an_extension_added_to_a_group_reads_from_its_option(): void {
-		update_option( 'dws-lowc_general_extra', 'kept' );
+		update_option( 'tiparna_lowc_general_extra', 'kept' );
 
 		try {
 			self::assertSame( 'kept', dws_lowc_get_raw_setting( 'extra', 'general' ) );
@@ -87,7 +87,7 @@ final class SettingsApiTest extends TestCase {
 			self::assertSame( 'kept', dws_lowc_get_validated_setting( 'general/extra' ) );
 			self::assertNull( dws_lowc_get_raw_setting( 'extra', 'unknown' ) );
 		} finally {
-			delete_option( 'dws-lowc_general_extra' );
+			delete_option( 'tiparna_lowc_general_extra' );
 		}
 	}
 
@@ -134,7 +134,7 @@ final class SettingsApiTest extends TestCase {
 
 		self::assertSame( $filtered, $value );
 		self::assertSame( $expected, $seen );
-		self::assertSame( array( array( 'dws_lowc_get_validated_setting', 'get_option() on dws-lowc_general_max-depth' ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'linked_orders_for_woocommerce/node/can_create_child' ), $deprecated ) ), $this->deprecated );
+		self::assertSame( array( array( 'dws_lowc_get_validated_setting', 'get_option() on tiparna_lowc_max_depth' ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'linked_orders_for_woocommerce/node/can_create_child' ), $deprecated ) ), $this->deprecated );
 	}
 
 	// v1 read every id through the section's filter, so an extension answered for an id no group maps.

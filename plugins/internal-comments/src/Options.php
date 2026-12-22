@@ -21,7 +21,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string POST_TYPES = 'dws_ic_post_types';
+	public const string POST_TYPES = 'tiparna_ic_post_types';
 
 	/**
 	 * The option that holds 'yes' where internal comments can be marked private.
@@ -31,7 +31,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string PRIVATE_COMMENTS = 'dws_ic_private_comments_enabled';
+	public const string PRIVATE_COMMENTS = 'tiparna_ic_private_comments_enabled';
 
 	/**
 	 * The option that holds 'yes' where the site consents to uninstall removing the plugin's data.
@@ -41,7 +41,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string DELETE_DATA = 'dws_ic_delete_data';
+	public const string DELETE_DATA = 'tiparna_ic_delete_data';
 
 	/**
 	 * The default of each option, the value v1 stored as its default, in the form the option stores it.
@@ -135,7 +135,7 @@ final class Options {
 	/**
 	 * Returns a setting's group, field id and option, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/post-types'; a field an extension adds to a group lives in the option dws_ic_{group}_{id}.
+	 * As in v1, a read without a group names the group in the field id, such as 'general/post-types'; a field an extension adds to a group lives in the option tiparna_ic_{group}_{id}.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -158,7 +158,7 @@ final class Options {
 			$group = \substr( $group, 0, -9 );
 		}
 
-		return isset( self::V1_SETTINGS[ $group ] ) ? array( $group, $field_id, self::V1_SETTINGS[ $group ][ $field_id ] ?? "dws_ic_{$group}_$field_id" ) : null;
+		return isset( self::V1_SETTINGS[ $group ] ) ? array( $group, $field_id, self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_ic_{$group}_$field_id" ) : null;
 	}
 
 	/**

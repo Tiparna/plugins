@@ -36,7 +36,7 @@ final class DeprecatedApiTest extends TestCase {
 	#[BeforeClass]
 	public static function read_the_header(): void {
 		self::$header = get_file_data(
-			DWS_LOWC_FILE,
+			TIPARNA_LOWC_FILE,
 			array(
 				'Version'     => 'Version',
 				'RequiresWP'  => 'Requires at least',
@@ -46,15 +46,15 @@ final class DeprecatedApiTest extends TestCase {
 	}
 
 	public function test_the_v1_getters_answer_from_the_plugin_header(): void {
-		self::assertSame( dws_lowc_get_plugin_name(), dws_lowc_name() );
+		self::assertSame( tiparna_lowc_get_plugin_name(), dws_lowc_name() );
 		self::assertSame( self::$header['Version'], dws_lowc_version() );
-		self::assertSame( DWS_LOWC_FILE, dws_lowc_path() );
+		self::assertSame( TIPARNA_LOWC_FILE, dws_lowc_path() );
 		self::assertSame( self::$header['RequiresPHP'], dws_lowc_min_php() );
 		self::assertSame( self::$header['RequiresWP'], dws_lowc_min_wp() );
 		self::assertSame(
 			array(
-				array( 'dws_lowc_name', 'dws_lowc_get_plugin_name()' ),
-				array( 'dws_lowc_version', 'dws_lowc_get_plugin_version()' ),
+				array( 'dws_lowc_name', 'tiparna_lowc_get_plugin_name()' ),
+				array( 'dws_lowc_version', 'tiparna_lowc_get_plugin_version()' ),
 				array( 'dws_lowc_path', '' ),
 				array( 'dws_lowc_min_php', '' ),
 				array( 'dws_lowc_min_wp', '' ),
@@ -66,7 +66,7 @@ final class DeprecatedApiTest extends TestCase {
 	public function test_the_v1_constants_hold_the_plugin_header(): void {
 		self::assertSame( 'Linked Orders for WooCommerce', DWS_LOWC_NAME );
 		self::assertSame( self::$header['Version'], DWS_LOWC_VERSION );
-		self::assertSame( DWS_LOWC_FILE, DWS_LOWC_PATH );
+		self::assertSame( TIPARNA_LOWC_FILE, DWS_LOWC_PATH );
 		self::assertSame( self::$header['RequiresPHP'], DWS_LOWC_MIN_PHP );
 		self::assertSame( self::$header['RequiresWP'], DWS_LOWC_MIN_WP );
 	}
@@ -85,18 +85,18 @@ final class DeprecatedApiTest extends TestCase {
 		$parent      = $this->create_order();
 		$child       = $this->create_order();
 		$other       = $this->create_order();
-		$parent_node = dws_lowc_get_order_node( $parent->get_id() );
-		$child_node  = dws_lowc_get_order_node( $child->get_id() );
-		$other_node  = dws_lowc_get_order_node( $other->get_id() );
-		self::assertInstanceOf( \DWS_Order_Node::class, $parent_node );
-		self::assertInstanceOf( \DWS_Order_Node::class, $child_node );
-		self::assertInstanceOf( \DWS_Order_Node::class, $other_node );
+		$parent_node = tiparna_lowc_get_order_node( $parent->get_id() );
+		$child_node  = tiparna_lowc_get_order_node( $child->get_id() );
+		$other_node  = tiparna_lowc_get_order_node( $other->get_id() );
+		self::assertInstanceOf( \Tiparna_Order_Node::class, $parent_node );
+		self::assertInstanceOf( \Tiparna_Order_Node::class, $child_node );
+		self::assertInstanceOf( \Tiparna_Order_Node::class, $other_node );
 
 		self::assertTrue( $parent_node->add_child( $child_node ) );
 		$child_node->save();
 		$parent_node->save();
-		self::assertSame( $parent->get_id(), dws_lowc_get_order_node( $child->get_id() )?->get_parent()?->get_order()->get_id() );
-		self::assertSame( array( $parent->get_id(), $child->get_id() ), dws_lowc_get_orders_tree( $parent->get_id() ) );
+		self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $child->get_id() )?->get_parent()?->get_order()->get_id() );
+		self::assertSame( array( $parent->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( $parent->get_id() ) );
 
 		$other_node->set_parent( $parent_node );
 		self::assertSame( 1, $other_node->get_depth() );
@@ -106,21 +106,21 @@ final class DeprecatedApiTest extends TestCase {
 		$parent_node->save();
 
 		$stored = wc_get_order( $other->get_id() );
-		self::assertSame( '3', (string) $stored->get_meta( '_dws_lo_depth' ) );
-		self::assertSame( (string) $parent->get_id(), (string) $stored->get_meta( '_dws_lo_parent' ) );
-		self::assertSame( array( $other->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_dws_lo_children' ) );
+		self::assertSame( '3', (string) $stored->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( (string) $parent->get_id(), (string) $stored->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertSame( array( $other->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 
-		$either = 'dws_lowc_link_orders() or dws_lowc_unlink_order()';
+		$either = 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()';
 		self::assertSame(
 			array(
-				array( 'DWS_Order_Node::add_child', 'dws_lowc_link_orders()' ),
-				array( 'DWS_Order_Node::save', $either ),
-				array( 'DWS_Order_Node::save', $either ),
-				array( 'DWS_Order_Node::set_parent', 'dws_lowc_link_orders()' ),
-				array( 'DWS_Order_Node::set_children', $either ),
-				array( 'DWS_Order_Node::set_depth', $either ),
-				array( 'DWS_Order_Node::save', $either ),
-				array( 'DWS_Order_Node::save', $either ),
+				array( 'Tiparna_Order_Node::add_child', 'tiparna_lowc_link_orders()' ),
+				array( 'Tiparna_Order_Node::save', $either ),
+				array( 'Tiparna_Order_Node::save', $either ),
+				array( 'Tiparna_Order_Node::set_parent', 'tiparna_lowc_link_orders()' ),
+				array( 'Tiparna_Order_Node::set_children', $either ),
+				array( 'Tiparna_Order_Node::set_depth', $either ),
+				array( 'Tiparna_Order_Node::save', $either ),
+				array( 'Tiparna_Order_Node::save', $either ),
 			),
 			$this->deprecated
 		);
@@ -165,8 +165,38 @@ final class DeprecatedApiTest extends TestCase {
 			$this->deprecated
 		);
 		foreach ( array( 'linked_orders_for_woocommerce/boot/succeeded', 'linked_orders_for_woocommerce/boot/failed' ) as $hook ) {
-			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( DWS_LOWC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
+			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( TIPARNA_LOWC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
 			self::assertCount( 1, $relays, $hook );
 		}
+	}
+
+	public function test_each_v1_function_answers_as_its_replacement(): void {
+		$parent = $this->create_order();
+		$linked = $this->create_order();
+		self::assertTrue( dws_lowc_link_orders( $parent->get_id(), $linked->get_id() ) );
+		$child = dws_lowc_create_linked_child( $parent->get_id() );
+		self::assertIsInt( $child );
+		$this->orders[] = $child;
+		$calls          = array(
+			'link_orders'                      => null,
+			'create_linked_child'              => null,
+			'get_order_node'                   => array( $child ),
+			'is_root_order'                    => array( $parent->get_id() ),
+			'get_root_order'                   => array( $child ),
+			'get_orders_tree'                  => array( $child ),
+			'get_supported_order_types'        => array(),
+			'is_supported_order'               => array( $child ),
+			'get_valid_statuses_for_new_child' => array( 'shop_order', $parent ),
+		);
+
+		foreach ( \array_filter( $calls, 'is_array' ) as $name => $arguments ) {
+			self::assertEquals( "tiparna_lowc_$name"( ...$arguments ), "dws_lowc_$name"( ...$arguments ), $name );
+		}
+		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_lowc_$name", "tiparna_lowc_$name()" ), \array_keys( $calls ) ), $this->deprecated );
+	}
+
+	// Code written against v1 type-hints the model and tests for it under v1's name.
+	public function test_the_model_answers_to_v1s_name(): void {
+		self::assertSame( \Tiparna_Order_Node::class, new \ReflectionClass( 'DWS_Order_Node' )->getName() );
 	}
 }

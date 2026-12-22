@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-A Groups group's unlocked payment methods move from v1's option per group to the autoloaded dws_lpmwc_group_{id}_unlocked_payment_methods, which deleting the group deletes.
+A Groups group's unlocked payment methods move from v1's option per group to the autoloaded tiparna_lpmwc_group_{id}_unlocked_payment_methods, which deleting the group deletes.

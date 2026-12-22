@@ -30,7 +30,7 @@ final class OrderStrategyTest extends TestCase {
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
-	protected const string FORM = 'dws_lpmwc_order';
+	protected const string FORM = 'tiparna_lpmwc_order';
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_ORDERS );
 
@@ -46,7 +46,7 @@ final class OrderStrategyTest extends TestCase {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
 		require_once ABSPATH . 'wp-admin/includes/screen.php';
 		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
-		$identity       = new PluginIdentity( DWS_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
+		$identity       = new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
 		self::$strategy = new OrderStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();
 		add_filter( 'pre_wp_mail', '__return_false' ); // A processing order sends WooCommerce's emails, and the mailer's stderr fails a row in a separate process.
@@ -89,7 +89,7 @@ final class OrderStrategyTest extends TestCase {
 	public function test_an_order_unlocks_only_the_methods_its_list_holds_when_it_is_the_order_being_paid( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
 
 		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $order->get_id() ) );
@@ -105,7 +105,7 @@ final class OrderStrategyTest extends TestCase {
 
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod', 'cheque' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod', 'cheque' ) );
 		$order->save();
 		wp_set_current_user( self::$admin );
 		$screen = wc_get_page_screen_id( 'shop-order' ); // WooCommerce names the order screen after the menu the current user sees.
@@ -143,7 +143,7 @@ final class OrderStrategyTest extends TestCase {
 	public function test_the_box_of_a_paid_order_is_disabled_so_a_save_leaves_its_grants( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order( array( 'status' => 'processing' ) );
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
 		wp_set_current_user( self::$admin );
 
@@ -170,13 +170,13 @@ final class OrderStrategyTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order()->get_id();
 
-		self::assertInstanceOf( \DWS_LPMWC_Grant_Strategy::class, self::$strategy );
+		self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, self::$strategy );
 		self::assertTrue( self::$strategy->grant( $order, 'cod', 'bacs' ) );
 		self::assertTrue( self::$strategy->grant( $order, 'bacs' ) );
 		self::assertTrue( self::$strategy->revoke( $order, 'cod', 'cheque' ) );
 
 		self::assertSame( array( 'bacs' ), self::$strategy->get_granted_ids( $order ) );
-		self::assertSame( array( 'bacs' ), wc_get_order( $order )?->get_meta( '_dws_lpmwc_unlocked_payment_methods' ) );
+		self::assertSame( array( 'bacs' ), wc_get_order( $order )?->get_meta( '_tiparna_lpmwc_unlocked_payment_methods' ) );
 		self::assertSame(
 			array(
 				array( 'order', $order, array( 'cod', 'bacs' ), array() ),
@@ -188,7 +188,7 @@ final class OrderStrategyTest extends TestCase {
 
 	public function test_the_strategy_refuses_grants_for_a_paid_or_missing_order(): void {
 		$order = $this->create_order( array( 'status' => 'processing' ) );
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
 
 		$granted = self::$strategy->grant( $order->get_id(), 'bacs' );
@@ -196,11 +196,11 @@ final class OrderStrategyTest extends TestCase {
 		$missing = self::$strategy->grant( $order->get_id() + 1000, 'cod' );
 
 		self::assertInstanceOf( \WP_Error::class, $granted );
-		self::assertSame( 'dws_lpmwc_order_paid', $granted->get_error_code() );
+		self::assertSame( 'tiparna_lpmwc_order_paid', $granted->get_error_code() );
 		self::assertInstanceOf( \WP_Error::class, $revoked );
-		self::assertSame( 'dws_lpmwc_order_paid', $revoked->get_error_code() );
+		self::assertSame( 'tiparna_lpmwc_order_paid', $revoked->get_error_code() );
 		self::assertInstanceOf( \WP_Error::class, $missing );
-		self::assertSame( 'dws_lpmwc_subject_not_found', $missing->get_error_code() );
+		self::assertSame( 'tiparna_lpmwc_subject_not_found', $missing->get_error_code() );
 		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $order->get_id() ) );
 		self::assertSame( array(), $this->updates );
 	}
@@ -208,7 +208,7 @@ final class OrderStrategyTest extends TestCase {
 	public function test_a_grant_whose_write_fails_returns_an_error_and_announces_nothing(): void {
 		$this->use_storage( false, false );
 		$order  = $this->create_order()->get_id();
-		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => '_dws_lpmwc_unlocked_payment_methods' === $key ? false : $check;
+		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => '_tiparna_lpmwc_unlocked_payment_methods' === $key ? false : $check;
 		add_filter( 'add_post_metadata', $refuse, 10, 3 );
 
 		try {
@@ -218,13 +218,13 @@ final class OrderStrategyTest extends TestCase {
 		}
 
 		self::assertInstanceOf( \WP_Error::class, $granted );
-		self::assertSame( 'dws_lpmwc_grants_not_stored', $granted->get_error_code() );
+		self::assertSame( 'tiparna_lpmwc_grants_not_stored', $granted->get_error_code() );
 		self::assertSame( array(), $this->updates );
 	}
 
 	public function test_on_its_order_pay_page_an_order_unlocks_its_methods_given_its_key(): void {
 		$order = $this->create_order();
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
 		$GLOBALS['wp']->query_vars['order-pay'] = (string) $order->get_id();
 		add_filter( 'woocommerce_is_checkout', '__return_true' );
@@ -250,11 +250,11 @@ final class OrderStrategyTest extends TestCase {
 		$moved->save();
 		$merged = $this->create_order();
 		$merged->update_meta_data( '_dws_wc_lpm_grant_access_cod', 'yes' );
-		$merged->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cheque' ) );
+		$merged->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cheque' ) );
 		$merged->save();
 
-		Migrations::get_steps()[3]();
-		Migrations::get_steps()[3]();
+		Migrations::get_steps()[4]();
+		Migrations::get_steps()[4]();
 
 		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $moved->get_id() ) );
 		self::assertSame( array( 'cheque', 'cod' ), self::$strategy->get_granted_ids( $merged->get_id() ) );
@@ -267,12 +267,12 @@ final class OrderStrategyTest extends TestCase {
 	public function test_the_grants_step_throws_when_it_cannot_tell_whether_an_order_table_exists(): void {
 		global $wpdb;
 
-		$fail       = static fn ( string $query ): string => \str_starts_with( \ltrim( $query ), 'SHOW TABLES' ) ? "SELECT * FROM {$wpdb->prefix}dws_lpmwc_missing" : $query;
+		$fail       = static fn ( string $query ): string => \str_starts_with( \ltrim( $query ), 'SHOW TABLES' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The v1 order grants could not be read.' ) );
-			Migrations::get_steps()[3]();
+			Migrations::get_steps()[4]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
@@ -287,13 +287,13 @@ final class OrderStrategyTest extends TestCase {
 		$order = $this->create_order();
 		$order->update_meta_data( '_dws_wc_lpm_grant_access_cod', 'yes' );
 		$order->save();
-		$refuse     = static fn ( string $query ): string => \str_contains( $query, "'_dws_lpmwc_unlocked_payment_methods'" ) && \preg_match( '/^\s*(INSERT|UPDATE)/i', $query ) ? "SELECT * FROM {$wpdb->prefix}dws_lpmwc_missing" : $query;
+		$refuse     = static fn ( string $query ): string => \str_contains( $query, "'_tiparna_lpmwc_unlocked_payment_methods'" ) && \preg_match( '/^\s*(INSERT|UPDATE)/i', $query ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $refuse );
 
 		$failed = false;
 		try {
-			Migrations::get_steps()[3]();
+			Migrations::get_steps()[4]();
 		} catch ( \RuntimeException ) {
 			$failed = true;
 		} finally {
@@ -303,13 +303,13 @@ final class OrderStrategyTest extends TestCase {
 
 		self::assertTrue( $failed );
 		self::assertSame( 'yes', wc_get_order( $order->get_id() )->get_meta( '_dws_wc_lpm_grant_access_cod' ) );
-		Migrations::get_steps()[3]();
+		Migrations::get_steps()[4]();
 		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $order->get_id() ) );
 	}
 
 
 	protected static function save( int $order_id, array|string $methods ): void {
-		$_POST[ self::FORM ]            = array( 'dws_lpmwc_unlocked_payment_methods' => $methods );
+		$_POST[ self::FORM ]            = array( 'tiparna_lpmwc_unlocked_payment_methods' => $methods );
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$order_id" );
 		do_action( 'woocommerce_process_shop_order_meta', $order_id, wc_get_order( $order_id ) );
 	}

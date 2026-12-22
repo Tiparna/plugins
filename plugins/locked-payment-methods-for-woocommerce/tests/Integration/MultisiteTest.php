@@ -27,7 +27,7 @@ final class MultisiteTest extends TestCase {
 
 		try {
 			// WooCommerce installs itself on a new site's first request, which queries its tables before they exist and translates early on WordPress trunk, so that request runs without the plugin and only its exit status and last line count.
-			\exec( self::command( 'echo (int) defined( "DWS_LPMWC_FILE" );', '--url=' . get_home_url( $site_id, '/' ), '--skip-plugins=' . Plugin::SLUG ) . ' 2>&1', $installed, $status ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- The warm-up's output is WooCommerce's install, which the row does not judge.
+			\exec( self::command( 'echo (int) defined( "TIPARNA_LPMWC_FILE" );', '--url=' . get_home_url( $site_id, '/' ), '--skip-plugins=' . Plugin::SLUG ) . ' 2>&1', $installed, $status ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- The warm-up's output is WooCommerce's install, which the row does not judge.
 			$installed = \array_values( \array_filter( $installed, static fn ( string $line ): bool => '' !== \trim( $line ) ) );
 			self::assertSame( 0, $status, \implode( "\n", $installed ) );
 			self::assertSame( '0', \end( $installed ), \implode( "\n", $installed ) );
@@ -63,8 +63,8 @@ final class MultisiteTest extends TestCase {
 					'user_email' => 'lpm-multisite-grants@example.org',
 				)
 			);
-			$strategy = dws_lpmwc_get_unlock_strategy( 'user_profile' );
-			self::assertInstanceOf( \DWS_LPMWC_Grant_Strategy::class, $strategy );
+			$strategy = tiparna_lpmwc_get_unlock_strategy( 'user_profile' );
+			self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, $strategy );
 
 			switch_to_blog( $site_id );
 			try {
@@ -75,8 +75,8 @@ final class MultisiteTest extends TestCase {
 			}
 
 			self::assertSame( array(), $strategy->get_granted_ids( $user ) );
-			self::assertSame( array( 'cod' ), get_user_meta( $user, $wpdb->get_blog_prefix( $site_id ) . 'dws_lpmwc_unlocked_payment_methods', true ) );
-			self::assertSame( '', get_user_meta( $user, $wpdb->get_blog_prefix() . 'dws_lpmwc_unlocked_payment_methods', true ) );
+			self::assertSame( array( 'cod' ), get_user_meta( $user, $wpdb->get_blog_prefix( $site_id ) . 'tiparna_lpmwc_unlocked_payment_methods', true ) );
+			self::assertSame( '', get_user_meta( $user, $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods', true ) );
 		} finally {
 			if ( 0 !== $user ) {
 				wpmu_delete_user( $user );
@@ -115,17 +115,17 @@ final class MultisiteTest extends TestCase {
 
 			switch_to_blog( $site_id );
 			try {
-				$_POST['dws_lpmwc_user_profile']       = array( 'dws_lpmwc_unlocked_payment_methods' => array( 'cod' ) );
-				$_POST['dws_lpmwc_user_profile_nonce'] = wp_create_nonce( "dws_lpmwc_user_profile_nonce_$user" );
+				$_POST['tiparna_lpmwc_user_profile']       = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ) );
+				$_POST['tiparna_lpmwc_user_profile_nonce'] = wp_create_nonce( "tiparna_lpmwc_user_profile_nonce_$user" );
 				do_action( 'edit_user_profile_update', $user );
 			} finally {
 				restore_current_blog();
-				unset( $_POST['dws_lpmwc_user_profile'], $_POST['dws_lpmwc_user_profile_nonce'] );
+				unset( $_POST['tiparna_lpmwc_user_profile'], $_POST['tiparna_lpmwc_user_profile_nonce'] );
 			}
 
 			self::assertSame( array( array( 'user_profile', $user, array( 'cod' ) ) ), $updates );
-			self::assertSame( array( 'cod' ), get_user_meta( $user, $wpdb->get_blog_prefix( $site_id ) . 'dws_lpmwc_unlocked_payment_methods', true ) );
-			self::assertSame( '', get_user_meta( $user, $wpdb->get_blog_prefix() . 'dws_lpmwc_unlocked_payment_methods', true ) );
+			self::assertSame( array( 'cod' ), get_user_meta( $user, $wpdb->get_blog_prefix( $site_id ) . 'tiparna_lpmwc_unlocked_payment_methods', true ) );
+			self::assertSame( '', get_user_meta( $user, $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods', true ) );
 		} finally {
 			remove_action( 'locked_payment_methods_for_woocommerce/grants/updated', $record );
 			wp_set_current_user( 0 );

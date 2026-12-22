@@ -7,6 +7,8 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
+use Tiparna\LinkedOrders\Linking;
 use Tiparna\LinkedOrders\Migrations;
 use Tiparna\LinkedOrders\Migrations\LinkRepair;
 use Tiparna\LinkedOrders\Options;
@@ -22,55 +24,182 @@ final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA );
+	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS );
+
+	protected const array V1_OPTIONS = array( 'dws-lowc_general_max-depth', 'dws-lowc_general_autocomplete-descendants', 'dws-lowc_plugin_remove-data-uninstall', 'dws-lowc_general_extra' );
 
 	#[After]
 	protected function restore_the_migrations(): void {
 		update_option( Plugin::PREFIX . '_revision', \count( Migrations::get_steps() ) );
-		delete_option( 'dws_lowc_link_repair_page' );
+		delete_option( 'tiparna_lowc_link_repair_page' );
 	}
 
 	// The runner's time budget lasts for its request, and this process's bootstrap spends it when it migrates a new site, so the row runs as a request of its own.
 	#[RunInSeparateProcess]
-	public function test_the_runner_brings_a_new_site_to_revision_one_with_every_default_autoloaded(): void {
+	public function test_the_runner_brings_a_new_site_to_the_link_repair_with_every_default_autoloaded(): void {
 		global $wpdb;
-		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), self::OPTIONS, 'OPTIONS lists every key in Options::DEFAULTS.' );
+		self::assertSame( array(), \array_diff( \array_keys( Options::DEFAULTS ), self::OPTIONS ), 'OPTIONS lists every key in Options::DEFAULTS.' );
 		foreach ( self::OPTIONS as $key ) {
 			delete_option( $key );
 		}
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
-		dws_lowc_plugin()->migrations?->run();
+		tiparna_lowc_plugin()->migrations?->run();
 
-		self::assertSame( 1, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
+		self::assertSame( \count( Migrations::get_steps() ) - 1, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
 		foreach ( Options::DEFAULTS as $key => $default ) {
 			self::assertSame( $default, get_option( $key ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $key ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 		}
 	}
 
-	public function test_the_first_step_keeps_the_values_a_v1_site_stored(): void {
+	public function test_the_settings_step_copies_each_of_v1s_settings_and_keeps_v1s_rows(): void {
+		$v1 = \array_combine( self::V1_OPTIONS, array( '3', 'yes', 'yes', 'kept' ) );
+		foreach ( self::OPTIONS as $key ) {
+			delete_option( $key );
+		}
+		foreach ( $v1 as $key => $value ) {
+			update_option( $key, $value );
+		}
+
+		Migrations::get_steps()[1]();
+
+		self::assertSame( array( '3', 'yes', 'yes', 'kept' ), \array_map( 'get_option', array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra' ) ) );
+		self::assertSame( $v1, \array_combine( self::V1_OPTIONS, \array_map( 'get_option', self::V1_OPTIONS ) ) );
+	}
+
+	public function test_the_settings_steps_keep_the_values_a_site_stored(): void {
 		update_option( Options::MAX_DEPTH, '3' );
 		update_option( Options::AUTOCOMPLETE, 'yes' );
 		update_option( Options::DELETE_DATA, 'yes' );
+		update_option( 'dws-lowc_general_max-depth', '7' );
 
-		Migrations::get_steps()[0]();
+		Migrations::get_steps()[1]();
+		Migrations::get_steps()[2]();
 
 		self::assertSame( '3', get_option( Options::MAX_DEPTH ) );
 		self::assertSame( 'yes', get_option( Options::AUTOCOMPLETE ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 
-	public function test_the_first_step_throws_when_a_default_cannot_be_stored(): void {
+	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
 		global $wpdb;
 		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}dws_lowc_missing" : $query;
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
+			Migrations::get_steps()[2]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
+	// A site can hand v1's capabilities to roles of its own and deny them to a role, and v1's names stay in no role.
+	public function test_the_capabilities_step_carries_each_v1_capability_every_role_holds_or_denies_to_its_new_name(): void {
+		wp_cache_flush(); // The uninstall tests change the roles in processes of their own, and this test stores back the copy it reads.
+		wp_roles()->for_site();
+		$stored = get_option( wp_roles()->role_key );
+		add_role(
+			'tiparna_lowc_auditor',
+			'Auditor',
+			array(
+				'read'                       => true,
+				'create_dws_linked_children' => true,
+				'see_dws_order_links'        => false,
+			)
+		);
+		get_role( 'shop_manager' )?->add_cap( 'create_dws_linked_children', false );
+
+		try {
 			Migrations::get_steps()[0]();
+			$auditor = get_role( 'tiparna_lowc_auditor' )?->capabilities;
+			$manager = get_role( 'shop_manager' )?->capabilities;
+			$row     = get_option( wp_roles()->role_key );
+		} finally {
+			update_option( wp_roles()->role_key, $stored );
+			wp_roles()->for_site();
+		}
+
+		self::assertSame(
+			array(
+				'read'                               => true,
+				Capabilities::CREATE_LINKED_CHILDREN => true,
+				Capabilities::SEE_ORDER_LINKS        => false,
+			),
+			$auditor
+		);
+		self::assertSame( $auditor, $row['tiparna_lowc_auditor']['capabilities'] );
+		self::assertFalse( $manager[ Capabilities::CREATE_LINKED_CHILDREN ] ?? null );
+		self::assertArrayNotHasKey( 'create_dws_linked_children', $manager );
+	}
+
+	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+		global $wpdb;
+		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
+		add_filter( 'query', $fail );
+		$suppress = $wpdb->suppress_errors();
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The capability create_dws_linked_children could not be renamed.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			$wpdb->suppress_errors( $suppress );
+			remove_filter( 'query', $fail );
+		}
+	}
+
+	// A store can keep its orders in either storage or in both, and WooCommerce serves their meta from its cache.
+	#[DataProvider( 'storages' )]
+	public function test_the_fourth_step_renames_v1s_links_and_source_wherever_the_store_keeps_its_orders( bool $hpos, bool $sync ): void {
+		global $wpdb;
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order( array( 'created_via' => 'checkout' ) );
+		$child  = $this->create_order( array( 'created_via' => 'dws-linking' ) );
+		$links  = array(
+			$parent->get_id() => array(
+				'depth'      => '0',
+				'parent'     => '',
+				'children'   => array( $child->get_id() ),
+				'created_by' => '',
+			),
+			$child->get_id()  => array(
+				'depth'      => '1',
+				'parent'     => (string) $parent->get_id(),
+				'children'   => array(),
+				'created_by' => '1',
+			),
+		);
+		foreach ( array( $parent, $child ) as $order ) {
+			foreach ( $links[ $order->get_id() ] as $key => $value ) {
+				$order->update_meta_data( "_dws_lo_$key", $value );
+			}
+			$order->save();
+			wc_get_order( $order->get_id() )->get_meta( '_dws_lo_depth' );
+		}
+
+		Migrations::get_steps()[3]();
+
+		foreach ( $links as $id => $meta ) {
+			$order = wc_get_order( $id );
+			self::assertSame( \array_values( $meta ), \array_map( static fn ( string $key ): mixed => $order->get_meta( $key ), array( Linking::META_DEPTH, Linking::META_PARENT, Linking::META_CHILDREN, Linking::META_CREATED_BY ) ) );
+		}
+		self::assertSame( array( 'checkout', 'tiparna-linking' ), array( wc_get_order( $parent->get_id() )->get_created_via(), wc_get_order( $child->get_id() )->get_created_via() ) );
+		self::assertSame( '0', $wpdb->get_var( "SELECT ( SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key LIKE '%dws_lo%' OR meta_value = 'dws-linking' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key LIKE '%dws_lo%' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_order_operational_data WHERE created_via = 'dws-linking' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads both storages, whichever WooCommerce reads.
+	}
+
+	public function test_the_fourth_step_throws_when_the_links_cannot_be_renamed(): void {
+		global $wpdb;
+		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, '_dws_lo_' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( "v1's links in the table $wpdb->postmeta could not be renamed." ) );
+			Migrations::get_steps()[3]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
@@ -79,7 +208,7 @@ final class MigrationsTest extends TestCase {
 
 	// v1 deleted an order without touching its children, and could save a parent's children without the child it had just linked.
 	#[DataProvider( 'storages' )]
-	public function test_the_second_step_roots_orphans_and_lists_each_child_among_its_parents_children( bool $hpos, bool $sync ): void {
+	public function test_the_link_repair_roots_orphans_and_lists_each_child_among_its_parents_children( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$deleted    = $this->create_order();
 		$orphan     = $this->create_order();
@@ -94,24 +223,24 @@ final class MigrationsTest extends TestCase {
 		self::store_links( $unlisted, 1, $parent->get_id(), array() );
 		$deleted->delete( true );
 
-		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[1] ?? null );
+		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[4] ?? null );
 		$batches = 0;
 		while ( new LinkRepair()->process_batch() ) {
 			self::assertLessThan( 10000, ++$batches );
 		}
 
-		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_dws_lo_depth' ) );
-		self::assertSame( '', wc_get_order( $orphan->get_id() )->get_meta( '_dws_lo_parent' ) );
-		self::assertSame( '1', wc_get_order( $descendant->get_id() )->get_meta( '_dws_lo_depth' ) );
-		self::assertSame( array( $listed->get_id(), $unlisted->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_dws_lo_children' ) );
-		self::assertSame( '1', wc_get_order( $unlisted->get_id() )->get_meta( '_dws_lo_depth' ) );
-		self::assertSame( (string) $parent->get_id(), wc_get_order( $unlisted->get_id() )->get_meta( '_dws_lo_parent' ) );
-		self::assertFalse( get_option( 'dws_lowc_link_repair_page' ) );
+		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( '', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertSame( '1', wc_get_order( $descendant->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( array( $listed->get_id(), $unlisted->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
+		self::assertSame( '1', wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( (string) $parent->get_id(), wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertFalse( get_option( 'tiparna_lowc_link_repair_page' ) );
 	}
 
 	// A batch holds 50 orders, so the orphan after 50 roots waits on the second page.
 	#[DataProvider( 'storages' )]
-	public function test_the_second_step_walks_past_its_first_page( bool $hpos, bool $sync ): void {
+	public function test_the_link_repair_walks_past_its_first_page( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		for ( $i = 0; $i < 50; $i++ ) {
 			self::store_links( $this->create_order(), 0, 0, array() );
@@ -127,12 +256,12 @@ final class MigrationsTest extends TestCase {
 			self::assertLessThan( 5, ++$batches );
 		}
 
-		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_dws_lo_depth' ) );
+		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 	}
 
 	// v1 could lose a child from the children of an order it later orphaned, and a request killed while it rewrites a tree's depths leaves some unwritten.
 	#[DataProvider( 'storages' )]
-	public function test_the_second_step_stores_each_child_one_level_below_its_parent( bool $hpos, bool $sync ): void {
+	public function test_the_link_repair_stores_each_child_one_level_below_its_parent( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$deleted    = $this->create_order();
 		$orphan     = $this->create_order();
@@ -152,7 +281,7 @@ final class MigrationsTest extends TestCase {
 			self::assertLessThan( 10000, ++$batches );
 		}
 
-		self::assertSame( array( $lost->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_dws_lo_children' ) );
-		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_dws_lo_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
+		self::assertSame( array( $lost->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
+		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
 	}
 }
