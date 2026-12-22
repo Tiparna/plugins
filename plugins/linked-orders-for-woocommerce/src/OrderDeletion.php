@@ -48,7 +48,7 @@ final class OrderDeletion implements ComponentInterface {
 	/**
 	 * Makes the children of the order whose post is being deleted the roots of their own trees.
 	 *
-	 * The posts storage's orders list and WordPress's scheduled trash emptying delete an order through the posts API, which fires no WooCommerce action. On the order tables, an order's post is a placeholder of another post type, which WordPress can delete while the order stays, or a copy WooCommerce keeps while the order exists.
+	 * The posts storage's orders list and WordPress's scheduled trash emptying delete an order through the posts API, which does not fire woocommerce_before_delete_order. On the order tables, WooCommerce refuses to delete the post of an order that exists.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

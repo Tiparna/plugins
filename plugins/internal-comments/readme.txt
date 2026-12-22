@@ -27,7 +27,7 @@ Here is a short overview of the features this plugin offers:
 
 == Installation ==
 
-There are no prerequisites other than the minimum WordPress and PHP versions. Internal comments on WooCommerce orders are tested with WooCommerce 11.3 or newer.
+There are no prerequisites other than the minimum WordPress and PHP versions. Internal comments on WooCommerce orders are tested with WooCommerce 11.4 or newer.
 
 ### INSTALL FROM WITHIN WORDPRESS
 

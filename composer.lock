@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ad20afc9f8cb972763fac14f9d71336d",
+    "content-hash": "95b5d3a743a34c23f21e7784dbb78a0f",
     "packages": [],
     "packages-dev": [
         {
@@ -156,15 +156,15 @@
         },
         {
             "name": "wp-plugin/woocommerce",
-            "version": "11.3.2",
+            "version": "11.4.1",
             "source": {
                 "type": "svn",
                 "url": "https://plugins.svn.wordpress.org/woocommerce/",
-                "reference": "tags/11.3.2"
+                "reference": "tags/11.4.1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://downloads.wordpress.org/plugin/woocommerce.11.3.2.zip"
+                "url": "https://downloads.wordpress.org/plugin/woocommerce.11.4.1.zip"
             },
             "require": {
                 "composer/installers": "~1.0|~2.0"
@@ -183,8 +183,8 @@
                 "issues": "https://wordpress.org/support/plugin/woocommerce",
                 "source": "https://plugins.svn.wordpress.org/woocommerce"
             },
-            "time": "2026-12-10T18:30:37+00:00",
-            "published-time": "2026-12-10T18:30:37+00:00"
+            "time": "2026-12-17T17:10:35+00:00",
+            "published-time": "2026-12-17T17:10:35+00:00"
         }
     ],
     "aliases": [],
