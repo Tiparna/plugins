@@ -3,7 +3,7 @@
  * Loads the plugin's safeguards, then the rest of the plugin once the site meets its floors, showing a notice where its build is incomplete.
  *
  * Plugin Name:          Internal Comments
- * Plugin URI:           https://github.com/ahegyes/wp-internal-comments
+ * Plugin URI:           https://github.com/tiparna/internal-comments
  * Description:          Lets the people who run a site leave comments on its posts, pages, products and orders that only they can read.
  * Version:              2.0.0
  * Requires at least:    7.2

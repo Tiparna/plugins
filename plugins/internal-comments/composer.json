@@ -1,13 +1,13 @@
 {
-	"name": "ahegyes/wp-internal-comments",
+	"name": "tiparna/internal-comments",
 	"description": "Lets the people who run a site leave comments on its posts, pages, products and orders that only they can read.",
 	"type": "wordpress-plugin",
 	"license": "GPL-3.0-or-later",
-	"homepage": "https://github.com/ahegyes/wp-internal-comments",
+	"homepage": "https://github.com/tiparna/internal-comments",
 	"authors": [
 		{
 			"name": "Contributors",
-			"homepage": "https://github.com/ahegyes/wp-internal-comments/graphs/contributors"
+			"homepage": "https://github.com/tiparna/internal-comments/graphs/contributors"
 		}
 	],
 

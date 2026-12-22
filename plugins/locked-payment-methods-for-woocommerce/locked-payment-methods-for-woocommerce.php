@@ -3,7 +3,7 @@
  * Loads the plugin's safeguards, then the rest of the plugin once the site meets its floors, showing a notice where its build is incomplete.
  *
  * Plugin Name:          Locked Payment Methods for WooCommerce
- * Plugin URI:           https://github.com/ahegyes/wc-locked-payment-methods
+ * Plugin URI:           https://github.com/tiparna/locked-payment-methods-for-woocommerce
  * Description:          Keeps risky payment methods away from customers a store has not chosen to trust.
  * Version:              2.0.0
  * Requires at least:    7.2

@@ -2,7 +2,7 @@
 
 All notable changes to this plugin are documented in this file. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Pending entries live in [`changelog/`](./changelog) — add via `composer changelog:add`. Aggregate them into a release as the monorepo's [`CONTRIBUTING.md`](https://github.com/ahegyes/wordpress-plugins/blob/trunk/CONTRIBUTING.md) describes.
+Pending entries live in [`changelog/`](./changelog) — add via `composer changelog:add`. Aggregate them into a release as the monorepo's [`CONTRIBUTING.md`](https://github.com/tiparna/plugins/blob/trunk/CONTRIBUTING.md) describes.
 
 <!-- Start changelog -->
 

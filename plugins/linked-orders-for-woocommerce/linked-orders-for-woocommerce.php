@@ -3,7 +3,7 @@
  * Registers the plugin's updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package or built script is missing.
  *
  * Plugin Name:          Linked Orders for WooCommerce
- * Plugin URI:           https://github.com/ahegyes/wc-linked-orders
+ * Plugin URI:           https://github.com/tiparna/linked-orders-for-woocommerce
  * Description:          A WooCommerce extension for creating orders that are logically connected to existing ones.
  * Version:              2.0.0
  * Requires at least:    7.2

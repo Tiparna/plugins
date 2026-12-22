@@ -1,11 +1,11 @@
-# wordpress-plugins
+# plugins
 
-The monorepo of the DWS v2 WordPress plugins, each built on the framework packages from wordpress-plugin-template. Every directory under `plugins/` is a complete plugin repository, split to its own read-only mirror on each push to `trunk`, where the plugin's own CI runs and its releases are made. Composer `ahegyes/wordpress-plugins`, GPL-3.0-or-later. Each plugin's `AGENTS.md` covers its code; this file covers the monorepo.
+The monorepo of the Tiparna v2 WordPress plugins, each built on the framework packages from the plugin template. Every directory under `plugins/` is a complete plugin repository, split to its own read-only mirror on each push to `trunk`, where the plugin's own CI runs and its releases are made. Composer `tiparna/plugins`, GPL-3.0-or-later. Each plugin's `AGENTS.md` covers its code; this file covers the monorepo.
 
 ## Layout
 
 ```
-wordpress-plugins/
+plugins/
 ├── plugins/
 │   ├── linked-orders-for-woocommerce/    Linked Orders for WooCommerce
 │   ├── internal-comments/                Internal Comments
@@ -40,7 +40,7 @@ actionlint .github/workflows/*.yml plugins/*/.github/workflows/*.yml && zizmor .
 
 ## Conventions
 
-1. **Plugins.** A plugin starts from wordpress-plugin-template's trunk through the template's fill-in script, run in a clone of the template, and its directory keeps the template's tooling, docs and workflows but for `CONTRIBUTING.md`, the pull-request and issue templates, `.github/dependabot.yml` and the fill-in's workflow and script: its mirror is a public repository users land on, while contributions, issues and dependency updates belong here. Its `composer.json` name is its mirror, `ahegyes/wc-<name>` for a WooCommerce plugin and `ahegyes/wp-<name>` otherwise.
+1. **Plugins.** A plugin starts from the plugin template's trunk through the template's fill-in script, run in a clone of the template, and its directory keeps the template's tooling, docs and workflows but for `CONTRIBUTING.md`, the pull-request and issue templates, `.github/dependabot.yml` and the fill-in's workflow and script: its mirror is a public repository users land on, while contributions, issues and dependency updates belong here. Its `composer.json` name is its mirror, `tiparna/<slug>`.
 2. **Root lanes.** The root's workflows find the plugins through `plugins.yml`, so a plugin joins every lane without a workflow edit. The `plugins:*` fan-outs, the shared and multisite environments' mappings and activation, `test:integration:run`, `test:integration:multisite:run`, the shared spec's boot row, the README table, the layout tree above and both issue forms name each plugin.
 3. **Ports.** No two wp-env environments share a port: the shared environment takes 8820 and the root's multisite environment 8821, the three plugins here take their development and tests pairs from 8822 to 8827, their multisite ports from 8828 to 8830 and their Redis, SQLite and Redis server ports from 8831 to 8839, and a new plugin takes the next free six, from 8840, in the template's order: development, tests, multisite, Redis, SQLite and the Redis server.
 4. **v1 successors.** A plugin released before v2 keeps its wordpress.org slug, text domain, main file name, capabilities, and every hook, function and constant another plugin can rely on, and starts at 2.0.0. It keeps its option and meta keys too, unless a major version migrates them in a way that preserves the data, with a changelog line and an Upgrade Notice line, as Locked Payment Methods' 2.0.0 does. Its v1 hook literals fire as deprecated beside their v2 names until the next major, and every break is listed in its changelog and its readme's Upgrade Notice.

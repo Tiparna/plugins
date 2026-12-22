@@ -89,4 +89,4 @@ Requires PHP 8.5 and WordPress 7.2. Internal comments move to a status 1.2.4 doe
 
 <!-- End changelog -->
 
-[See the full changelog on GitHub.](https://github.com/ahegyes/wp-internal-comments/blob/trunk/CHANGELOG.md)
+[See the full changelog on GitHub.](https://github.com/tiparna/internal-comments/blob/trunk/CHANGELOG.md)

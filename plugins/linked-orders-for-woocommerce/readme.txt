@@ -76,4 +76,4 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. Most hooks are renamed and
 
 <!-- End changelog -->
 
-[See the full changelog on GitHub.](https://github.com/ahegyes/wc-linked-orders/blob/trunk/CHANGELOG.md)
+[See the full changelog on GitHub.](https://github.com/tiparna/linked-orders-for-woocommerce/blob/trunk/CHANGELOG.md)

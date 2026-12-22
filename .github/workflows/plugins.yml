@@ -69,11 +69,11 @@ jobs:
               exit 1
             fi
             repo=$(jq -r '.name // empty' "plugins/$plugin/composer.json")
-            if ! [[ "$repo" =~ ^ahegyes/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
-              echo "::error::plugins/$plugin/composer.json's name must be its mirror, ahegyes/<repository> — got '$repo'."
+            if ! [[ "$repo" =~ ^tiparna/[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+              echo "::error::plugins/$plugin/composer.json's name must be its mirror, tiparna/<repository> — got '$repo'."
               exit 1
             fi
-            mirrors=$(jq -c --arg plugin "$plugin" --arg repo "${repo#ahegyes/}" '. + [{ plugin: $plugin, repo: $repo }]' <<< "$mirrors")
+            mirrors=$(jq -c --arg plugin "$plugin" --arg repo "${repo#tiparna/}" '. + [{ plugin: $plugin, repo: $repo }]' <<< "$mirrors")
             if [ -f "plugins/$plugin/readme.txt" ]; then
               readmes=$(jq -c --arg plugin "$plugin" '. + [$plugin]' <<< "$readmes")
             fi

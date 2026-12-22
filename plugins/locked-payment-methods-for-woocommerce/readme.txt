@@ -87,4 +87,4 @@ Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.4, locked
 
 <!-- End changelog -->
 
-[See the full changelog on GitHub.](https://github.com/ahegyes/wc-locked-payment-methods/blob/trunk/CHANGELOG.md)
+[See the full changelog on GitHub.](https://github.com/tiparna/locked-payment-methods-for-woocommerce/blob/trunk/CHANGELOG.md)

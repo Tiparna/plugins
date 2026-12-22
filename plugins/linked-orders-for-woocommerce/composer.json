@@ -1,13 +1,13 @@
 {
-	"name": "ahegyes/wc-linked-orders",
+	"name": "tiparna/linked-orders-for-woocommerce",
 	"description": "A WooCommerce extension for creating orders that are logically connected to existing ones.",
 	"type": "wordpress-plugin",
 	"license": "GPL-3.0-or-later",
-	"homepage": "https://github.com/ahegyes/wc-linked-orders",
+	"homepage": "https://github.com/tiparna/linked-orders-for-woocommerce",
 	"authors": [
 		{
 			"name": "Contributors",
-			"homepage": "https://github.com/ahegyes/wc-linked-orders/graphs/contributors"
+			"homepage": "https://github.com/tiparna/linked-orders-for-woocommerce/graphs/contributors"
 		}
 	],
 

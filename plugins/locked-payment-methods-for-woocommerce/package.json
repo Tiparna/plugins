@@ -1,13 +1,13 @@
 {
-	"name": "@ahegyes/locked-payment-methods-for-woocommerce",
+	"name": "@tiparna/locked-payment-methods-for-woocommerce",
 	"private": true,
 	"description": "Keeps risky payment methods away from customers a store has not chosen to trust.",
 	"license": "GPL-3.0-or-later",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/ahegyes/wc-locked-payment-methods.git"
+		"url": "git+https://github.com/tiparna/locked-payment-methods-for-woocommerce.git"
 	},
-	"bugs": "https://github.com/ahegyes/wordpress-plugins/issues",
+	"bugs": "https://github.com/tiparna/plugins/issues",
 	"engines": {
 		"node": ">=26",
 		"npm": ">=11"

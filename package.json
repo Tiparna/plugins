@@ -1,13 +1,13 @@
 {
-	"name": "@ahegyes/wordpress-plugins",
+	"name": "@tiparna/plugins",
 	"private": true,
-	"description": "DWS WordPress plugins monorepo — the shared test environment and the plugins' fan-outs.",
+	"description": "Tiparna WordPress plugins monorepo — the shared test environment and the plugins' fan-outs.",
 	"license": "GPL-3.0-or-later",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/ahegyes/wordpress-plugins.git"
+		"url": "git+https://github.com/tiparna/plugins.git"
 	},
-	"bugs": "https://github.com/ahegyes/wordpress-plugins/issues",
+	"bugs": "https://github.com/tiparna/plugins/issues",
 	"engines": {
 		"node": ">=26",
 		"npm": ">=11"
