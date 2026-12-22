@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Unit;
+namespace Tiparna\LockedPaymentMethods\Tests\Unit;
 
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\CompositeComponentInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\CompositeComponentInterface;
 
 #[CoversNothing]
 final class ComponentTreeTest extends TestCase {

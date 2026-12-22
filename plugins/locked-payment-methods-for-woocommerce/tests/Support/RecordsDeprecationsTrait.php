@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Support;
+namespace Tiparna\LockedPaymentMethods\Tests\Support;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;

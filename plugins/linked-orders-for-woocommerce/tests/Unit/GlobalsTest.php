@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Unit;
+namespace Tiparna\LinkedOrders\Tests\Unit;
 
-use DeepWebSolutions\LinkedOrders\Plugin;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Plugin;
 
 #[CoversNothing]
 final class GlobalsTest extends TestCase {

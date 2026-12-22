@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Scheduling\ScheduledHook;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Scheduling\ScheduledHook;
 
 #[CoversNothing]
 final class DeactivationTest extends TestCase {

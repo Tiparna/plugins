@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

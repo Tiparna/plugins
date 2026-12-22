@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders;
+namespace Tiparna\LinkedOrders;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Asset\Assets;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

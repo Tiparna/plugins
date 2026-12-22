@@ -69,7 +69,7 @@
 
 	"autoload": {
 		"psr-4": {
-			"DeepWebSolutions\\LockedPaymentMethods\\": "src/"
+			"Tiparna\\LockedPaymentMethods\\": "src/"
 		},
 		"classmap": [
 			"models/"
@@ -80,7 +80,7 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"DeepWebSolutions\\LockedPaymentMethods\\Tests\\": "tests/"
+			"Tiparna\\LockedPaymentMethods\\Tests\\": "tests/"
 		}
 	},
 
@@ -183,7 +183,7 @@
 
 	"extra": {
 		"text-domain": "locked-payment-methods-for-woocommerce",
-		"scoping-prefix": "DeepWebSolutions\\LockedPaymentMethods\\Scoped",
+		"scoping-prefix": "Tiparna\\LockedPaymentMethods\\Scoped",
 		"installer-paths": {
 			"vendor/{$vendor}/{$name}/": [
 				"type:wordpress-plugin",

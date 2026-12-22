@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\Tests\Support\InsertsUsersTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
 
 #[CoversNothing]
 final class XmlRpcTest extends TestCase {

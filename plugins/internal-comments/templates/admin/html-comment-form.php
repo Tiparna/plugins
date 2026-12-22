@@ -7,7 +7,7 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\InternalComments
+ * @package Tiparna\InternalComments
  *
  * @var     array{form: 'new'|'edit'|'reply', can_private: bool} $args The form, and whether the current user may mark a new comment private.
  */

@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

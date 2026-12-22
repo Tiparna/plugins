@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments;
+namespace Tiparna\InternalComments;
 
-use DeepWebSolutions\InternalComments\Migrations\CommentStatusMove;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
+use Tiparna\InternalComments\Migrations\CommentStatusMove;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

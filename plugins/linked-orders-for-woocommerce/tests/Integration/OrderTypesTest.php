@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 final class OrderTypesTest extends TestCase {

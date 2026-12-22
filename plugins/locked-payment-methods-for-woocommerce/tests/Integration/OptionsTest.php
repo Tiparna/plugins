@@ -1,14 +1,14 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class OptionsTest extends TestCase {

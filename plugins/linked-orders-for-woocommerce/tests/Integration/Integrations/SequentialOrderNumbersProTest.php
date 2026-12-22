@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration\Integrations;
+namespace Tiparna\LinkedOrders\Tests\Integration\Integrations;
 
-use DeepWebSolutions\LinkedOrders\Integrations\SequentialOrderNumbersPro;
-use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Integrations\SequentialOrderNumbersPro;
+use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 
 #[CoversClass( SequentialOrderNumbersPro::class )]
 final class SequentialOrderNumbersProTest extends TestCase {

@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Support;
+namespace Tiparna\LockedPaymentMethods\Tests\Support;
 
 trait RunsRequestsTrait {
 	protected static function request( string $php, string ...$flags ): array {

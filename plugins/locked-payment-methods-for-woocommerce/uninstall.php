@@ -5,15 +5,15 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LockedPaymentMethods
+ * @package Tiparna\LockedPaymentMethods
  */
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Requirements;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Uninstallation\MetaTypes;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Requirements;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Uninstallation\MetaTypes;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 

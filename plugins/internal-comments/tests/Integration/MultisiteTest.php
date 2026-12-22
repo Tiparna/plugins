@@ -1,13 +1,13 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Tests\Support\RunsRequestsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 #[Group( 'multisite' )]

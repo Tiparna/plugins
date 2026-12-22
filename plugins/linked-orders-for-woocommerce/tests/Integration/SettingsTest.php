@@ -1,17 +1,17 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Linking;
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Settings;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\BeforeClass;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Linking;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Settings;
+use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {

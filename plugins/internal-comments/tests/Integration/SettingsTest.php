@@ -1,20 +1,20 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Capabilities;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPage;
-use DeepWebSolutions\InternalComments\Settings;
-use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Capabilities;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPage;
+use Tiparna\InternalComments\Settings;
+use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {

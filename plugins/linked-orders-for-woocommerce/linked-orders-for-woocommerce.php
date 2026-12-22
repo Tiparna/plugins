@@ -21,7 +21,7 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LinkedOrders
+ * @package Tiparna\LinkedOrders
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -50,8 +50,8 @@ if ( ! is_readable( $dws_lowc_bootstrap ) || ! is_readable( __DIR__ . '/assets/b
 }
 
 require_once $dws_lowc_bootstrap;
-DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
-if ( ! DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
+Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+if ( ! Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }
 

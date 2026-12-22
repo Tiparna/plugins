@@ -5,15 +5,15 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LinkedOrders
+ * @package Tiparna\LinkedOrders
  */
 
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Uninstallation\MetaTypes;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Uninstallation\MetaTypes;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 

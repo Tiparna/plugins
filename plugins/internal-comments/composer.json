@@ -63,7 +63,7 @@
 
 	"autoload": {
 		"psr-4": {
-			"DeepWebSolutions\\InternalComments\\": "src/"
+			"Tiparna\\InternalComments\\": "src/"
 		},
 		"classmap": [
 			"models/"
@@ -74,7 +74,7 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"DeepWebSolutions\\InternalComments\\Tests\\": "tests/"
+			"Tiparna\\InternalComments\\Tests\\": "tests/"
 		}
 	},
 
@@ -177,7 +177,7 @@
 
 	"extra": {
 		"text-domain": "internal-comments",
-		"scoping-prefix": "DeepWebSolutions\\InternalComments\\Scoped",
+		"scoping-prefix": "Tiparna\\InternalComments\\Scoped",
 		"installer-paths": {
 			"vendor/{$vendor}/{$name}/": [
 				"type:wordpress-plugin",

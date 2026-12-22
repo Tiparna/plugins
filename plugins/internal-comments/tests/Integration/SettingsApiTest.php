@@ -1,13 +1,13 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class SettingsApiTest extends TestCase {

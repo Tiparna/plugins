@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\EditScreen\Stores;
+namespace Tiparna\LockedPaymentMethods\EditScreen\Stores;
 
-use DeepWebSolutions\LockedPaymentMethods\Grants;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectStoreInterface;
+use Tiparna\LockedPaymentMethods\Grants;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\ObjectStoreInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

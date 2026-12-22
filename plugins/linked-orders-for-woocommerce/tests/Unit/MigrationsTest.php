@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Unit;
+namespace Tiparna\LinkedOrders\Tests\Unit;
 
-use DeepWebSolutions\LinkedOrders\Migrations;
-use DeepWebSolutions\LinkedOrders\Options;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Migrations;
+use Tiparna\LinkedOrders\Options;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {

@@ -7,12 +7,12 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\LockedPaymentMethods
+ * @package Tiparna\LockedPaymentMethods
  */
 
 use Automattic\WooCommerce\Utilities\FeaturesUtil;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\AdminNotice;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\AdminNotice;
 
 defined( 'ABSPATH' ) || exit;
 

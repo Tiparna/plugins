@@ -1,28 +1,28 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
 
-use DeepWebSolutions\LockedPaymentMethods\Migrations;
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LockedPaymentMethods\Settings;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\MembershipsDouble;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Migrations;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LockedPaymentMethods\Settings;
+use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\MembershipsDouble;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 // Memberships is a paid plugin absent from WP Packages, so these rows run against a double of its loader, its one function and its three hooks.
 #[CoversClass( WooCommerceMembershipsStrategy::class )]

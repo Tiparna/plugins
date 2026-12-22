@@ -1,21 +1,21 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Capabilities;
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\ListColumn;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Tests\Support\InsertsUsersTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\InternalComments\Tests\Support\RegistersHooksTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Capabilities;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\ListColumn;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\RegistersHooksTrait;
 
 #[CoversClass( ListColumn::class )]
 final class ListColumnTest extends TestCase {

@@ -1,12 +1,12 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+namespace Tiparna\LockedPaymentMethods\UnlockStrategies;
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Safeguards;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Safeguards;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
+use Tiparna\LockedPaymentMethods\UnlockStrategies;
 
 \defined( 'ABSPATH' ) || exit;
 

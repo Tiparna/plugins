@@ -1,18 +1,18 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Integration;
+namespace Tiparna\InternalComments\Tests\Integration;
 
-use DeepWebSolutions\InternalComments\Comments;
-use DeepWebSolutions\InternalComments\Migrations;
-use DeepWebSolutions\InternalComments\Migrations\CommentStatusMove;
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
-use DeepWebSolutions\InternalComments\Tests\Support\RestoresOptionsTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Migrations;
+use Tiparna\InternalComments\Migrations\CommentStatusMove;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {

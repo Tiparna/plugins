@@ -18,7 +18,7 @@
 			<property name="prefixes" type="array">
 				<element value="dws_lpmwc"/>
 				<element value="locked_payment_methods_for_woocommerce"/>
-				<element value="DeepWebSolutions\LockedPaymentMethods"/>
+				<element value="Tiparna\LockedPaymentMethods"/>
 			</property>
 		</properties>
 	</rule>

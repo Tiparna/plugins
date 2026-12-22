@@ -7,7 +7,7 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\InternalComments
+ * @package Tiparna\InternalComments
  *
  * @var     array{comments: list<DWS_Internal_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
  */

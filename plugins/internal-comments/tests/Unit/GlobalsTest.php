@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Unit;
+namespace Tiparna\InternalComments\Tests\Unit;
 
-use DeepWebSolutions\InternalComments\Plugin;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Plugin;
 
 #[CoversNothing]
 final class GlobalsTest extends TestCase {

@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Tests\Support;
+namespace Tiparna\InternalComments\Tests\Support;
 
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use PHPUnit\Framework\Attributes\After;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 // A row registers its own component, whose hooks read settings the booted plugin read before the row changed them.
 trait RegistersHooksTrait {

@@ -1,13 +1,13 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Unit;
+namespace Tiparna\LinkedOrders\Tests\Unit;
 
-use DeepWebSolutions\LinkedOrders\Capabilities;
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 
 #[CoversNothing]
 final class FootprintTest extends TestCase {

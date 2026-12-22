@@ -5,14 +5,14 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\InternalComments
+ * @package Tiparna\InternalComments
  */
 
-use DeepWebSolutions\InternalComments\Options;
-use DeepWebSolutions\InternalComments\Plugin;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Requirements;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
+use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Requirements;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 

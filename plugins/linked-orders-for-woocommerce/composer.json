@@ -68,7 +68,7 @@
 
 	"autoload": {
 		"psr-4": {
-			"DeepWebSolutions\\LinkedOrders\\": "src/"
+			"Tiparna\\LinkedOrders\\": "src/"
 		},
 		"classmap": [
 			"models/"
@@ -79,7 +79,7 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"DeepWebSolutions\\LinkedOrders\\Tests\\": "tests/"
+			"Tiparna\\LinkedOrders\\Tests\\": "tests/"
 		}
 	},
 
@@ -182,7 +182,7 @@
 
 	"extra": {
 		"text-domain": "linked-orders-for-woocommerce",
-		"scoping-prefix": "DeepWebSolutions\\LinkedOrders\\Scoped",
+		"scoping-prefix": "Tiparna\\LinkedOrders\\Scoped",
 		"installer-paths": {
 			"vendor/{$vendor}/{$name}/": [
 				"type:wordpress-plugin",

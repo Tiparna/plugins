@@ -7,12 +7,12 @@
  * @since   2.0.0
  * @version 2.0.0
  *
- * @package DeepWebSolutions\InternalComments
+ * @package Tiparna\InternalComments
  *
  * @var     array{comment: DWS_Internal_Comment, level: int} $args The comment, and its depth in its thread, from 0.
  */
 
-use DeepWebSolutions\InternalComments\Capabilities;
+use Tiparna\InternalComments\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
 

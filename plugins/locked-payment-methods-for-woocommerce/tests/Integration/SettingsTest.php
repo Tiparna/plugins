@@ -1,17 +1,17 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Integration;
+namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use DeepWebSolutions\LockedPaymentMethods\Options;
-use DeepWebSolutions\LockedPaymentMethods\Settings;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
-use DeepWebSolutions\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Settings;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {

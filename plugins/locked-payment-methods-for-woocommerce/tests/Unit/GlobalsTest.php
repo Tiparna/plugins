@@ -1,10 +1,10 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Unit;
+namespace Tiparna\LockedPaymentMethods\Tests\Unit;
 
-use DeepWebSolutions\LockedPaymentMethods\Plugin;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Plugin;
 
 #[CoversNothing]
 final class GlobalsTest extends TestCase {

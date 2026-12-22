@@ -1,9 +1,9 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods;
+namespace Tiparna\LockedPaymentMethods;
 
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
-use DeepWebSolutions\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 

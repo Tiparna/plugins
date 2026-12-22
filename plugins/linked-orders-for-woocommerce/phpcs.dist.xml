@@ -30,7 +30,7 @@
 			<property name="prefixes" type="array">
 				<element value="dws_lowc"/>
 				<element value="linked_orders_for_woocommerce"/>
-				<element value="DeepWebSolutions\LinkedOrders"/>
+				<element value="Tiparna\LinkedOrders"/>
 			</property>
 		</properties>
 	</rule>

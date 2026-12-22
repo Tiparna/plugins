@@ -1,11 +1,11 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods\Tests\Unit;
+namespace Tiparna\LockedPaymentMethods\Tests\Unit;
 
-use DeepWebSolutions\LockedPaymentMethods\Migrations;
-use DeepWebSolutions\LockedPaymentMethods\Options;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Migrations;
+use Tiparna\LockedPaymentMethods\Options;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {

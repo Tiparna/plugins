@@ -1,23 +1,23 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Integration;
+namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use DeepWebSolutions\LinkedOrders\Capabilities;
-use DeepWebSolutions\LinkedOrders\Options;
-use DeepWebSolutions\LinkedOrders\Plugin;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use DeepWebSolutions\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
-use DeepWebSolutions\LinkedOrders\Tests\Support\CreatesUsersTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\OrderStorageTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RestoresOptionsTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\RunsRequestsTrait;
-use DeepWebSolutions\LinkedOrders\Tests\Support\StoresLinksTrait;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
+use Tiparna\LinkedOrders\Options;
+use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
+use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
+use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
+use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 
 #[CoversNothing]
 final class LinkingTest extends TestCase {

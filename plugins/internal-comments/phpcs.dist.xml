@@ -32,7 +32,7 @@
 			<property name="prefixes" type="array">
 				<element value="dws_ic"/>
 				<element value="internal_comments"/>
-				<element value="DeepWebSolutions\InternalComments"/>
+				<element value="Tiparna\InternalComments"/>
 			</property>
 		</properties>
 	</rule>

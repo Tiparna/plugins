@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LockedPaymentMethods;
+namespace Tiparna\LockedPaymentMethods;
 
 \defined( 'ABSPATH' ) || exit;
 

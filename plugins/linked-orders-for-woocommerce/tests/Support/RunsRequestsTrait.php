@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\LinkedOrders\Tests\Support;
+namespace Tiparna\LinkedOrders\Tests\Support;
 
 trait RunsRequestsTrait {
 	protected static function request( string $php, string ...$flags ): array {

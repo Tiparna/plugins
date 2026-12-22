@@ -1,8 +1,8 @@
 <?php declare( strict_types=1 );
 
-namespace DeepWebSolutions\InternalComments\Migrations;
+namespace Tiparna\InternalComments\Migrations;
 
-use DeepWebSolutions\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
