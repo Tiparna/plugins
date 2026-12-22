@@ -46,7 +46,7 @@ test.describe( 'Linked orders', () => {
 		orders.push( child );
 		expect( child ).not.toBe( parent.id );
 		await expect(
-			page.locator( '#dws-linked-orders .dws-linked-orders__parent' )
+			page.locator( '#dws-linked-orders .tiparna-linked-orders__parent' )
 		).toContainText( `Order #${ parent.id }` );
 		const boxResults = await new AxeBuilder( { page } )
 			.include( '#dws-linked-orders' )

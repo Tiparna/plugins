@@ -15,9 +15,9 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( array() === $args['comments'] ) : ?>
-	<p class="dws-internal-comments__empty"><?php echo esc_html( $args['empty'] ); ?></p>
+	<p class="tiparna-internal-comments__empty"><?php echo esc_html( $args['empty'] ); ?></p>
 <?php else : ?>
-	<ul class="dws-internal-comments__list">
+	<ul class="tiparna-internal-comments__list">
 		<?php
 		foreach ( $args['comments'] as $dws_ic_comment ) {
 			load_template(

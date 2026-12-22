@@ -43,7 +43,7 @@ test.describe( 'Posts list and Comments screen', () => {
 		} );
 		await expect( popover ).toContainText( 'Seen in the list' );
 		const results = await new AxeBuilder( { page } )
-			.include( `#dws-ic-quick-view-${ post }` )
+			.include( `#tiparna-ic-quick-view-${ post }` )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 

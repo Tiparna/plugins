@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 
 $dws_ic_comment    = $args['comment'];
 $dws_ic_comment_id = (int) $dws_ic_comment->comment_ID;
-$dws_ic_classes    = array( 'dws-internal-comment' );
+$dws_ic_classes    = array( 'tiparna-internal-comment' );
 if ( $args['level'] > 0 ) {
 	$dws_ic_classes[] = 'internal-comment-reply';
 }
@@ -74,13 +74,13 @@ $dws_ic_labels = array(
 $dws_ic_labels = array_map( static fn ( string $label ): string => sprintf( $label, $dws_ic_author, $dws_ic_date, $dws_ic_time ), $dws_ic_labels );
 ?>
 <li id="<?php echo esc_attr( ( 0 === $args['level'] ? 'comment-' : 'reply-' ) . $dws_ic_comment_id ); ?>" class="<?php echo esc_attr( implode( ' ', array_filter( (array) $dws_ic_classes, 'is_string' ) ) ); ?>" data-comment-id="<?php echo esc_attr( (string) $dws_ic_comment_id ); ?>">
-	<div class="dws-internal-comment__content">
+	<div class="tiparna-internal-comment__content">
 		<?php echo wp_kses_post( wpautop( wptexturize( (string) $dws_ic_comment->comment_content ) ) ); ?>
 	</div>
-	<div class="dws-internal-comment__other">
-		<p class="dws-internal-comment__meta">
+	<div class="tiparna-internal-comment__other">
+		<p class="tiparna-internal-comment__meta">
 			<?php if ( true === dws_ic_is_private_comment( $dws_ic_comment_id ) ) : ?>
-				<span class="dws-internal-comment__private"><?php esc_html_e( 'Private', 'internal-comments' ); ?></span>
+				<span class="tiparna-internal-comment__private"><?php esc_html_e( 'Private', 'internal-comments' ); ?></span>
 			<?php endif; ?>
 			<?php
 			echo wp_kses(
@@ -95,7 +95,7 @@ $dws_ic_labels = array_map( static fn ( string $label ): string => sprintf( $lab
 			);
 			?>
 		</p>
-		<div class="dws-internal-comment__actions">
+		<div class="tiparna-internal-comment__actions">
 			<?php
 			/**
 			 * Fires before the actions of an internal comment in the meta box and the quick view.
@@ -152,7 +152,7 @@ $dws_ic_labels = array_map( static fn ( string $label ): string => sprintf( $lab
 		</div>
 	</div>
 	<?php if ( array() !== $dws_ic_replies ) : ?>
-		<ul id="replies-comment-<?php echo esc_attr( (string) $dws_ic_comment_id ); ?>" class="dws-internal-comment-replies dws-internal-comments-replies__list" data-level="<?php echo esc_attr( (string) ( $args['level'] + 1 ) ); ?>">
+		<ul id="replies-comment-<?php echo esc_attr( (string) $dws_ic_comment_id ); ?>" class="tiparna-internal-comment-replies tiparna-internal-comments-replies__list" data-level="<?php echo esc_attr( (string) ( $args['level'] + 1 ) ); ?>">
 			<?php
 			foreach ( $dws_ic_replies as $dws_ic_reply ) {
 				load_template(

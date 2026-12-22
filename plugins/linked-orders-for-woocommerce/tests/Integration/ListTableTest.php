@@ -153,11 +153,11 @@ final class ListTableTest extends TestCase {
 		$_GET['_dws_lo_depth']  = '1';
 
 		try {
-			self::assertNull( $this->parse_filters()->querySelector( '.dws-linked-orders__filter' ) );
+			self::assertNull( $this->parse_filters()->querySelector( '.tiparna-linked-orders__filter' ) );
 
 			$_GET['_dws_linked_order_id'] = (string) $order->get_id();
 			$_GET['_guest_customer_user'] = 'guest+bar@example.com';
-			$lines                        = \iterator_to_array( $this->parse_filters()->querySelectorAll( '.dws-linked-orders__filter' ) );
+			$lines                        = \iterator_to_array( $this->parse_filters()->querySelectorAll( '.tiparna-linked-orders__filter' ) );
 		} finally {
 			$_SERVER['REQUEST_URI'] = $uri;
 		}

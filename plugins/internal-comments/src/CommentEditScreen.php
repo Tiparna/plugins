@@ -66,7 +66,7 @@ final class CommentEditScreen implements ComponentInterface {
 	 */
 	public function add_revisions_meta_box( mixed $comment ): void {
 		if ( $comment instanceof \WP_Comment && Comments::TYPE === $comment->comment_type && current_user_can( 'see_dws_internal_comment', (int) $comment->comment_ID ) ) {
-			add_meta_box( 'dws-internal-comments-revisions', __( 'Revision history', 'internal-comments' ), array( $this, 'render_revisions' ), 'comment', 'normal' );
+			add_meta_box( 'tiparna-internal-comments-revisions', __( 'Revision history', 'internal-comments' ), array( $this, 'render_revisions' ), 'comment', 'normal' );
 		}
 	}
 
@@ -89,7 +89,7 @@ final class CommentEditScreen implements ComponentInterface {
 
 		$date_format = get_option( 'date_format' );
 		$time_format = get_option( 'time_format' );
-		echo '<ul class="dws-internal-comments__revisions">';
+		echo '<ul class="tiparna-internal-comments__revisions">';
 		foreach ( $revisions as $revision ) {
 			$user = get_userdata( $revision['user_id'] );
 			$name = false === $user ? __( 'an unknown user', 'internal-comments' ) : $user->display_name;
@@ -135,7 +135,7 @@ final class CommentEditScreen implements ComponentInterface {
 		$can_choose = get_current_user_id() === (int) $comment->user_id && current_user_can( Capabilities::INSERT_PRIVATE ) && true !== dws_ic_is_private_comment( (int) $comment->comment_parent ) && ( $is_private || ! Comments::has_replies( (int) $comment->comment_ID ) );
 		\ob_start();
 		?>
-		<div class="misc-pub-section misc-pub-dws-ic-private">
+		<div class="misc-pub-section misc-pub-tiparna-ic-private">
 			<?php if ( $can_choose ) : ?>
 				<fieldset>
 					<legend><?php esc_html_e( 'Private:', 'internal-comments' ); ?></legend>

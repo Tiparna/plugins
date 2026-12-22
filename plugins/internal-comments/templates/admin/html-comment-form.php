@@ -14,11 +14,11 @@
 
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="<?php echo 'new' === $args['form'] ? 'dws-add-internal-comment ' : ''; ?>dws-internal-comments-inline-action" data-form="<?php echo esc_attr( $args['form'] ); ?>">
-	<p class="dws-internal-comments-inline-action__textarea">
+<div class="<?php echo 'new' === $args['form'] ? 'tiparna-add-internal-comment ' : ''; ?>tiparna-internal-comments-inline-action" data-form="<?php echo esc_attr( $args['form'] ); ?>">
+	<p class="tiparna-internal-comments-inline-action__textarea">
 		<?php if ( 'new' === $args['form'] ) : ?>
-			<label for="dws-ic-new-comment"><?php esc_html_e( 'New internal comment', 'internal-comments' ); ?></label>
-			<textarea id="dws-ic-new-comment" rows="4"></textarea>
+			<label for="tiparna-ic-new-comment"><?php esc_html_e( 'New internal comment', 'internal-comments' ); ?></label>
+			<textarea id="tiparna-ic-new-comment" rows="4"></textarea>
 		<?php elseif ( 'edit' === $args['form'] ) : ?>
 			<label><?php esc_html_e( 'Edit internal comment', 'internal-comments' ); ?> <textarea rows="4"></textarea></label>
 		<?php else : ?>
@@ -27,12 +27,12 @@ defined( 'ABSPATH' ) || exit;
 	</p>
 	<?php if ( 'new' === $args['form'] && $args['can_private'] ) : ?>
 		<p>
-			<input type="checkbox" id="dws-ic-new-comment-private" aria-describedby="dws-ic-new-comment-private-description" />
-			<label for="dws-ic-new-comment-private"><?php esc_html_e( 'Mark as private', 'internal-comments' ); ?></label>
-			<span id="dws-ic-new-comment-private-description" class="description"><?php esc_html_e( 'Only you and the users allowed to read private comments will see it.', 'internal-comments' ); ?></span>
+			<input type="checkbox" id="tiparna-ic-new-comment-private" aria-describedby="tiparna-ic-new-comment-private-description" />
+			<label for="tiparna-ic-new-comment-private"><?php esc_html_e( 'Mark as private', 'internal-comments' ); ?></label>
+			<span id="tiparna-ic-new-comment-private-description" class="description"><?php esc_html_e( 'Only you and the users allowed to read private comments will see it.', 'internal-comments' ); ?></span>
 		</p>
 	<?php endif; ?>
-	<p class="dws-internal-comments-inline-action__actions">
+	<p class="tiparna-internal-comments-inline-action__actions">
 		<?php
 		/**
 		 * Fires before the buttons of each form of the meta box.

@@ -68,7 +68,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. Most hooks are renamed and setting getters and node setters deprecated, v1's names still working. Removed: eight settings hooks, notice-markup hooks, accessors, Freemius. A link refuses a child with children; order reads await the boot.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. Most hooks are renamed, setting getters and node setters deprecated, old names working. Removed: eight settings hooks, notice-markup hooks, accessors, Freemius, dws- CSS classes. A link refuses a child with children; order reads await the boot.
 
 == Changelog ==
 

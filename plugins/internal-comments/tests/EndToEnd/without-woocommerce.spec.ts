@@ -52,7 +52,7 @@ test.describe( 'Without WooCommerce', () => {
 		await box.getByLabel( 'New internal comment' ).fill( 'No store here' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 		await expect(
-			box.locator( '.dws-internal-comments__status' )
+			box.locator( '.tiparna-internal-comments__status' )
 		).toHaveText( 'Internal comment posted.' );
 
 		await admin.visitAdminPage( 'edit.php' );

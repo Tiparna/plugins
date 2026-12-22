@@ -88,7 +88,7 @@ final class CommentEditScreenTest extends TestCase {
 
 		$wp_meta_boxes = array();
 		$screens->add_revisions_meta_box( get_comment( $comment ) );
-		$box = $wp_meta_boxes['comment']['normal']['default']['dws-internal-comments-revisions'] ?? null;
+		$box = $wp_meta_boxes['comment']['normal']['default']['tiparna-internal-comments-revisions'] ?? null;
 		self::assertIsArray( $box );
 		\ob_start();
 		\call_user_func( $box['callback'], get_comment( $comment ), $box );

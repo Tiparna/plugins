@@ -14,16 +14,16 @@ interface CommentResponse {
 }
 
 const root = document.querySelector< HTMLElement >(
-	'.dws-internal-comments[data-post-id]'
+	'.tiparna-internal-comments[data-post-id]'
 );
 
 if ( root ) {
 	const postId = root.dataset.postId ?? '';
 	const list = root.querySelector< HTMLElement >(
-		'.dws-internal-comments__comments'
+		'.tiparna-internal-comments__comments'
 	);
 	const status = root.querySelector< HTMLElement >(
-		'.dws-internal-comments__status'
+		'.tiparna-internal-comments__status'
 	);
 
 	// The status line shows the outcome, and wp.a11y speaks it, which a live region repeating the same text may not.
@@ -48,11 +48,13 @@ if ( root ) {
 			announce( message, true );
 			return;
 		}
-		let error = group.querySelector< HTMLElement >( '.dws-ic-form__error' );
+		let error = group.querySelector< HTMLElement >(
+			'.tiparna-ic-form__error'
+		);
 		if ( ! error ) {
 			error = document.createElement( 'p' );
-			error.className = 'dws-ic-form__error';
-			error.id = `dws-ic-form-error-${ ++errors }`;
+			error.className = 'tiparna-ic-form__error';
+			error.id = `tiparna-ic-form-error-${ ++errors }`;
 			field.closest( 'p' )?.after( error );
 		}
 		error.textContent = message;
@@ -63,7 +65,7 @@ if ( root ) {
 	};
 
 	const clearError = ( group: HTMLElement ): void => {
-		group.querySelector( '.dws-ic-form__error' )?.remove();
+		group.querySelector( '.tiparna-ic-form__error' )?.remove();
 		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
 		field?.removeAttribute( 'aria-invalid' );
 		field?.removeAttribute( 'aria-describedby' );
@@ -82,7 +84,7 @@ if ( root ) {
 	// A form's place in its comment's item: before the list of the comment's replies.
 	const place = ( item: Element, form: HTMLElement ): void => {
 		const replies = item.querySelector(
-			':scope > .dws-internal-comments-replies__list'
+			':scope > .tiparna-internal-comments-replies__list'
 		);
 		if ( replies ) {
 			replies.before( form );
@@ -305,7 +307,7 @@ if ( root ) {
 				.then( ( comment ) => {
 					const textarea = openForm(
 						item,
-						'#dws-ic-edit-form',
+						'#tiparna-ic-edit-form',
 						commentId,
 						action,
 						( group, content ) =>
@@ -333,7 +335,7 @@ if ( root ) {
 		} else if ( action === 'reply' ) {
 			openForm(
 				item,
-				'#dws-ic-reply-form',
+				'#tiparna-ic-reply-form',
 				commentId,
 				action,
 				( group, content ) =>
