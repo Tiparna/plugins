@@ -33,10 +33,6 @@
 			"url": "https://github.com/ahegyes/wp-framework-woocommerce"
 		},
 		{
-			"type": "vcs",
-			"url": "https://github.com/ahegyes/wordpress-configs"
-		},
-		{
 			"type": "composer",
 			"url": "https://repo.wp-packages.org",
 			"only": ["wp-plugin/*", "wp-theme/*"]
@@ -47,7 +43,6 @@
 		"php": ">=8.5"
 	},
 	"require-dev": {
-		"ahegyes/wordpress-configs": "^2.0",
 		"ahegyes/wp-framework-bootstrap": "^2.0",
 		"ahegyes/wp-framework-core": "^2.0",
 		"ahegyes/wp-framework-settings": "^2.0",
@@ -63,6 +58,7 @@
 		"phpunit/phpunit": "^13",
 		"pronamic/changelog-md-to-wordpress-plugin-readme-txt": "^1.0",
 		"wp-plugin/groups": "^4.8",
+		"tiparna/configs": "^2.0",
 		"wp-plugin/redis-cache": "^3.0",
 		"wp-plugin/sqlite-object-cache": "^1.6",
 		"wp-plugin/woocommerce": "^11.3"
@@ -90,7 +86,7 @@
 
 	"scripts": {
 		"post-autoload-dump": [
-			"DeepWebSolutions\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
+			"Tiparna\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
 		],
 
 		"generate-autoloader": "@composer dump-autoload -o",

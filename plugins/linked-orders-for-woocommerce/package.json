@@ -13,9 +13,9 @@
 		"npm": ">=11"
 	},
 	"devDependencies": {
-		"@ahegyes/wordpress-configs": "git+https://github.com/ahegyes/wordpress-configs.git#v2.0.0",
 		"@axe-core/playwright": "^4.14.0",
 		"@playwright/test": "^1.65.2",
+		"@tiparna/configs": "git+https://github.com/tiparna/configs.git#v2.0.0",
 		"@types/node": "^26.6.6",
 		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
 		"@wordpress/env": "^12.2.0",

@@ -53,4 +53,4 @@ The request that activates the plugin does not boot it, because WordPress includ
 
 ## Prefixing and distribution
 
-Every development install runs php-scoper through wordpress-configs, which copies the framework, PHP-DI and their dependencies into `vendor-prefixed/` under `DeepWebSolutions\LockedPaymentMethods\Scoped\`, so each plugin carries its own copy and never meets another plugin's. A tag publishes a GitHub release and deploys the zip to the wordpress.org directory, which offers it to sites. The listing's banners, icons and screenshots stay in the directory's SVN, since the plugin ships no `.wordpress-org/`.
+Every development install runs php-scoper through configs, which copies the framework, PHP-DI and their dependencies into `vendor-prefixed/` under `DeepWebSolutions\LockedPaymentMethods\Scoped\`, so each plugin carries its own copy and never meets another plugin's. A tag publishes a GitHub release and deploys the zip to the wordpress.org directory, which offers it to sites. The listing's banners, icons and screenshots stay in the directory's SVN, since the plugin ships no `.wordpress-org/`.

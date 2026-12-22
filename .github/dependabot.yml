@@ -2,7 +2,7 @@ version: 2
 
 # configs' workflow references, npm pins and Composer requirements name one release, so they move in one pull request.
 multi-ecosystem-groups:
-  wordpress-configs:
+  configs:
     schedule:
       interval: weekly
       day: monday
@@ -66,9 +66,9 @@ updates:
     directories:
       - /
       - /plugins/*
-    multi-ecosystem-group: wordpress-configs
+    multi-ecosystem-group: configs
     patterns:
-      - ahegyes/wordpress-configs
+      - tiparna/configs
     cooldown:
       default-days: 7
 
@@ -76,9 +76,9 @@ updates:
     directories:
       - /
       - /plugins/*
-    multi-ecosystem-group: wordpress-configs
+    multi-ecosystem-group: configs
     patterns:
-      - '@ahegyes/wordpress-configs'
+      - '@tiparna/configs'
     cooldown:
       default-days: 7
 
@@ -86,8 +86,8 @@ updates:
     directories:
       - /
       - /plugins/*/.github/workflows
-    multi-ecosystem-group: wordpress-configs
+    multi-ecosystem-group: configs
     patterns:
-      - ahegyes/wordpress-configs/*
+      - tiparna/configs/*
     cooldown:
       default-days: 7
