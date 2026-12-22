@@ -79,7 +79,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.4, locked payment methods stay hidden from every customer. Settings move to WooCommerce → Settings → Advanced, and unlocked payment methods become per site. Code that re-locked a method moves to should_lock after priority 10.
+Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.4, locked methods stay hidden from all. Capability names swap dws for tiparna: update code naming them. Settings move to WooCommerce → Settings → Advanced. Code that re-locked a method moves to should_lock after priority 10.
 
 == Changelog ==
 

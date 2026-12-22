@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @return  string[]
  */
-function dws_lpmwc_get_locked_payment_method_ids(): array {
+function tiparna_lpmwc_get_locked_payment_method_ids(): array {
 	return Safeguards::get_locked_payment_method_ids();
 }
 
@@ -42,6 +42,6 @@ function dws_lpmwc_get_locked_payment_method_ids(): array {
  *
  * @return  bool
  */
-function dws_lpmwc_is_payment_method_locked( string $gateway_id, int $user_id, int $order_id = 0 ): bool {
+function tiparna_lpmwc_is_payment_method_locked( string $gateway_id, int $user_id, int $order_id = 0 ): bool {
 	return in_array( $gateway_id, Safeguards::get_locked_payment_method_ids(), true ) && Safeguards::should_lock( true, $gateway_id, $user_id, $order_id );
 }

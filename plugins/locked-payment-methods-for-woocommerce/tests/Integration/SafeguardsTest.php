@@ -211,10 +211,10 @@ final class SafeguardsTest extends TestCase {
 		add_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
 
 		try {
-			self::assertSame( array( 'bacs', 'cheque' ), dws_lpmwc_get_locked_payment_method_ids() );
-			self::assertTrue( dws_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
-			self::assertTrue( dws_lpmwc_is_payment_method_locked( 'cheque', 0 ) );
-			self::assertFalse( dws_lpmwc_is_payment_method_locked( 'cod', 0 ) );
+			self::assertSame( array( 'bacs', 'cheque' ), tiparna_lpmwc_get_locked_payment_method_ids() );
+			self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
+			self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'cheque', 0 ) );
+			self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cod', 0 ) );
 		} finally {
 			remove_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
 		}
@@ -227,12 +227,12 @@ final class SafeguardsTest extends TestCase {
 		add_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
 
 		try {
-			self::assertTrue( dws_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
+			self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
 		} finally {
 			remove_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
 		}
 
-		self::assertFalse( dws_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
+		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
 	}
 
 	public function test_the_locked_ids_filter_follows_v1s_value_filter_and_v1s_list_filter_follows_it_at_checkout(): void {
@@ -392,15 +392,15 @@ final class SafeguardsTest extends TestCase {
 
 	#[DataProvider( 'floors' )]
 	public function test_the_lock_holds_and_nothing_relaxes_it_while_the_plugin_cannot_boot( ?string $header, string $expected ): void {
-		$source = (string) \file_get_contents( DWS_LPMWC_FILE );
+		$source = (string) \file_get_contents( TIPARNA_LPMWC_FILE );
 		if ( ! \is_null( $header ) ) {
-			\file_put_contents( DWS_LPMWC_FILE, (string) \preg_replace( '/^(\s*\*\s*' . \preg_quote( $header, '/' ) . ':\s*).*$/m', '${1}99.0', $source ) );
+			\file_put_contents( TIPARNA_LPMWC_FILE, (string) \preg_replace( '/^(\s*\*\s*' . \preg_quote( $header, '/' ) . ':\s*).*$/m', '${1}99.0', $source ) );
 		}
 
 		try {
 			$request = self::request( 'add_filter( "locked_payment_methods_for_woocommerce/payment_method/should_lock", "__return_false" ); echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/succeeded" ), array_key_exists( "cod", apply_filters( "woocommerce_available_payment_gateways", WC()->payment_gateways()->payment_gateways() ) ) ) );' );
 		} finally {
-			\file_put_contents( DWS_LPMWC_FILE, $source );
+			\file_put_contents( TIPARNA_LPMWC_FILE, $source );
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
@@ -442,7 +442,7 @@ final class SafeguardsTest extends TestCase {
 
 	// WordPress loads the plugin while WooCommerce is inactive, so a safeguard that calls WooCommerce waits for it to load.
 	public function test_the_gateway_lock_is_hooked_only_once_woocommerce_has_loaded(): void {
-		$php     = '$hooked = false; foreach ( isset( $GLOBALS["wp_filter"]["woocommerce_available_payment_gateways"] ) ? $GLOBALS["wp_filter"]["woocommerce_available_payment_gateways"]->callbacks[999] ?? array() : array() as $callback ) { $hooked = $hooked || ( $callback["function"] instanceof Closure && dirname( DWS_LPMWC_FILE ) . "/Safeguards.php" === new ReflectionFunction( $callback["function"] )->getFileName() ); } echo wp_json_encode( array( did_action( "woocommerce_loaded" ), $hooked ) );';
+		$php     = '$hooked = false; foreach ( isset( $GLOBALS["wp_filter"]["woocommerce_available_payment_gateways"] ) ? $GLOBALS["wp_filter"]["woocommerce_available_payment_gateways"]->callbacks[999] ?? array() : array() as $callback ) { $hooked = $hooked || ( $callback["function"] instanceof Closure && dirname( TIPARNA_LPMWC_FILE ) . "/Safeguards.php" === new ReflectionFunction( $callback["function"] )->getFileName() ); } echo wp_json_encode( array( did_action( "woocommerce_loaded" ), $hooked ) );';
 		$with    = self::request( $php );
 		$without = self::request( $php, '--skip-plugins=woocommerce' );
 

@@ -6,6 +6,7 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LockedPaymentMethods\Capabilities;
 use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
@@ -56,7 +57,7 @@ final class MigrationsTest extends TestCase {
 		}
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
-		dws_lpmwc_plugin()->migrations?->run();
+		tiparna_lpmwc_plugin()->migrations?->run();
 
 		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
 		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), self::KEYS, 'KEYS lists every key in Options::DEFAULTS.' );
@@ -84,7 +85,7 @@ final class MigrationsTest extends TestCase {
 			update_option( $key, $value );
 		}
 
-		Migrations::get_steps()[0]();
+		Migrations::get_steps()[1]();
 
 		self::assertSame(
 			array(
@@ -102,13 +103,83 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, \array_combine( \array_keys( $v1 ), \array_map( 'get_option', \array_keys( $v1 ) ) ) );
 	}
 
+	// An extension could add a field to one of v1's groups, while a Groups group's grants have a step of their own.
+	public function test_the_step_copies_a_field_an_extension_added_to_a_v1_group(): void {
+		update_option( 'dws-wc-lpm_general_extra', array( 'kept' => 7 ) );
+		update_option( 'dws-wc-lpm_groups-settings_7', array( 'cod' ) );
+
+		try {
+			Migrations::get_steps()[1]();
+
+			self::assertSame( array( 'kept' => 7 ), get_option( 'tiparna_lpmwc_general_extra' ) );
+			self::assertSame( array( 'kept' => 7 ), get_option( 'dws-wc-lpm_general_extra' ) );
+			self::assertFalse( get_option( 'tiparna_lpmwc_groups-settings_7' ) );
+		} finally {
+			\array_map( 'delete_option', array( 'dws-wc-lpm_general_extra', 'dws-wc-lpm_groups-settings_7', 'tiparna_lpmwc_general_extra' ) );
+		}
+	}
+
+	// A site can hand v1's capabilities to roles of its own and deny them to a role, and v1's names stay in no role.
+	public function test_the_capabilities_step_carries_each_v1_capability_every_role_holds_or_denies_to_its_new_name(): void {
+		wp_cache_flush(); // The uninstall tests change the roles in processes of their own, and this test stores back the copy it reads.
+		wp_roles()->for_site();
+		$stored = get_option( wp_roles()->role_key );
+		add_role(
+			'tiparna_lpmwc_auditor',
+			'Auditor',
+			array(
+				'read'                      => true,
+				'unlock_dws_lpm_via_orders' => true,
+				'unlock_dws_lpm_via_groups' => false,
+			)
+		);
+		get_role( 'shop_manager' )?->add_cap( 'unlock_dws_lpm_via_orders', false );
+
+		try {
+			Migrations::get_steps()[0]();
+			$auditor = get_role( 'tiparna_lpmwc_auditor' )?->capabilities;
+			$manager = get_role( 'shop_manager' )?->capabilities;
+			$row     = get_option( wp_roles()->role_key );
+		} finally {
+			update_option( wp_roles()->role_key, $stored );
+			wp_roles()->for_site();
+		}
+
+		self::assertSame(
+			array(
+				'read'                          => true,
+				Capabilities::UNLOCK_VIA_ORDERS => true,
+				Capabilities::UNLOCK_VIA_GROUPS => false,
+			),
+			$auditor
+		);
+		self::assertSame( $auditor, $row['tiparna_lpmwc_auditor']['capabilities'] );
+		self::assertFalse( $manager[ Capabilities::UNLOCK_VIA_ORDERS ] ?? null );
+		self::assertArrayNotHasKey( 'unlock_dws_lpm_via_orders', $manager );
+	}
+
+	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+		global $wpdb;
+		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
+		add_filter( 'query', $fail );
+		$suppress = $wpdb->suppress_errors();
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			$wpdb->suppress_errors( $suppress );
+			remove_filter( 'query', $fail );
+		}
+	}
+
 	public function test_the_step_keeps_the_values_a_site_stored(): void {
 		update_option( Options::DELETE_DATA, 'yes' );
 		update_option( Options::LOCKED_METHODS, array() );
 		update_option( 'dws-wc-lpm_plugin_remove-data-uninstall', 'no' );
 		update_option( 'dws-wc-lpm_general_locked-payment-methods', array( 'cod' ) );
 
-		Migrations::get_steps()[0]();
+		Migrations::get_steps()[1]();
 
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertSame( array(), get_option( Options::LOCKED_METHODS ) );
@@ -122,8 +193,8 @@ final class MigrationsTest extends TestCase {
 		update_option( 'dws-wc-lpm_general_locked-payment-methods', 'cod' );
 		update_option( 'dws-wc-lpm_general_full-access-user-roles', array( 'editor', 7, array( 'nested' ) ) );
 
-		Migrations::get_steps()[0]();
 		Migrations::get_steps()[1]();
+		Migrations::get_steps()[2]();
 
 		self::assertSame( 'yes', get_option( Options::UNLOCK_VIA_USER_ROLES ) );
 		self::assertSame( array( 'cod' ), get_option( Options::LOCKED_METHODS ) );
@@ -147,12 +218,12 @@ final class MigrationsTest extends TestCase {
 		global $wpdb;
 
 		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}dws_lpmwc_missing" : $query;
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[1]();
+			Migrations::get_steps()[2]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );

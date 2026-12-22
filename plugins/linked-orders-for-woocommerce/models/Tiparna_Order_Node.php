@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * It reads the place from the order's meta once, and loads its parent's and children's orders only when asked for them.
  *
- * It keeps v1's global name, which other plugins type-hint, and calls to it that name no method of its own reach the order.
+ * Calls to it that name no method of its own reach the order.
  *
  * @api
  *
@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @mixin   WC_Order
  */
-final class DWS_Order_Node {
+final class Tiparna_Order_Node {
 	// region FIELDS AND CONSTANTS
 
 	/**
@@ -90,9 +90,9 @@ final class DWS_Order_Node {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     DWS_Order_Node|false|null
+	 * @var     Tiparna_Order_Node|false|null
 	 */
-	protected DWS_Order_Node|false|null $parent = false;
+	protected Tiparna_Order_Node|false|null $parent = false;
 
 	/**
 	 * The nodes of the order's children that still exist, or null until they are first asked for.
@@ -100,7 +100,7 @@ final class DWS_Order_Node {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     list<DWS_Order_Node>|null
+	 * @var     list<Tiparna_Order_Node>|null
 	 */
 	protected ?array $children = null;
 
@@ -120,7 +120,7 @@ final class DWS_Order_Node {
 	 */
 	public function __construct( mixed $order ) {
 		$order     = OrderTypes::get_order( $order );
-		$post_type = $order instanceof WC_Order && in_array( $order->get_type(), dws_lowc_get_supported_order_types(), true ) ? get_post_type_object( $order->get_type() ) : null;
+		$post_type = $order instanceof WC_Order && in_array( $order->get_type(), tiparna_lowc_get_supported_order_types(), true ) ? get_post_type_object( $order->get_type() ) : null;
 		if ( ! $order instanceof WC_Order || is_null( $post_type ) ) {
 			throw new InvalidArgumentException( 'The order is missing or of an unsupported type.' );
 		}
@@ -208,12 +208,12 @@ final class DWS_Order_Node {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  DWS_Order_Node|null
+	 * @return  Tiparna_Order_Node|null
 	 */
-	public function get_parent(): ?DWS_Order_Node {
+	public function get_parent(): ?Tiparna_Order_Node {
 		$this->maybe_read();
 		if ( false === $this->parent ) {
-			$this->parent = $this->depth > 0 ? dws_lowc_get_order_node( $this->parent_id ) : null;
+			$this->parent = $this->depth > 0 ? tiparna_lowc_get_order_node( $this->parent_id ) : null;
 		}
 
 		return $this->parent;
@@ -237,11 +237,11 @@ final class DWS_Order_Node {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  list<DWS_Order_Node>
+	 * @return  list<Tiparna_Order_Node>
 	 */
 	public function get_children(): array {
 		$this->maybe_read();
-		$this->children ??= array_values( array_filter( array_map( 'dws_lowc_get_order_node', $this->child_ids ) ) );
+		$this->children ??= array_values( array_filter( array_map( 'tiparna_lowc_get_order_node', $this->child_ids ) ) );
 		return $this->children;
 	}
 
@@ -275,7 +275,7 @@ final class DWS_Order_Node {
 		 * @param   string         $status_name The status name.
 		 * @param   WP_Post_Type   $post_type   The post type object of the order's type.
 		 * @param   WC_Order       $order       The order.
-		 * @param   DWS_Order_Node $node        The order's node.
+		 * @param   Tiparna_Order_Node $node        The order's node.
 		 */
 		$status_name = apply_filters( 'linked_orders_for_woocommerce/node/status_name', wc_get_order_status_name( $this->order->get_status() ), $this->post_type, $this->order, $this );
 		$name        = sprintf(
@@ -294,7 +294,7 @@ final class DWS_Order_Node {
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/node/formatted_name.
 		 *
 		 * @param       string         $name The formatted name.
-		 * @param       DWS_Order_Node $node The order's node.
+		 * @param       Tiparna_Order_Node $node The order's node.
 		 */
 		$name = apply_filters_deprecated( 'linked_orders_for_woocommerce/node/get_formatted_name', array( $name, $this ), '2.0.0', 'linked_orders_for_woocommerce/node/formatted_name' );
 
@@ -305,7 +305,7 @@ final class DWS_Order_Node {
 		 * @version 2.0.0
 		 *
 		 * @param   string         $name The formatted name.
-		 * @param   DWS_Order_Node $node The order's node.
+		 * @param   Tiparna_Order_Node $node The order's node.
 		 */
 		return apply_filters( 'linked_orders_for_woocommerce/node/formatted_name', $name, $this );
 	}
@@ -331,14 +331,14 @@ final class DWS_Order_Node {
 	 *
 	 * @since       1.0.0
 	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use dws_lowc_link_orders() or dws_lowc_unlink_order().
+	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders() or tiparna_lowc_unlink_order().
 	 *
 	 * @param       int $depth The level, where a root is level 0.
 	 *
 	 * @return      void
 	 */
 	public function set_depth( int $depth ): void {
-		_deprecated_function( __METHOD__, '2.0.0', 'dws_lowc_link_orders() or dws_lowc_unlink_order()' );
+		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
 		$this->maybe_read();
 		$this->depth = $depth;
 	}
@@ -348,14 +348,14 @@ final class DWS_Order_Node {
 	 *
 	 * @since       1.0.0
 	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use dws_lowc_link_orders().
+	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
 	 *
-	 * @param       DWS_Order_Node $parent_node The parent's node.
+	 * @param       Tiparna_Order_Node $parent_node The parent's node.
 	 *
 	 * @return      void
 	 */
-	public function set_parent( DWS_Order_Node $parent_node ): void {
-		_deprecated_function( __METHOD__, '2.0.0', 'dws_lowc_link_orders()' );
+	public function set_parent( Tiparna_Order_Node $parent_node ): void {
+		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders()' );
 		$this->maybe_read();
 		$this->parent = $parent_node;
 		$this->depth  = $parent_node->get_depth() + 1;
@@ -366,14 +366,14 @@ final class DWS_Order_Node {
 	 *
 	 * @since       1.0.0
 	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use dws_lowc_link_orders() or dws_lowc_unlink_order().
+	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders() or tiparna_lowc_unlink_order().
 	 *
 	 * @param       array<mixed> $children The children's nodes.
 	 *
 	 * @return      void
 	 */
 	public function set_children( array $children ): void {
-		_deprecated_function( __METHOD__, '2.0.0', 'dws_lowc_link_orders() or dws_lowc_unlink_order()' );
+		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
 		$this->maybe_read();
 		$this->children = array_values( array_filter( $children, static fn ( mixed $child ): bool => $child instanceof self ) );
 	}
@@ -389,14 +389,14 @@ final class DWS_Order_Node {
 	 *
 	 * @since       1.0.0
 	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use dws_lowc_link_orders().
+	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
 	 *
-	 * @param       DWS_Order_Node $child The child's node.
+	 * @param       Tiparna_Order_Node $child The child's node.
 	 *
 	 * @return      bool
 	 */
-	public function add_child( DWS_Order_Node $child ): bool {
-		_deprecated_function( __METHOD__, '2.0.0', 'dws_lowc_link_orders()' );
+	public function add_child( Tiparna_Order_Node $child ): bool {
+		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders()' );
 		$this->maybe_read();
 		if ( $child->has_parent() || $child->has_children() || $child->get_order()->get_id() === $this->order->get_id() ) {
 			return false;
@@ -425,7 +425,7 @@ final class DWS_Order_Node {
 		$edit       = $this->post_type->cap->edit_post;
 		$permission = user_can( $user, Capabilities::CREATE_LINKED_CHILDREN, $this->order->get_id() ) && ( ( is_string( $edit ) && user_can( $user, $edit, $this->order->get_id() ) ) || user_can( $user, 'manage_woocommerce' ) );
 		$depth      = Linking::get_max_depth() > $this->get_depth();
-		$status     = $this->order->has_status( dws_lowc_get_valid_statuses_for_new_child( $this->post_type->name, $this->order ) );
+		$status     = $this->order->has_status( tiparna_lowc_get_valid_statuses_for_new_child( $this->post_type->name, $this->order ) );
 
 		/**
 		 * Filters whether a user may create a child of an order.
@@ -436,7 +436,7 @@ final class DWS_Order_Node {
 		 * @param   bool           $can_create Whether the user may create a child.
 		 * @param   int|null       $user_id    The user's id, or null for the current user.
 		 * @param   WC_Order       $order      The order.
-		 * @param   DWS_Order_Node $node       The order's node.
+		 * @param   Tiparna_Order_Node $node       The order's node.
 		 */
 		return apply_filters( 'linked_orders_for_woocommerce/node/can_create_child', $permission && $depth && $status, $user_id, $this->order, $this );
 	}
@@ -446,12 +446,12 @@ final class DWS_Order_Node {
 	 *
 	 * @since       1.0.0
 	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use dws_lowc_link_orders() or dws_lowc_unlink_order().
+	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders() or tiparna_lowc_unlink_order().
 	 *
 	 * @return      void
 	 */
 	public function save(): void {
-		_deprecated_function( __METHOD__, '2.0.0', 'dws_lowc_link_orders() or dws_lowc_unlink_order()' );
+		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
 		Linking::store_links( $this->order, $this->get_depth(), $this->get_parent(), $this->get_children() );
 	}
 

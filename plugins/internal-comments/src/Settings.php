@@ -11,7 +11,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPag
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Adds the plugin's settings page under Settings, at v1's slug, with one tab for each of v1's settings groups, whose fields each store in an option of their own.
+ * Adds the plugin's settings page under Settings, with one tab for each of v1's settings groups, whose fields each store in an option of their own.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -22,14 +22,14 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The settings page's menu slug, which v1's settings URL names.
+	 * The settings page's menu slug.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string PAGE = 'dws-internal-comments';
+	protected const string PAGE = 'tiparna-internal-comments';
 
 	// endregion
 
@@ -60,7 +60,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	#[\Override]
 	public function register_hooks(): void {
 		new OptionsPage( $this->identity, self::PAGE, $this )->register_hooks();
-		add_filter( 'plugin_action_links_' . plugin_basename( DWS_IC_FILE ), array( $this, 'add_settings_link' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_IC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
 	}
 
@@ -175,7 +175,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	 * @return  array<array-key, string>
 	 */
 	public function add_support_link( array $meta, string $basename ): array {
-		if ( plugin_basename( DWS_IC_FILE ) === $basename ) {
+		if ( plugin_basename( TIPARNA_IC_FILE ) === $basename ) {
 			$meta[] = \sprintf( '<a href="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/internal-comments/' ), esc_html__( 'Community support', 'internal-comments' ) );
 		}
 

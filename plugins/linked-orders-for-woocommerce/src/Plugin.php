@@ -45,7 +45,7 @@ final class Plugin {
 	 *
 	 * @var     string
 	 */
-	public const string PREFIX = 'dws_lowc';
+	public const string PREFIX = 'tiparna_lowc';
 
 	/**
 	 * The top-level components, in hook-registration order.
@@ -81,12 +81,12 @@ final class Plugin {
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-lowc_' ),
 		'options'                   => array( 'linked_orders_for_woocommerce_version', 'linked_orders_for_woocommerce_original_version', '_linked_orders_for_woocommerce_admin_notices' ),
-		'meta_prefixes'             => array( 'order' => array( '_dws_lo_' ) ),
+		'meta_prefixes'             => array( 'order' => array( '_tiparna_lowc_', '_dws_lo_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
 		'user_meta_global'          => array( '_linked_orders_for_woocommerce_admin_notices' ),
-		'network_options'           => array( 'dws_lowc_network_notices' ),
-		'capabilities'              => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_TABLE_COLUMN ),
+		'network_options'           => array( 'tiparna_lowc_network_notices' ),
+		'capabilities'              => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_TABLE_COLUMN, ...Capabilities::V1_NAMES ),
 		'cron_hooks'                => array( 'linked_orders_for_woocommerce/migration/run' ),
 		'as_groups'                 => array( self::PREFIX ),
 	);
@@ -162,8 +162,9 @@ final class Plugin {
 	 * @version 2.0.0
 	 */
 	public function __construct() {
-		$this->identity  = new PluginIdentity( DWS_LOWC_FILE, self::SLUG, self::PREFIX );
-		$this->logger    = new WooCommerceLogger( $this->identity, \defined( 'DWS_LOWC_DEBUG' ) && true === \filter_var( \constant( 'DWS_LOWC_DEBUG' ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ? 'debug' : null );
+		$this->identity  = new PluginIdentity( TIPARNA_LOWC_FILE, self::SLUG, self::PREFIX );
+		$debug           = \array_find( array( 'TIPARNA_LOWC_DEBUG', 'DWS_LOWC_DEBUG' ), static fn ( string $name ): bool => \defined( $name ) ); // A site's configuration can still define v1's constant.
+		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && true === \filter_var( \constant( $debug ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ? 'debug' : null );
 		$this->scheduler = new Scheduler( $this->identity );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
@@ -232,7 +233,10 @@ final class Plugin {
 		$this->migrations->register_hooks();
 
 		$this->kernel = new PluginKernel( new ContainerBuilder()->addDefinitions( $this->get_definitions( $this->identity, $this->logger, $this->scheduler ) )->build() );
-		$this->kernel->boot( self::COMPONENTS );
+
+		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name, so where v1 ran they wait until the first migration step has renamed its capabilities.
+		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'linked_orders_for_woocommerce_version' );
+		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
 		return true;
 	}
 

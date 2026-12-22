@@ -13,6 +13,30 @@ namespace Tiparna\InternalComments;
  * @version 2.0.0
  */
 final class Safeguards {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The type of the plugin's internal comments.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const TYPE = 'tiparna_internal';
+
+	/**
+	 * The type v1 stored internal comments under, which each keeps until the plugin's migration reaches it, on a site below the plugin's floors for as long as it stays there.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const V1_TYPE = 'dws_internal';
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -41,7 +65,7 @@ final class Safeguards {
 			'map_meta_cap',
 			static function ( array $caps, string $cap, int $user_id, array $args ): array {
 				$comment = 'edit_comment' === $cap && isset( $args[0] ) ? get_comment( $args[0] ) : null; // @phpstan-ignore argument.type (Core's own mapping resolves the argument as given, an empty one naming the loop's comment.)
-				return ! self::is_internal( $comment ) || ! self::is_restricted( (int) $comment->comment_ID ) ? $caps : array( 'do_not_allow' );
+				return ! self::is_internal( $comment ) || ! self::is_restricted( $comment ) ? $caps : array( 'do_not_allow' );
 			},
 			\PHP_INT_MAX,
 			4
@@ -66,7 +90,7 @@ final class Safeguards {
 					return new \WP_Error( 'woocommerce_rest_invalid_id', __( 'Invalid resource ID.', 'internal-comments' ), array( 'status' => 404 ) );
 				}
 
-				return self::is_restricted( $comment_id ) ? new \WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that to this internal comment.', 'internal-comments' ), array( 'status' => rest_authorization_required_code() ) ) : $response;
+				return self::is_restricted( $comment ) ? new \WP_Error( 'rest_forbidden', __( 'Sorry, you are not allowed to do that to this internal comment.', 'internal-comments' ), array( 'status' => rest_authorization_required_code() ) ) : $response;
 			},
 			10,
 			3
@@ -85,16 +109,12 @@ final class Safeguards {
 			-10
 		);
 
-		// 1.2.4 stored internal comments approved and a move back under the status can fail, so only the type keeps such a comment out of a query, through the WHERE clause, since WooCommerce leaves product reviews out of no query that names types to leave out, and only the booted plugin answers a query that names internal comments, which before the boot comes from input it does not judge, such as the Comments screen's type from its URL.
+		// 1.2.4 stored internal comments approved and a move back under the status can fail, so only the type keeps such a comment out of a query, through the WHERE clause, since WooCommerce leaves product reviews out of no query that names types to leave out, and only the booted plugin answers a query that names internal comments, which before the boot comes from input it does not judge, such as the Comments screen's type from its URL. No query returns a comment still under v1's type, which the plugin's capabilities do not cover.
 		add_filter(
 			'comments_clauses',
 			static function ( array $clauses, \WP_Comment_Query $query ): array {
-				if ( self::has_booted() && self::names_internal_comments( $query->query_vars ) ) {
-					return $clauses;
-				}
-
 				$where            = \is_string( $clauses['where'] ?? null ) ? $clauses['where'] : '';
-				$clauses['where'] = ( '' === $where ? '' : "$where AND " ) . self::get_type_condition();
+				$clauses['where'] = ( '' === $where ? '' : "$where AND " ) . self::get_type_condition( self::has_booted() && self::names_internal_comments( $query->query_vars ) );
 				return $clauses;
 			},
 			10,
@@ -103,7 +123,7 @@ final class Safeguards {
 		add_filter(
 			'comment_feed_where',
 			static function ( string $where ): string {
-				return $where . ' AND ' . self::get_type_condition();
+				return $where . ' AND ' . self::get_type_condition( false );
 			}
 		);
 
@@ -113,7 +133,7 @@ final class Safeguards {
 			static function ( \WP_Comment_Query $query ): void {
 				if ( ! self::has_booted() && self::names_internal_comments( $query->query_vars ) ) {
 					$domain                            = $query->query_vars['cache_domain'] ?? 'core';
-					$query->query_vars['cache_domain'] = ( \is_string( $domain ) ? $domain : 'core' ) . ':dws_internal_unbooted';
+					$query->query_vars['cache_domain'] = ( \is_string( $domain ) ? $domain : 'core' ) . ':tiparna_internal_unbooted';
 				}
 			}
 		);
@@ -149,11 +169,11 @@ final class Safeguards {
 	 * @return  bool
 	 */
 	public static function names_internal_type( array $query_vars ): bool {
-		return \in_array( 'dws_internal', \array_merge( (array) ( $query_vars['type'] ?? array() ), (array) ( $query_vars['type__in'] ?? array() ) ), true );
+		return \in_array( self::TYPE, \array_merge( (array) ( $query_vars['type'] ?? array() ), (array) ( $query_vars['type__in'] ?? array() ) ), true );
 	}
 
 	/**
-	 * Returns a comment query's excluded types with the internal type among them.
+	 * Returns a comment query's excluded types with the internal type and v1's among them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -164,9 +184,8 @@ final class Safeguards {
 	 */
 	public static function exclude_internal_type( $excluded ): array {
 		// WordPress casts an unset exclusion's empty string to a type of its own.
-		$types   = \array_values( \array_filter( (array) $excluded, static fn ( $type ): bool => '' !== $type ) );
-		$types[] = 'dws_internal';
-		return $types;
+		$types = \array_values( \array_filter( (array) $excluded, static fn ( $type ): bool => '' !== $type ) );
+		return \array_merge( $types, array( self::TYPE, self::V1_TYPE ) );
 	}
 
 	// endregion
@@ -184,28 +203,30 @@ final class Safeguards {
 	 * @return  bool
 	 */
 	protected static function names_internal_comments( array $query_vars ): bool {
-		return self::names_internal_type( $query_vars ) || \in_array( 'dws_internal', wp_parse_list( $query_vars['status'] ?? array() ), true ); // @phpstan-ignore argument.type (WP_Comment_Query parses the query's statuses as given.)
+		return self::names_internal_type( $query_vars ) || \in_array( 'tiparna_internal', wp_parse_list( $query_vars['status'] ?? array() ), true ); // @phpstan-ignore argument.type (WP_Comment_Query parses the query's statuses as given.)
 	}
 
 	/**
-	 * Returns the SQL condition that leaves internal comments out of a query on the comments table.
+	 * Returns the SQL condition that leaves internal comments out of a query on the comments table, or only those still under v1's type.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
+	 * @param   bool $lists_internal Whether the query lists the plugin's internal comments.
+	 *
 	 * @return  string
 	 */
-	protected static function get_type_condition(): string {
+	protected static function get_type_condition( bool $lists_internal ): string {
 		global $wpdb;
 
 		// The comments table's name comes from WordPress, and wpdb::prepare() takes identifiers only since WordPress 6.2.
-		return "$wpdb->comments.comment_type <> 'dws_internal'";
+		return "$wpdb->comments.comment_type NOT IN ('" . \implode( "', '", $lists_internal ? array( self::V1_TYPE ) : array( self::TYPE, self::V1_TYPE ) ) . "')";
 	}
 
 	/**
-	 * Returns whether a value is an internal comment.
+	 * Returns whether a value is an internal comment, the plugin's or one still under v1's type.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -217,20 +238,20 @@ final class Safeguards {
 	 * @phpstan-assert-if-true  \WP_Comment $comment
 	 */
 	protected static function is_internal( $comment ): bool {
-		return $comment instanceof \WP_Comment && 'dws_internal' === $comment->comment_type;
+		return $comment instanceof \WP_Comment && \in_array( $comment->comment_type, array( self::TYPE, self::V1_TYPE ), true );
 	}
 
 	/**
-	 * Returns whether WordPress's own actions on an internal comment stay refused.
+	 * Returns whether WordPress's own actions on an internal comment stay refused, as they do on every comment still under v1's type.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   int $comment_id The comment's id.
+	 * @param   \WP_Comment $comment The comment.
 	 *
 	 * @return  bool
 	 */
-	protected static function is_restricted( int $comment_id ): bool {
+	protected static function is_restricted( \WP_Comment $comment ): bool {
 		/**
 		 * Filters whether WordPress's own actions on an internal comment stay refused; an explicit false leaves them to the plugin's capabilities once it has booted.
 		 *
@@ -240,7 +261,7 @@ final class Safeguards {
 		 * @param   bool $restricted Whether WordPress's actions on the comment stay refused.
 		 * @param   int  $comment_id The comment's id.
 		 */
-		return ! self::is_relaxed( apply_filters( 'internal_comments/core_comment_actions/should_restrict', true, $comment_id ) );
+		return self::V1_TYPE === $comment->comment_type || ! self::is_relaxed( apply_filters( 'internal_comments/core_comment_actions/should_restrict', true, (int) $comment->comment_ID ) );
 	}
 
 	/**

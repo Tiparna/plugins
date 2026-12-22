@@ -35,6 +35,7 @@ final class Migrations {
 	 */
 	public static function get_steps(): array {
 		return array(
+			self::rename_v1_capabilities( ... ),
 			self::copy_v1_settings( ... ),
 			self::add_settings( ... ),
 			self::move_user_grants( ... ),
@@ -49,27 +50,31 @@ final class Migrations {
 	// region HELPERS
 
 	/**
-	 * Copies each of v1's settings the site has not stored under its own name yet, where v1's row holds a value of the setting's kind, and leaves v1's rows in place, so a site that goes back to v1 still finds its settings.
+	 * Copies each of v1's settings the site has not stored under its own name yet, where v1's row holds a value of the setting's kind, and leaves v1's rows in place until the plugin is uninstalled. A field an extension added to one of v1's groups is copied as it is.
 	 *
 	 * The seeding step that follows stores the default of each setting this step leaves unstored.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @throws  \RuntimeException Thrown when a setting could not be stored.
+	 * @global  \wpdb $wpdb WordPress's database access.
+	 *
+	 * @throws  \RuntimeException Thrown when v1's settings could not be read or a setting could not be stored.
 	 *
 	 * @return  void
 	 */
 	protected static function copy_v1_settings(): void {
+		global $wpdb;
+
 		$settings = array(
-			'dws-wc-lpm_general_locked-payment-methods' => array( 'dws_lpmwc_locked_payment_methods', 'list' ),
-			'dws-wc-lpm_general_unlock-via-user-role'   => array( 'dws_lpmwc_unlock_via_user_roles', 'bool' ),
-			'dws-wc-lpm_general_full-access-user-roles' => array( 'dws_lpmwc_full_access_user_roles', 'list' ),
-			'dws-wc-lpm_general_unlock-via-user-meta'   => array( 'dws_lpmwc_unlock_via_user_profiles', 'bool' ),
-			'dws-wc-lpm_general_unlock-via-order-meta'  => array( 'dws_lpmwc_unlock_via_orders', 'bool' ),
-			'dws-wc-lpm_integrations_unlock-via-groups' => array( 'dws_lpmwc_unlock_via_groups', 'bool' ),
-			'dws-wc-lpm_integrations_unlock-via-wc-memberships' => array( 'dws_lpmwc_unlock_via_wc_memberships', 'bool' ),
-			'dws-wc-lpm_plugin_remove-data-uninstall'   => array( 'dws_lpmwc_delete_data', 'bool' ),
+			'dws-wc-lpm_general_locked-payment-methods' => array( 'tiparna_lpmwc_locked_payment_methods', 'list' ),
+			'dws-wc-lpm_general_unlock-via-user-role'   => array( 'tiparna_lpmwc_unlock_via_user_roles', 'bool' ),
+			'dws-wc-lpm_general_full-access-user-roles' => array( 'tiparna_lpmwc_full_access_user_roles', 'list' ),
+			'dws-wc-lpm_general_unlock-via-user-meta'   => array( 'tiparna_lpmwc_unlock_via_user_profiles', 'bool' ),
+			'dws-wc-lpm_general_unlock-via-order-meta'  => array( 'tiparna_lpmwc_unlock_via_orders', 'bool' ),
+			'dws-wc-lpm_integrations_unlock-via-groups' => array( 'tiparna_lpmwc_unlock_via_groups', 'bool' ),
+			'dws-wc-lpm_integrations_unlock-via-wc-memberships' => array( 'tiparna_lpmwc_unlock_via_wc_memberships', 'bool' ),
+			'dws-wc-lpm_plugin_remove-data-uninstall'   => array( 'tiparna_lpmwc_delete_data', 'bool' ),
 		);
 		foreach ( $settings as $v1_key => list( $key, $kind ) ) {
 			$v1 = get_option( $v1_key, null );
@@ -86,6 +91,23 @@ final class Migrations {
 			}
 
 			if ( ! \is_null( $value ) && ! add_option( $key, $value, '', true ) ) {
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+			}
+		}
+
+		$wpdb->flush();
+		$names = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s', $wpdb->options, $wpdb->esc_like( 'dws-wc-lpm_' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- An extension names its fields, so no options API lists them.
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( "v1's settings could not be read." );
+		}
+
+		foreach ( $names as $name ) {
+			if ( ! \is_string( $name ) || isset( $settings[ $name ] ) || 1 !== \preg_match( '/^dws-wc-lpm_((?:general|integrations|plugin)_.+)$/', $name, $parts ) ) {
+				continue;
+			}
+
+			$key = "tiparna_lpmwc_$parts[1]";
+			if ( false === get_option( $key ) && ! add_option( $key, get_option( $name ), '', true ) ) {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
 		}
@@ -163,7 +185,7 @@ final class Migrations {
 		) : array( get_current_blog_id() );
 		foreach ( $grants as $user_id => $ids ) {
 			foreach ( $sites as $site_id ) {
-				$key     = $wpdb->get_blog_prefix( $site_id ) . 'dws_lpmwc_unlocked_payment_methods';
+				$key     = $wpdb->get_blog_prefix( $site_id ) . 'tiparna_lpmwc_unlocked_payment_methods';
 				$current = get_user_meta( $user_id, $key, true );
 				$merged  = \array_values( \array_unique( \array_merge( \is_array( $current ) ? \array_filter( $current, 'is_string' ) : array(), $ids ) ) );
 				if ( $merged !== $current && false === update_user_meta( $user_id, $key, wp_slash( $merged ) ) ) {
@@ -228,17 +250,17 @@ final class Migrations {
 				continue;
 			}
 
-			$granted = self::get_strings( $order->get_meta( '_dws_lpmwc_unlocked_payment_methods' ) );
+			$granted = self::get_strings( $order->get_meta( '_tiparna_lpmwc_unlocked_payment_methods' ) );
 			foreach ( $rows as $key => $value ) {
 				if ( 'yes' === $value ) {
 					$granted[] = \substr( $key, \strlen( $prefix ) );
 				}
 			}
 			$granted = \array_values( \array_unique( $granted ) );
-			$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', $granted );
+			$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', $granted );
 			$order->save();
 			$stored = wc_get_order( $order_id );
-			if ( ! $stored instanceof \WC_Order || self::get_strings( $stored->get_meta( '_dws_lpmwc_unlocked_payment_methods' ) ) !== $granted ) {
+			if ( ! $stored instanceof \WC_Order || self::get_strings( $stored->get_meta( '_tiparna_lpmwc_unlocked_payment_methods' ) ) !== $granted ) {
 				throw new \RuntimeException( "The payment methods unlocked for order $order_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
 
@@ -302,7 +324,7 @@ final class Migrations {
 				continue;
 			}
 
-			$option  = 'dws_lpmwc_group_' . (int) \substr( $name, \strlen( $prefix ) ) . '_unlocked_payment_methods';
+			$option  = 'tiparna_lpmwc_group_' . (int) \substr( $name, \strlen( $prefix ) ) . '_unlocked_payment_methods';
 			$granted = self::get_strings( get_option( $option, array() ) );
 			$merged  = \array_values( \array_unique( \array_merge( $granted, self::get_strings( get_option( $name ) ) ) ) );
 			if ( $granted !== $merged && ! update_option( $option, $merged, true ) ) {
@@ -340,15 +362,45 @@ final class Migrations {
 
 		foreach ( $plans as $plan_id ) {
 			$v1      = get_post_meta( $plan_id, $v1_key, true );
-			$granted = self::get_strings( get_post_meta( $plan_id, '_dws_lpmwc_unlocked_payment_methods', true ) );
+			$granted = self::get_strings( get_post_meta( $plan_id, '_tiparna_lpmwc_unlocked_payment_methods', true ) );
 			$merged  = \array_values( \array_unique( \array_merge( $granted, self::get_strings( $v1 ) ) ) );
-			if ( $granted !== $merged && false === update_post_meta( $plan_id, '_dws_lpmwc_unlocked_payment_methods', wp_slash( $merged ) ) ) {
+			if ( $granted !== $merged && false === update_post_meta( $plan_id, '_tiparna_lpmwc_unlocked_payment_methods', wp_slash( $merged ) ) ) {
 				throw new \RuntimeException( "The payment methods unlocked for plan $plan_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
 			if ( ! delete_post_meta( $plan_id, $v1_key ) ) {
 				throw new \RuntimeException( "The v1 grants of plan $plan_id could not be deleted." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
 		}
+	}
+
+	/**
+	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and takes v1's name from it.
+	 *
+	 * It renames each capability inside the stored roles in one statement, since another plugin's migration can write the same row at the same moment.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @throws  \RuntimeException Thrown when a query fails.
+	 *
+	 * @return  void
+	 */
+	protected static function rename_v1_capabilities(): void {
+		global $wpdb;
+
+		$option = wp_roles()->role_key;
+		$token  = static fn ( string $name ): string => \sprintf( 's:%d:"%s";', \strlen( $name ), $name ); // A name as PHP serializes it.
+		foreach ( Capabilities::V1_NAMES as $v1_name ) {
+			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale; the cache is cleared below.
+			if ( false === $renamed ) {
+				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+			}
+		}
+
+		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
+		wp_roles()->for_site();
 	}
 
 	/**

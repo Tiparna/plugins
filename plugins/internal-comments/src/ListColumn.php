@@ -24,7 +24,7 @@ final class ListColumn implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string COLUMN = 'dws-internal-comments';
+	public const string COLUMN = 'tiparna-internal-comments';
 
 	// endregion
 
@@ -133,7 +133,7 @@ final class ListColumn implements ComponentInterface {
 
 		$is_trashed = 'trash' === get_post_status( $post_id );
 		if ( $is_trashed ) {
-			$count = \count( dws_ic_get_internal_comments_from_trash_meta( $post_id ) );
+			$count = \count( tiparna_ic_get_internal_comments_from_trash_meta( $post_id ) );
 		} elseif ( current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_PRIVATE ) && current_user_can( 'edit_post', $post_id ) ) {
 			// A user who sees every comment of the post needs no check per comment.
 			$count = get_comments(
@@ -145,7 +145,7 @@ final class ListColumn implements ComponentInterface {
 				)
 			);
 		} else {
-			$count = \count( dws_ic_get_internal_comments( $post_id, array( 'hierarchical' => false ) ) );
+			$count = \count( tiparna_ic_get_internal_comments( $post_id, array( 'hierarchical' => false ) ) );
 		}
 		if ( 0 === $count ) {
 			echo '<span aria-hidden="true">&#8212;</span><span class="screen-reader-text">' . esc_html__( 'No internal comments', 'internal-comments' ) . '</span>';

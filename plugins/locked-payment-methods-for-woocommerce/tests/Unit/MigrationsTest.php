@@ -10,7 +10,7 @@ use Tiparna\LockedPaymentMethods\Options;
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
 	// The fingerprint of the key set each seeding step stores, in the order Migrations::get_steps() lists the steps; a release that adds settings appends its step and its fingerprint.
-	protected const array SEEDED_KEY_SETS = array( '4c09906ba4b4bea9' );
+	protected const array SEEDED_KEY_SETS = array( '6312cbaab12f0292' );
 
 	public function test_each_seeding_step_records_the_key_set_it_stores(): void {
 		$seeding = \array_filter( Migrations::get_steps(), static fn ( mixed $step ): bool => $step instanceof \Closure && 'add_settings' === new \ReflectionFunction( $step )->getName() );

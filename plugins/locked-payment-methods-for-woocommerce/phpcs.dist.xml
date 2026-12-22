@@ -16,10 +16,15 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="dws_lpmwc"/>
+				<element value="tiparna_lpmwc"/>
 				<element value="locked_payment_methods_for_woocommerce"/>
 				<element value="Tiparna\LockedPaymentMethods"/>
 			</property>
 		</properties>
+	</rule>
+
+	<!-- v1 named these constants, which the plugin keeps as deprecated API. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+		<exclude-pattern>*/includes/deprecated\.php</exclude-pattern>
 	</rule>
 </ruleset>

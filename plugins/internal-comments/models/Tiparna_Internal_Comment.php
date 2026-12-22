@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Wraps an internal comment with the checks of what a user may do with it.
  *
- * It keeps v1's global name, which other plugins type-hint, and reads of the comment's fields and calls to its methods reach the wrapped comment.
+ * Reads of the comment's fields and calls to its methods reach the wrapped comment.
  *
  * @api
  *
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @mixin   WP_Comment
  */
-final class DWS_Internal_Comment {
+final class Tiparna_Internal_Comment {
 	// region FIELDS AND CONSTANTS
 
 	/**
@@ -44,7 +44,7 @@ final class DWS_Internal_Comment {
 	 * @throws  InvalidArgumentException Thrown when the comment does not exist or is not internal.
 	 */
 	public function __construct( $comment ) {
-		$comment = dws_ic_get_comment( $comment );
+		$comment = tiparna_ic_get_comment( $comment );
 		if ( is_null( $comment ) || Comments::TYPE !== $comment->comment_type ) {
 			throw new InvalidArgumentException( 'The comment is not an internal comment.' );
 		}
@@ -185,7 +185,7 @@ final class DWS_Internal_Comment {
 	 * @return  bool
 	 */
 	public function can_see( ?int $user_id = null ): bool {
-		return user_can( $user_id ?? get_current_user_id(), 'see_dws_internal_comment', (int) $this->comment->comment_ID );
+		return user_can( $user_id ?? get_current_user_id(), 'see_tiparna_internal_comment', (int) $this->comment->comment_ID );
 	}
 
 	/**
@@ -199,7 +199,7 @@ final class DWS_Internal_Comment {
 	 * @return  bool
 	 */
 	public function can_edit( ?int $user_id = null ): bool {
-		return user_can( $user_id ?? get_current_user_id(), 'edit_dws_internal_comment', (int) $this->comment->comment_ID );
+		return user_can( $user_id ?? get_current_user_id(), 'edit_tiparna_internal_comment', (int) $this->comment->comment_ID );
 	}
 
 	/**
@@ -213,7 +213,7 @@ final class DWS_Internal_Comment {
 	 * @return  bool
 	 */
 	public function can_trash( ?int $user_id = null ): bool {
-		return user_can( $user_id ?? get_current_user_id(), 'trash_dws_internal_comment', (int) $this->comment->comment_ID );
+		return user_can( $user_id ?? get_current_user_id(), 'trash_tiparna_internal_comment', (int) $this->comment->comment_ID );
 	}
 
 	// endregion

@@ -26,7 +26,7 @@ final class Linking {
 	 *
 	 * @var     string
 	 */
-	public const string META_DEPTH = '_dws_lo_depth';
+	public const string META_DEPTH = '_tiparna_lowc_depth';
 
 	/**
 	 * The order meta key that holds the id of an order's parent, empty for a root.
@@ -36,7 +36,7 @@ final class Linking {
 	 *
 	 * @var     string
 	 */
-	public const string META_PARENT = '_dws_lo_parent';
+	public const string META_PARENT = '_tiparna_lowc_parent';
 
 	/**
 	 * The order meta key that holds the ids of an order's children.
@@ -46,7 +46,7 @@ final class Linking {
 	 *
 	 * @var     string
 	 */
-	public const string META_CHILDREN = '_dws_lo_children';
+	public const string META_CHILDREN = '_tiparna_lowc_children';
 
 	/**
 	 * The order meta key that holds the id of the user who created a linked child.
@@ -56,7 +56,7 @@ final class Linking {
 	 *
 	 * @var     string
 	 */
-	public const string META_CREATED_BY = '_dws_lo_created_by';
+	public const string META_CREATED_BY = '_tiparna_lowc_created_by';
 
 	// endregion
 
@@ -88,8 +88,8 @@ final class Linking {
 	 * @return  bool|null
 	 */
 	public static function link( int $parent_id, int $child_id ): ?bool {
-		$parent = dws_lowc_get_order_node( $parent_id );
-		$child  = dws_lowc_get_order_node( $child_id );
+		$parent = tiparna_lowc_get_order_node( $parent_id );
+		$child  = tiparna_lowc_get_order_node( $child_id );
 		if ( \is_null( $parent ) || \is_null( $child ) ) {
 			return null;
 		}
@@ -143,7 +143,7 @@ final class Linking {
 	 * @return  bool|null
 	 */
 	public static function unlink( int $order_id ): ?bool {
-		$node = dws_lowc_get_order_node( $order_id );
+		$node = tiparna_lowc_get_order_node( $order_id );
 		if ( \is_null( $node ) ) {
 			return null;
 		}
@@ -170,7 +170,7 @@ final class Linking {
 
 			if ( ! \is_null( $parent ) ) {
 				self::refresh_links( $parent->get_order() );
-				$children = \array_filter( $parent->get_children(), static fn ( \DWS_Order_Node $child ): bool => $child->get_order()->get_id() !== $order->get_id() );
+				$children = \array_filter( $parent->get_children(), static fn ( \Tiparna_Order_Node $child ): bool => $child->get_order()->get_id() !== $order->get_id() );
 				self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), \array_values( $children ) );
 			}
 		} finally {
@@ -197,7 +197,7 @@ final class Linking {
 	 * @return  void
 	 */
 	public static function reroot_children( int $order_id ): void {
-		$node = dws_lowc_get_order_node( $order_id );
+		$node = tiparna_lowc_get_order_node( $order_id );
 		if ( \is_null( $node ) || ! $node->has_children() ) {
 			return;
 		}
@@ -206,7 +206,7 @@ final class Linking {
 		$lock     = self::acquire_lock( $owner );
 		$rerooted = array();
 		try {
-			$node = dws_lowc_get_order_node( $order_id );
+			$node = tiparna_lowc_get_order_node( $order_id );
 			if ( \is_null( $node ) ) {
 				return;
 			}
@@ -242,7 +242,7 @@ final class Linking {
 	 * @return  Lock|null
 	 */
 	public static function acquire_lock( string $owner ): ?Lock {
-		$lock     = new Lock( new PluginIdentity( DWS_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
+		$lock     = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
 		$deadline = \microtime( true ) + 5;
 		while ( LockClaim::Busy === $lock->acquire( $owner ) ) {
 			if ( \microtime( true ) >= $deadline ) {
@@ -315,17 +315,17 @@ final class Linking {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \WC_Order             $order       The order.
-	 * @param   int                   $depth       The order's depth, 0 for a root.
-	 * @param   \DWS_Order_Node|null  $parent_node The parent's node, or null for a root.
-	 * @param   list<\DWS_Order_Node> $children    The children's nodes.
+	 * @param   \WC_Order                 $order       The order.
+	 * @param   int                       $depth       The order's depth, 0 for a root.
+	 * @param   \Tiparna_Order_Node|null  $parent_node The parent's node, or null for a root.
+	 * @param   list<\Tiparna_Order_Node> $children    The children's nodes.
 	 *
 	 * @return  void
 	 */
-	public static function store_links( \WC_Order $order, int $depth, ?\DWS_Order_Node $parent_node, array $children ): void {
+	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_Order_Node $parent_node, array $children ): void {
 		$order->update_meta_data( self::META_DEPTH, (string) $depth );
 		$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
-		$order->update_meta_data( self::META_CHILDREN, \array_map( static fn ( \DWS_Order_Node $child ): int => $child->get_order()->get_id(), $children ) );
+		$order->update_meta_data( self::META_CHILDREN, \array_map( static fn ( \Tiparna_Order_Node $child ): int => $child->get_order()->get_id(), $children ) );
 		$order->save();
 	}
 
@@ -351,7 +351,7 @@ final class Linking {
 		$pending = array( $order_id );
 		while ( array() !== $pending ) {
 			$id   = \array_shift( $pending );
-			$node = dws_lowc_get_order_node( $id );
+			$node = tiparna_lowc_get_order_node( $id );
 			if ( \is_null( $node ) ) {
 				if ( $order_id === $id ) {
 					return false;
@@ -363,7 +363,7 @@ final class Linking {
 			$order = $node->get_order();
 			self::refresh_links( $order );
 			$parent_id = \filter_var( $order->get_meta( self::META_PARENT ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
-			$parent    = $depths[ $id ] > 0 && ! \is_null( $parent_id ) ? dws_lowc_get_order_node( $parent_id ) : null;
+			$parent    = $depths[ $id ] > 0 && ! \is_null( $parent_id ) ? tiparna_lowc_get_order_node( $parent_id ) : null;
 			self::store_links( $order, $depths[ $id ], $parent, $node->get_children() );
 			if ( $order_id === $id ) {
 				self::refresh_links( $order );

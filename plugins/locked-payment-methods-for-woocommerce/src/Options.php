@@ -21,7 +21,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string DELETE_DATA = 'dws_lpmwc_delete_data';
+	public const string DELETE_DATA = 'tiparna_lpmwc_delete_data';
 
 	/**
 	 * The option that holds the ids of the payment methods locked for every customer whom no unlock strategy unlocks.
@@ -31,7 +31,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string LOCKED_METHODS = 'dws_lpmwc_locked_payment_methods';
+	public const string LOCKED_METHODS = 'tiparna_lpmwc_locked_payment_methods';
 
 	/**
 	 * The option that holds 'yes' where users with the full-access roles may use every locked payment method.
@@ -41,7 +41,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string UNLOCK_VIA_USER_ROLES = 'dws_lpmwc_unlock_via_user_roles';
+	public const string UNLOCK_VIA_USER_ROLES = 'tiparna_lpmwc_unlock_via_user_roles';
 
 	/**
 	 * The option that holds the roles whose users may use every locked payment method while that strategy is on.
@@ -51,7 +51,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string FULL_ACCESS_ROLES = 'dws_lpmwc_full_access_user_roles';
+	public const string FULL_ACCESS_ROLES = 'tiparna_lpmwc_full_access_user_roles';
 
 	/**
 	 * The option that holds 'yes' where a user's profile can unlock locked payment methods for that user.
@@ -61,7 +61,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string UNLOCK_VIA_USER_PROFILES = 'dws_lpmwc_unlock_via_user_profiles';
+	public const string UNLOCK_VIA_USER_PROFILES = 'tiparna_lpmwc_unlock_via_user_profiles';
 
 	/**
 	 * The option that holds 'yes' where an order can unlock locked payment methods for paying that order.
@@ -71,7 +71,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string UNLOCK_VIA_ORDERS = 'dws_lpmwc_unlock_via_orders';
+	public const string UNLOCK_VIA_ORDERS = 'tiparna_lpmwc_unlock_via_orders';
 
 	/**
 	 * The option that holds 'yes' where a Groups group can unlock locked payment methods for its members.
@@ -81,7 +81,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string UNLOCK_VIA_GROUPS = 'dws_lpmwc_unlock_via_groups';
+	public const string UNLOCK_VIA_GROUPS = 'tiparna_lpmwc_unlock_via_groups';
 
 	/**
 	 * The option that holds 'yes' where a WooCommerce Memberships plan can unlock locked payment methods for its active members.
@@ -91,7 +91,7 @@ final class Options {
 	 *
 	 * @var     string
 	 */
-	public const string UNLOCK_VIA_WC_MEMBERSHIPS = 'dws_lpmwc_unlock_via_wc_memberships';
+	public const string UNLOCK_VIA_WC_MEMBERSHIPS = 'tiparna_lpmwc_unlock_via_wc_memberships';
 
 	/**
 	 * The default of each option, the value v1 stored as its default, in the form the option stores it.
@@ -113,7 +113,7 @@ final class Options {
 	);
 
 	/**
-	 * The option each of v1's settings moved to, by v1's settings group and field id, from which v1 stored it as dws-wc-lpm_{group}_{id}.
+	 * The option each of v1's settings moved to, by v1's settings group and field id.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -188,7 +188,7 @@ final class Options {
 	/**
 	 * Returns v1's group and field ids and the option for one of v1's settings, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/locked-payment-methods', and a field an extension adds to a group lives in the option the section stores it in, dws-wc-lpm_{group}_{id}.
+	 * As in v1, a read without a group names the group in the field id, such as 'general/locked-payment-methods', and a field an extension adds to a group lives in the option tiparna_lpmwc_{group}_{id}.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -211,7 +211,7 @@ final class Options {
 		return isset( self::V1_SETTINGS[ $group ] ) ? array(
 			'group' => $group,
 			'field' => $field_id,
-			'key'   => self::V1_SETTINGS[ $group ][ $field_id ] ?? "dws-wc-lpm_{$group}_$field_id",
+			'key'   => self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_lpmwc_{$group}_$field_id",
 		) : null;
 	}
 
@@ -318,7 +318,7 @@ final class Options {
 	public static function get_v1_read_replacement( ?string $key ): string {
 		return match ( $key ) {
 			null                 => 'get_option()',
-			self::LOCKED_METHODS => 'dws_lpmwc_get_locked_payment_method_ids(), the locked_payment_methods_for_woocommerce/payment_method/locked_ids filter or dws_lpmwc_is_payment_method_locked()',
+			self::LOCKED_METHODS => 'tiparna_lpmwc_get_locked_payment_method_ids(), the locked_payment_methods_for_woocommerce/payment_method/locked_ids filter or tiparna_lpmwc_is_payment_method_locked()',
 			default              => "get_option() on $key",
 		};
 	}

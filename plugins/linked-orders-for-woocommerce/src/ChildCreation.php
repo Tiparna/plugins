@@ -9,7 +9,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Creates a linked child of an order from v1's admin-post action, which the meta box, the orders list and other plugins link to.
+ * Creates a linked child of an order from an admin-post action, which the meta box, the orders list and other plugins link to.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -25,7 +25,7 @@ final class ChildCreation implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	protected const string ACTION = 'dws_lowc_create_linked_child';
+	protected const string ACTION = 'tiparna_lowc_create_linked_child';
 
 	/**
 	 * The nonce action that guards the creation of a linked child.
@@ -35,7 +35,7 @@ final class ChildCreation implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	protected const string NONCE = 'dws_create_linked_child';
+	protected const string NONCE = 'tiparna_create_linked_child';
 
 	// endregion
 
@@ -76,11 +76,11 @@ final class ChildCreation implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \DWS_Order_Node $node The order's node.
+	 * @param   \Tiparna_Order_Node $node The order's node.
 	 *
 	 * @return  string
 	 */
-	public static function get_refusal( \DWS_Order_Node $node ): string {
+	public static function get_refusal( \Tiparna_Order_Node $node ): string {
 		$label  = OrderTypes::get_singular_name( $node->get_post_type() );
 		$number = $node->get_order()->get_order_number();
 		return Linking::get_max_depth() <= $node->get_depth()
@@ -136,7 +136,7 @@ final class ChildCreation implements ComponentInterface {
 				'flags'   => \FILTER_NULL_ON_FAILURE,
 			)
 		) ?? 0;
-		$node      = dws_lowc_get_order_node( $parent_id );
+		$node      = tiparna_lowc_get_order_node( $parent_id );
 		if ( \is_null( $node ) ) {
 			$this->notices->add( new Notice( 'linked-child-missing-parent', esc_html( \sprintf( /* translators: %d: The parent order's id. */ __( 'There is no order %d to create a linked child for.', 'linked-orders-for-woocommerce' ), $parent_id ) ) ) );
 			wp_safe_redirect( wp_get_referer() ?: admin_url( 'index.php' ) );
@@ -146,7 +146,7 @@ final class ChildCreation implements ComponentInterface {
 		if ( ! $node->can_create_child() ) {
 			$this->notices->add( new Notice( 'linked-child-not-allowed', esc_html( self::get_refusal( $node ) ) ) );
 		} else {
-			$child = dws_lowc_create_linked_child( $parent_id );
+			$child = tiparna_lowc_create_linked_child( $parent_id );
 			$order = \is_int( $child ) ? wc_get_order( $child ) : null;
 			if ( $order instanceof \WC_Order ) {
 				wp_safe_redirect( $order->get_edit_order_url() );

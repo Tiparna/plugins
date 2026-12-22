@@ -87,7 +87,7 @@ final class PersonalDataTest extends TestCase {
 	// A revision names the user who made it, on any author's comment, and 1.2.4 began its change id with that user's id, so erasing a user anonymizes every revision they made and leaves no key that holds their id.
 	public function test_the_eraser_anonymizes_the_revisions_its_user_made_on_any_comment(): void {
 		$own    = $this->comment( 'Own' );
-		$other  = (int) dws_ic_create_internal_comment(
+		$other  = (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $this->post,
 				'comment_content' => 'Other',
@@ -95,7 +95,7 @@ final class PersonalDataTest extends TestCase {
 			get_user_by( 'id', 1 ) ?: null
 		);
 		$erase  = $this->registered( 'wp_privacy_personal_data_erasers' );
-		$pluck  = static fn ( int $comment, string $field ): array => wp_list_pluck( new \DWS_Internal_Comment( $comment )->get_revisions(), $field );
+		$pluck  = static fn ( int $comment, string $field ): array => wp_list_pluck( new \Tiparna_Internal_Comment( $comment )->get_revisions(), $field );
 		$keys   = static fn ( int $comment ): array => \array_keys( (array) get_comment_meta( $comment ) );
 		$legacy = \uniqid( (string) $this->staff, true );
 		add_comment_meta( $own, Comments::META_CHANGE_ID, $legacy );
@@ -150,7 +150,7 @@ final class PersonalDataTest extends TestCase {
 		add_comment_meta( $own, Comments::META_CHANGED_TIME . $legacy, \time() );
 		$erase = $this->registered( 'wp_privacy_personal_data_erasers' );
 		$fail  = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, "'" . Comments::META_CHANGE_ID . "'" ) ? '' : $query;
-		$state = static fn (): array => array( get_comment_meta( $own, Comments::META_CHANGE_ID, false ), new \DWS_Internal_Comment( $own )->get_revisions()[0]['content'] ?? null );
+		$state = static fn (): array => array( get_comment_meta( $own, Comments::META_CHANGE_ID, false ), new \Tiparna_Internal_Comment( $own )->get_revisions()[0]['content'] ?? null );
 		add_filter( 'query', $fail );
 
 		try {
@@ -173,7 +173,7 @@ final class PersonalDataTest extends TestCase {
 	// The eraser anonymizes a page of revisions at a time, as it does comments, so a user who made many edits is erased over several calls.
 	public function test_the_eraser_anonymizes_revisions_a_page_at_a_time(): void {
 		global $wpdb;
-		$comment = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ), get_user_by( 'id', 1 ) ?: null );
+		$comment = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ), get_user_by( 'id', 1 ) ?: null );
 		$rows    = array();
 		for ( $revision = 0; $revision <= 500; $revision++ ) {
 			$rows[] = $wpdb->prepare( '( %d, %s, %s )', $comment, Comments::META_CHANGED_BY . wp_generate_uuid4(), (string) $this->staff );
@@ -203,7 +203,7 @@ final class PersonalDataTest extends TestCase {
 	}
 
 	protected function comment( string $content, string $email = self::EMAIL ): int {
-		return (int) dws_ic_create_internal_comment(
+		return (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID'      => $this->post,
 				'comment_content'      => $content,

@@ -81,7 +81,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5 and WordPress 7.2. Internal comments move to a status 1.2.4 does not show and comment queries must name. Reading one needs edit access to its post. Settings get a row each. Hooks and CSS classes renamed, most v1 hooks deprecated; v1 AJAX actions, accessors and framework hooks go.
+Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tiparna_internal), comment meta (_tiparna_ic_) and capabilities: update code that names them. 1.2.4 shows no moved comment. Old functions and most hooks work, deprecated; AJAX actions, accessors and CSS classes go.
 
 == Changelog ==
 

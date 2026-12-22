@@ -22,8 +22,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * @return  string
  */
-function dws_lpmwc_get_plugin_slug(): string {
-	return get_file_data( DWS_LPMWC_FILE, array( 'TextDomain' => 'Text Domain' ) )['TextDomain'];
+function tiparna_lpmwc_get_plugin_slug(): string {
+	return get_file_data( TIPARNA_LPMWC_FILE, array( 'TextDomain' => 'Text Domain' ) )['TextDomain'];
 }
 
 /**
@@ -38,8 +38,8 @@ function dws_lpmwc_get_plugin_slug(): string {
  *
  * @return  string
  */
-function dws_lpmwc_get_plugin_name(): string {
-	$name = get_file_data( DWS_LPMWC_FILE, array( 'Name' => 'Plugin Name' ) )['Name'];
+function tiparna_lpmwc_get_plugin_name(): string {
+	$name = get_file_data( TIPARNA_LPMWC_FILE, array( 'Name' => 'Plugin Name' ) )['Name'];
 	return 0 < did_action( 'init' ) ? translate( $name, 'locked-payment-methods-for-woocommerce' ) : $name; // phpcs:ignore WordPress.WP.I18n.LowLevelTranslationFunction,WordPress.WP.I18n.NonSingularStringLiteralText -- A header field, which make-pot extracts and WordPress itself translates through translate().
 }
 
@@ -53,6 +53,6 @@ function dws_lpmwc_get_plugin_name(): string {
  *
  * @return  string
  */
-function dws_lpmwc_get_plugin_version(): string {
-	return get_file_data( DWS_LPMWC_FILE, array( 'Version' => 'Version' ) )['Version'];
+function tiparna_lpmwc_get_plugin_version(): string {
+	return get_file_data( TIPARNA_LPMWC_FILE, array( 'Version' => 'Version' ) )['Version'];
 }

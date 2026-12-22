@@ -6,9 +6,10 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Migrations;
-use Tiparna\InternalComments\Migrations\CommentStatusMove;
+use Tiparna\InternalComments\Migrations\CommentMove;
 use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
@@ -18,7 +19,7 @@ use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'dws_ic_general_extra' );
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra' );
 
 	#[After]
 	protected function restore_the_revision(): void {
@@ -44,37 +45,37 @@ final class MigrationsTest extends TestCase {
 		self::assertFalse( get_option( 'dws-internal-comments_general' ) );
 	}
 
-	// v1 kept each tab's fields in one row, which stays for a rollback while each field moves to a row of its own.
-	public function test_the_first_step_copies_each_field_of_v1s_rows_and_keeps_those_rows(): void {
+	// v1 kept each tab's fields in one row, which stays until uninstall while each field is copied to a row of its own.
+	public function test_the_settings_step_copies_each_field_of_v1s_rows_and_keeps_those_rows(): void {
 		$general = array(
 			'post-types'              => array( 'page' ),
 			'enable-private-comments' => 'yes',
 			'extra'                   => 'kept',
 			'Not an id'               => 'left',
 		);
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws_ic_general_extra' ) as $row ) {
+		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
 			delete_option( $row );
 		}
 		update_option( 'dws-internal-comments_general', $general );
 		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'yes' ) );
 
-		Migrations::get_steps()[0]();
+		Migrations::get_steps()[1]();
 
 		self::assertSame( array( 'page' ), get_option( Options::POST_TYPES ) );
 		self::assertSame( 'yes', get_option( Options::PRIVATE_COMMENTS ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
-		self::assertSame( 'kept', get_option( 'dws_ic_general_extra' ) );
-		self::assertFalse( get_option( 'dws_ic_general_Not an id' ) );
+		self::assertSame( 'kept', get_option( 'tiparna_ic_general_extra' ) );
+		self::assertFalse( get_option( 'tiparna_ic_general_Not an id' ) );
 		self::assertSame( $general, get_option( 'dws-internal-comments_general' ) );
 		self::assertSame( array( 'remove-data-uninstall' => 'yes' ), get_option( 'dws-internal-comments_plugin' ) );
 	}
 
-	public function test_the_first_step_leaves_each_absent_setting_of_a_site_without_v1s_rows_to_the_seeding(): void {
+	public function test_the_settings_step_leaves_each_absent_setting_of_a_site_without_v1s_rows_to_the_seeding(): void {
 		delete_option( 'dws-internal-comments_general' );
 		delete_option( 'dws-internal-comments_plugin' );
 		delete_option( Options::POST_TYPES );
 
-		Migrations::get_steps()[0]();
+		Migrations::get_steps()[1]();
 
 		self::assertFalse( get_option( Options::POST_TYPES ) );
 	}
@@ -86,50 +87,50 @@ final class MigrationsTest extends TestCase {
 		update_option( 'dws-internal-comments_general', array( 'post-types' => array( 'post' ) ) );
 		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'no' ) );
 
-		Migrations::get_steps()[0]();
 		Migrations::get_steps()[1]();
+		Migrations::get_steps()[2]();
 
 		self::assertSame( array( 'page' ), get_option( Options::POST_TYPES ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 
-	public function test_the_first_step_throws_when_a_field_cannot_be_stored(): void {
+	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
 		global $wpdb;
 		update_option( 'dws-internal-comments_general', array( 'post-types' => array( 'page' ) ) );
 		delete_option( Options::POST_TYPES );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::POST_TYPES . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}dws_ic_missing" : $query;
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::POST_TYPES . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::POST_TYPES . ' could not be stored.' ) );
-			Migrations::get_steps()[0]();
+			Migrations::get_steps()[1]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 
-	public function test_the_second_step_stores_each_absent_default_and_keeps_the_settings_a_site_stored(): void {
+	public function test_the_seeding_step_stores_each_absent_default_and_keeps_the_settings_a_site_stored(): void {
 		update_option( Options::POST_TYPES, array( 'page' ) );
 		delete_option( Options::DELETE_DATA );
 
-		Migrations::get_steps()[1]();
+		Migrations::get_steps()[2]();
 
 		self::assertSame( array( 'page' ), get_option( Options::POST_TYPES ) );
 		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
 	}
 
-	public function test_the_second_step_throws_when_a_default_cannot_be_stored(): void {
+	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
 		global $wpdb;
 		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}dws_ic_missing" : $query;
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[1]();
+			Migrations::get_steps()[2]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
@@ -138,27 +139,23 @@ final class MigrationsTest extends TestCase {
 
 	// WooCommerce counts the moved comments under the status they left, so the move's end has them counted afresh.
 	public function test_the_end_of_the_move_has_the_comment_counts_counted_afresh(): void {
+		global $wpdb;
 		$post    = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Counted',
 				'post_status' => 'publish',
 			)
 		);
-		$trashed = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $post ) );
-		wp_trash_comment( $trashed );
-		$revision = get_option( Plugin::PREFIX . '_revision' );
-		update_option( Plugin::PREFIX . '_revision', 1 );
-		delete_option( 'dws_ic_v1_comments_cursor' );
+		$comment = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
+		delete_option( 'tiparna_ic_v1_comments_cursor' );
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
 
-		try {
-			wp_count_comments();
-			while ( new CommentStatusMove()->process_batch() ) {
-				continue;
-			}
-		} finally {
-			update_option( Plugin::PREFIX . '_revision', $revision );
+		wp_count_comments();
+		$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'spam' ), array( 'comment_ID' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A write past WordPress leaves the cached counts stale.
+		clean_comment_cache( $comment );
+		while ( new CommentMove()->process_batch() ) {
+			continue;
 		}
 		$cached = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
@@ -169,7 +166,112 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $fresh, $cached );
 	}
 
-	public function test_the_third_step_converts_v1s_internal_comments_in_batches_and_recounts_their_posts(): void {
+	// A site can hand v1's capabilities to roles of its own and deny them to a role, and v1's names stay in no role.
+	public function test_the_capabilities_step_carries_each_v1_capability_every_role_holds_or_denies_to_its_new_name(): void {
+		wp_cache_flush(); // The uninstall tests change the roles in processes of their own, and this test stores back the copy it reads.
+		wp_roles()->for_site();
+		$stored = get_option( wp_roles()->role_key );
+		add_role(
+			'tiparna_ic_auditor',
+			'Auditor',
+			array(
+				'read'                              => true,
+				'see_dws_internal_comments'         => true,
+				'see_private_dws_internal_comments' => false,
+			)
+		);
+		get_role( 'editor' )?->add_cap( 'insert_dws_internal_comments', false );
+
+		try {
+			Migrations::get_steps()[0]();
+			$auditor = get_role( 'tiparna_ic_auditor' )?->capabilities;
+			$editor  = get_role( 'editor' )?->capabilities;
+			$row     = get_option( wp_roles()->role_key );
+		} finally {
+			update_option( wp_roles()->role_key, $stored );
+			wp_roles()->for_site();
+		}
+
+		self::assertSame(
+			array(
+				'read'                    => true,
+				Capabilities::SEE         => true,
+				Capabilities::SEE_PRIVATE => false,
+			),
+			$auditor
+		);
+		self::assertSame( $auditor, $row['tiparna_ic_auditor']['capabilities'] );
+		self::assertFalse( $editor[ Capabilities::INSERT ] ?? null );
+		self::assertArrayNotHasKey( 'insert_dws_internal_comments', $editor );
+	}
+
+	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+		global $wpdb;
+		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
+		add_filter( 'query', $fail );
+		$suppress = $wpdb->suppress_errors();
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The capability insert_dws_internal_comments could not be renamed.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			$wpdb->suppress_errors( $suppress );
+			remove_filter( 'query', $fail );
+		}
+	}
+
+	// v1's premium edition recorded revisions on any comment, and WordPress serves a comment's meta from its cache.
+	public function test_the_fourth_step_renames_v1s_comment_meta_and_leaves_other_meta(): void {
+		$comment = (int) wp_insert_comment( array( 'comment_content' => 'Annotated' ) );
+		$meta    = array(
+			'dws_ic_is_private'            => 'yes',
+			'_dws_ic_change_id'            => 'a-b',
+			'_dws_ic_previous_content_a-b' => 'Before',
+			'_dws_ic_changed_by_a-b'       => '1',
+			'_dws_ic_changed_time_a-b'     => '1700000000',
+			'_dws_icing'                   => 'other',
+		);
+		foreach ( $meta as $key => $value ) {
+			add_comment_meta( $comment, $key, $value );
+		}
+		get_comment_meta( $comment );
+
+		try {
+			Migrations::get_steps()[3]();
+			$renamed = \array_map( static fn ( array $values ): string => $values[0], get_comment_meta( $comment ) );
+		} finally {
+			wp_delete_comment( $comment, true );
+		}
+
+		self::assertSame(
+			array(
+				Comments::META_PRIVATE                  => 'yes',
+				Comments::META_CHANGE_ID                => 'a-b',
+				Comments::META_PREVIOUS_CONTENT . 'a-b' => 'Before',
+				Comments::META_CHANGED_BY . 'a-b'       => '1',
+				Comments::META_CHANGED_TIME . 'a-b'     => '1700000000',
+				'_dws_icing'                            => 'other',
+			),
+			$renamed
+		);
+	}
+
+	public function test_the_fourth_step_throws_when_the_meta_cannot_be_renamed(): void {
+		global $wpdb;
+		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, 'dws_ic_is_private' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( "v1's comment meta could not be renamed." ) );
+			Migrations::get_steps()[3]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
+	public function test_the_fifth_step_converts_v1s_internal_comments_in_batches_and_recounts_their_posts(): void {
 		global $wpdb;
 		$post = (int) wp_insert_post(
 			array(
@@ -193,29 +295,33 @@ final class MigrationsTest extends TestCase {
 			return (int) $wpdb->insert_id;
 		};
 
-		$approved = $insert( Comments::TYPE, '1' );
-		$pending  = $insert( Comments::TYPE, '0' );
-		$trashed  = $insert( Comments::TYPE, 'trash' );
+		$approved = $insert( 'dws_internal', '1' );
+		$pending  = $insert( 'dws_internal', '0' );
+		$trashed  = $insert( 'dws_internal', 'trash' );
 		$public   = $insert( 'comment', '1' );
 		$note     = $insert( 'order_note', '1' );
 		$wpdb->update( $wpdb->posts, array( 'comment_count' => 4 ), array( 'ID' => $post ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for v1's count.
 		clean_post_cache( $post );
 
-		self::assertInstanceOf( CommentStatusMove::class, Migrations::get_steps()[2] ?? null );
+		self::assertInstanceOf( CommentMove::class, Migrations::get_steps()[4] ?? null );
 		\WC_Comments::delete_comments_count_cache();
 		wp_count_comments(); // WooCommerce caches the counts before the move, as on a store whose admin screens were open.
 		$batches = 0;
-		while ( new CommentStatusMove()->process_batch() ) {
+		while ( new CommentMove()->process_batch() ) {
 			self::assertLessThan( 10000, ++$batches );
 		}
 
 		self::assertSame( Comments::STATUS, get_comment( $approved )?->comment_approved );
 		self::assertSame( Comments::STATUS, get_comment( $pending )?->comment_approved );
 		self::assertSame( 'trash', get_comment( $trashed )?->comment_approved );
+		foreach ( array( $approved, $pending, $trashed ) as $moved ) {
+			self::assertSame( Comments::TYPE, get_comment( $moved )?->comment_type );
+		}
+		self::assertSame( 'comment', get_comment( $public )?->comment_type );
 		self::assertSame( '1', get_comment( $public )?->comment_approved );
 		self::assertSame( '1', get_comment( $note )?->comment_approved );
 		self::assertSame( '2', get_post( $post )?->comment_count );
-		self::assertFalse( get_option( 'dws_ic_v1_comments_cursor' ) );
+		self::assertFalse( get_option( 'tiparna_ic_v1_comments_cursor' ) );
 		// Redis Object Cache creates a count WooCommerce adjusts while it lacks it from the adjustment alone.
 		wp_insert_comment(
 			array(
@@ -246,7 +352,7 @@ final class MigrationsTest extends TestCase {
 				array(
 					'comment_ID'       => $id,
 					'comment_post_ID'  => $post,
-					'comment_type'     => Comments::TYPE,
+					'comment_type'     => 'dws_internal',
 					'comment_approved' => '1',
 					'comment_date'     => current_time( 'mysql' ),
 					'comment_date_gmt' => current_time( 'mysql', true ),
@@ -256,21 +362,21 @@ final class MigrationsTest extends TestCase {
 		};
 		$near   = $insert( $base + 1 );
 		$far    = $insert( $base + 25000 );
-		update_option( 'dws_ic_v1_comments_cursor', $base, false );
+		update_option( 'tiparna_ic_v1_comments_cursor', $base, false );
 
 		try {
-			$first  = new CommentStatusMove()->process_batch();
-			$cursor = get_option( 'dws_ic_v1_comments_cursor' );
+			$first  = new CommentMove()->process_batch();
+			$cursor = get_option( 'tiparna_ic_v1_comments_cursor' );
 			clean_comment_cache( array( $near, $far ) );
 			$moved = array( get_comment( $near )?->comment_approved, get_comment( $far )?->comment_approved );
 			$calls = 1;
 			do {
 				++$calls;
-			} while ( new CommentStatusMove()->process_batch() );
+			} while ( new CommentMove()->process_batch() );
 			clean_comment_cache( $far );
 			$done = get_comment( $far )?->comment_approved;
 		} finally {
-			delete_option( 'dws_ic_v1_comments_cursor' );
+			delete_option( 'tiparna_ic_v1_comments_cursor' );
 			wp_delete_post( $post, true );
 		}
 

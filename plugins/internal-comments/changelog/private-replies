@@ -1,4 +1,4 @@
 Significance: patch
 Type: fixed
 
-A private reply no longer shows in its thread to users who cannot see it, in the meta box or among the replies of the comments dws_ic_get_internal_comments() returns.
+A private reply no longer shows in its thread to users who cannot see it, in the meta box or among the replies of the comments tiparna_ic_get_internal_comments() returns.

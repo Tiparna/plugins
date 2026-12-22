@@ -24,7 +24,7 @@ final class SequentialOrderNumbersProTest extends TestCase {
 		new SequentialOrderNumbersPro()->register_hooks();
 		wp_set_current_user( 1 );
 
-		$id = dws_lowc_create_linked_child( $this->create_order()->get_id() );
+		$id = tiparna_lowc_create_linked_child( $this->create_order()->get_id() );
 
 		self::assertIsInt( $id );
 		$this->orders[] = $id;
@@ -56,7 +56,7 @@ final class SequentialOrderNumbersProTest extends TestCase {
 			20
 		);
 
-		$id = dws_lowc_create_linked_child( $this->create_order()->get_id() );
+		$id = tiparna_lowc_create_linked_child( $this->create_order()->get_id() );
 
 		self::assertIsInt( $id );
 		$this->orders[] = $id;

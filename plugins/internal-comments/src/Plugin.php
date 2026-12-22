@@ -44,7 +44,7 @@ final class Plugin {
 	 *
 	 * @var     string
 	 */
-	public const string PREFIX = 'dws_ic';
+	public const string PREFIX = 'tiparna_ic';
 
 	/**
 	 * The top-level components, in hook-registration order.
@@ -82,13 +82,13 @@ final class Plugin {
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-internal-comments_' ),
 		'options'                   => array( 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ),
-		'comment_types'             => array( 'dws_internal' ),
-		'meta_prefixes'             => array( 'comment' => array( '_dws_ic_' ) ),
+		'comment_types'             => array( 'tiparna_internal', 'dws_internal' ),
+		'meta_prefixes'             => array( 'comment' => array( '_tiparna_ic_', '_dws_ic_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
 		'user_meta_global'          => array( '_internal_comments_admin_notices' ),
-		'network_options'           => array( 'dws_ic_network_notices' ),
-		'capabilities'              => array( Capabilities::INSERT, Capabilities::EDIT, Capabilities::EDIT_OTHERS, Capabilities::TRASH, Capabilities::TRASH_OTHERS, Capabilities::SEE, Capabilities::SEE_TABLE, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, Capabilities::MANAGE_OPTIONS, Capabilities::INSERT_PRIVATE, Capabilities::SEE_PRIVATE ),
+		'network_options'           => array( 'tiparna_ic_network_notices' ),
+		'capabilities'              => array( Capabilities::INSERT, Capabilities::EDIT, Capabilities::EDIT_OTHERS, Capabilities::TRASH, Capabilities::TRASH_OTHERS, Capabilities::SEE, Capabilities::SEE_TABLE, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, Capabilities::MANAGE_OPTIONS, Capabilities::INSERT_PRIVATE, Capabilities::SEE_PRIVATE, ...Capabilities::V1_NAMES ),
 		'cron_hooks'                => array( 'internal_comments/migration/run' ),
 		'as_groups'                 => array( self::PREFIX ),
 	);
@@ -164,7 +164,7 @@ final class Plugin {
 	 * @version 2.0.0
 	 */
 	public function __construct() {
-		$this->identity  = new PluginIdentity( DWS_IC_FILE, self::SLUG, self::PREFIX );
+		$this->identity  = new PluginIdentity( TIPARNA_IC_FILE, self::SLUG, self::PREFIX );
 		$this->logger    = new ErrorLogLogger( $this->identity );
 		$this->scheduler = new Scheduler( $this->identity );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
@@ -230,7 +230,10 @@ final class Plugin {
 		$this->migrations->register_hooks();
 
 		$this->kernel = new PluginKernel( new ContainerBuilder()->addDefinitions( $this->get_definitions( $this->identity, $this->logger, $this->scheduler ) )->build() );
-		$this->kernel->boot( self::COMPONENTS );
+
+		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name, so where v1 ran they wait until the first migration step has renamed its capabilities.
+		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'internal_comments_version' );
+		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
 		return true;
 	}
 

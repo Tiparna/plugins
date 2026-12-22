@@ -17,27 +17,27 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\WooCommerce\Uninstalla
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-$dws_lpmwc_file = __DIR__ . '/locked-payment-methods-for-woocommerce.php';
+$tiparna_lpmwc_file = __DIR__ . '/locked-payment-methods-for-woocommerce.php';
 try {
-	$dws_lpmwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
-	if ( ! is_readable( $dws_lpmwc_bootstrap ) ) {
+	$tiparna_lpmwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
+	if ( ! is_readable( $tiparna_lpmwc_bootstrap ) ) {
 		throw new RuntimeException( 'its bootstrap package is missing.' );
 	}
 
-	require_once $dws_lpmwc_bootstrap;
-	if ( ! Requirements::check_floors( $dws_lpmwc_file ) ) {
+	require_once $tiparna_lpmwc_bootstrap;
+	if ( ! Requirements::check_floors( $tiparna_lpmwc_file ) ) {
 		throw new RuntimeException( 'the site is below its PHP or WordPress floor.' );
 	}
 
 	require_once __DIR__ . '/vendor/autoload.php';
-	$dws_lpmwc_footprint  = Plugin::FOOTPRINT;
-	$dws_lpmwc_consent    = Options::DELETE_DATA;
-	$dws_lpmwc_meta_types = MetaTypes::DEFINITIONS;
+	$tiparna_lpmwc_footprint  = Plugin::FOOTPRINT;
+	$tiparna_lpmwc_consent    = Options::DELETE_DATA;
+	$tiparna_lpmwc_meta_types = MetaTypes::DEFINITIONS;
 	if ( ! class_exists( Uninstaller::class ) ) {
 		throw new RuntimeException( 'its uninstall engine is missing.' );
 	}
 
-	$dws_lpmwc_identity = new PluginIdentity( $dws_lpmwc_file, Plugin::SLUG, Plugin::PREFIX );
+	$tiparna_lpmwc_identity = new PluginIdentity( $tiparna_lpmwc_file, Plugin::SLUG, Plugin::PREFIX );
 } catch ( Throwable $error ) {
 	// WP-CLI then fails and keeps the files for a rerun on a complete build, while a web request deletes them and leaves the data.
 	if ( defined( 'WP_CLI' ) && true === WP_CLI ) {
@@ -50,11 +50,11 @@ try {
 
 try {
 	Uninstaller::run(
-		$dws_lpmwc_identity,
-		$dws_lpmwc_footprint,
+		$tiparna_lpmwc_identity,
+		$tiparna_lpmwc_footprint,
 		array(
-			'consent'    => array( 'option' => $dws_lpmwc_consent ),
-			'meta_types' => $dws_lpmwc_meta_types,
+			'consent'    => array( 'option' => $tiparna_lpmwc_consent ),
+			'meta_types' => $tiparna_lpmwc_meta_types,
 		)
 	);
 } catch ( RuntimeException $exception ) {

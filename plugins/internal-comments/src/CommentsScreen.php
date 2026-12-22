@@ -86,7 +86,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  array<string, mixed>
 	 */
 	public function filter_list_table_args( array $args ): array {
-		$args['dws_ic_list_table'] = true;
+		$args['tiparna_ic_list_table'] = true;
 		if ( ! current_user_can( Capabilities::SEE_TABLE ) ) {
 			// Every other view already leaves them out, and WooCommerce leaves product reviews out of no query that names types to leave out.
 			if ( Safeguards::names_internal_type( $args ) ) {
@@ -116,14 +116,14 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  array<mixed>
 	 */
 	public function filter_list_table_comments( array $comments, \WP_Comment_Query $query ): array {
-		if ( true !== ( $query->query_vars['dws_ic_list_table'] ?? null ) ) {
+		if ( true !== ( $query->query_vars['tiparna_ic_list_table'] ?? null ) ) {
 			return $comments;
 		}
 
 		return \array_values(
 			\array_filter(
 				$comments,
-				static fn ( mixed $comment ): bool => ! $comment instanceof \WP_Comment || Comments::TYPE !== $comment->comment_type || current_user_can( 'see_dws_internal_comment', (int) $comment->comment_ID )
+				static fn ( mixed $comment ): bool => ! $comment instanceof \WP_Comment || Comments::TYPE !== $comment->comment_type || current_user_can( 'see_tiparna_internal_comment', (int) $comment->comment_ID )
 			)
 		);
 	}

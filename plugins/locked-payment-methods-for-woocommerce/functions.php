@@ -16,22 +16,22 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\AdminNotice;
 
 defined( 'ABSPATH' ) || exit;
 
-$dws_lpmwc_includes = glob( __DIR__ . '/includes/*.php' );
-if ( false === $dws_lpmwc_includes ) {
+$tiparna_lpmwc_includes = glob( __DIR__ . '/includes/*.php' );
+if ( false === $tiparna_lpmwc_includes ) {
 	throw new RuntimeException( 'The includes directory could not be read.' );
 }
 
-sort( $dws_lpmwc_includes );
-foreach ( $dws_lpmwc_includes as $dws_lpmwc_include ) {
-	if ( ! str_starts_with( basename( $dws_lpmwc_include ), '_' ) ) { // An underscore prefix keeps a file from loading.
-		require_once $dws_lpmwc_include;
+sort( $tiparna_lpmwc_includes );
+foreach ( $tiparna_lpmwc_includes as $tiparna_lpmwc_include ) {
+	if ( ! str_starts_with( basename( $tiparna_lpmwc_include ), '_' ) ) { // An underscore prefix keeps a file from loading.
+		require_once $tiparna_lpmwc_include;
 	}
 }
 
 add_action(
 	'plugins_loaded',
 	static function (): void {
-		dws_lpmwc_plugin()->boot();
+		tiparna_lpmwc_plugin()->boot();
 	},
 	15
 );
@@ -39,7 +39,7 @@ add_action(
 	'before_woocommerce_init',
 	static function (): void {
 		if ( class_exists( FeaturesUtil::class ) ) { // WooCommerce fires the hook in releases older than the class, below the floor the boot checks later.
-			FeaturesUtil::declare_compatibility( 'custom_order_tables', DWS_LPMWC_FILE, true );
+			FeaturesUtil::declare_compatibility( 'custom_order_tables', TIPARNA_LPMWC_FILE, true );
 		}
 	}
 );
@@ -73,7 +73,7 @@ add_action(
 	},
 	PHP_INT_MIN
 );
-$dws_lpmwc_add_lock_notice = static function (): void {
+$tiparna_lpmwc_add_lock_notice = static function (): void {
 	add_action(
 		'all_admin_notices',
 		static function (): void {
@@ -81,12 +81,12 @@ $dws_lpmwc_add_lock_notice = static function (): void {
 		}
 	);
 };
-add_action( 'locked_payment_methods_for_woocommerce/boot/blocked', $dws_lpmwc_add_lock_notice );
-add_action( 'locked_payment_methods_for_woocommerce/boot/failed', $dws_lpmwc_add_lock_notice );
+add_action( 'locked_payment_methods_for_woocommerce/boot/blocked', $tiparna_lpmwc_add_lock_notice );
+add_action( 'locked_payment_methods_for_woocommerce/boot/failed', $tiparna_lpmwc_add_lock_notice );
 register_deactivation_hook(
-	DWS_LPMWC_FILE,
+	TIPARNA_LPMWC_FILE,
 	static function (): void {
-		dws_lpmwc_plugin()->deactivate();
+		tiparna_lpmwc_plugin()->deactivate();
 	}
 );
 
@@ -102,7 +102,7 @@ register_deactivation_hook(
  *
  * @return  Plugin
  */
-function dws_lpmwc_plugin(): Plugin {
+function tiparna_lpmwc_plugin(): Plugin {
 	static $plugin = null;
 	if ( ! $plugin instanceof Plugin ) {
 		$plugin = new Plugin();

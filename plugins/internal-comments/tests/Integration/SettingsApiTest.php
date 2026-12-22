@@ -14,12 +14,12 @@ final class SettingsApiTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws_ic_general_extra' );
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra' );
 
 	public static function stored_settings(): array {
 		return array(
 			'post-types'        => array( Options::POST_TYPES, array( 'post', 'page' ), 'post-types', 'general', array( 'post', 'page' ) ),
-			'unknown-type'      => array( Options::POST_TYPES, array( 'post', 'dws_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
+			'unknown-type'      => array( Options::POST_TYPES, array( 'post', 'tiparna_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
 			'types-not-a-list'  => array( Options::POST_TYPES, 'post', 'post-types', 'general', array() ),
 			'private-on'        => array( Options::PRIVATE_COMMENTS, 'yes', 'enable-private-comments', 'general', true ),
 			'private-off'       => array( Options::PRIVATE_COMMENTS, 'no', 'enable-private-comments', 'general', false ),
@@ -48,8 +48,8 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( array(), dws_ic_get_validated_setting( 'post-types', 'general' ) );
 		self::assertFalse( dws_ic_get_validated_setting( 'enable-private-comments', 'general' ) );
 		self::assertFalse( dws_ic_get_validated_setting( 'remove-data-uninstall', 'plugin' ) );
-		self::assertSame( array(), dws_ic_get_selected_post_types() );
-		self::assertFalse( dws_ic_are_enabled_private_comments() );
+		self::assertSame( array(), tiparna_ic_get_selected_post_types() );
+		self::assertFalse( tiparna_ic_are_enabled_private_comments() );
 	}
 
 	public function test_an_unknown_field_or_group_reads_as_null(): void {
@@ -62,26 +62,26 @@ final class SettingsApiTest extends TestCase {
 
 	// v1 read any field of a known group, such as one an extension adds through the group's field filter, which now has a row of its own.
 	public function test_a_field_an_extension_added_to_a_group_reads_from_its_own_row(): void {
-		update_option( 'dws_ic_general_extra', 'kept' );
+		update_option( 'tiparna_ic_general_extra', 'kept' );
 
 		self::assertSame( 'kept', dws_ic_get_raw_setting( 'extra', 'general' ) );
 		self::assertSame( 'kept', dws_ic_get_validated_setting( 'extra', 'general-settings' ) );
 		self::assertSame( 'kept', dws_ic_get_validated_setting( 'general/extra' ) );
-		self::assertSame( array( 'dws_ic_get_validated_setting', 'get_option() on dws_ic_general_extra' ), \end( $this->deprecated ) );
+		self::assertSame( array( 'dws_ic_get_validated_setting', 'get_option() on tiparna_ic_general_extra' ), \end( $this->deprecated ) );
 	}
 
 	// v1 read the selected post types raw, so a post type registered after plugins_loaded stays selected before it registers.
 	public function test_the_selected_post_types_read_the_stored_names_unvalidated(): void {
-		update_option( Options::POST_TYPES, array( 'post', 'dws_ic_later', 7 ) );
+		update_option( Options::POST_TYPES, array( 'post', 'tiparna_ic_later', 7 ) );
 
-		self::assertSame( array( 'post', 'dws_ic_later' ), dws_ic_get_selected_post_types() );
+		self::assertSame( array( 'post', 'tiparna_ic_later' ), tiparna_ic_get_selected_post_types() );
 		self::assertSame( array(), $this->deprecated );
 	}
 
 	public function test_private_comments_read_as_their_validated_setting(): void {
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
 
-		self::assertTrue( dws_ic_are_enabled_private_comments() );
+		self::assertTrue( tiparna_ic_are_enabled_private_comments() );
 		self::assertSame( array(), $this->deprecated );
 	}
 
@@ -94,8 +94,8 @@ final class SettingsApiTest extends TestCase {
 		add_filter( $hook, $answer, 10, 2 );
 
 		try {
-			self::assertSame( array( 'post' ), dws_ic_get_selected_post_types() );
-			self::assertTrue( dws_ic_are_enabled_private_comments() );
+			self::assertSame( array( 'post' ), tiparna_ic_get_selected_post_types() );
+			self::assertTrue( tiparna_ic_are_enabled_private_comments() );
 		} finally {
 			remove_filter( $hook, $answer );
 		}

@@ -159,7 +159,7 @@ final class RestRoutes implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function can_edit_comment( \WP_REST_Request $request ): bool {
-		return current_user_can( 'edit_dws_internal_comment', (int) $request['id'] );
+		return current_user_can( 'edit_tiparna_internal_comment', (int) $request['id'] );
 	}
 
 	/**
@@ -173,7 +173,7 @@ final class RestRoutes implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function can_trash_comment( \WP_REST_Request $request ): bool {
-		return current_user_can( 'trash_dws_internal_comment', (int) $request['id'] );
+		return current_user_can( 'trash_tiparna_internal_comment', (int) $request['id'] );
 	}
 
 	/**
@@ -209,14 +209,14 @@ final class RestRoutes implements ComponentInterface {
 			return $refused;
 		}
 
-		if ( 0 !== $parent_id && ( ! Comments::is_valid_parent( $parent_id, $post_id ) || ! current_user_can( 'see_dws_internal_comment', $parent_id ) ) ) {
-			return new \WP_Error( 'dws_ic_invalid_parent', __( 'The comment you are replying to is not one of this item\'s internal comments.', 'internal-comments' ), array( 'status' => 400 ) );
+		if ( 0 !== $parent_id && ( ! Comments::is_valid_parent( $parent_id, $post_id ) || ! current_user_can( 'see_tiparna_internal_comment', $parent_id ) ) ) {
+			return new \WP_Error( 'tiparna_ic_invalid_parent', __( 'The comment you are replying to is not one of this item\'s internal comments.', 'internal-comments' ), array( 'status' => 400 ) );
 		}
 
 		// A comment its author meant to keep private is never stored for every reader instead.
 		$private = true === $request['private'];
 		if ( $private && ! Comments::can_mark_private() ) {
-			return new \WP_Error( 'dws_ic_cannot_be_private', __( 'This comment was not posted, because the site\'s settings no longer let you post private internal comments. Clear the private option to post it for everyone who can see internal comments.', 'internal-comments' ), array( 'status' => 403 ) );
+			return new \WP_Error( 'tiparna_ic_cannot_be_private', __( 'This comment was not posted, because the site\'s settings no longer let you post private internal comments. Clear the private option to post it for everyone who can see internal comments.', 'internal-comments' ), array( 'status' => 403 ) );
 		}
 
 		/**
@@ -240,7 +240,7 @@ final class RestRoutes implements ComponentInterface {
 		 */
 		do_action( 'internal_comments/internal_comment/before_insert', $post_id );
 
-		$comment_id = dws_ic_create_internal_comment(
+		$comment_id = tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $post_id,
 				'comment_content' => $content,
@@ -249,7 +249,7 @@ final class RestRoutes implements ComponentInterface {
 			)
 		);
 		if ( \is_null( $comment_id ) ) {
-			return new \WP_Error( 'dws_ic_not_stored', __( 'The internal comment could not be stored. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
+			return new \WP_Error( 'tiparna_ic_not_stored', __( 'The internal comment could not be stored. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
 		}
 
 		return $this->respond( $post_id, 201 );
@@ -267,7 +267,7 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	public function get_comment( \WP_REST_Request $request ): \WP_REST_Response {
 		$comment_id = (int) $request['id'];
-		$comment    = dws_ic_get_comment( $comment_id );
+		$comment    = tiparna_ic_get_comment( $comment_id );
 		return new \WP_REST_Response(
 			array(
 				'id'      => $comment_id,
@@ -294,7 +294,7 @@ final class RestRoutes implements ComponentInterface {
 			return $refused;
 		}
 
-		$stored  = dws_ic_get_comment( $comment_id );
+		$stored  = tiparna_ic_get_comment( $comment_id );
 		$comment = \is_null( $stored ) ? array() : $stored->to_array();
 		$data    = array(
 			'comment_ID'      => $comment_id,
@@ -350,7 +350,7 @@ final class RestRoutes implements ComponentInterface {
 
 		$updated = wp_update_comment( wp_slash( $data ), true );
 		if ( is_wp_error( $updated ) || false === $updated ) {
-			return new \WP_Error( 'dws_ic_not_updated', __( 'The internal comment could not be updated. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
+			return new \WP_Error( 'tiparna_ic_not_updated', __( 'The internal comment could not be updated. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
 		}
 
 		return $this->respond( \is_null( $stored ) ? 0 : (int) $stored->comment_post_ID );
@@ -368,7 +368,7 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	public function trash_comment( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$comment_id = (int) $request['id'];
-		$stored     = dws_ic_get_comment( $comment_id );
+		$stored     = tiparna_ic_get_comment( $comment_id );
 		$comment    = \is_null( $stored ) ? array() : $stored->to_array();
 
 		/**
@@ -393,7 +393,7 @@ final class RestRoutes implements ComponentInterface {
 		do_action( 'internal_comments/internal_comment/before_trash', $comment );
 
 		if ( ! wp_trash_comment( $comment_id ) ) {
-			return new \WP_Error( 'dws_ic_not_trashed', __( 'The internal comment could not be moved to the trash. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
+			return new \WP_Error( 'tiparna_ic_not_trashed', __( 'The internal comment could not be moved to the trash. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
 		}
 
 		return $this->respond( \is_null( $stored ) ? 0 : (int) $stored->comment_post_ID );
@@ -414,7 +414,7 @@ final class RestRoutes implements ComponentInterface {
 	 * @return  bool
 	 */
 	protected function can_use_post( int $post_id ): bool {
-		return dws_ic_is_selected_post_type( $post_id ) && current_user_can( 'edit_post', $post_id );
+		return tiparna_ic_is_selected_post_type( $post_id ) && current_user_can( 'edit_post', $post_id );
 	}
 
 	/**
@@ -448,10 +448,10 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	protected function check_content( string $content ): ?\WP_Error {
 		if ( '' === \trim( $content ) ) {
-			return new \WP_Error( 'dws_ic_empty_content', __( 'An internal comment cannot be empty.', 'internal-comments' ), array( 'status' => 400 ) );
+			return new \WP_Error( 'tiparna_ic_empty_content', __( 'An internal comment cannot be empty.', 'internal-comments' ), array( 'status' => 400 ) );
 		}
 
-		return is_wp_error( wp_check_comment_data_max_lengths( array( 'comment_content' => $content ) ) ) ? new \WP_Error( 'dws_ic_too_long', __( 'This internal comment is too long to store. Shorten it and try again.', 'internal-comments' ), array( 'status' => 400 ) ) : null;
+		return is_wp_error( wp_check_comment_data_max_lengths( array( 'comment_content' => $content ) ) ) ? new \WP_Error( 'tiparna_ic_too_long', __( 'This internal comment is too long to store. Shorten it and try again.', 'internal-comments' ), array( 'status' => 400 ) ) : null;
 	}
 
 	// endregion

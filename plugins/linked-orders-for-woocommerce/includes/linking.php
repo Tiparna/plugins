@@ -17,16 +17,16 @@ defined( 'ABSPATH' ) || exit;
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   mixed $order The order, its post or its id.
  *
- * @return  DWS_Order_Node|null
+ * @return  Tiparna_Order_Node|null
  */
-function dws_lowc_get_order_node( $order ): ?DWS_Order_Node {
+function tiparna_lowc_get_order_node( $order ): ?Tiparna_Order_Node {
 	try {
-		return new DWS_Order_Node( $order );
+		return new Tiparna_Order_Node( $order );
 	} catch ( InvalidArgumentException $exception ) {
 		return null;
 	}
@@ -37,15 +37,15 @@ function dws_lowc_get_order_node( $order ): ?DWS_Order_Node {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
  * @return  bool|null
  */
-function dws_lowc_is_root_order( $order ): ?bool {
-	$node = dws_lowc_get_order_node( $order );
+function tiparna_lowc_is_root_order( $order ): ?bool {
+	$node = tiparna_lowc_get_order_node( $order );
 	return is_null( $node ) ? null : 0 === $node->get_depth();
 }
 
@@ -56,7 +56,7 @@ function dws_lowc_is_root_order( $order ): ?bool {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   int $parent_id The id of the parent order.
@@ -64,7 +64,7 @@ function dws_lowc_is_root_order( $order ): ?bool {
  *
  * @return  bool|null
  */
-function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
+function tiparna_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
 	return Linking::link( $parent_id, $child_id );
 }
 
@@ -82,7 +82,7 @@ function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
  *
  * @return  bool|null
  */
-function dws_lowc_unlink_order( int $child_id ): ?bool {
+function tiparna_lowc_unlink_order( int $child_id ): ?bool {
 	return Linking::unlink( $child_id );
 }
 
@@ -95,15 +95,15 @@ function dws_lowc_unlink_order( int $child_id ): ?bool {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
- * @return  DWS_Order_Node|null
+ * @return  Tiparna_Order_Node|null
  */
-function dws_lowc_get_root_order( $order ): ?DWS_Order_Node {
-	$node    = dws_lowc_get_order_node( $order );
+function tiparna_lowc_get_root_order( $order ): ?Tiparna_Order_Node {
+	$node    = tiparna_lowc_get_order_node( $order );
 	$visited = array();
 	while ( ! is_null( $node ) ) {
 		$visited[] = $node->get_order()->get_id();
@@ -125,15 +125,15 @@ function dws_lowc_get_root_order( $order ): ?DWS_Order_Node {
  *
  * @api
  *
- * @since   1.0.0
+ * @since   2.0.0
  * @version 2.0.0
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
  * @return  int[]|null
  */
-function dws_lowc_get_orders_tree( $order ): ?array {
-	$node = dws_lowc_get_order_node( $order );
+function tiparna_lowc_get_orders_tree( $order ): ?array {
+	$node = tiparna_lowc_get_order_node( $order );
 	if ( is_null( $node ) ) {
 		return null;
 	}

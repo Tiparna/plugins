@@ -33,15 +33,15 @@ final class DeprecatedApiTest extends TestCase {
 	public function test_the_v1_getters_answer_from_the_plugin_header(): void {
 		$header = self::read_header();
 
-		self::assertSame( dws_ic_get_plugin_name(), dws_ic_name() );
+		self::assertSame( tiparna_ic_get_plugin_name(), dws_ic_name() );
 		self::assertSame( $header['Version'], dws_ic_version() );
-		self::assertSame( DWS_IC_FILE, dws_ic_path() );
+		self::assertSame( TIPARNA_IC_FILE, dws_ic_path() );
 		self::assertSame( $header['RequiresPHP'], dws_ic_min_php() );
 		self::assertSame( $header['RequiresWP'], dws_ic_min_wp() );
 		self::assertSame(
 			array(
-				array( 'dws_ic_name', 'dws_ic_get_plugin_name()' ),
-				array( 'dws_ic_version', 'dws_ic_get_plugin_version()' ),
+				array( 'dws_ic_name', 'tiparna_ic_get_plugin_name()' ),
+				array( 'dws_ic_version', 'tiparna_ic_get_plugin_version()' ),
 				array( 'dws_ic_path', '' ),
 				array( 'dws_ic_min_php', '' ),
 				array( 'dws_ic_min_wp', '' ),
@@ -55,7 +55,7 @@ final class DeprecatedApiTest extends TestCase {
 
 		self::assertSame( 'Internal Comments', DWS_IC_NAME );
 		self::assertSame( $header['Version'], DWS_IC_VERSION );
-		self::assertSame( DWS_IC_FILE, DWS_IC_PATH );
+		self::assertSame( TIPARNA_IC_FILE, DWS_IC_PATH );
 		self::assertSame( $header['RequiresPHP'], DWS_IC_MIN_PHP );
 		self::assertSame( $header['RequiresWP'], DWS_IC_MIN_WP );
 	}
@@ -105,19 +105,47 @@ final class DeprecatedApiTest extends TestCase {
 			$this->deprecated
 		);
 		foreach ( array( 'internal_comments/boot/succeeded', 'internal_comments/boot/failed' ) as $hook ) {
-			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( DWS_IC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
+			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( TIPARNA_IC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
 			self::assertCount( 1, $relays, $hook );
 		}
 	}
 
 	protected static function read_header(): array {
 		return get_file_data(
-			DWS_IC_FILE,
+			TIPARNA_IC_FILE,
 			array(
 				'Version'     => 'Version',
 				'RequiresWP'  => 'Requires at least',
 				'RequiresPHP' => 'Requires PHP',
 			)
 		);
+	}
+
+	public function test_each_v1_function_answers_as_its_replacement(): void {
+		$post    = (int) wp_insert_post( array( 'post_title' => 'Deprecated' ) );
+		$comment = dws_ic_create_internal_comment( array( 'comment_post_ID' => $post ), get_user_by( 'id', 1 ) ?: null );
+		self::assertIsInt( $comment );
+		$calls = array(
+			'create_internal_comment'               => null,
+			'get_comment'                           => array( $comment ),
+			'is_internal_comment'                   => array( $comment ),
+			'is_private_comment'                    => array( $comment ),
+			'is_selected_post_type'                 => array( $post ),
+			'get_internal_comments'                 => array( $post, array(), true ),
+			'get_internal_comments_from_trash_meta' => array( $post, 'any', true ),
+			'get_selected_post_types'               => array(),
+			'are_enabled_private_comments'          => array(),
+		);
+
+		foreach ( \array_filter( $calls, 'is_array' ) as $name => $arguments ) {
+			self::assertEquals( "tiparna_ic_$name"( ...$arguments ), "dws_ic_$name"( ...$arguments ), $name );
+		}
+		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_ic_$name", "tiparna_ic_$name()" ), \array_keys( $calls ) ), $this->deprecated );
+		wp_delete_post( $post, true );
+	}
+
+	// Code written against v1 type-hints the model and tests for it under v1's name.
+	public function test_the_model_answers_to_v1s_name(): void {
+		self::assertSame( \Tiparna_Internal_Comment::class, new \ReflectionClass( 'DWS_Internal_Comment' )->getName() );
 	}
 }

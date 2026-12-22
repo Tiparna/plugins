@@ -19,7 +19,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const string SECTION = 'dws-locked-payment-methods';
+	protected const string SECTION = 'tiparna-locked-payment-methods';
 
 	protected const array CHECKBOXES = array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::DELETE_DATA );
 
@@ -51,7 +51,7 @@ final class SettingsTest extends TestCase {
 		new \ReflectionProperty( \WC_Admin_Settings::class, 'errors' )->setValue( null, array() );
 	}
 
-	public function test_the_section_sits_on_the_advanced_tab_under_its_v1_id(): void {
+	public function test_the_section_sits_on_the_advanced_tab_under_its_id(): void {
 		self::assertSame( 'Locked Payment Methods', self::$advanced->get_sections()[ self::SECTION ] ?? null );
 	}
 
@@ -149,7 +149,7 @@ final class SettingsTest extends TestCase {
 	}
 
 	#[DataProvider( 'setting_groups' )]
-	public function test_a_groups_fields_pass_its_v1_filter_under_v1s_ids_and_keep_v1s_keys_for_fields_it_adds( string $group, array $v1_ids ): void {
+	public function test_a_groups_fields_pass_its_v1_filter_under_v1s_ids_and_key_the_fields_it_adds_by_group( string $group, array $v1_ids ): void {
 		$seen     = array();
 		$v1_hook  = "locked_payment_methods_for_woocommerce/{$group}_settings/get_group_fields";
 		$v1_extra = static function ( array $fields ) use ( &$seen ): array {
@@ -173,12 +173,12 @@ final class SettingsTest extends TestCase {
 		foreach ( $v1_ids as $v1_id ) {
 			self::assertContains( Options::V1_SETTINGS[ $group ][ $v1_id ], $ids );
 		}
-		self::assertContains( "dws-wc-lpm_{$group}_extra", $ids );
+		self::assertContains( "tiparna_lpmwc_{$group}_extra", $ids );
 		self::assertSame( array( array( $v1_hook, 'woocommerce_get_settings_advanced' ) ), $this->deprecated );
 	}
 
 	public function test_the_plugin_row_links_to_the_section_and_to_the_support_forum(): void {
-		$basename = plugin_basename( DWS_LPMWC_FILE );
+		$basename = plugin_basename( TIPARNA_LPMWC_FILE );
 
 		$links = apply_filters( "plugin_action_links_{$basename}", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
 		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );

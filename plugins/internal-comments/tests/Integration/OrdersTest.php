@@ -81,7 +81,7 @@ final class OrdersTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
 
-		self::assertTrue( dws_ic_is_selected_post_type( $order->get_id() ) );
+		self::assertTrue( tiparna_ic_is_selected_post_type( $order->get_id() ) );
 		self::assertSame( 201, $this->post_comment( 'administrator', $order->get_id(), 'By an administrator' ) );
 		self::assertSame( 201, $this->post_comment( 'shop_manager', $order->get_id(), 'By a shop manager' ) );
 		self::assertSame( 403, $this->post_comment( 'editor', $order->get_id(), 'By an editor' ) );
@@ -90,7 +90,7 @@ final class OrdersTest extends TestCase {
 		$html = CommentsList::get_html( $order->get_id() );
 		self::assertStringContainsString( 'By an administrator', $html );
 		self::assertStringContainsString( 'By a shop manager', $html );
-		self::assertCount( 2, dws_ic_get_internal_comments( $order->get_id() ) );
+		self::assertCount( 2, tiparna_ic_get_internal_comments( $order->get_id() ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -100,7 +100,7 @@ final class OrdersTest extends TestCase {
 		$order  = $this->create_order();
 		$object = $hpos ? $order : get_post( $order->get_id() );
 		$screen = $hpos ? 'woocommerce_page_wc-orders' : 'shop_order';
-		dws_ic_create_internal_comment(
+		tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $order->get_id(),
 				'comment_content' => 'On the order',
@@ -125,7 +125,7 @@ final class OrdersTest extends TestCase {
 	public function test_the_orders_list_shows_the_column_and_loads_its_quick_view( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
-		dws_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
+		tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
 		wp_set_current_user( self::$users['shop_manager'] );
 		$column                    = new ListColumn( self::make_assets() );
 		$GLOBALS['current_screen'] = \WP_Screen::get( $hpos ? wc_get_page_screen_id( 'shop_order' ) : 'edit-shop_order' );
@@ -158,7 +158,7 @@ final class OrdersTest extends TestCase {
 	public function test_woocommerces_order_note_routes_answer_an_internal_comment_as_missing( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order    = $this->create_order();
-		$internal = (int) dws_ic_create_internal_comment(
+		$internal = (int) tiparna_ic_create_internal_comment(
 			array(
 				'comment_post_ID' => $order->get_id(),
 				'comment_content' => 'Secret',
@@ -188,7 +188,7 @@ final class OrdersTest extends TestCase {
 	// WooCommerce's note deletion checks its nonce and edit_shop_orders, then casts the note id and deletes any comment it names for good.
 	public function test_woocommerces_note_deletion_refuses_an_internal_comment(): void {
 		$order    = $this->create_order();
-		$internal = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
+		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
 		$note     = $order->add_order_note( 'Ordinary note' );
 		$stop     = static function (): callable {
 			return static function ( mixed $message, mixed $title = '', mixed $args = array() ): void {
@@ -236,7 +236,7 @@ final class OrdersTest extends TestCase {
 	public function test_an_internal_comments_link_leads_to_its_orders_edit_screen( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order   = $this->create_order();
-		$comment = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
+		$comment = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
 		wp_set_current_user( self::$users['shop_manager'] );
 
 		self::assertSame( OrderUtil::get_order_admin_edit_url( $order->get_id() ) . "#comment-$comment", get_comment_link( $comment ) );
@@ -247,7 +247,7 @@ final class OrdersTest extends TestCase {
 	public function test_the_comments_screen_names_an_order_by_its_number_and_hides_its_view_link( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order   = $this->create_order();
-		$comment = (int) dws_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
+		$comment = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), get_user_by( 'id', self::$users['administrator'] ) ?: null );
 		$post    = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Plain',
@@ -273,7 +273,7 @@ final class OrdersTest extends TestCase {
 	}
 
 	public function test_the_plugin_declares_itself_compatible_with_the_order_tables(): void {
-		self::assertContains( plugin_basename( DWS_IC_FILE ), FeaturesUtil::get_compatible_plugins_for_feature( 'custom_order_tables' )['compatible'] ?? array() );
+		self::assertContains( plugin_basename( TIPARNA_IC_FILE ), FeaturesUtil::get_compatible_plugins_for_feature( 'custom_order_tables' )['compatible'] ?? array() );
 	}
 
 	protected function post_comment( string $role, int $order_id, string $content ): int {
@@ -284,6 +284,6 @@ final class OrdersTest extends TestCase {
 	}
 
 	protected static function make_assets(): Assets {
-		return new Assets( new PluginIdentity( DWS_IC_FILE, Plugin::SLUG, Plugin::PREFIX ) );
+		return new Assets( new PluginIdentity( TIPARNA_IC_FILE, Plugin::SLUG, Plugin::PREFIX ) );
 	}
 }

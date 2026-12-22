@@ -30,7 +30,7 @@ test.describe( 'Linked orders', () => {
 		await page.goto(
 			`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ parent.id }`
 		);
-		const box = page.locator( '#dws-linked-orders' );
+		const box = page.locator( '#tiparna-linked-orders' );
 		await expect( box ).toContainText( 'There are no attached children.' );
 		await box.getByRole( 'link', { name: 'Add new child order' } ).click();
 
@@ -46,25 +46,27 @@ test.describe( 'Linked orders', () => {
 		orders.push( child );
 		expect( child ).not.toBe( parent.id );
 		await expect(
-			page.locator( '#dws-linked-orders .tiparna-linked-orders__parent' )
+			page.locator(
+				'#tiparna-linked-orders .tiparna-linked-orders__parent'
+			)
 		).toContainText( `Order #${ parent.id }` );
 		const boxResults = await new AxeBuilder( { page } )
-			.include( '#dws-linked-orders' )
+			.include( '#tiparna-linked-orders' )
 			.analyze();
 		expect( boxResults.violations ).toEqual( [] );
 
 		await page.goto( '/wp-admin/admin.php?page=wc-orders' );
-		await expect( page.locator( 'thead #dws_lo_depth' ) ).toHaveText(
+		await expect( page.locator( 'thead #tiparna_lowc_depth' ) ).toHaveText(
 			'Depth'
 		);
 		await expect(
-			page.locator( `#order-${ child } td.column-dws_lo_depth` )
+			page.locator( `#order-${ child } td.column-tiparna_lowc_depth` )
 		).toHaveText( 'Child (level 2)' );
 		await expect(
-			page.locator( `#order-${ parent.id } td.column-dws_lo_depth` )
+			page.locator( `#order-${ parent.id } td.column-tiparna_lowc_depth` )
 		).toHaveText( 'Root' );
 		const listResults = await new AxeBuilder( { page } )
-			.include( '#dws_lo_depth_filter_dropdown' )
+			.include( '#tiparna_lowc_depth_filter_dropdown' )
 			.analyze();
 		expect( listResults.violations ).toEqual( [] );
 	} );
@@ -72,7 +74,7 @@ test.describe( 'Linked orders', () => {
 	test( 'the plugin row opens the section on the Advanced tab', async ( {
 		page,
 	} ) => {
-		const depth = 'dws-lowc_general_max-depth';
+		const depth = 'tiparna_lowc_max_depth';
 		const stored = cli( 'option', 'get', depth );
 		cli( 'option', 'update', depth, '3' );
 
@@ -84,7 +86,7 @@ test.describe( 'Linked orders', () => {
 				.click();
 
 			await expect( page ).toHaveURL(
-				/tab=advanced&section=dws-linked-orders/
+				/tab=advanced&section=tiparna-linked-orders/
 			);
 			await expect(
 				page.getByLabel( 'Maximum linked orders depth' )

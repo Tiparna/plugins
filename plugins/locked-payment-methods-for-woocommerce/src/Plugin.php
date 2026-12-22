@@ -49,7 +49,7 @@ final class Plugin {
 	 *
 	 * @var     string
 	 */
-	public const string PREFIX = 'dws_lpmwc';
+	public const string PREFIX = 'tiparna_lpmwc';
 
 	/**
 	 * The top-level components, in hook-registration order.
@@ -85,13 +85,13 @@ final class Plugin {
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-wc-lpm_' ),
 		'options'                   => array( 'locked_payment_methods_for_woocommerce_version', 'locked_payment_methods_for_woocommerce_original_version', '_locked_payment_methods_for_woocommerce_admin_notices' ),
-		'meta'                      => array( 'post' => array( '_dws_lpmwc_unlocked_payment_methods', '_dws_wc_lpm_unlocked_payment_methods' ) ),
+		'meta'                      => array( 'post' => array( '_tiparna_lpmwc_unlocked_payment_methods', '_dws_wc_lpm_unlocked_payment_methods' ) ),
 		'meta_prefixes'             => array( 'order' => array( '_' . self::PREFIX . '_', '_dws_wc_lpm_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_', 'dws_wc_lpm_grant_access_' ),
 		'user_meta_global'          => array( '_locked_payment_methods_for_woocommerce_admin_notices' ),
-		'network_options'           => array( 'dws_lpmwc_network_notices' ),
-		'capabilities'              => array( Capabilities::UNLOCK_VIA_USER_PROFILES, Capabilities::UNLOCK_VIA_ORDERS, Capabilities::UNLOCK_VIA_GROUPS, Capabilities::UNLOCK_VIA_WC_MEMBERSHIPS ),
+		'network_options'           => array( 'tiparna_lpmwc_network_notices' ),
+		'capabilities'              => array( Capabilities::UNLOCK_VIA_USER_PROFILES, Capabilities::UNLOCK_VIA_ORDERS, Capabilities::UNLOCK_VIA_GROUPS, Capabilities::UNLOCK_VIA_WC_MEMBERSHIPS, ...Capabilities::V1_NAMES ),
 		'cron_hooks'                => array( 'locked_payment_methods_for_woocommerce/migration/run' ),
 		'as_groups'                 => array( self::PREFIX ),
 	);
@@ -167,8 +167,9 @@ final class Plugin {
 	 * @version 2.0.0
 	 */
 	public function __construct() {
-		$this->identity  = new PluginIdentity( DWS_LPMWC_FILE, self::SLUG, self::PREFIX );
-		$this->logger    = new WooCommerceLogger( $this->identity, \defined( 'DWS_LPMWC_DEBUG' ) && true === \constant( 'DWS_LPMWC_DEBUG' ) ? 'debug' : null );
+		$this->identity  = new PluginIdentity( TIPARNA_LPMWC_FILE, self::SLUG, self::PREFIX );
+		$debug           = \array_find( array( 'TIPARNA_LPMWC_DEBUG', 'DWS_LPMWC_DEBUG' ), static fn ( string $name ): bool => \defined( $name ) ); // A site's configuration can still define v1's constant.
+		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && true === \constant( $debug ) ? 'debug' : null );
 		$this->scheduler = new Scheduler( $this->identity );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
@@ -237,7 +238,10 @@ final class Plugin {
 		$this->migrations->register_hooks();
 
 		$this->kernel = new PluginKernel( new ContainerBuilder()->addDefinitions( $this->get_definitions( $this->identity, $this->logger, $this->scheduler ) )->build() );
-		$this->kernel->boot( self::COMPONENTS );
+
+		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name, so where v1 ran they wait until the first migration step has renamed its capabilities.
+		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'locked_payment_methods_for_woocommerce_version' );
+		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
 		return true;
 	}
 

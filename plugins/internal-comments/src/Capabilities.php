@@ -5,7 +5,7 @@ namespace Tiparna\InternalComments;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Names the plugin's capabilities, under the names v1 granted them, and the roles that receive them.
+ * Names the plugin's capabilities, the names v1 granted them under, and the roles that receive them.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -21,7 +21,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string INSERT = 'insert_dws_internal_comments';
+	public const string INSERT = 'insert_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to edit their own internal comments.
@@ -31,7 +31,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string EDIT = 'edit_dws_internal_comments';
+	public const string EDIT = 'edit_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to edit other users' internal comments.
@@ -41,7 +41,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string EDIT_OTHERS = 'edit_others_dws_internal_comments';
+	public const string EDIT_OTHERS = 'edit_others_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to trash their own internal comments.
@@ -51,7 +51,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string TRASH = 'trash_dws_internal_comments';
+	public const string TRASH = 'trash_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to trash other users' internal comments.
@@ -61,7 +61,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string TRASH_OTHERS = 'trash_others_dws_internal_comments';
+	public const string TRASH_OTHERS = 'trash_others_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to read other users' internal comments.
@@ -71,7 +71,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string SEE = 'see_dws_internal_comments';
+	public const string SEE = 'see_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to see the list of every internal comment under Comments.
@@ -81,7 +81,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string SEE_TABLE = 'see_dws_internal_comments_table';
+	public const string SEE_TABLE = 'see_tiparna_internal_comments_table';
 
 	/**
 	 * The capability a user needs to see the internal comments meta box on an edit screen.
@@ -91,7 +91,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string SEE_METABOX = 'see_dws_internal_comments_metabox';
+	public const string SEE_METABOX = 'see_tiparna_internal_comments_metabox';
 
 	/**
 	 * The capability a user needs to see the internal comments column of a posts list.
@@ -101,7 +101,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string SEE_COLUMN = 'see_dws_internal_comments_column';
+	public const string SEE_COLUMN = 'see_tiparna_internal_comments_column';
 
 	/**
 	 * The capability a user needs to change the plugin's settings.
@@ -111,7 +111,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string MANAGE_OPTIONS = 'manage_dws_internal_comments_options';
+	public const string MANAGE_OPTIONS = 'manage_tiparna_internal_comments_options';
 
 	/**
 	 * The capability a user needs to mark their internal comments private.
@@ -121,7 +121,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string INSERT_PRIVATE = 'insert_private_dws_internal_comments';
+	public const string INSERT_PRIVATE = 'insert_private_tiparna_internal_comments';
 
 	/**
 	 * The capability a user needs to read other users' private internal comments.
@@ -131,7 +131,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string SEE_PRIVATE = 'see_private_dws_internal_comments';
+	public const string SEE_PRIVATE = 'see_private_tiparna_internal_comments';
 
 	/**
 	 * The capabilities each role receives, as v1 granted them.
@@ -148,6 +148,16 @@ final class Capabilities {
 		'contributor'   => array( self::INSERT, self::SEE, self::SEE_METABOX, self::SEE_COLUMN, self::INSERT_PRIVATE ),
 		'shop_manager'  => array( self::INSERT, self::SEE, self::SEE_METABOX, self::SEE_COLUMN, self::INSERT_PRIVATE ),
 	);
+
+	/**
+	 * The names v1 granted the capabilities under, each its present name with 'dws' in place of 'tiparna'.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     list<non-empty-string>
+	 */
+	public const array V1_NAMES = array( 'insert_dws_internal_comments', 'edit_dws_internal_comments', 'edit_others_dws_internal_comments', 'trash_dws_internal_comments', 'trash_others_dws_internal_comments', 'see_dws_internal_comments', 'see_dws_internal_comments_table', 'see_dws_internal_comments_metabox', 'see_dws_internal_comments_column', 'manage_dws_internal_comments_options', 'insert_private_dws_internal_comments', 'see_private_dws_internal_comments' );
 
 	// endregion
 

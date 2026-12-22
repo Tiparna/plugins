@@ -12,10 +12,10 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstalle
 #[CoversNothing]
 final class FootprintTest extends TestCase {
 	// Prefix families a port keeps from its v1 names, which uninstall must still remove.
-	protected const array LEGACY_FAMILIES = array( 'dws-lowc_', '_dws_lo_', 'linked_orders_for_woocommerce_', '_linked_orders_for_woocommerce_', 'create_dws_linked_children', 'see_dws_order_links', 'see_dws_linked_orders_metabox', 'see_dws_linked_orders_column' );
+	protected const array LEGACY_FAMILIES = array( 'dws-lowc_', '_dws_lo_', 'linked_orders_for_woocommerce_', '_linked_orders_for_woocommerce_', ...Capabilities::GRANTS['administrator'], ...Capabilities::V1_NAMES );
 
-	public function test_the_prefix_has_one_segment_after_dws_so_no_prefix_in_its_family_starts_with_another(): void {
-		self::assertMatchesRegularExpression( '/^dws_[a-z0-9]+$/', Plugin::PREFIX );
+	public function test_the_prefix_has_one_segment_after_tiparna_so_no_prefix_in_its_family_starts_with_another(): void {
+		self::assertMatchesRegularExpression( '/^tiparna_[a-z0-9]+$/', Plugin::PREFIX );
 	}
 
 	public function test_every_kind_is_one_the_uninstall_engine_removes(): void {
@@ -72,7 +72,7 @@ final class FootprintTest extends TestCase {
 		$footprint = Plugin::FOOTPRINT;
 
 		self::assertContains( 'dws-lowc_', $footprint['option_prefixes'] );
-		self::assertSame( array( '_dws_lo_' ), $footprint['meta_prefixes']['order'] );
+		self::assertSame( array( '_tiparna_lowc_', '_dws_lo_' ), $footprint['meta_prefixes']['order'] );
 		self::assertSame( array( 'linked_orders_for_woocommerce_version', 'linked_orders_for_woocommerce_original_version', '_linked_orders_for_woocommerce_admin_notices' ), $footprint['options'] );
 		self::assertSame( array( '_linked_orders_for_woocommerce_admin_notices' ), $footprint['user_meta_global'] );
 	}
@@ -81,5 +81,12 @@ final class FootprintTest extends TestCase {
 		foreach ( Capabilities::GRANTS as $capabilities ) {
 			self::assertSame( array(), \array_diff( $capabilities, Plugin::FOOTPRINT['capabilities'] ) );
 		}
+	}
+
+	public function test_it_covers_every_capability_under_the_name_v1_granted_it(): void {
+		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), \is_string( ... ) ) );
+
+		self::assertEqualsCanonicalizing( $names, \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ) );
+		self::assertSame( array(), \array_diff( Capabilities::V1_NAMES, Plugin::FOOTPRINT['capabilities'] ) );
 	}
 }

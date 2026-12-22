@@ -19,14 +19,14 @@ final class Comments implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The comment type of internal comments, which v1 stored them under.
+	 * The comment type of internal comments.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	public const string TYPE = 'dws_internal';
+	public const string TYPE = 'tiparna_internal';
 
 	/**
 	 * The status internal comments are stored under, which no WordPress query of comments includes unless it names it.
@@ -36,7 +36,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string STATUS = 'dws_internal';
+	public const string STATUS = 'tiparna_internal';
 
 	/**
 	 * The comment meta key that holds 'yes' on an internal comment its author marked private.
@@ -46,7 +46,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string META_PRIVATE = 'dws_ic_is_private';
+	public const string META_PRIVATE = '_tiparna_ic_is_private';
 
 	/**
 	 * The comment meta key that holds the id of each change to an internal comment's text, one row per change, oldest first.
@@ -56,7 +56,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string META_CHANGE_ID = '_dws_ic_change_id';
+	public const string META_CHANGE_ID = '_tiparna_ic_change_id';
 
 	/**
 	 * The start of the comment meta key that holds the text a change replaced, which the change's id ends.
@@ -66,7 +66,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string META_PREVIOUS_CONTENT = '_dws_ic_previous_content_';
+	public const string META_PREVIOUS_CONTENT = '_tiparna_ic_previous_content_';
 
 	/**
 	 * The start of the comment meta key that holds the id of the user who made a change, which the change's id ends.
@@ -76,7 +76,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string META_CHANGED_BY = '_dws_ic_changed_by_';
+	public const string META_CHANGED_BY = '_tiparna_ic_changed_by_';
 
 	/**
 	 * The start of the comment meta key that holds the time of a change, which the change's id ends.
@@ -86,7 +86,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	public const string META_CHANGED_TIME = '_dws_ic_changed_time_';
+	public const string META_CHANGED_TIME = '_tiparna_ic_changed_time_';
 
 	// endregion
 
@@ -190,7 +190,7 @@ final class Comments implements ComponentInterface {
 	 * @return  list<int>|null
 	 */
 	public static function get_private_owners( $comment ): ?array {
-		$comment = dws_ic_get_comment( $comment );
+		$comment = tiparna_ic_get_comment( $comment );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type ) {
 			return null;
 		}
@@ -202,7 +202,7 @@ final class Comments implements ComponentInterface {
 				$owners[] = (int) $node->user_id;
 			}
 
-			$node = dws_ic_get_comment( $node->comment_parent );
+			$node = tiparna_ic_get_comment( $node->comment_parent );
 		}
 
 		return $owners;
@@ -225,7 +225,7 @@ final class Comments implements ComponentInterface {
 		$thread = new \WP_Comment( (object) $fields );
 		$thread->populated_children( true );
 		foreach ( $comment->get_children() as $reply ) {
-			if ( $reply instanceof \WP_Comment && current_user_can( 'see_dws_internal_comment', (int) $reply->comment_ID ) ) {
+			if ( $reply instanceof \WP_Comment && current_user_can( 'see_tiparna_internal_comment', (int) $reply->comment_ID ) ) {
 				$thread->add_child( self::keep_visible_replies( $reply ) );
 			}
 		}
@@ -279,7 +279,7 @@ final class Comments implements ComponentInterface {
 	 * @return  bool
 	 */
 	public static function is_valid_parent( int $parent_id, int $post_id ): bool {
-		$parent = dws_ic_get_comment( $parent_id );
+		$parent = tiparna_ic_get_comment( $parent_id );
 		return ! \is_null( $parent ) && self::TYPE === $parent->comment_type && (int) $parent->comment_post_ID === $post_id;
 	}
 
@@ -302,7 +302,7 @@ final class Comments implements ComponentInterface {
 	}
 
 	/**
-	 * Puts an internal comment stored under another status that would show it, such as one imported from v1, back under the internal status, and announces the move as a status change, since WordPress announces none for a new comment.
+	 * Puts an internal comment stored under another status that would show it, such as one an import stores approved, back under the internal status, and announces the move as a status change, since WordPress announces none for a new comment.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -317,7 +317,7 @@ final class Comments implements ComponentInterface {
 			return;
 		}
 
-		$comment = dws_ic_get_comment( $comment_id );
+		$comment = tiparna_ic_get_comment( $comment_id );
 		if ( ! \is_null( $comment ) ) {
 			wp_transition_comment_status( self::STATUS, $replaced, $comment );
 		}
@@ -340,7 +340,7 @@ final class Comments implements ComponentInterface {
 			return;
 		}
 
-		$stored = dws_ic_get_comment( (int) $comment->comment_ID );
+		$stored = tiparna_ic_get_comment( (int) $comment->comment_ID );
 		if ( ! \is_null( $stored ) && self::STATUS === $stored->comment_approved ) {
 			wp_transition_comment_status( self::STATUS, (string) $new_status, $stored );
 		}
@@ -392,7 +392,7 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function prepare_restore( int|string $comment_id ): void {
-		if ( true === dws_ic_is_internal_comment( $comment_id ) ) {
+		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
 			update_comment_meta( (int) $comment_id, '_wp_trash_meta_status', '0' );
 		}
 	}
@@ -429,7 +429,7 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function trash_replies( int|string $comment_id ): void {
-		if ( true === dws_ic_is_internal_comment( $comment_id ) ) {
+		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
 			foreach ( $this->get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
 				wp_trash_comment( $reply );
 			}
@@ -447,7 +447,7 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function restore_replies( int|string $comment_id ): void {
-		if ( true === dws_ic_is_internal_comment( $comment_id ) ) {
+		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
 			foreach ( $this->get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
 				wp_untrash_comment( $reply );
 			}
@@ -522,7 +522,7 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function keep_replies_private( int|string $comment_id ): void {
-		if ( true !== dws_ic_is_internal_comment( $comment_id ) || true !== \filter_var( get_comment_meta( (int) $comment_id, self::META_PRIVATE, true ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ) {
+		if ( true !== tiparna_ic_is_internal_comment( $comment_id ) || true !== \filter_var( get_comment_meta( (int) $comment_id, self::META_PRIVATE, true ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ) {
 			return;
 		}
 
@@ -567,7 +567,7 @@ final class Comments implements ComponentInterface {
 			return $check;
 		}
 
-		$comment = dws_ic_get_comment( $comment_id );
+		$comment = tiparna_ic_get_comment( $comment_id );
 		return ( ! \is_null( $comment ) && get_current_user_id() !== (int) $comment->user_id ) || ( $turns_private && ! self::can_mark_private() ) ? false : $check;
 	}
 
@@ -590,7 +590,7 @@ final class Comments implements ComponentInterface {
 	protected function put_back( int|string $comment_id ): ?string {
 		global $wpdb;
 
-		$comment = dws_ic_get_comment( $comment_id );
+		$comment = tiparna_ic_get_comment( $comment_id );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type || \in_array( $comment->comment_approved, array( self::STATUS, 'trash', 'post-trashed' ), true ) ) {
 			return null;
 		}

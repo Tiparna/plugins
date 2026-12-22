@@ -18,7 +18,7 @@ test.describe( 'Without WooCommerce', () => {
 		page,
 	} ) => {
 		expect(
-			cli( 'eval', 'echo dws_lpmwc_plugin()->boundary->status;' )
+			cli( 'eval', 'echo tiparna_lpmwc_plugin()->boundary->status;' )
 		).toBe( 'blocked' );
 
 		const front = await page.goto( '/' );

@@ -26,10 +26,10 @@ final class OptionsTest extends TestCase {
 		);
 	}
 
-	public function test_the_settings_keep_the_keys_v1_stored_them_under(): void {
-		self::assertSame( 'dws-lowc_general_max-depth', Options::MAX_DEPTH );
-		self::assertSame( 'dws-lowc_general_autocomplete-descendants', Options::AUTOCOMPLETE );
-		self::assertSame( 'dws-lowc_plugin_remove-data-uninstall', Options::DELETE_DATA );
+	public function test_the_settings_keep_their_keys(): void {
+		self::assertSame( 'tiparna_lowc_max_depth', Options::MAX_DEPTH );
+		self::assertSame( 'tiparna_lowc_autocomplete_descendants', Options::AUTOCOMPLETE );
+		self::assertSame( 'tiparna_lowc_delete_data', Options::DELETE_DATA );
 	}
 
 	public function test_a_missing_depth_reads_as_v1s_default(): void {

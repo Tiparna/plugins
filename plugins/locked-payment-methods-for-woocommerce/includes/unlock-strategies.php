@@ -22,11 +22,11 @@ defined( 'ABSPATH' ) || exit;
  * @since   2.0.0
  * @version 2.0.0
  *
- * @param   DWS_LPMWC_Unlock_Strategy $strategy The strategy.
+ * @param   Tiparna_LPMWC_Unlock_Strategy $strategy The strategy.
  *
  * @return  bool
  */
-function dws_lpmwc_register_unlock_strategy( DWS_LPMWC_Unlock_Strategy $strategy ): bool {
+function tiparna_lpmwc_register_unlock_strategy( Tiparna_LPMWC_Unlock_Strategy $strategy ): bool {
 	return UnlockStrategies::register( $strategy );
 }
 
@@ -40,9 +40,9 @@ function dws_lpmwc_register_unlock_strategy( DWS_LPMWC_Unlock_Strategy $strategy
  *
  * @param   string $id The strategy's id, such as user_role, user_profile, order, groups or wc_memberships.
  *
- * @return  DWS_LPMWC_Unlock_Strategy|null
+ * @return  Tiparna_LPMWC_Unlock_Strategy|null
  */
-function dws_lpmwc_get_unlock_strategy( string $id ): ?DWS_LPMWC_Unlock_Strategy {
+function tiparna_lpmwc_get_unlock_strategy( string $id ): ?Tiparna_LPMWC_Unlock_Strategy {
 	return UnlockStrategies::get( $id );
 }
 
@@ -54,8 +54,8 @@ function dws_lpmwc_get_unlock_strategy( string $id ): ?DWS_LPMWC_Unlock_Strategy
  * @since   2.0.0
  * @version 2.0.0
  *
- * @return  array<string, DWS_LPMWC_Unlock_Strategy>
+ * @return  array<string, Tiparna_LPMWC_Unlock_Strategy>
  */
-function dws_lpmwc_get_unlock_strategies(): array {
+function tiparna_lpmwc_get_unlock_strategies(): array {
 	return UnlockStrategies::get_all();
 }

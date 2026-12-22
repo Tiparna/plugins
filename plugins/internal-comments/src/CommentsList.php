@@ -67,10 +67,10 @@ final class CommentsList {
 	 */
 	public static function render( int $post_id ): void {
 		load_template(
-			plugin_dir_path( DWS_IC_FILE ) . self::TEMPLATES . 'html-comments-list.php',
+			plugin_dir_path( TIPARNA_IC_FILE ) . self::TEMPLATES . 'html-comments-list.php',
 			false,
 			array(
-				'comments' => 'trash' === get_post_status( $post_id ) ? dws_ic_get_internal_comments_from_trash_meta( $post_id ) : dws_ic_get_internal_comments( $post_id ),
+				'comments' => 'trash' === get_post_status( $post_id ) ? tiparna_ic_get_internal_comments_from_trash_meta( $post_id ) : tiparna_ic_get_internal_comments( $post_id ),
 				'empty'    => __( 'No internal comments yet.', 'internal-comments' ),
 			)
 		);
@@ -89,7 +89,7 @@ final class CommentsList {
 	 */
 	public static function render_form( string $form, bool $can_private = false ): void {
 		load_template(
-			plugin_dir_path( DWS_IC_FILE ) . self::TEMPLATES . 'html-comment-form.php',
+			plugin_dir_path( TIPARNA_IC_FILE ) . self::TEMPLATES . 'html-comment-form.php',
 			false,
 			array(
 				'form'        => $form,

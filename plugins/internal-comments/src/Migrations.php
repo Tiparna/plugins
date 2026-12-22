@@ -2,7 +2,7 @@
 
 namespace Tiparna\InternalComments;
 
-use Tiparna\InternalComments\Migrations\CommentStatusMove;
+use Tiparna\InternalComments\Migrations\CommentMove;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
 
 \defined( 'ABSPATH' ) || exit;
@@ -38,9 +38,11 @@ final class Migrations {
 	 */
 	public static function get_steps(): array {
 		return array(
+			self::rename_v1_capabilities( ... ),
 			self::copy_v1_settings( ... ),
 			self::add_settings( ... ),
-			new CommentStatusMove(),
+			self::rename_v1_comment_meta( ... ),
+			new CommentMove(),
 		);
 	}
 
@@ -49,9 +51,9 @@ final class Migrations {
 	// region HELPERS
 
 	/**
-	 * Copies each field of v1's two settings rows into the row of its own that the field now has, where the site has not stored that row yet, and leaves v1's rows in place, so a rollback to 1.x still reads them.
+	 * Copies each field of v1's two settings rows into the row of its own that the field now has, where the site has not stored that row yet, and leaves v1's rows in place until the plugin is uninstalled.
 	 *
-	 * A field an extension added to a group moves to the row dws_ic_{group}_{id}, where v1's getters read it, unless its id cannot name an option. The seeding step that follows stores the default of each setting this step leaves absent.
+	 * A field an extension added to a group moves to the row tiparna_ic_{group}_{id}, where v1's getters read it, unless its id cannot name an option. The seeding step that follows stores the default of each setting this step leaves absent.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -63,17 +65,17 @@ final class Migrations {
 	protected static function copy_v1_settings(): void {
 		$fields = array(
 			'general' => array(
-				'post-types'              => 'dws_ic_post_types',
-				'enable-private-comments' => 'dws_ic_private_comments_enabled',
+				'post-types'              => 'tiparna_ic_post_types',
+				'enable-private-comments' => 'tiparna_ic_private_comments_enabled',
 			),
 			'plugin'  => array(
-				'remove-data-uninstall' => 'dws_ic_delete_data',
+				'remove-data-uninstall' => 'tiparna_ic_delete_data',
 			),
 		);
 		foreach ( $fields as $group => $keys ) {
 			$row = get_option( "dws-internal-comments_$group" );
 			foreach ( \is_array( $row ) ? $row : array() as $id => $value ) {
-				$key = $keys[ $id ] ?? ( 1 === \preg_match( '/^[a-z0-9_-]+$/', (string) $id ) ? "dws_ic_{$group}_$id" : null );
+				$key = $keys[ $id ] ?? ( 1 === \preg_match( '/^[a-z0-9_-]+$/', (string) $id ) ? "tiparna_ic_{$group}_$id" : null );
 				if ( \is_null( $key ) || false !== get_option( $key ) ) {
 					continue;
 				}
@@ -103,6 +105,63 @@ final class Migrations {
 			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
+		}
+	}
+
+	/**
+	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and takes v1's name from it.
+	 *
+	 * It renames each capability inside the stored roles in one statement, since another plugin's migration can write the same row at the same moment.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @throws  \RuntimeException Thrown when a query fails.
+	 *
+	 * @return  void
+	 */
+	protected static function rename_v1_capabilities(): void {
+		global $wpdb;
+
+		$option = wp_roles()->role_key;
+		$token  = static fn ( string $name ): string => \sprintf( 's:%d:"%s";', \strlen( $name ), $name ); // A name as PHP serializes it.
+		foreach ( Capabilities::V1_NAMES as $v1_name ) {
+			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale; the cache is cleared below.
+			if ( false === $renamed ) {
+				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+			}
+		}
+
+		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
+		wp_roles()->for_site();
+	}
+
+	/**
+	 * Renames the comment meta v1's premium edition stored: the mark of a private comment, and the revisions it recorded on any comment.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @throws  \RuntimeException Thrown when a query fails.
+	 *
+	 * @return  void
+	 */
+	protected static function rename_v1_comment_meta(): void {
+		global $wpdb;
+
+		$wpdb->flush();
+		$revisions = $wpdb->esc_like( '_dws_ic_' ) . '%';
+		$ids       = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT comment_id FROM %i WHERE meta_key = %s OR meta_key LIKE %s', $wpdb->commentmeta, 'dws_ic_is_private', $revisions ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- v1's keys carry a revision's id, so no metadata API lists them.
+		$renamed   = '' === $wpdb->last_error
+			&& false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = %s WHERE meta_key = %s', $wpdb->commentmeta, '_tiparna_ic_is_private', 'dws_ic_is_private' ) ?? '' ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
+			&& false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = REPLACE( meta_key, %s, %s ) WHERE meta_key LIKE %s', $wpdb->commentmeta, '_dws_ic_', '_tiparna_ic_', $revisions ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
+		wp_cache_delete_multiple( wp_parse_id_list( $ids ), 'comment_meta' );
+		if ( ! $renamed ) {
+			throw new \RuntimeException( "v1's comment meta could not be renamed." );
 		}
 	}
 

@@ -11,11 +11,11 @@ final class MetadataTest extends TestCase {
 	protected const string TRANSLATION = 'Translated & renamed plugin';
 
 	public function test_the_slug_is_the_text_domain_wordpress_lists(): void {
-		self::assertSame( self::get_listed_header( 'TextDomain' ), dws_lowc_get_plugin_slug() );
+		self::assertSame( self::get_listed_header( 'TextDomain' ), tiparna_lowc_get_plugin_slug() );
 	}
 
 	public function test_the_version_is_the_one_wordpress_lists(): void {
-		self::assertSame( self::get_listed_header( 'Version' ), dws_lowc_get_plugin_version() );
+		self::assertSame( self::get_listed_header( 'Version' ), tiparna_lowc_get_plugin_version() );
 	}
 
 	public function test_the_name_is_translated_once_init_has_fired(): void {
@@ -24,7 +24,7 @@ final class MetadataTest extends TestCase {
 		add_filter( 'gettext_' . Plugin::SLUG, $translate, 10, 2 );
 
 		try {
-			self::assertSame( self::TRANSLATION, dws_lowc_get_plugin_name() );
+			self::assertSame( self::TRANSLATION, tiparna_lowc_get_plugin_name() );
 		} finally {
 			remove_filter( 'gettext_' . Plugin::SLUG, $translate );
 		}
@@ -38,7 +38,7 @@ final class MetadataTest extends TestCase {
 		add_filter( 'gettext_' . Plugin::SLUG, $translate, 10, 2 );
 
 		try {
-			self::assertSame( self::get_listed_header( 'Name' ), dws_lowc_get_plugin_name() );
+			self::assertSame( self::get_listed_header( 'Name' ), tiparna_lowc_get_plugin_name() );
 		} finally {
 			remove_filter( 'gettext_' . Plugin::SLUG, $translate );
 			$wp_actions['init'] = $fired;
@@ -46,7 +46,7 @@ final class MetadataTest extends TestCase {
 	}
 
 	protected static function get_listed_header( string $header ): string {
-		return get_plugins()[ plugin_basename( DWS_LOWC_FILE ) ][ $header ];
+		return get_plugins()[ plugin_basename( TIPARNA_LOWC_FILE ) ][ $header ];
 	}
 
 	protected static function translate_name(): \Closure {

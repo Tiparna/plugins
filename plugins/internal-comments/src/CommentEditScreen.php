@@ -65,7 +65,7 @@ final class CommentEditScreen implements ComponentInterface {
 	 * @return  void
 	 */
 	public function add_revisions_meta_box( mixed $comment ): void {
-		if ( $comment instanceof \WP_Comment && Comments::TYPE === $comment->comment_type && current_user_can( 'see_dws_internal_comment', (int) $comment->comment_ID ) ) {
+		if ( $comment instanceof \WP_Comment && Comments::TYPE === $comment->comment_type && current_user_can( 'see_tiparna_internal_comment', (int) $comment->comment_ID ) ) {
 			add_meta_box( 'tiparna-internal-comments-revisions', __( 'Revision history', 'internal-comments' ), array( $this, 'render_revisions' ), 'comment', 'normal' );
 		}
 	}
@@ -81,7 +81,7 @@ final class CommentEditScreen implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_revisions( \WP_Comment $comment ): void {
-		$revisions = new \DWS_Internal_Comment( $comment )->get_revisions();
+		$revisions = new \Tiparna_Internal_Comment( $comment )->get_revisions();
 		if ( array() === $revisions ) {
 			echo '<p>' . esc_html__( 'No earlier versions of this comment are recorded.', 'internal-comments' ) . '</p>';
 			return;
@@ -127,12 +127,12 @@ final class CommentEditScreen implements ComponentInterface {
 	 * @return  mixed
 	 */
 	public function add_privacy_field( mixed $html, \WP_Comment $comment ): mixed {
-		$is_private = dws_ic_is_private_comment( $comment );
+		$is_private = tiparna_ic_is_private_comment( $comment );
 		if ( \is_null( $is_private ) || ( ! $is_private && ! Options::get_bool( Options::PRIVATE_COMMENTS ) ) ) {
 			return $html;
 		}
 
-		$can_choose = get_current_user_id() === (int) $comment->user_id && current_user_can( Capabilities::INSERT_PRIVATE ) && true !== dws_ic_is_private_comment( (int) $comment->comment_parent ) && ( $is_private || ! Comments::has_replies( (int) $comment->comment_ID ) );
+		$can_choose = get_current_user_id() === (int) $comment->user_id && current_user_can( Capabilities::INSERT_PRIVATE ) && true !== tiparna_ic_is_private_comment( (int) $comment->comment_parent ) && ( $is_private || ! Comments::has_replies( (int) $comment->comment_ID ) );
 		\ob_start();
 		?>
 		<div class="misc-pub-section misc-pub-tiparna-ic-private">

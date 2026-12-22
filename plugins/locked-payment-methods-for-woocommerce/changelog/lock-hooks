@@ -1,4 +1,4 @@
 Significance: minor
 Type: added
 
-locked_payment_methods_for_woocommerce/payment_method/locked_ids, which locks more payment methods, locked_payment_methods_for_woocommerce/payment_method/should_lock, which judges a payment method for the paying user and the order being paid, and dws_lpmwc_is_payment_method_locked().
+locked_payment_methods_for_woocommerce/payment_method/locked_ids, which locks more payment methods, locked_payment_methods_for_woocommerce/payment_method/should_lock, which judges a payment method for the paying user and the order being paid, and tiparna_lpmwc_is_payment_method_locked().

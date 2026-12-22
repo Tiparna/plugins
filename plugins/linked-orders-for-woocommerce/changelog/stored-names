@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Order links move from the _dws_lo_ order meta to _tiparna_lowc_, such as _tiparna_lowc_parent, the source of the orders the plugin creates from dws-linking to tiparna-linking, and the capabilities create_dws_linked_children, see_dws_order_links, see_dws_linked_orders_metabox and see_dws_linked_orders_column to the same names with tiparna in place of dws, for every role that holds or is denied one. The update moves them once, existing orders included, and no old name keeps working, so code that reads the meta or the source or checks a capability needs the new name, as does a capability given to a single user.

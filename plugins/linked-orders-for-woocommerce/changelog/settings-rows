@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The settings move from v1's dws-lowc_general_max-depth, dws-lowc_general_autocomplete-descendants and dws-lowc_plugin_remove-data-uninstall options to tiparna_lowc_max_depth, tiparna_lowc_autocomplete_descendants and tiparna_lowc_delete_data, copied there on update. v1's options stay as they were until uninstall, so code that reads them directly sees their values at the update. A field an extension adds through a group's get_group_fields filter stores in tiparna_lowc_{group}_{id}, which get_option() reads.

@@ -10,8 +10,8 @@ test.describe( 'Admin screens', () => {
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		restoreOptions = keepOptions( {
-			dws_lpmwc_locked_payment_methods: [ 'cod' ],
-			dws_lpmwc_unlock_via_orders: 'yes',
+			tiparna_lpmwc_locked_payment_methods: [ 'cod' ],
+			tiparna_lpmwc_unlock_via_orders: 'yes',
 		} );
 		customer = Number(
 			cli(
@@ -44,14 +44,14 @@ test.describe( 'Admin screens', () => {
 	} ) => {
 		await admin.visitAdminPage(
 			'admin.php',
-			'page=wc-settings&tab=advanced&section=dws-locked-payment-methods'
+			'page=wc-settings&tab=advanced&section=tiparna-locked-payment-methods'
 		);
 		await expect(
-			page.locator( '#dws_lpmwc_unlock_via_user_roles' )
+			page.locator( '#tiparna_lpmwc_unlock_via_user_roles' )
 		).toBeVisible();
 
 		const results = await new AxeBuilder( { page } )
-			.include( '[id^="dws_lpmwc_"]' )
+			.include( '[id^="tiparna_lpmwc_"]' )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 	} );
@@ -66,7 +66,7 @@ test.describe( 'Admin screens', () => {
 		).toBeVisible();
 
 		const results = await new AxeBuilder( { page } )
-			.include( '[name^="dws_lpmwc_user_profile"]' )
+			.include( '[name^="tiparna_lpmwc_user_profile"]' )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 	} );
@@ -79,13 +79,13 @@ test.describe( 'Admin screens', () => {
 			'admin.php',
 			`page=wc-orders&action=edit&id=${ order }`
 		);
-		const box = page.locator( '#dws_lpmwc_order' );
+		const box = page.locator( '#tiparna_lpmwc_order' );
 		await expect(
 			box.getByRole( 'checkbox', { name: 'Cash on delivery' } )
 		).toBeVisible();
 
 		const results = await new AxeBuilder( { page } )
-			.include( '#dws_lpmwc_order' )
+			.include( '#tiparna_lpmwc_order' )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 	} );

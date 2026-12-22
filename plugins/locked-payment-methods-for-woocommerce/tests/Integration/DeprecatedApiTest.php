@@ -71,15 +71,15 @@ final class DeprecatedApiTest extends TestCase {
 	public function test_the_v1_getters_answer_from_the_plugin_header(): void {
 		$header = self::read_header();
 
-		self::assertSame( dws_lpmwc_get_plugin_name(), dws_lpmwc_name() );
+		self::assertSame( tiparna_lpmwc_get_plugin_name(), dws_lpmwc_name() );
 		self::assertSame( $header['Version'], dws_lpmwc_version() );
-		self::assertSame( DWS_LPMWC_FILE, dws_lpmwc_path() );
+		self::assertSame( TIPARNA_LPMWC_FILE, dws_lpmwc_path() );
 		self::assertSame( $header['RequiresPHP'], dws_lpmwc_min_php() );
 		self::assertSame( $header['RequiresWP'], dws_lpmwc_min_wp() );
 		self::assertSame(
 			array(
-				array( 'dws_lpmwc_name', 'dws_lpmwc_get_plugin_name()' ),
-				array( 'dws_lpmwc_version', 'dws_lpmwc_get_plugin_version()' ),
+				array( 'dws_lpmwc_name', 'tiparna_lpmwc_get_plugin_name()' ),
+				array( 'dws_lpmwc_version', 'tiparna_lpmwc_get_plugin_version()' ),
 				array( 'dws_lpmwc_path', '' ),
 				array( 'dws_lpmwc_min_php', '' ),
 				array( 'dws_lpmwc_min_wp', '' ),
@@ -93,7 +93,7 @@ final class DeprecatedApiTest extends TestCase {
 
 		self::assertSame( 'Locked Payment Methods for WooCommerce', DWS_LPMWC_NAME );
 		self::assertSame( $header['Version'], DWS_LPMWC_VERSION );
-		self::assertSame( DWS_LPMWC_FILE, DWS_LPMWC_PATH );
+		self::assertSame( TIPARNA_LPMWC_FILE, DWS_LPMWC_PATH );
 		self::assertSame( $header['RequiresPHP'], DWS_LPMWC_MIN_PHP );
 		self::assertSame( $header['RequiresWP'], DWS_LPMWC_MIN_WP );
 	}
@@ -143,7 +143,7 @@ final class DeprecatedApiTest extends TestCase {
 			$this->deprecated
 		);
 		foreach ( array( 'locked_payment_methods_for_woocommerce/boot/succeeded', 'locked_payment_methods_for_woocommerce/boot/failed' ) as $hook ) {
-			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( DWS_LPMWC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
+			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( TIPARNA_LPMWC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
 			self::assertCount( 1, $relays, $hook );
 		}
 	}
@@ -165,7 +165,7 @@ final class DeprecatedApiTest extends TestCase {
 		}
 
 		self::assertSame( array( array( true, 'bacs', self::$users['customer'] ), array( true, 'bacs', self::$users['shop_manager'] ) ), $seen );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_for_user', 'dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
+		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_for_user', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 		self::assertContains( array( $v1, 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
 	}
 
@@ -201,7 +201,7 @@ final class DeprecatedApiTest extends TestCase {
 	public function test_v1s_order_checks_answer_locked_until_the_plugin_has_booted(): void {
 		update_option( Options::UNLOCK_VIA_ORDERS, 'yes' );
 		$order = wc_create_order( array( 'customer_id' => self::$users['shop_manager'] ) );
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
 		$checks = 'array( dws_lpmwc_check_payment_method_access_via_wc_order_meta( "cod", ' . $order->get_id() . ' ), dws_lpmwc_check_payment_method_access_for_wc_order( "cod", ' . $order->get_id() . ' ) )';
 
@@ -230,7 +230,7 @@ final class DeprecatedApiTest extends TestCase {
 
 	public function test_v1s_per_strategy_checks_answer_from_their_strategy_alone_and_true_while_it_is_off(): void {
 		$order = wc_create_order();
-		$order->update_meta_data( '_dws_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
 		$checks = 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['customer'] . ' ), dws_lpmwc_check_payment_method_access_via_user_meta( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_wc_order_meta( "cod", ' . $order->get_id() . ' ) ) );';
 
@@ -250,7 +250,7 @@ final class DeprecatedApiTest extends TestCase {
 
 		self::assertSame( '[false,true,true,false]', $on['last'], $on['output'] );
 		self::assertSame( '[true,true,true,true]', $off['last'], $off['output'] );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_user_roles', 'dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
+		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_user_roles', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 
 	public function test_v1s_setting_readers_map_v1s_ids_to_the_plugins_options_through_v1s_filters(): void {
@@ -275,7 +275,7 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertContains( array( $group, 'option_' . Options::FULL_ACCESS_ROLES ), $this->deprecated );
 		self::assertContains( array( $group, 'locked_payment_methods_for_woocommerce/payment_method/locked_ids' ), $this->deprecated );
 		self::assertNotContains( array( $page, 'option_' . Options::FULL_ACCESS_ROLES ), $this->deprecated ); // No callback hooks the page's filter, so it reports no deprecation.
-		self::assertContains( array( 'dws_lpmwc_get_validated_general_setting', 'dws_lpmwc_get_locked_payment_method_ids(), the locked_payment_methods_for_woocommerce/payment_method/locked_ids filter or dws_lpmwc_is_payment_method_locked()' ), $this->deprecated );
+		self::assertContains( array( 'dws_lpmwc_get_validated_general_setting', 'tiparna_lpmwc_get_locked_payment_method_ids(), the locked_payment_methods_for_woocommerce/payment_method/locked_ids filter or tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 		self::assertContains( array( 'dws_lpmwc_get_validated_setting', 'get_option() on ' . Options::UNLOCK_VIA_USER_ROLES ), $this->deprecated );
 		self::assertContains( array( 'dws_lpmwc_get_validated_setting', 'get_option() on ' . Options::FULL_ACCESS_ROLES ), $this->deprecated );
 		self::assertContains( array( 'dws_lpmwc_get_raw_setting', 'get_option() on ' . Options::UNLOCK_VIA_USER_ROLES ), $this->deprecated );
@@ -284,7 +284,7 @@ final class DeprecatedApiTest extends TestCase {
 
 	public function test_v1s_setting_readers_take_a_group_with_its_settings_suffix_and_read_a_field_an_extension_added(): void {
 		update_option( Options::UNLOCK_VIA_USER_ROLES, 'yes' );
-		update_option( 'dws-wc-lpm_general_acme-note', 'Ask for a deposit.' );
+		update_option( 'tiparna_lpmwc_general_acme-note', 'Ask for a deposit.' );
 
 		try {
 			self::assertTrue( dws_lpmwc_get_validated_setting( 'unlock-via-user-role', 'general-settings' ) );
@@ -293,10 +293,10 @@ final class DeprecatedApiTest extends TestCase {
 			self::assertSame( 'Ask for a deposit.', dws_lpmwc_get_validated_setting( 'general/acme-note' ) );
 			self::assertNull( dws_lpmwc_get_raw_setting( 'acme-missing', 'general' ) );
 		} finally {
-			delete_option( 'dws-wc-lpm_general_acme-note' );
+			delete_option( 'tiparna_lpmwc_general_acme-note' );
 		}
 
-		self::assertContains( array( 'dws_lpmwc_get_raw_setting', 'get_option() on dws-wc-lpm_general_acme-note' ), $this->deprecated );
+		self::assertContains( array( 'dws_lpmwc_get_raw_setting', 'get_option() on tiparna_lpmwc_general_acme-note' ), $this->deprecated );
 	}
 
 	public function test_v1s_validator_gives_a_null_value_the_settings_default(): void {
@@ -367,7 +367,7 @@ final class DeprecatedApiTest extends TestCase {
 
 	protected static function read_header(): array {
 		return get_file_data(
-			DWS_LPMWC_FILE,
+			TIPARNA_LPMWC_FILE,
 			array(
 				'Version'     => 'Version',
 				'RequiresWP'  => 'Requires at least',

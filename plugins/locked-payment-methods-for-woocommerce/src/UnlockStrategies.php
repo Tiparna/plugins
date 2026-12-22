@@ -22,7 +22,7 @@ final class UnlockStrategies implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array<string, \DWS_LPMWC_Unlock_Strategy>
+	 * @var     array<string, \Tiparna_LPMWC_Unlock_Strategy>
 	 */
 	protected static array $strategies = array();
 
@@ -67,11 +67,11 @@ final class UnlockStrategies implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \DWS_LPMWC_Unlock_Strategy $strategy The strategy.
+	 * @param   \Tiparna_LPMWC_Unlock_Strategy $strategy The strategy.
 	 *
 	 * @return  bool
 	 */
-	public static function register( \DWS_LPMWC_Unlock_Strategy $strategy ): bool {
+	public static function register( \Tiparna_LPMWC_Unlock_Strategy $strategy ): bool {
 		$id = $strategy->get_id();
 		if ( isset( self::$strategies[ $id ] ) ) {
 			_doing_it_wrong( __METHOD__, esc_html( "The unlock strategy '$id' is registered already." ), '2.0.0' );
@@ -90,9 +90,9 @@ final class UnlockStrategies implements ComponentInterface {
 	 *
 	 * @param   string $id The strategy's id.
 	 *
-	 * @return  \DWS_LPMWC_Unlock_Strategy|null
+	 * @return  \Tiparna_LPMWC_Unlock_Strategy|null
 	 */
-	public static function get( string $id ): ?\DWS_LPMWC_Unlock_Strategy {
+	public static function get( string $id ): ?\Tiparna_LPMWC_Unlock_Strategy {
 		return 0 < did_action( 'locked_payment_methods_for_woocommerce/boot/succeeded' ) ? self::$strategies[ $id ] ?? null : null;
 	}
 
@@ -102,7 +102,7 @@ final class UnlockStrategies implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  array<string, \DWS_LPMWC_Unlock_Strategy>
+	 * @return  array<string, \Tiparna_LPMWC_Unlock_Strategy>
 	 */
 	public static function get_all(): array {
 		return 0 < did_action( 'locked_payment_methods_for_woocommerce/boot/succeeded' ) ? self::$strategies : array();
@@ -120,9 +120,9 @@ final class UnlockStrategies implements ComponentInterface {
 	 * @param   int    $user_id    The paying user, or 0 for a guest.
 	 * @param   int    $order_id   The order being paid, or 0 off its payment page.
 	 *
-	 * @return  \DWS_LPMWC_Unlock_Strategy|null
+	 * @return  \Tiparna_LPMWC_Unlock_Strategy|null
 	 */
-	public function find( string $gateway_id, int $user_id, int $order_id ): ?\DWS_LPMWC_Unlock_Strategy {
+	public function find( string $gateway_id, int $user_id, int $order_id ): ?\Tiparna_LPMWC_Unlock_Strategy {
 		foreach ( self::$strategies as $id => $strategy ) {
 			try {
 				if ( $strategy->unlocks( $gateway_id, $user_id, $order_id ) ) {
