@@ -149,34 +149,33 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	// region HOOKS
 
 	/**
-	 * Adds a link to the settings page in front of the plugin's links on the Plugins screen.
+	 * Adds the link to the plugin's page first in its row on the Plugins screen, under v1's settings key.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   array<array-key, string> $links The plugin's action links.
+	 * @param   string[] $links The row's action links.
 	 *
-	 * @return  array<array-key, string>
+	 * @return  string[]
 	 */
 	public function add_settings_link( array $links ): array {
-		\array_unshift( $links, \sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ), esc_html__( 'Settings', 'internal-comments' ) ) );
-		return $links;
+		return array( 'settings' => \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ), esc_attr__( 'View settings', 'internal-comments' ), esc_html__( 'Settings', 'internal-comments' ) ) ) + $links;
 	}
 
 	/**
-	 * Adds a link to the plugin's support forum to its row on the Plugins screen.
+	 * Adds the link to the plugin's support forum to its row on the Plugins screen, under v1's support key.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   array<array-key, string> $meta     The row's meta links.
-	 * @param   string                   $basename The basename of the plugin the row shows.
+	 * @param   string[] $meta     The row's meta links.
+	 * @param   string   $basename The basename of the row's plugin.
 	 *
-	 * @return  array<array-key, string>
+	 * @return  string[]
 	 */
 	public function add_support_link( array $meta, string $basename ): array {
 		if ( plugin_basename( TIPARNA_IC_FILE ) === $basename ) {
-			$meta[] = \sprintf( '<a href="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/internal-comments/' ), esc_html__( 'Community support', 'internal-comments' ) );
+			$meta['support'] = \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/internal-comments/' ), esc_attr__( 'Visit community forums', 'internal-comments' ), esc_html__( 'Community support', 'internal-comments' ) );
 		}
 
 		return $meta;

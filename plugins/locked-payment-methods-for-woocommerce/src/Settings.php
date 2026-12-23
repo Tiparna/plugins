@@ -76,13 +76,13 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		$choices = \array_map(
 			static fn ( \WC_Payment_Gateway $gateway ): string => 'yes' === $gateway->enabled // @phpstan-ignore argument.type (WooCommerce's registry holds only WC_Payment_Gateway instances, which its stubs leave untyped.)
 				? $gateway->get_title()
-				/* translators: %s: payment method title. */
+				/* translators: %s: The payment method's title. */
 				: \sprintf( __( '%s (disabled)', 'locked-payment-methods-for-woocommerce' ), $gateway->get_title() ),
 			WC()->payment_gateways()->payment_gateways()
 		);
 		// WooCommerce saves only the choices it renders, so a locked method whose plugin is inactive stays a choice, or a save would unlock it.
 		foreach ( Options::get_list( Options::LOCKED_METHODS ) as $id ) {
-			/* translators: %s: payment method id. */
+			/* translators: %s: The payment method's id. */
 			$choices[ $id ] ??= \sprintf( __( '%s (not available)', 'locked-payment-methods-for-woocommerce' ), $id );
 		}
 
@@ -99,9 +99,9 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 				),
 				array(
 					'id'      => Options::DELETE_DATA,
-					'title'   => __( 'Remove all data on uninstallation?', 'locked-payment-methods-for-woocommerce' ),
+					'title'   => __( 'Remove all data on uninstallation', 'locked-payment-methods-for-woocommerce' ),
 					'type'    => 'checkbox',
-					'desc'    => __( 'Delete the plugin\'s data when it is uninstalled, so it must be configured again if it is installed later', 'locked-payment-methods-for-woocommerce' ),
+					'desc'    => __( 'Delete the plugin\'s settings and every unlocked payment method when it is uninstalled, which cannot be undone', 'locked-payment-methods-for-woocommerce' ),
 					'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
 				),
 				...UnlockStrategySettings::get_settings_fields(),
@@ -148,7 +148,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	// region HOOKS
 
 	/**
-	 * Adds the link to the plugin's section to its row on the Plugins screen.
+	 * Adds the link to the plugin's section first in its row on the Plugins screen, under v1's settings key.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -158,12 +158,11 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 * @return  string[]
 	 */
 	public function add_settings_link( array $links ): array {
-		\array_unshift( $links, \sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION ) ), esc_html__( 'Settings', 'locked-payment-methods-for-woocommerce' ) ) );
-		return $links;
+		return array( 'settings' => \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION ) ), esc_attr__( 'View settings', 'locked-payment-methods-for-woocommerce' ), esc_html__( 'Settings', 'locked-payment-methods-for-woocommerce' ) ) ) + $links;
 	}
 
 	/**
-	 * Adds the link to the plugin's support forum to its row on the Plugins screen.
+	 * Adds the link to the plugin's support forum to its row on the Plugins screen, under v1's support key.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -175,7 +174,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 */
 	public function add_support_link( array $meta, string $basename ): array {
 		if ( plugin_basename( TIPARNA_LPMWC_FILE ) === $basename ) {
-			$meta[] = \sprintf( '<a href="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/locked-payment-methods-for-woocommerce/' ), esc_html__( 'Community support', 'locked-payment-methods-for-woocommerce' ) );
+			$meta['support'] = \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/locked-payment-methods-for-woocommerce/' ), esc_attr__( 'Visit community forums', 'locked-payment-methods-for-woocommerce' ), esc_html__( 'Community support', 'locked-payment-methods-for-woocommerce' ) );
 		}
 
 		return $meta;

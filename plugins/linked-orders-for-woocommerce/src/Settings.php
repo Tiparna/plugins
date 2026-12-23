@@ -93,7 +93,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 			Options::DELETE_DATA  => array(
 				'title'   => __( 'Remove all data on uninstallation', 'linked-orders-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'desc'    => __( 'Delete the plugin\'s settings and the links between orders when the plugin is deleted. This cannot be undone.', 'linked-orders-for-woocommerce' ),
+				'desc'    => __( 'Delete the plugin\'s settings and the links between orders when it is uninstalled, which cannot be undone', 'linked-orders-for-woocommerce' ),
 				'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
 			),
 		);
