@@ -8,13 +8,17 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Options;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class CommentsTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsDeprecationsTrait;
+	use RestoresOptionsTrait;
+
+	protected const array OPTIONS = array( Options::POST_TYPES );
 
 	protected int $post;
 
@@ -58,10 +62,8 @@ final class CommentsTest extends TestCase {
 
 		$comment = get_comment( (int) $id );
 		self::assertInstanceOf( \WP_Comment::class, $comment );
-		self::assertSame( 'tiparna_internal', Comments::TYPE );
-		self::assertSame( 'tiparna_internal', Comments::STATUS );
-		self::assertSame( Comments::TYPE, $comment->comment_type );
-		self::assertSame( Comments::STATUS, $comment->comment_approved );
+		self::assertSame( 'tiparna_internal', $comment->comment_type );
+		self::assertSame( 'tiparna_internal', $comment->comment_approved );
 		self::assertSame( 'A back\\slashed note', $comment->comment_content );
 		self::assertSame( (string) $this->admin, $comment->user_id );
 		self::assertSame( 'Comments Admin', $comment->comment_author );
@@ -109,16 +111,11 @@ final class CommentsTest extends TestCase {
 	}
 
 	public function test_a_post_supports_internal_comments_when_its_type_is_selected(): void {
-		$stored = get_option( Options::POST_TYPES );
 		update_option( Options::POST_TYPES, array( 'page' ) );
+		self::assertFalse( tiparna_ic_is_selected_post_type( $this->post ) );
 
-		try {
-			self::assertFalse( tiparna_ic_is_selected_post_type( $this->post ) );
-			update_option( Options::POST_TYPES, array( 'post' ) );
-			self::assertTrue( tiparna_ic_is_selected_post_type( $this->post ) );
-		} finally {
-			update_option( Options::POST_TYPES, $stored );
-		}
+		update_option( Options::POST_TYPES, array( 'post' ) );
+		self::assertTrue( tiparna_ic_is_selected_post_type( $this->post ) );
 	}
 
 	public function test_the_internal_comments_of_a_post_read_threaded_as_models(): void {

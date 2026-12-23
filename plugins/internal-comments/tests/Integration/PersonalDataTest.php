@@ -7,12 +7,12 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 
 // WordPress's own exporter and eraser query only the public statuses, which leave internal comments out.
 #[CoversNothing]
 final class PersonalDataTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 
 	protected const string EMAIL = 'ic-privacy-staff@example.org';
 

@@ -15,7 +15,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\OrderStorageTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
@@ -25,7 +25,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class OrderStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use OrderStorageTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;

@@ -9,50 +9,27 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\CommentEditScreen;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Options;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
-use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( CommentEditScreen::class )]
 final class CommentEditScreenTest extends TestCase {
-	use InsertsUsersTrait;
-	use RecordsDeprecationsTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
+	use RestoresOptionsTrait;
 
-	protected static array $users = array();
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	protected int $post;
 
-	protected array $stored = array();
-
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
-		foreach ( array( 'administrator', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-screens-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-screens-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-screens', 'administrator', 'editor' );
 	}
 
 	#[Before]
 	protected function create_post(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'post' ) );
 		$this->post = (int) wp_insert_post(
 			array(
@@ -66,11 +43,7 @@ final class CommentEditScreenTest extends TestCase {
 	#[After]
 	protected function delete_post(): void {
 		wp_delete_post( $this->post, true );
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
-		unset( $_GET['comment_type'] );
 	}
 
 	public function test_the_edit_screen_of_an_internal_comment_shows_its_revisions_and_its_author_its_privacy(): void {

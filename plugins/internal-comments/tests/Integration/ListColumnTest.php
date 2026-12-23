@@ -13,55 +13,34 @@ use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\InternalComments\Tests\Support\RegistersHooksTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( ListColumn::class )]
 final class ListColumnTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use RecordsDeprecationsTrait;
 	use RegistersHooksTrait;
+	use RestoresOptionsTrait;
+
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	// WordPress reports a deprecated hook only when something listens on it.
 	protected const string V1_PRECEDING_COLUMN = 'internal_comments/wp_table_output/insert_after';
 
-	protected static array $users = array();
-
 	protected int $post;
-
-	protected array $stored = array();
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
-		foreach ( array( 'administrator', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-screens-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-screens-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-screens', 'administrator', 'editor' );
 	}
 
 	#[Before]
 	protected function create_post(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'post' ) );
 		$this->register( new ListColumn( self::make_assets() ) );
 		$this->post = (int) wp_insert_post(
@@ -76,11 +55,7 @@ final class ListColumnTest extends TestCase {
 	#[After]
 	protected function delete_post(): void {
 		wp_delete_post( $this->post, true );
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
-		unset( $_GET['comment_type'] );
 	}
 
 	public function test_the_posts_list_column_follows_the_comments_column_and_passes_v1s_filter_first(): void {
@@ -157,38 +132,19 @@ final class ListColumnTest extends TestCase {
 
 	// v1 showed the column and loaded its quick view only for users who may see internal comments.
 	public function test_the_column_and_its_assets_need_the_capability_to_see_internal_comments(): void {
-		$screens = new ListColumn( self::make_assets() );
-		get_role( 'editor' )?->remove_cap( Capabilities::SEE );
-		wp_set_current_user( self::$users['editor'] );
-		wp_get_current_user()->get_role_caps();
+		$columns = static fn (): array => apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) );
+		$loads   = static function (): bool {
+			new ListColumn( self::make_assets() )->enqueue_list_assets( 'edit.php' );
+			return wp_script_is( 'internal-comments-quick-view' );
+		};
 
-		try {
-			$column = apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) );
-			$screens->enqueue_list_assets( 'edit.php' );
-			$loaded = wp_script_is( 'internal-comments-quick-view' );
-		} finally {
-			get_role( 'editor' )?->add_cap( Capabilities::SEE );
-			wp_get_current_user()->get_role_caps();
-			wp_dequeue_script( 'internal-comments-quick-view' );
-			wp_dequeue_style( 'internal-comments-quick-view' );
-		}
-
-		self::assertArrayNotHasKey( ListColumn::COLUMN, $column );
-		self::assertFalse( $loaded );
-		self::assertArrayHasKey( ListColumn::COLUMN, apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) ) );
+		self::assertArrayNotHasKey( ListColumn::COLUMN, self::without( array( Capabilities::SEE ), $columns ) );
+		self::assertFalse( self::without( array( Capabilities::SEE ), $loads ) );
+		self::assertArrayHasKey( ListColumn::COLUMN, $columns() );
 	}
 
 	public function test_the_column_needs_its_own_capability(): void {
-		get_role( 'editor' )?->remove_cap( Capabilities::SEE_COLUMN );
-		wp_set_current_user( self::$users['editor'] );
-		wp_get_current_user()->get_role_caps();
-
-		try {
-			$columns = apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) );
-		} finally {
-			get_role( 'editor' )?->add_cap( Capabilities::SEE_COLUMN );
-			wp_get_current_user()->get_role_caps();
-		}
+		$columns = self::without( array( Capabilities::SEE_COLUMN ), static fn (): array => apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) ) );
 
 		self::assertArrayNotHasKey( ListColumn::COLUMN, $columns );
 	}

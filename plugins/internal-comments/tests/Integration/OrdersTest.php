@@ -17,52 +17,31 @@ use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\OrderStorageTrait;
 use Tiparna\InternalComments\Tests\Support\RegistersHooksTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 // Orders live in WooCommerce's order tables, in the posts table, or in both, so each row runs on every storage.
 #[CoversNothing]
 final class OrdersTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use OrderStorageTrait;
 	use RegistersHooksTrait;
+	use RestoresOptionsTrait;
 
-	protected static array $users = array();
-
-	protected array $stored = array();
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
 		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
-		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-orders-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-orders-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-orders', 'administrator', 'shop_manager', 'editor' );
 	}
 
 	#[Before]
 	protected function select_orders(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'shop_order' ) );
 	}
 
@@ -79,9 +58,6 @@ final class OrdersTest extends TestCase {
 	protected function restore_settings(): void {
 		global $wp_meta_boxes;
 		$wp_meta_boxes = array();
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
 	}
 

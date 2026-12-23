@@ -7,13 +7,13 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 #[Group( 'multisite' )]
 final class MultisiteTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RunsRequestsTrait;
 
 	public function test_the_plugin_boots_on_another_site_of_the_network_and_stores_its_settings_there(): void {

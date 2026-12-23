@@ -13,21 +13,23 @@ use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( MetaBox::class )]
 final class MetaBoxTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use RecordsDeprecationsTrait;
+	use RestoresOptionsTrait;
 
-	protected static array $users = array();
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	protected int $post;
 
 	protected int $page;
-
-	protected array $stored = array();
 
 	// WordPress reports a deprecated hook only when something listens on it.
 	protected const array V1_HOOKS = array(
@@ -42,34 +44,11 @@ final class MetaBoxTest extends TestCase {
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
-		foreach ( array( 'administrator', 'editor', 'subscriber' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-meta-box-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-meta-box-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-meta-box', 'administrator', 'editor', 'subscriber' );
 	}
 
 	#[Before]
 	protected function create_posts(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'post' ) );
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
 		foreach ( array( 'post', 'page' ) as $type ) {
@@ -90,9 +69,6 @@ final class MetaBoxTest extends TestCase {
 		$wp_meta_boxes = array();
 		wp_delete_post( $this->post, true );
 		wp_delete_post( $this->page, true );
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
 		wp_dequeue_script( 'internal-comments-meta-box' );
 		wp_dequeue_style( 'internal-comments-meta-box' );
@@ -106,46 +82,17 @@ final class MetaBoxTest extends TestCase {
 
 	// v1 showed the meta box only to users who may see internal comments.
 	public function test_the_meta_box_needs_the_capability_to_see_internal_comments(): void {
-		get_role( 'editor' )?->remove_cap( Capabilities::SEE );
-		wp_set_current_user( self::$users['editor'] );
-		wp_get_current_user()->get_role_caps();
-
-		try {
-			$without = $this->registers( 'editor', $this->post );
-		} finally {
-			get_role( 'editor' )?->add_cap( Capabilities::SEE );
-			wp_get_current_user()->get_role_caps();
-		}
-
-		self::assertFalse( $without );
+		self::assertFalse( self::without( array( Capabilities::SEE ), fn (): bool => $this->registers( 'editor', $this->post ) ) );
 		self::assertTrue( $this->registers( 'editor', $this->post ) );
 	}
 
 	// The meta box's own capability and the capability to post each refuse on their own, for a role that keeps the rest.
 	public function test_the_meta_box_and_its_form_each_need_their_own_capability(): void {
-		$role = get_role( 'editor' );
-		$role?->remove_cap( Capabilities::SEE_METABOX );
-		wp_set_current_user( self::$users['editor'] );
-		wp_get_current_user()->get_role_caps();
-		try {
-			$boxed = $this->registers( 'editor', $this->post );
-		} finally {
-			$role?->add_cap( Capabilities::SEE_METABOX );
-			wp_get_current_user()->get_role_caps();
-		}
+		$form = fn (): ?\Dom\Element => $this->render( 'editor' )->querySelector( 'textarea#tiparna-internal-comments-new-comment' );
 
-		$role?->remove_cap( Capabilities::INSERT );
-		wp_get_current_user()->get_role_caps();
-		try {
-			$form = $this->render( 'editor' )->querySelector( 'textarea#tiparna-internal-comments-new-comment' );
-		} finally {
-			$role?->add_cap( Capabilities::INSERT );
-			wp_get_current_user()->get_role_caps();
-		}
-
-		self::assertFalse( $boxed );
-		self::assertNull( $form );
-		self::assertNotNull( $this->render( 'editor' )->querySelector( 'textarea#tiparna-internal-comments-new-comment' ) );
+		self::assertFalse( self::without( array( Capabilities::SEE_METABOX ), fn (): bool => $this->registers( 'editor', $this->post ) ) );
+		self::assertNull( self::without( array( Capabilities::INSERT ), $form ) );
+		self::assertNotNull( $form() );
 	}
 
 	public function test_the_meta_box_lists_the_comments_and_the_forms_the_user_may_use(): void {
@@ -217,7 +164,7 @@ final class MetaBoxTest extends TestCase {
 		self::assertNull( $this->render( 'editor' )->querySelector( "#reply-$private" ) );
 	}
 
-	public function test_the_markup_hooks_fire_v1s_names_first_then_v2s(): void {
+	public function test_each_v1_markup_hook_names_its_v2_replacement_and_v2s_callbacks_reach_the_markup(): void {
 		$comment = $this->comment( 'Hooked' );
 		$classes = static fn ( array $classes ): array => \array_merge( $classes, array( 'from-v2' ) );
 		$action  = static function ( \Tiparna_IC_Comment $comment ): void {

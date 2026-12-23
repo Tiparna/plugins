@@ -19,7 +19,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notic
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
@@ -31,7 +31,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class GroupsStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsDeprecationsTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
@@ -43,34 +43,15 @@ final class GroupsStrategyTest extends TestCase {
 
 	protected static AdminNotices $notices;
 
-	protected static array $users = array();
-
 	protected array $groups = array();
 
 	// Groups is off by default, so the booted plugin runs no Groups strategy; the class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
 		self::$notices  = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		self::$strategy = new GroupsStrategy( self::$notices );
 		self::$strategy->register_hooks();
-		foreach ( array( 'administrator', 'shop_manager', 'customer', 'subscriber' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "lpm-groups-$role",
-					'user_pass'  => 'password',
-					'user_email' => "lpm-groups-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'lpm-groups', 'administrator', 'shop_manager', 'customer', 'subscriber' );
 	}
 
 	#[Before]

@@ -6,11 +6,11 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 
 #[CoversNothing]
 final class XmlRpcTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 
 	// XML-RPC's wp.getComments returns the comments of any status a user who moderates comments names, so a request defines a constant this process keeps.
 	#[RunInSeparateProcess]

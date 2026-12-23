@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
@@ -17,15 +17,13 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
 #[CoversClass( UserProfileStrategy::class )]
 final class UserProfileStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
 	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_PROFILES, Options::FULL_ACCESS_ROLES );
-
-	protected static array $users = array();
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
@@ -37,13 +35,6 @@ final class UserProfileStrategyTest extends TestCase {
 			self::$users[ $role ] = self::create_user( $role );
 		}
 		get_userdata( self::$users['editor'] )?->add_cap( 'edit_users' );
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
 	}
 
 	// The form evaluates its definition and saves an object once per request, so every row edits a customer of its own.

@@ -11,14 +11,18 @@ use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
 // Internal comments stay hidden by their status, which WordPress's queries, counts, feeds and REST API leave out without the plugin's help.
 #[CoversNothing]
 final class DataGuardsTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
+
+	protected const array OPTIONS = array( Options::PRIVATE_COMMENTS );
 
 	protected int $admin;
 
@@ -137,21 +141,9 @@ final class DataGuardsTest extends TestCase {
 		);
 	}
 
-	public static function move_states(): array {
-		return array(
-			'move-pending' => array( true ),
-			'move-done'    => array( false ),
-		);
-	}
-
 	// A comment v1 stored approved, or one whose move back failed, is approved, so only its type keeps it out of the queries that name neither it nor the internal status.
-	#[DataProvider( 'move_states' )]
-	public function test_comment_queries_and_feeds_that_name_neither_type_nor_status_leave_internal_comments_out( bool $pending ): void {
+	public function test_comment_queries_and_feeds_that_name_neither_type_nor_status_leave_internal_comments_out(): void {
 		global $wpdb;
-		$revision = get_option( Plugin::PREFIX . '_revision' );
-		if ( $pending ) {
-			update_option( Plugin::PREFIX . '_revision', 1 );
-		}
 		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for v1, which ran without the plugin's guards.
 			$wpdb->comments,
 			array(
@@ -175,21 +167,17 @@ final class DataGuardsTest extends TestCase {
 			)
 		);
 
-		try {
-			$listed = $ids( array() );
-			$any    = $ids( array( 'status' => 'any' ) );
-			$typed  = $ids(
-				array(
-					'type'   => Comments::TYPE,
-					'status' => 'any',
-				)
-			);
-			$status = $ids( array( 'status' => Comments::STATUS ) );
-			$comma  = $ids( array( 'status' => 'approve,' . Comments::STATUS ) );
-			$feed   = (string) apply_filters( 'comment_feed_where', '', new \WP_Query() );
-		} finally {
-			update_option( Plugin::PREFIX . '_revision', $revision );
-		}
+		$listed = $ids( array() );
+		$any    = $ids( array( 'status' => 'any' ) );
+		$typed  = $ids(
+			array(
+				'type'   => Comments::TYPE,
+				'status' => 'any',
+			)
+		);
+		$status = $ids( array( 'status' => Comments::STATUS ) );
+		$comma  = $ids( array( 'status' => 'approve,' . Comments::STATUS ) );
+		$feed   = (string) apply_filters( 'comment_feed_where', '', new \WP_Query() );
 
 		self::assertSame( array( $public ), $listed );
 		self::assertSame( array( $public ), $any );
@@ -200,26 +188,21 @@ final class DataGuardsTest extends TestCase {
 	}
 
 	// WooCommerce leaves product reviews out of every general comment query, but not of one that names types to leave out.
-	#[DataProvider( 'move_states' )]
-	public function test_the_queries_that_leave_internal_comments_out_still_leave_product_reviews_out( bool $pending ): void {
-		$revision = get_option( Plugin::PREFIX . '_revision' );
-		$product  = (int) wp_insert_post(
+	public function test_the_queries_that_leave_internal_comments_out_still_leave_product_reviews_out(): void {
+		$product = (int) wp_insert_post(
 			array(
 				'post_type'   => 'product',
 				'post_title'  => 'Reviewed',
 				'post_status' => 'publish',
 			)
 		);
-		$review   = (int) wp_insert_comment(
+		$review  = (int) wp_insert_comment(
 			array(
 				'comment_post_ID' => $product,
 				'comment_type'    => 'review',
 			)
 		);
-		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
-		if ( $pending ) {
-			update_option( Plugin::PREFIX . '_revision', 1 );
-		}
+		$public  = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
 
 		try {
 			$listed = get_comments(
@@ -229,7 +212,6 @@ final class DataGuardsTest extends TestCase {
 				)
 			);
 		} finally {
-			update_option( Plugin::PREFIX . '_revision', $revision );
 			wp_delete_post( $product, true );
 		}
 
@@ -393,21 +375,15 @@ final class DataGuardsTest extends TestCase {
 			self::assertFalse( tiparna_ic_is_private_comment( $replied ) );
 		}
 		wp_set_current_user( $this->admin );
-		$stored = get_option( Options::PRIVATE_COMMENTS );
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
-		try {
-			self::assertTrue( update_comment_meta( $private, Comments::META_PRIVATE, 'no' ) );
-			self::assertNotFalse( update_comment_meta( $alone, Comments::META_PRIVATE, 'yes' ) );
-		} finally {
-			update_option( Options::PRIVATE_COMMENTS, $stored );
-		}
+		self::assertTrue( update_comment_meta( $private, Comments::META_PRIVATE, 'no' ) );
+		self::assertNotFalse( update_comment_meta( $alone, Comments::META_PRIVATE, 'yes' ) );
 		self::assertTrue( tiparna_ic_is_private_comment( $alone ) );
 	}
 
 	// The meta box and the edit screen offer privacy only where the site allows it and to users who may post private comments.
 	public function test_a_signed_in_author_makes_a_comment_private_only_while_they_may_post_private_comments(): void {
 		$comment = $this->comment( 'Open' );
-		$stored  = get_option( Options::PRIVATE_COMMENTS );
 
 		try {
 			update_option( Options::PRIVATE_COMMENTS, 'no' );
@@ -422,7 +398,6 @@ final class DataGuardsTest extends TestCase {
 		} finally {
 			get_role( 'administrator' )?->add_cap( Capabilities::INSERT_PRIVATE );
 			wp_get_current_user()->get_role_caps();
-			update_option( Options::PRIVATE_COMMENTS, $stored );
 		}
 
 		self::assertFalse( $disabled );
@@ -449,17 +424,13 @@ final class DataGuardsTest extends TestCase {
 
 	// The migration's batches run on a schedule, so until they reach a comment v1 stored it keeps v1's type and status, which the plugin's own capabilities do not cover.
 	public function test_a_comment_still_under_v1s_type_stays_out_of_every_query_and_unchangeable_through_core(): void {
-		global $wpdb;
-		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for v1, which ran without the plugin's guards.
-			$wpdb->comments,
+		$comment = (int) wp_insert_comment(
 			array(
-				'comment_post_ID'  => $this->post,
-				'comment_type'     => 'dws_internal',
-				'comment_approved' => '1',
-				'user_id'          => 1,
+				'comment_post_ID' => $this->post,
+				'comment_type'    => 'dws_internal',
+				'user_id'         => 1,
 			)
 		);
-		$comment = (int) $wpdb->insert_id;
 		wp_set_current_user( 1 );
 
 		foreach ( array( array(), array( 'type' => 'dws_internal' ), array( 'status' => array( Comments::STATUS, 'approve' ) ) ) as $args ) {

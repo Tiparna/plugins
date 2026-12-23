@@ -16,7 +16,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Admin
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\MembershipsDouble;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
@@ -30,7 +30,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class WooCommerceMembershipsStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsDeprecationsTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
@@ -42,36 +42,21 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	protected static WooCommerceMembershipsStrategy $strategy;
 
-	protected static array $users = array();
-
 	protected int $plan;
 
 	// Memberships is off by default, so the booted plugin runs no Memberships strategy; the class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
 		require_once \dirname( __DIR__, 2 ) . '/Support/memberships-functions.php';
 		register_post_type( 'wc_membership_plan' );
 		$identity       = new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
 		self::$strategy = new WooCommerceMembershipsStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();
-		foreach ( array( 'administrator', 'editor', 'customer', 'subscriber' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "lpm-memberships-$role",
-					'user_pass'  => 'password',
-					'user_email' => "lpm-memberships-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
+		self::create_users( 'lpm-memberships', 'administrator', 'editor', 'customer', 'subscriber' );
 	}
 
 	#[\Override]
 	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
 		unregister_post_type( 'wc_membership_plan' );
 	}
 
