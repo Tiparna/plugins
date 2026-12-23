@@ -151,6 +151,7 @@ final class UninstallTest extends TestCase {
 				)
 			);
 		}
+
 		add_comment_meta( $internal[0], '_tiparna_ic_is_private', 'yes' );
 		// A site can be uninstalled before its data moves off v1's names, and v1's premium edition recorded revisions on any comment.
 		$internal[] = wp_insert_comment(
@@ -172,6 +173,7 @@ final class UninstallTest extends TestCase {
 			foreach ( $internal as $comment ) {
 				self::assertNull( get_comment( $comment ), "The internal comment $comment is still stored." );
 			}
+
 			self::assertSame( '', get_comment_meta( $internal[0], '_tiparna_ic_is_private', true ) );
 			self::assertInstanceOf( \WP_Comment::class, get_comment( $public ) );
 			self::assertSame( '', get_comment_meta( $public, '_dws_ic_change_id', true ) );
@@ -180,6 +182,7 @@ final class UninstallTest extends TestCase {
 			foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ) as $option ) {
 				self::assertFalse( get_option( $option ), "The option $option is still stored." );
 			}
+
 			self::assertSame( '', get_user_meta( self::USER, '_internal_comments_admin_notices', true ) );
 			foreach ( Capabilities::GRANTS as $role => $capabilities ) {
 				foreach ( $capabilities as $capability ) {

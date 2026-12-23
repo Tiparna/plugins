@@ -48,8 +48,10 @@ final class ListTableTest extends TestCase {
 				remove_all_filters( "manage_{$screen}_columns" );
 				remove_all_actions( "manage_{$screen}_custom_column" );
 			}
+
 			remove_all_actions( "manage_{$type}_posts_custom_column" );
 		}
+
 		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $_GET['_tiparna_lowc_depth'], $_GET['_guest_customer_user'], $_GET['_tiparna_linked_order_id'], $_GET['_customer_user'] );
 		wp_dequeue_script( Plugin::SLUG . '-orders-list-table' );
 		wp_dequeue_style( Plugin::SLUG . '-orders-list-table-icons' );
@@ -95,6 +97,7 @@ final class ListTableTest extends TestCase {
 			$order->set_date_created( \time() + DAY_IN_SECONDS / $depth );
 			$order->save();
 		}
+
 		$this->open_list();
 		$_GET['_tiparna_lowc_depth'] = '2';
 
@@ -196,6 +199,7 @@ final class ListTableTest extends TestCase {
 			$guest->set_billing_email( 'guest-' . $root->get_id() . '@example.com' );
 			$guest->save();
 		}
+
 		$this->open_list();
 
 		$_GET['_tiparna_lowc_depth'] = '1';
@@ -224,6 +228,7 @@ final class ListTableTest extends TestCase {
 			$flagged->update_meta_data( '_tiparna_lowc_test_flag', 'yes' );
 			$flagged->save();
 		}
+
 		$this->open_list();
 		$_GET['_tiparna_lowc_depth'] = '0';
 
@@ -294,6 +299,7 @@ final class ListTableTest extends TestCase {
 			$order->update_meta_data( '_tiparna_lowc_children', $children );
 			$order->save();
 		}
+
 		$this->open_list();
 		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $counted );
 

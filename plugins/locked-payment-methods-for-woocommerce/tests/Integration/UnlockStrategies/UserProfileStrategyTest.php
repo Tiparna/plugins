@@ -34,6 +34,7 @@ final class UserProfileStrategyTest extends TestCase {
 		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
 			self::$users[ $role ] = self::create_user( \uniqid( "lpm-profiles-$role-" ), $role );
 		}
+
 		get_userdata( self::$users['editor'] )?->add_cap( 'edit_users' );
 	}
 
@@ -52,6 +53,7 @@ final class UserProfileStrategyTest extends TestCase {
 			delete_user_meta( $user, self::key() );
 			delete_user_meta( $user, 'tiparna_lpmwc_unlocked_payment_methods' );
 		}
+
 		delete_option( 'tiparna_lpmwc_notices' );
 		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ], $_GET['tiparna_lpmwc_unlocked_for_top'], $_GET['tiparna_lpmwc_unlocked_for_bottom'], $_GET['bottom'] );
 		$GLOBALS['pagenow'] = 'index.php';

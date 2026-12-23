@@ -87,6 +87,7 @@ final class CommentEditScreenTest extends TestCase {
 				)
 			);
 		}
+
 		self::assertStringNotContainsString( 'name="comment_meta[_tiparna_ic_is_private]"', $screens->add_privacy_field( '', get_comment( $comment ) ) );
 		self::assertStringContainsString( 'name="comment_meta[_tiparna_ic_is_private]"', $screens->add_privacy_field( '', get_comment( $private ) ) );
 	}
@@ -111,6 +112,7 @@ final class CommentEditScreenTest extends TestCase {
 		foreach ( array( '#namediv', '#comment-status', '.misc-pub-curtime', '.misc-pub-reply-to' ) as $selector ) {
 			self::assertStringContainsString( $selector, $internal );
 		}
+
 		self::assertSame( '', $styles( (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) ) ) );
 	}
 

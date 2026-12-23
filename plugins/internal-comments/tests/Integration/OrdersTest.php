@@ -186,6 +186,7 @@ final class OrdersTest extends TestCase {
 			self::assertSame( 404, $deleted->get_status(), $namespace );
 			self::assertSame( 200, rest_do_request( new \WP_REST_Request( 'GET', "$route/$note" ) )->get_status(), $namespace );
 		}
+
 		self::assertInstanceOf( \WP_Comment::class, get_comment( $internal ) );
 	}
 

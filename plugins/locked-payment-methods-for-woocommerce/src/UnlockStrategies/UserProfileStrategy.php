@@ -294,6 +294,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 		foreach ( $locked as $id ) {
 			\printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $id ), selected( $active, $id, false ), esc_html( GrantChoices::get_payment_method_title( $id ) ) );
 		}
+
 		echo '</select>';
 		submit_button( _x( 'Filter', 'users table', 'locked-payment-methods-for-woocommerce' ), '', $which, false, array( 'id' => "{$name}_submit" ) );
 		echo '</span>';
@@ -330,6 +331,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 				$clause,
 			);
 		}
+
 		return $args;
 	}
 

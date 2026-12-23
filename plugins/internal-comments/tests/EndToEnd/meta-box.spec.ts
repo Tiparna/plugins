@@ -143,6 +143,7 @@ test.describe( 'Meta box', () => {
 					posts++;
 					await answered;
 				}
+
 				await route.continue();
 			}
 		);
@@ -171,6 +172,7 @@ test.describe( 'Meta box', () => {
 				if ( route.request().method() === 'POST' ) {
 					await released;
 				}
+
 				await route.continue();
 			}
 		);
@@ -233,6 +235,7 @@ test.describe( 'Meta box', () => {
 				if ( route.request().method() !== 'POST' ) {
 					return route.continue();
 				}
+
 				return route.fulfill( {
 					status: 500,
 					contentType: 'application/json',

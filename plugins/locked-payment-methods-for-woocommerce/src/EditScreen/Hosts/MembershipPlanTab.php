@@ -96,6 +96,7 @@ final class MembershipPlanTab implements ObjectFormHostInterface {
 				: '<p class="form-field"><label for="' . Forms::escape_attribute( $row['label_for'] ) . '">' . $row['title'] . '</label>' . $row['control'] . '</p>';
 			echo $markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The form escapes titles and controls.
 		}
+
 		echo '</div>';
 	}
 

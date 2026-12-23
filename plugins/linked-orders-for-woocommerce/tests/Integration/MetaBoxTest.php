@@ -87,6 +87,7 @@ final class MetaBoxTest extends TestCase {
 			self::assertSame( '_blank', $opens_tab?->getAttribute( 'target' ) );
 			self::assertSame( '(opens in a new tab)', \trim( (string) $opens_tab?->querySelector( '.screen-reader-text' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		}
+
 		$button = $box->querySelector( 'a.button' );
 		self::assertSame( 'Add new child order', \trim( (string) $button?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		\parse_str( (string) wp_parse_url( (string) $button?->getAttribute( 'href' ), \PHP_URL_QUERY ), $query );
@@ -138,6 +139,7 @@ final class MetaBoxTest extends TestCase {
 			$post_or_order = get_post( $post_or_order->get_id() );
 			self::assertInstanceOf( \WP_Post::class, $post_or_order );
 		}
+
 		do_action( 'add_meta_boxes', $screen, $post_or_order );
 		return $wp_meta_boxes[ $screen ]['side']['default']['tiparna-linked-orders'] ?? null;
 	}

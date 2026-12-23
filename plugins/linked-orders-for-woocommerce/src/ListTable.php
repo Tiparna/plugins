@@ -276,6 +276,7 @@ final class ListTable implements ComponentInterface {
 		if ( array() !== $clauses ) {
 			$query_vars['meta_query'] = $this->add_meta_clauses( $query_vars['meta_query'] ?? null, $clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
 		}
+
 		$tree = $this->get_tree_filter( $query_vars['post__in'] ?? null );
 		if ( ! \is_null( $tree ) ) {
 			$query_vars['post__in'] = $tree;
@@ -309,6 +310,7 @@ final class ListTable implements ComponentInterface {
 		if ( array() !== $clauses ) {
 			$args['meta_query'] = $this->add_meta_clauses( $args['meta_query'] ?? null, $clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
 		}
+
 		$tree = $this->get_tree_filter( $args['id'] ?? null );
 		if ( ! \is_null( $tree ) ) {
 			$args['id'] = $tree;

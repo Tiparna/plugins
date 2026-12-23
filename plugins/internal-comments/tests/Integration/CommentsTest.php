@@ -313,6 +313,7 @@ final class CommentsTest extends TestCase {
 			foreach ( array( $parent, '', false, $public, $elsewhere, \PHP_INT_MAX, 'abc', array() ) as $parent_id ) {
 				$replies[] = $this->comment( array( 'comment_parent' => $parent_id ) );
 			}
+
 			add_filter( 'internal_comments/internal_comment/creation_data', $moves );
 			$replies[] = $this->comment( array( 'comment_parent' => $parent ) );
 		} finally {
@@ -347,6 +348,7 @@ final class CommentsTest extends TestCase {
 				)
 			);
 		}
+
 		add_comment_meta( $comment, '_tiparna_ic_change_id', 'malformed' );
 		$revisions = new \Tiparna_IC_Comment( $comment )->get_revisions();
 

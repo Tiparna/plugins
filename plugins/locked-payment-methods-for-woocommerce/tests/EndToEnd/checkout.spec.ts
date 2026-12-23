@@ -58,6 +58,7 @@ test.describe( 'Checkout', () => {
 				'--user=1'
 			);
 		}
+
 		product = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -122,6 +123,7 @@ test.describe( 'Checkout', () => {
 				'--user=1'
 			);
 		}
+
 		restoreOptions();
 	} );
 

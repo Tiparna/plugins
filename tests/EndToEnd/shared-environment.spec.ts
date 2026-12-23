@@ -115,6 +115,7 @@ test( 'a locked payment method stays hidden from a guest on the classic and the 
 			'--user=1'
 		);
 	}
+
 	cli(
 		'option',
 		'update',
@@ -188,6 +189,7 @@ test( 'a locked payment method stays hidden from a guest on the classic and the 
 				'--user=1'
 			);
 		}
+
 		cli( 'option', 'update', 'woocommerce_coming_soon', comingSoon );
 	}
 } );

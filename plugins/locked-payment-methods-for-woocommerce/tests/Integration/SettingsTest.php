@@ -78,6 +78,7 @@ final class SettingsTest extends TestCase {
 		foreach ( self::CHECKBOXES as $key ) {
 			self::assertSame( 'checkbox', $form->getElementById( $key )?->getAttribute( 'type' ), $key );
 		}
+
 		self::assertTrue( $form->getElementById( Options::UNLOCK_VIA_USER_ROLES )?->hasAttribute( 'checked' ) );
 		self::assertTrue( $form->getElementById( Options::UNLOCK_VIA_USER_PROFILES )?->hasAttribute( 'checked' ) );
 		self::assertFalse( $form->getElementById( Options::UNLOCK_VIA_ORDERS )?->hasAttribute( 'checked' ) );
@@ -181,6 +182,7 @@ final class SettingsTest extends TestCase {
 		foreach ( $v1_ids as $v1_id ) {
 			self::assertContains( Options::V1_SETTINGS[ $group ][ $v1_id ], $ids );
 		}
+
 		self::assertContains( "tiparna_lpmwc_{$group}_extra", $ids );
 		self::assertSame( array( array( $v1_hook, 'woocommerce_get_settings_advanced' ) ), $this->deprecated );
 	}

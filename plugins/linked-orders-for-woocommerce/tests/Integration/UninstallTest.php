@@ -155,6 +155,7 @@ final class UninstallTest extends TestCase {
 			foreach ( array( Options::DELETE_DATA, 'dws-lowc_general_max-depth', 'linked_orders_for_woocommerce_version', 'linked_orders_for_woocommerce_original_version', '_linked_orders_for_woocommerce_admin_notices' ) as $option ) {
 				self::assertFalse( get_option( $option ), "The option $option is still stored." );
 			}
+
 			self::assertSame( '', get_user_meta( self::USER, '_linked_orders_for_woocommerce_admin_notices', true ) );
 			self::assertArrayNotHasKey( Capabilities::V1_NAMES[0], get_role( 'editor' )?->capabilities );
 			foreach ( Capabilities::GRANTS as $role => $capabilities ) {
@@ -171,6 +172,7 @@ final class UninstallTest extends TestCase {
 				if ( $order instanceof \WC_Order ) {
 					$order->delete( true );
 				}
+
 				remove_filter( 'pre_option_woocommerce_custom_orders_table_enabled', $storage );
 			}
 		}

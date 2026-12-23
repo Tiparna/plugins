@@ -146,6 +146,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		foreach ( $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
 			$choices[ (string) $input->getAttribute( 'value' ) ] = $input->hasAttribute( 'checked' );
 		}
+
 		self::assertSame(
 			array(
 				'cod'  => true,
@@ -173,6 +174,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		foreach ( $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
 			$described[] = $input->getAttribute( 'aria-describedby' );
 		}
+
 		self::assertSame( \array_fill( 0, 2, $help?->getAttribute( 'id' ) ), $described );
 	}
 

@@ -67,6 +67,7 @@ final class GrantChoices {
 				/* translators: %s: The payment method's title. */
 				$title = \sprintf( __( '%s (unlocked by another rule)', 'locked-payment-methods-for-woocommerce' ), $title );
 			}
+
 			$choices[ $id ] = $title;
 		}
 

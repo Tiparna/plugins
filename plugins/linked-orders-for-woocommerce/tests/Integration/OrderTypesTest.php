@@ -55,6 +55,7 @@ final class OrderTypesTest extends TestCase {
 			if ( $order->get_id() === $id ) {
 				++$loads;
 			}
+
 			return $classname;
 		};
 		add_filter( 'woocommerce_order_class', $count, 10, 3 );

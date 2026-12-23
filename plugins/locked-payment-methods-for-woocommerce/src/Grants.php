@@ -148,6 +148,7 @@ final class Grants {
 		if ( ( UserProfileStrategy::ID === $strategy_id && ! get_userdata( $subject_id ) instanceof \WP_User ) || ( OrderStrategy::ID === $strategy_id && \is_null( $order ) ) ) {
 			return new \WP_Error( 'tiparna_lpmwc_subject_not_found', __( 'The user or order does not exist.', 'locked-payment-methods-for-woocommerce' ) );
 		}
+
 		if ( true === $order?->is_paid() ) {
 			return new \WP_Error( 'tiparna_lpmwc_order_paid', __( 'This order is paid, so its unlocked payment methods no longer change.', 'locked-payment-methods-for-woocommerce' ) );
 		}

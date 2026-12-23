@@ -109,9 +109,11 @@ final class Comments implements ComponentInterface {
 		if ( remove_action( 'wp_insert_comment', array( 'WC_Comments', 'increment_comments_count_cache_on_wp_insert_comment' ) ) ) {
 			add_action( 'wp_insert_comment', array( $this, 'count_inserted_for_woocommerce' ), 10, 2 );
 		}
+
 		if ( remove_action( 'transition_comment_status', array( 'WC_Comments', 'update_comments_count_cache_on_comment_status_change' ) ) ) {
 			add_action( 'transition_comment_status', array( $this, 'count_transition_for_woocommerce' ), 10, 3 );
 		}
+
 		add_action( 'untrash_comment', array( $this, 'prepare_restore' ) );
 		add_filter( 'get_comment_link', array( $this, 'link_to_edit_screen' ), \PHP_INT_MAX, 2 );
 		add_action( 'trashed_comment', array( $this, 'trash_replies' ) );

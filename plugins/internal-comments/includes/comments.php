@@ -135,6 +135,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 	if ( 0 !== $parent_id && ( is_null( $parent_id ) || is_null( $post_id ) || ! Comments::is_valid_parent( $parent_id, $post_id ) ) ) {
 		return null;
 	}
+
 	$data['comment_parent'] = $parent_id;
 
 	$comment_id = wp_insert_comment( wp_slash( $data ) ); // @phpstan-ignore argument.type (The fields pass through public filters, which wp_insert_comment() accepts in any shape.)

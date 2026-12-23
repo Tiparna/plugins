@@ -75,6 +75,7 @@ final class MultisiteTest extends TestCase {
 			if ( 0 !== $user ) {
 				wpmu_delete_user( $user );
 			}
+
 			wp_delete_site( $site_id );
 		}
 	}
@@ -120,6 +121,7 @@ final class MultisiteTest extends TestCase {
 			if ( 0 !== $user ) {
 				wpmu_delete_user( $user );
 			}
+
 			wp_delete_site( $site_id );
 		}
 	}

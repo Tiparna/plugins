@@ -119,6 +119,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 			foreach ( $group_fields as $id => $field ) {
 				$fields[] = array( 'id' => $keys[ $id ] ?? "tiparna_lowc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
 			}
+
 			$fields[] = array(
 				'type' => 'sectionend',
 				'id'   => "tiparna_lowc_$group",

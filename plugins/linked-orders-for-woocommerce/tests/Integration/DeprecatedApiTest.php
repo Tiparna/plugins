@@ -186,6 +186,7 @@ final class DeprecatedApiTest extends TestCase {
 		foreach ( \array_filter( $calls, 'is_array' ) as $name => $arguments ) {
 			self::assertEquals( "tiparna_lowc_$name"( ...$arguments ), "dws_lowc_$name"( ...$arguments ), $name );
 		}
+
 		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_lowc_$name", "tiparna_lowc_$name()" ), \array_keys( $calls ) ), $this->deprecated );
 	}
 

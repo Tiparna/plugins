@@ -42,6 +42,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::OPTIONS as $key ) {
 			delete_option( $key );
 		}
+
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
 		tiparna_lowc_plugin()->migrations?->run();
@@ -58,6 +59,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::OPTIONS as $key ) {
 			delete_option( $key );
 		}
+
 		foreach ( $v1 as $key => $value ) {
 			update_option( $key, $value );
 		}
@@ -211,6 +213,7 @@ final class MigrationsTest extends TestCase {
 			foreach ( $links[ $order->get_id() ] as $key => $value ) {
 				$order->update_meta_data( "_dws_lo_$key", $value );
 			}
+
 			$order->save();
 			wc_get_order( $order->get_id() )->get_meta( '_dws_lo_depth' );
 		}
@@ -221,6 +224,7 @@ final class MigrationsTest extends TestCase {
 			$order = wc_get_order( $id );
 			self::assertSame( \array_values( $meta ), \array_map( static fn ( string $key ): mixed => $order->get_meta( $key ), array( Linking::META_DEPTH, Linking::META_PARENT, Linking::META_CHILDREN, Linking::META_CREATED_BY ) ) );
 		}
+
 		self::assertSame( array( 'checkout', 'tiparna-linking' ), array( wc_get_order( $parent->get_id() )->get_created_via(), wc_get_order( $child->get_id() )->get_created_via() ) );
 		self::assertSame( '0', $wpdb->get_var( "SELECT ( SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key LIKE '%dws_lo%' OR meta_value = 'dws-linking' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key LIKE '%dws_lo%' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_order_operational_data WHERE created_via = 'dws-linking' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads both storages, whichever WooCommerce reads.
 	}
@@ -333,6 +337,7 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			remove_action( 'woocommerce_before_order_object_save', $fail );
 		}
+
 		self::assertSame( "The order {$child->get_id()} could not be listed among its parent's children.", $message );
 
 		$parent->delete( true );

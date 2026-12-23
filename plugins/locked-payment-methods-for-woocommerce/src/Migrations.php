@@ -232,6 +232,7 @@ final class Migrations {
 			if ( \is_null( $listed ) && '' !== $wpdb->last_error ) {
 				throw new \RuntimeException( 'The v1 order grants could not be read.' );
 			}
+
 			if ( $table !== $listed ) {
 				continue;
 			}
@@ -240,6 +241,7 @@ final class Migrations {
 			if ( '' !== $wpdb->last_error ) {
 				throw new \RuntimeException( 'The v1 order grants could not be read.' );
 			}
+
 			$ids = \array_merge( $ids, wp_parse_id_list( $found ) );
 		}
 
@@ -256,6 +258,7 @@ final class Migrations {
 					$granted[] = \substr( $key, \strlen( $prefix ) );
 				}
 			}
+
 			$granted = \array_values( \array_unique( $granted ) );
 			$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', $granted );
 			$order->save();
@@ -267,6 +270,7 @@ final class Migrations {
 			foreach ( \array_keys( $rows ) as $key ) {
 				$order->delete_meta_data( $key );
 			}
+
 			$order->save();
 			$order = wc_get_order( $order_id );
 			if ( $order instanceof \WC_Order && array() !== self::get_v1_order_grant_rows( $order ) ) {
@@ -330,6 +334,7 @@ final class Migrations {
 			if ( $granted !== $merged && ! update_option( $option, $merged, true ) ) {
 				throw new \RuntimeException( "The option $option could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
+
 			if ( ! delete_option( $name ) ) {
 				throw new \RuntimeException( "The v1 option $name could not be deleted." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
@@ -367,6 +372,7 @@ final class Migrations {
 			if ( $granted !== $merged && false === update_post_meta( $plan_id, '_tiparna_lpmwc_unlocked_payment_methods', wp_slash( $merged ) ) ) {
 				throw new \RuntimeException( "The payment methods unlocked for plan $plan_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}
+
 			if ( ! delete_post_meta( $plan_id, $v1_key ) ) {
 				throw new \RuntimeException( "The v1 grants of plan $plan_id could not be deleted." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 			}

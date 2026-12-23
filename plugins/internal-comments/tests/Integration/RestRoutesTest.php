@@ -55,6 +55,7 @@ final class RestRoutesTest extends TestCase {
 				)
 			);
 		}
+
 		$this->listen_on( ...self::V1_HOOKS );
 	}
 
@@ -111,6 +112,7 @@ final class RestRoutesTest extends TestCase {
 		foreach ( $this->stored_comments() as $comment ) {
 			$private[ $comment->comment_content ] = tiparna_ic_is_private_comment( $comment->comment_ID );
 		}
+
 		self::assertSame( 201, $allowed->get_status() );
 		self::assertSame( 403, $refused->get_status() );
 		self::assertSame( 'tiparna_ic_cannot_be_private', $refused->get_data()['code'] ?? null );

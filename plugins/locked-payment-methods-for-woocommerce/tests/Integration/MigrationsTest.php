@@ -55,6 +55,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( array( ...self::KEYS, ...self::V1_KEYS ) as $key ) {
 			delete_option( $key );
 		}
+
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
 		tiparna_lpmwc_plugin()->migrations?->run();
@@ -81,6 +82,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::KEYS as $key ) {
 			delete_option( $key );
 		}
+
 		foreach ( $v1 as $key => $value ) {
 			update_option( $key, $value );
 		}
@@ -206,6 +208,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::KEYS as $key ) {
 			delete_option( $key );
 		}
+
 		update_option( 'dws-wc-lpm_general_unlock-via-user-role', 'maybe' );
 		update_option( 'dws-wc-lpm_general_locked-payment-methods', 'cod' );
 		update_option( 'dws-wc-lpm_general_full-access-user-roles', array( 'editor', 7, array( 'nested' ) ) );

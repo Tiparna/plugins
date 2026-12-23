@@ -20,6 +20,7 @@ document
 			) {
 				return;
 			}
+
 			popover.dataset.loaded = 'true';
 			apiFetch< { html: string } >( {
 				path: `/internal-comments/v1/posts/${

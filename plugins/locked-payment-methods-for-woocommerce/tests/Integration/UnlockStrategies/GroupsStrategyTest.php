@@ -65,6 +65,7 @@ final class GroupsStrategyTest extends TestCase {
 			\Groups_Group::delete( $group );
 			delete_option( self::key( $group ) );
 		}
+
 		unset( $_POST['tiparna_lpmwc_group'] );
 		wp_set_current_user( 0 );
 	}

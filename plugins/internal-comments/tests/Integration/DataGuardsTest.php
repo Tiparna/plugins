@@ -36,6 +36,7 @@ final class DataGuardsTest extends TestCase {
 		foreach ( array( 'admin', 'other' ) as $user ) {
 			$this->$user = self::create_user( "ic-guards-$user", 'administrator', array( 'display_name' => "$user O'Guard" ) );
 		}
+
 		wp_set_current_user( $this->admin );
 		// WordPress mails no post author about their own comment, so the post is another user's.
 		$this->post = (int) wp_insert_post(
@@ -238,6 +239,7 @@ final class DataGuardsTest extends TestCase {
 		foreach ( array( 'comment_approved', 'comment_date', 'comment_date_gmt', 'comment_author', 'comment_author_email', 'user_id', 'comment_post_ID', 'comment_type', 'comment_parent' ) as $field ) {
 			self::assertSame( $before?->$field, $after?->$field, "The update changed $field." );
 		}
+
 		$changes = get_comment_meta( $comment, '_tiparna_ic_change_id', false );
 		self::assertCount( 1, $changes );
 		self::assertSame( 'First', get_comment_meta( $comment, "_tiparna_ic_previous_content_{$changes[0]}", true ) );
@@ -367,6 +369,7 @@ final class DataGuardsTest extends TestCase {
 			self::assertFalse( update_comment_meta( $replied, Comments::META_PRIVATE, 'yes' ) );
 			self::assertFalse( tiparna_ic_is_private_comment( $replied ) );
 		}
+
 		wp_set_current_user( $this->admin );
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
 		self::assertTrue( update_comment_meta( $private, Comments::META_PRIVATE, 'no' ) );
@@ -437,6 +440,7 @@ final class DataGuardsTest extends TestCase {
 				)
 			);
 		}
+
 		self::assertFalse( current_user_can( 'edit_comment', $comment ) );
 		foreach ( array( 'GET', 'PUT', 'DELETE' ) as $method ) {
 			self::assertSame( 403, rest_do_request( new \WP_REST_Request( $method, "/wp/v2/comments/$comment" ) )->get_status(), $method );

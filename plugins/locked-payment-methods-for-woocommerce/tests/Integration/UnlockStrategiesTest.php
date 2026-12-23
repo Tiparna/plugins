@@ -58,6 +58,7 @@ final class UnlockStrategiesTest extends TestCase {
 		foreach ( array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) as $switch ) {
 			update_option( $switch, 'yes' );
 		}
+
 		update_option( 'wc_memberships_version', '1.27.0' );
 		$list = 'echo wp_json_encode( array_map( static fn ( Tiparna_LPMWC_Unlock_Strategy $strategy ): string => $strategy->get_id(), tiparna_lpmwc_get_unlock_strategies() ) );';
 
@@ -78,6 +79,7 @@ final class UnlockStrategiesTest extends TestCase {
 		foreach ( array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) as $switch ) {
 			update_option( $switch, 'no' );
 		}
+
 		self::assertSame( '[]', self::request( $list )['last'] );
 	}
 

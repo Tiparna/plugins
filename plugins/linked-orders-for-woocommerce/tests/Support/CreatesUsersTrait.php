@@ -27,6 +27,7 @@ trait CreatesUsersTrait {
 		foreach ( $this->users as $user ) {
 			wp_delete_user( $user );
 		}
+
 		$this->users = array();
 	}
 }

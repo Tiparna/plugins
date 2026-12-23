@@ -175,6 +175,7 @@ final class CommentsScreenTest extends TestCase {
 		foreach ( array( 'all', 'trash' ) as $status ) {
 			self::assertArrayNotHasKey( 'type__not_in', $screens->filter_list_table_args( array( 'status' => $status ) ) );
 		}
+
 		self::assertArrayNotHasKey( Comments::TYPE, $screens->add_comment_type( array() ) );
 		wp_set_current_user( self::$users['administrator'] );
 		self::assertArrayHasKey( Comments::TYPE, $screens->add_comment_type( array() ) );
@@ -260,6 +261,7 @@ final class CommentsScreenTest extends TestCase {
 			if ( \is_int( $woocommerce ) ) {
 				add_filter( 'wp_count_comments', array( 'WC_Comments', 'wp_count_comments' ), $woocommerce, 2 );
 			}
+
 			unset( $GLOBALS['current_screen'] );
 			\WC_Comments::delete_comments_count_cache();
 			wp_cache_delete( 'comments-0', 'counts' );

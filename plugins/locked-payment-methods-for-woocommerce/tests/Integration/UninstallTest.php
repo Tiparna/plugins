@@ -129,6 +129,7 @@ final class UninstallTest extends TestCase {
 		foreach ( array( 'dws-wc-lpm_general_locked-payment-methods', 'locked_payment_methods_for_woocommerce_version', 'locked_payment_methods_for_woocommerce_original_version', '_locked_payment_methods_for_woocommerce_admin_notices' ) as $v1_option ) {
 			update_option( $v1_option, 'seeded' );
 		}
+
 		update_user_meta( self::USER, $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		update_user_meta( self::USER, 'dws_wc_lpm_grant_access_cod', 'yes' );
 		update_user_meta( self::USER, '_locked_payment_methods_for_woocommerce_admin_notices', array( 'seeded' ) );
@@ -145,6 +146,7 @@ final class UninstallTest extends TestCase {
 			remove_filter( 'pre_option_woocommerce_custom_orders_table_enabled', $storage );
 			remove_filter( 'pre_option_woocommerce_custom_orders_table_data_sync_enabled', '__return_empty_string' );
 		}
+
 		$plan = (int) wp_insert_post(
 			array(
 				'post_type'   => 'post',
@@ -164,6 +166,7 @@ final class UninstallTest extends TestCase {
 			foreach ( array( 'dws-wc-lpm_general_locked-payment-methods', 'locked_payment_methods_for_woocommerce_version', 'locked_payment_methods_for_woocommerce_original_version', '_locked_payment_methods_for_woocommerce_admin_notices' ) as $v1_option ) {
 				self::assertFalse( get_option( $v1_option ), $v1_option );
 			}
+
 			self::assertSame( '', get_user_meta( self::USER, $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods', true ) );
 			self::assertSame( '', get_user_meta( self::USER, 'dws_wc_lpm_grant_access_cod', true ) );
 			self::assertSame( '', get_user_meta( self::USER, '_locked_payment_methods_for_woocommerce_admin_notices', true ) );
@@ -186,6 +189,7 @@ final class UninstallTest extends TestCase {
 				wc_get_order( $id )?->delete( true );
 				remove_filter( 'pre_option_woocommerce_custom_orders_table_enabled', $storage );
 			}
+
 			wp_delete_post( $plan, true );
 		}
 	}

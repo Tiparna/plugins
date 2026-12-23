@@ -61,6 +61,7 @@ final class ListColumn implements ComponentInterface {
 			add_filter( "woocommerce_{$post_type}_list_table_columns", array( $this, 'insert_column' ) );
 			add_action( "woocommerce_{$post_type}_list_table_custom_column", array( $this, 'render_order_cell' ), 10, 2 );
 		}
+
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_list_assets' ) );
 	}
 
@@ -163,6 +164,7 @@ final class ListColumn implements ComponentInterface {
 		} else {
 			$count = \count( tiparna_ic_get_internal_comments( $post_id, array( 'hierarchical' => false ) ) );
 		}
+
 		if ( 0 === $count ) {
 			echo '<span aria-hidden="true">&#8212;</span><span class="screen-reader-text">' . esc_html__( 'No internal comments', 'internal-comments' ) . '</span>';
 			return;
@@ -230,6 +232,7 @@ final class ListColumn implements ComponentInterface {
 		if ( $this->assets->register_script( Plugin::SLUG . '-quick-view', 'assets/build/quick-view.js', array( 'strategy' => 'defer' ) ) ) {
 			wp_enqueue_script( Plugin::SLUG . '-quick-view' );
 		}
+
 		if ( $this->assets->register_style( Plugin::SLUG . '-quick-view', 'assets/build/quick-view.css' ) ) {
 			wp_enqueue_style( Plugin::SLUG . '-quick-view' );
 		}

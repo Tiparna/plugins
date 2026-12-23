@@ -79,6 +79,7 @@ final class PersonalDataTest extends TestCase {
 			self::assertInstanceOf( \WP_Comment::class, $stored );
 			self::assertSame( array( 'Anonymous', '', '', '0' ), array( $stored->comment_author, $stored->comment_author_email, $stored->comment_author_url, $stored->user_id ) );
 		}
+
 		self::assertSame( 'Kept', get_comment( $kept )?->comment_content );
 		self::assertSame( 'trash', get_comment( $trashed )?->comment_approved );
 		self::assertSame( self::EMAIL, get_comment( $public )?->comment_author_email, "WordPress's own eraser handles public comments." );
@@ -134,6 +135,7 @@ final class PersonalDataTest extends TestCase {
 			foreach ( (array) get_comment_meta( $comment, Comments::META_CHANGE_ID, false ) as $change_id ) {
 				self::assertTrue( wp_is_uuid( (string) $change_id, 4 ), (string) $change_id );
 			}
+
 			foreach ( $keys( $comment ) as $key ) {
 				self::assertStringNotContainsString( $legacy, $key );
 			}
@@ -158,6 +160,7 @@ final class PersonalDataTest extends TestCase {
 		} finally {
 			remove_filter( 'query', $fail );
 		}
+
 		$kept    = $state();
 		$retried = \call_user_func( $erase, self::EMAIL, 1 );
 		$after   = $state();
@@ -178,6 +181,7 @@ final class PersonalDataTest extends TestCase {
 		for ( $revision = 0; $revision <= 500; $revision++ ) {
 			$rows[] = $wpdb->prepare( '( %d, %s, %s )', $comment, Comments::META_CHANGED_BY . wp_generate_uuid4(), (string) $this->staff );
 		}
+
 		$wpdb->query( "INSERT INTO $wpdb->commentmeta ( comment_id, meta_key, meta_value ) VALUES " . \implode( ', ', $rows ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Each row is prepared above, and 501 revisions through the meta API would take thousands of queries.
 		wp_cache_delete( $comment, 'comment_meta' );
 		$erase  = $this->registered( 'wp_privacy_personal_data_erasers' );

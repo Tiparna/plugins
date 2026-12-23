@@ -120,6 +120,7 @@ final class OrderStrategyTest extends TestCase {
 		foreach ( $form->querySelectorAll( 'input[type="checkbox"]' ) as $input ) {
 			$choices[ (string) $input->getAttribute( 'value' ) ] = $input->hasAttribute( 'checked' ) && ! $input->hasAttribute( 'disabled' );
 		}
+
 		self::assertSame(
 			array(
 				'cod'    => true,

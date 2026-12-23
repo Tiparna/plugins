@@ -60,6 +60,7 @@ final class MetaBoxTest extends TestCase {
 				)
 			);
 		}
+
 		$this->listen_on( ...self::V1_HOOKS );
 	}
 

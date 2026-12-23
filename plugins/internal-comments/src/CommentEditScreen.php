@@ -112,6 +112,7 @@ final class CommentEditScreen implements ComponentInterface {
 			</li>
 			<?php
 		}
+
 		echo '</ul>';
 	}
 

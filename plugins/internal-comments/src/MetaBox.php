@@ -100,6 +100,7 @@ final class MetaBox implements ComponentInterface {
 		if ( $this->assets->register_script( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.js', array( 'strategy' => 'defer' ) ) ) {
 			wp_enqueue_script( Plugin::SLUG . '-meta-box' );
 		}
+
 		if ( $this->assets->register_style( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.css' ) ) {
 			wp_enqueue_style( Plugin::SLUG . '-meta-box' );
 		}

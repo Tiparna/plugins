@@ -26,6 +26,7 @@ final class PermissionsTest extends TestCase {
 		foreach ( $this->posts as $post ) {
 			wp_delete_post( $post, true );
 		}
+
 		wp_set_current_user( 0 );
 	}
 
@@ -64,6 +65,7 @@ final class PermissionsTest extends TestCase {
 			get_role( 'author' )?->remove_cap( Capabilities::EDIT );
 			get_role( 'author' )?->remove_cap( Capabilities::TRASH );
 		}
+
 		self::assertTrue( user_can( self::$users['administrator'], 'edit_tiparna_internal_comment', $own ) );
 		self::assertTrue( user_can( self::$users['administrator'], 'trash_tiparna_internal_comment', $own ) );
 	}
@@ -341,6 +343,7 @@ final class PermissionsTest extends TestCase {
 			foreach ( $woocommerce as $callback ) {
 				add_action( 'wp_ajax_replyto-comment', $callback['function'], -1, $callback['accepted_args'] );
 			}
+
 			remove_filter( 'wp_doing_ajax', '__return_true' );
 			remove_filter( 'wp_die_ajax_handler', $stop );
 		}

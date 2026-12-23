@@ -34,6 +34,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::OPTIONS as $row ) {
 			delete_option( $row );
 		}
+
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
 		do_action( 'internal_comments/migration/run' ); // A batched step runs only from the runner's scheduled hook.
@@ -43,6 +44,7 @@ final class MigrationsTest extends TestCase {
 			self::assertSame( $default, get_option( $row ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 		}
+
 		self::assertFalse( get_option( 'dws-internal-comments_general' ) );
 	}
 
@@ -57,6 +59,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
 			delete_option( $row );
 		}
+
 		update_option( 'dws-internal-comments_general', $general );
 		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'yes' ) );
 
@@ -158,6 +161,7 @@ final class MigrationsTest extends TestCase {
 		while ( new CommentMove()->process_batch() ) {
 			continue;
 		}
+
 		$cached = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
@@ -252,6 +256,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( $meta as $key => $value ) {
 			add_comment_meta( $comment, $key, $value );
 		}
+
 		get_comment_meta( $comment );
 
 		try {
@@ -329,6 +334,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( array( $approved, $pending, $trashed ) as $moved ) {
 			self::assertSame( Comments::TYPE, get_comment( $moved )?->comment_type );
 		}
+
 		self::assertSame( 'comment', get_comment( $public )?->comment_type );
 		self::assertSame( '1', get_comment( $public )?->comment_approved );
 		self::assertSame( '1', get_comment( $note )?->comment_approved );

@@ -250,6 +250,7 @@ final class SettingsTest extends TestCase {
 				remove_filter( "pre_update_option_$option", array( $page, 'sanitize_submission' ) );
 				unregister_setting( $group, $option );
 			}
+
 			remove_filter( "option_page_capability_$group", array( $page, 'get_capability' ) );
 			$GLOBALS['pagenow'] = $pagenow;
 			unset( $_REQUEST['option_page'] );

@@ -32,6 +32,7 @@ if ( root ) {
 			status.textContent = message;
 			status.classList.toggle( 'is-error', isError );
 		}
+
 		if ( message !== '' ) {
 			speak( message, isError ? 'assertive' : 'polite' );
 		}
@@ -48,6 +49,7 @@ if ( root ) {
 			announce( message, true );
 			return;
 		}
+
 		let error = group.querySelector< HTMLElement >(
 			'.tiparna-internal-comments-form__error'
 		);
@@ -57,6 +59,7 @@ if ( root ) {
 			error.id = `tiparna-internal-comments-form-error-${ ++errors }`;
 			field.closest( 'p' )?.after( error );
 		}
+
 		error.textContent = message;
 		field.setAttribute( 'aria-invalid', 'true' );
 		field.setAttribute( 'aria-describedby', error.id );
@@ -110,6 +113,7 @@ if ( root ) {
 			);
 			return false;
 		}
+
 		// The fields stay as sent until the answer clears or replaces them; read-only keeps the focus that disabling would drop.
 		const controls = group.querySelectorAll<
 			HTMLButtonElement | HTMLInputElement
@@ -143,6 +147,7 @@ if ( root ) {
 					}
 				} );
 			}
+
 			clearError( group );
 			announce( done );
 			return true;
@@ -171,6 +176,7 @@ if ( root ) {
 			group.querySelector< HTMLTextAreaElement >( 'textarea' )?.focus();
 			return null;
 		}
+
 		return content;
 	};
 
@@ -208,6 +214,7 @@ if ( root ) {
 		if ( ! ( fragment instanceof DocumentFragment ) ) {
 			return null;
 		}
+
 		const group = fragment.querySelector< HTMLElement >( '[data-form]' );
 		const textarea =
 			fragment.querySelector< HTMLTextAreaElement >( 'textarea' );
@@ -277,6 +284,7 @@ if ( root ) {
 				if ( newPrivate ) {
 					newPrivate.checked = false;
 				}
+
 				newField.focus();
 			}
 		};
@@ -297,6 +305,7 @@ if ( root ) {
 		if ( ! button || ! item ) {
 			return;
 		}
+
 		const commentId = button.dataset.commentId ?? '';
 		const action = button.dataset.action ?? '';
 		const path = `/internal-comments/v1/comments/${ commentId }`;
@@ -355,6 +364,7 @@ if ( root ) {
 			if ( confirmation && ! window.confirm( confirmation ) ) {
 				return;
 			}
+
 			void send(
 				item,
 				{ path, method: 'DELETE' },
