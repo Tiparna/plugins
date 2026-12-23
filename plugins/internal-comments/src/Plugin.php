@@ -231,7 +231,7 @@ final class Plugin {
 
 		$this->kernel = new PluginKernel( new ContainerBuilder()->addDefinitions( $this->get_definitions( $this->identity, $this->logger, $this->scheduler ) )->build() );
 
-		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name, so where v1 ran they wait until the first migration step has renamed its capabilities.
+		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name and a removal, so where v1 ran they wait until the first migration step has carried its capabilities and grants over.
 		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'internal_comments_version' );
 		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
 		return true;

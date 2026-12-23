@@ -17,7 +17,7 @@ use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS );
+	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS, 'locked_payment_methods_for_woocommerce_version', 'tiparna_lpmwc_capabilities' );
 
 	// v1.3.5's settings, as its free and premium builds stored them.
 	protected const array V1_KEYS = array(
@@ -170,6 +170,23 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			$wpdb->suppress_errors( $suppress );
 			remove_filter( 'query', $fail );
+		}
+	}
+
+	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
+		global $wpdb;
+		update_option( 'locked_payment_methods_for_woocommerce_version', array( 'v1' => '["unlock_dws_lpm_via_user_profiles"]' ) );
+		delete_option( 'tiparna_lpmwc_capabilities' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_lpmwc_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_lpmwc_capabilities could not be stored.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 

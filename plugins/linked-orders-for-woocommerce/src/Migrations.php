@@ -38,7 +38,7 @@ final class Migrations {
 	 */
 	public static function get_steps(): array {
 		return array(
-			self::rename_v1_capabilities( ... ),
+			self::carry_over_v1_capabilities( ... ),
 			self::copy_v1_settings( ... ),
 			self::add_settings( ... ),
 			self::rename_v1_order_links( ... ),
@@ -113,7 +113,7 @@ final class Migrations {
 	}
 
 	/**
-	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and takes v1's name from it.
+	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
 	 *
 	 * It renames each capability inside the stored roles in one statement, since another plugin's migration can write the same row at the same moment.
 	 *
@@ -122,11 +122,11 @@ final class Migrations {
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @throws  \RuntimeException Thrown when a query fails.
+	 * @throws  \RuntimeException Thrown when a query fails or the grants could not be stored.
 	 *
 	 * @return  void
 	 */
-	protected static function rename_v1_capabilities(): void {
+	protected static function carry_over_v1_capabilities(): void {
 		global $wpdb;
 
 		$option = wp_roles()->role_key;
@@ -140,6 +140,30 @@ final class Migrations {
 
 		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
 		wp_roles()->for_site();
+
+		$granted  = array(
+			'administrator' => Capabilities::V1_NAMES,
+			'shop_manager'  => Capabilities::V1_NAMES,
+		);
+		$recorded = \implode( '', \array_filter( (array) get_option( 'linked_orders_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON, where a premium capability is absent on a free site.
+		$grants   = array();
+		foreach ( $granted as $role => $v1_names ) {
+			foreach ( $v1_names as $v1_name ) {
+				if ( \str_contains( $recorded, "\"$v1_name\"" ) ) {
+					$grants[ $role ][] = \str_replace( 'dws', 'tiparna', $v1_name );
+				}
+			}
+		}
+
+		$ledger = array(
+			'v'           => 1,
+			'fingerprint' => '',
+			'grants'      => $grants,
+			'pending'     => array(),
+		);
+		if ( array() !== $grants && false === get_option( 'tiparna_lowc_capabilities' ) && ! add_option( 'tiparna_lowc_capabilities', $ledger, '', true ) ) {
+			throw new \RuntimeException( 'The option tiparna_lowc_capabilities could not be stored.' );
+		}
 	}
 
 	/**

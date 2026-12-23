@@ -24,7 +24,7 @@ final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS );
+	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
 
 	protected const array V1_OPTIONS = array( 'dws-lowc_general_max-depth', 'dws-lowc_general_autocomplete-descendants', 'dws-lowc_plugin_remove-data-uninstall', 'dws-lowc_general_extra' );
 
@@ -149,6 +149,23 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			$wpdb->suppress_errors( $suppress );
 			remove_filter( 'query', $fail );
+		}
+	}
+
+	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
+		global $wpdb;
+		update_option( 'linked_orders_for_woocommerce_version', array( 'v1' => '["create_dws_linked_children"]' ) );
+		delete_option( 'tiparna_lowc_capabilities' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_lowc_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_lowc_capabilities could not be stored.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 

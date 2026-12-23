@@ -19,7 +19,7 @@ use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra' );
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra', 'internal_comments_version', 'tiparna_ic_capabilities' );
 
 	#[After]
 	protected function restore_the_revision(): void {
@@ -217,6 +217,23 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			$wpdb->suppress_errors( $suppress );
 			remove_filter( 'query', $fail );
+		}
+	}
+
+	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
+		global $wpdb;
+		update_option( 'internal_comments_version', array( 'v1' => '["insert_dws_internal_comments"]' ) );
+		delete_option( 'tiparna_ic_capabilities' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_ic_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_ic_capabilities could not be stored.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 
