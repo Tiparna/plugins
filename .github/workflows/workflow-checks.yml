@@ -24,7 +24,7 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: tiparna/configs/.github/workflows/reusable-workflow-checks.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-workflow-checks.yml@9430fa382481ab948797da219b13a2a580a54e5e
     with:
       # The split makes each plugin's workflows its mirror's own, so they are linted here before they reach it.
       extra-workflows: '["plugins/*/.github/workflows/*.yml"]'

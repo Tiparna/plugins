@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@9430fa382481ab948797da219b13a2a580a54e5e
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-version: '8.5'
@@ -37,7 +37,7 @@ jobs:
       fail-fast: false
       matrix:
         project: ${{ fromJSON(needs.plugins.outputs.projects) }}
-    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@9430fa382481ab948797da219b13a2a580a54e5e
     with:
       project-path: ${{ matrix.project }}
       # The root holds only the shared environment's spec and configs, so it has no styles to lint.
@@ -50,7 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@9430fa382481ab948797da219b13a2a580a54e5e
     with:
       project-path: plugins/${{ matrix.plugin }}
 
@@ -61,7 +61,7 @@ jobs:
       fail-fast: false
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@9430fa382481ab948797da219b13a2a580a54e5e
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-versions: '["7.4"]'
