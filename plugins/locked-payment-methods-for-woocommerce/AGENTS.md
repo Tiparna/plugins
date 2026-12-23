@@ -36,7 +36,7 @@ src/                         the plugin's classes, each named for its concept
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── grants.php               tiparna_lpmwc_get_locked_payment_method_ids() and tiparna_lpmwc_is_payment_method_locked()
 ├── unlock-strategies.php    tiparna_lpmwc_register_unlock_strategy(), tiparna_lpmwc_get_unlock_strategy() and tiparna_lpmwc_get_unlock_strategies()
-├── deprecated.php           v1's root getters, hook-tag builders, constants, access checks and setting readers, deprecated
+├── deprecated.php           the names v1 gave its functions and constants
 └── metadata.php             the slug, name and version getters, the plugin's surface for a peer plugin
 changelog/                   the pending entries changelog:write turns into CHANGELOG.md and readme.txt's changelog
 ```

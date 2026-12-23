@@ -186,15 +186,15 @@ final class Options {
 	}
 
 	/**
-	 * Returns v1's group and field ids and the option for one of v1's settings, or null for a group v1 did not have.
+	 * Returns a setting's group without its '-settings' suffix, its field id and its option, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/locked-payment-methods', and a field an extension adds to a group lives in the option tiparna_lpmwc_{group}_{id}.
+	 * As in v1, a read without a group names the group in the field id, such as 'general/locked-payment-methods', and a field an extension adds to a group lives in the option tiparna_lpmwc_{group}_{field}.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
-	 * @param   string|null $group    v1's id of the setting's group, with or without its '-settings' suffix.
+	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
 	 *
 	 * @return  array{group: string, field: string, key: string}|null
 	 */
@@ -204,6 +204,7 @@ final class Options {
 			if ( 2 !== \count( $parts ) ) {
 				return null;
 			}
+
 			list( $group, $field_id ) = $parts;
 		}
 
@@ -234,14 +235,16 @@ final class Options {
 	}
 
 	/**
-	 * Returns a setting's value as v1's settings read it: validated through its group's filter, within v1's page filter when the group is null, or null for a group v1 did not have.
+	 * Returns a setting's value as v1's settings read it: validated, through its group's filter, then through v1's section filter when the group is null, or null for a group v1 did not have.
+	 *
+	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
 	 *
 	 * @since       2.0.0
 	 * @version     2.0.0
 	 * @deprecated  2.0.0
 	 *
-	 * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
-	 * @param       string|null $group    v1's id of the setting's group.
+	 * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+	 * @param       string|null $group    The field's v1 group, with or without its '-settings' suffix.
 	 *
 	 * @return      mixed
 	 */
@@ -253,30 +256,23 @@ final class Options {
 			self::LOCKED_METHODS => 'locked_payment_methods_for_woocommerce/payment_method/locked_ids',
 			default              => "option_$key",
 		};
-		$read = static fn (): mixed => \is_null( $setting ) ? null : Safeguards::apply_v1_setting_filter( self::validate_setting( get_option( $setting['key'], null ), $setting['key'] ), $setting['group'], $setting['field'], $replacement );
-		$page = 'locked_payment_methods_for_woocommerce/settings/get_validated_option_value';
-		if ( ! \is_null( $group ) || ! has_filter( $page ) ) {
-			return $read();
+
+		$value = \is_null( $setting ) ? null : Safeguards::apply_v1_setting_filter( self::validate_setting( get_option( $setting['key'], null ), $setting['key'] ), $setting['group'], $setting['field'], $replacement );
+		if ( ! \is_null( $group ) ) {
+			return $value;
 		}
 
-		// v1's groups hooked their resolver at priority 10 as the plugin loaded, before the callbacks at 10 that code loaded later adds, and a callback may read another setting inside the filter, so the resolver runs at 9 and answers only its own field.
-		$resolve = static fn ( mixed $value, string $id ): mixed => \is_null( $value ) && $field_id === $id ? $read() : $value;
-		add_filter( $page, $resolve, 9, 2 );
-		try {
-			/**
-			 * Filters a setting's value, by its group-prefixed v1 id, as v1's settings page read it.
-			 *
-			 * @since       1.0.0
-			 * @version     2.0.0
-			 * @deprecated  2.0.0 Use the hook the deprecation notice names.
-			 *
-			 * @param       mixed  $value    Null, or the value a callback answers, which the setting's group resolves at priority 9.
-			 * @param       string $field_id v1's id of the setting, prefixed with its group and a slash.
-			 */
-			return apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/settings/get_validated_option_value', array( null, $field_id ), '2.0.0', $replacement );
-		} finally {
-			remove_filter( $page, $resolve, 9 );
-		}
+		/**
+		 * Filters the validated value of a setting read through the section, after its group's filter, or null for an id no group maps.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+		 *
+		 * @param       mixed  $value    The validated value.
+		 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
+		 */
+		return apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', $replacement );
 	}
 
 	/**

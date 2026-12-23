@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Keeps v1's root getters, hook-tag builders, constants, access checks and setting readers, deprecated, for code written against v1.
+ * Keeps the names v1 gave its functions and constants, for code written against v1.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -390,46 +390,49 @@ function dws_lpmwc_check_payment_method_access_via_wc_order_meta( string $locked
 }
 
 /**
- * Returns a setting's stored value, by v1's field id and group, or null for a group v1 did not have.
+ * Returns the stored value of a setting, or null for a setting that is not stored or a group v1 did not have.
  *
  * @api
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use what the deprecation notice names.
+ * @deprecated  2.0.0 Use what the notice names.
  *
- * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
- * @param       string|null $group    Optional. v1's id of the setting's group. Default null.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
  *
  * @return      mixed
  */
-function dws_lpmwc_get_raw_setting( string $field_id, ?string $group = null ) {
-	$setting = Options::find_v1_setting( $field_id, $group );
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $setting['key'] ?? null ) ) );
-	return is_null( $setting ) ? null : get_option( $setting['key'], null );
+function dws_lpmwc_get_raw_setting( string $field_id, ?string $group = null ): mixed {
+	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+
+	return is_null( $key ) ? null : get_option( $key, null );
 }
 
 /**
- * Returns a setting's value, of the setting's kind, by v1's field id and group, through v1's value filters, or null for a group v1 did not have.
+ * Returns the validated value of a setting, through v1's filters, or null for a group v1 did not have.
+ *
+ * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
  *
  * @api
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use what the deprecation notice names.
+ * @deprecated  2.0.0 Use what the notice names.
  *
- * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
- * @param       string|null $group    Optional. v1's id of the setting's group. Default null.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
  *
  * @return      mixed
  */
-function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = null ) {
+function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
 	return Options::read_setting( $field_id, $group );
 }
 
 /**
- * Returns a value as the setting's kind, by v1's field id and group: a boolean for a switch and a list of strings for a list, falling back to the setting's default.
+ * Returns a value validated as the given built-in setting stores it, the value itself for any other field, or null for a group v1 did not have.
  *
  * @api
  *
@@ -437,32 +440,33 @@ function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = nul
  * @version     2.0.0
  * @deprecated  2.0.0
  *
- * @param       mixed       $value    The value.
- * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
- * @param       string|null $group    Optional. v1's id of the setting's group. Default null.
+ * @param       mixed       $value    The value to validate.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
  *
  * @return      mixed
  */
-function dws_lpmwc_validate_setting( $value, string $field_id, ?string $group = null ) {
+function dws_lpmwc_validate_setting( mixed $value, string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$setting = Options::find_v1_setting( $field_id, $group );
+
 	return is_null( $setting ) ? null : Options::validate_setting( $value, $setting['key'] );
 }
 
 /**
- * Returns a General setting's value, of the setting's kind, by v1's field id, through v1's value filter.
+ * Returns the validated value of a General setting, through v1's filter for the group.
  *
  * @api
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use what the deprecation notice names.
+ * @deprecated  2.0.0 Use what the notice names.
  *
- * @param       string $field_id v1's id of the setting.
+ * @param       string $field_id The field's v1 id.
  *
  * @return      mixed
  */
-function dws_lpmwc_get_validated_general_setting( string $field_id ) {
+function dws_lpmwc_get_validated_general_setting( string $field_id ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, 'general' )['key'] ?? null ) ) );
 	return Options::read_setting( $field_id, 'general' );
 }

@@ -8,6 +8,8 @@
  * @package Tiparna\LinkedOrders
  */
 
+use Tiparna\LinkedOrders\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 // Code written against v1 type-hints the model under v1's name, which stays an alias of the class.
@@ -368,4 +370,66 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
 function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_create_linked_child()' );
 	return tiparna_lowc_create_linked_child( $parent_id, $args );
+}
+
+/**
+ * Returns the stored value of a setting, or null for a setting that is not stored or a group v1 did not have.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use get_option() on the option the notice names.
+ *
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
+ *
+ * @return      mixed
+ */
+function dws_lowc_get_raw_setting( string $field_id, ?string $group = null ): mixed {
+	$key = Options::find_v1_setting( $field_id, $group )['key'];
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+
+	return is_null( $key ) ? null : get_option( $key, null );
+}
+
+/**
+ * Returns the validated value of a setting, through v1's filters, or null for a group v1 did not have.
+ *
+ * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use get_option() on the option the notice names.
+ *
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
+ *
+ * @return      mixed
+ */
+function dws_lowc_get_validated_setting( string $field_id, ?string $group = null ): mixed {
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ) ) );
+	return Options::read_setting( $field_id, $group );
+}
+
+/**
+ * Returns a value validated as the given built-in setting stores it, or the value itself for any other field.
+ *
+ * @api
+ *
+ * @since       1.1.0
+ * @version     2.0.0
+ * @deprecated  2.0.0
+ *
+ * @param       mixed       $value    The value to validate.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
+ *
+ * @return      mixed
+ */
+function dws_lowc_validate_setting( mixed $value, string $field_id, ?string $group = null ): mixed {
+	_deprecated_function( __FUNCTION__, '2.0.0' );
+	return Options::validate_setting( $value, Options::find_v1_setting( $field_id, $group )['key'] );
 }

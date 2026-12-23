@@ -92,7 +92,7 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns an option as a boolean, which reads checkbox values such as 'yes' and 'no', through v1's value filter for a setting v1 had.
+	 * Returns an option as a boolean, which reads checkbox values such as 'yes' and 'no', through v1's validation and value filter for a setting v1 had.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -102,16 +102,7 @@ final class Options {
 	 * @return  bool
 	 */
 	public static function get_bool( string $key ): bool {
-		$default = \filter_var( self::DEFAULTS[ $key ] ?? null, \FILTER_VALIDATE_BOOL );
-		$value   = \filter_var( get_option( $key, $default ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? $default;
-		foreach ( self::V1_SETTINGS as $group => $keys ) {
-			$field_id = \array_search( $key, $keys, true );
-			if ( \is_string( $field_id ) ) {
-				$value = self::apply_v1_setting_filter( $value, $group, $field_id, $key );
-			}
-		}
-
-		return \filter_var( $value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? $default;
+		return \filter_var( self::read( $key ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ] ?? null, \FILTER_VALIDATE_BOOL );
 	}
 
 	/**
@@ -133,9 +124,9 @@ final class Options {
 	}
 
 	/**
-	 * Returns a setting's group, field id and option, or null for a group v1 did not have.
+	 * Returns a setting's group without its '-settings' suffix, its field id and its option, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/post-types'; a field an extension adds to a group lives in the option tiparna_ic_{group}_{id}.
+	 * As in v1, a read without a group names the group in the field id, such as 'general/post-types', and a field an extension adds to a group lives in the option tiparna_ic_{group}_{field}.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -143,51 +134,81 @@ final class Options {
 	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
 	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
 	 *
-	 * @return  array{0: string, 1: string, 2: string}|null
+	 * @return  array{group: string, field: string, key: string}|null
 	 */
 	public static function find_v1_setting( string $field_id, ?string $group ): ?array {
 		if ( \is_null( $group ) ) {
-			if ( false === \strpos( $field_id, '/' ) ) {
+			$parts = \explode( '/', $field_id, 2 );
+			if ( 2 !== \count( $parts ) ) {
 				return null;
 			}
 
-			list( $group, $field_id ) = \explode( '/', $field_id, 2 );
+			list( $group, $field_id ) = $parts;
 		}
 
-		if ( '-settings' === \substr( $group, -9 ) ) {
-			$group = \substr( $group, 0, -9 );
-		}
-
-		return isset( self::V1_SETTINGS[ $group ] ) ? array( $group, $field_id, self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_ic_{$group}_$field_id" ) : null;
+		$group = \str_ends_with( $group, '-settings' ) ? \substr( $group, 0, -9 ) : $group;
+		return isset( self::V1_SETTINGS[ $group ] ) ? array(
+			'group' => $group,
+			'field' => $field_id,
+			'key'   => self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_ic_{$group}_$field_id",
+		) : null;
 	}
 
 	/**
-	 * Returns a setting's value after v1's value filter for its settings group, which v1 applied when a setting was read through that group.
+	 * Returns a setting's value as v1's settings read it: validated, through its group's filter, then through v1's page filter when the group is null, or null for a group v1 did not have.
 	 *
-	 * The plugin's reads of the private-comments setting pass through here too, so v1's callbacks keep changing what it does until the next major removes v1's filters; the selected post types, which v1 read raw, and the uninstall consent, which the uninstall engine reads, do not.
+	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it. The plugin's own reads of the private-comments setting pass through here too, so v1's callbacks keep changing what it does until the next major removes v1's filters; the selected post types, which v1 read raw, and the uninstall consent, which the uninstall engine reads, do not.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   mixed  $value    The setting's value.
-	 * @param   string $group    The field's v1 group, without its '-settings' suffix.
-	 * @param   string $field_id The field's v1 id.
-	 * @param   string $key      The setting's option.
+	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
 	 *
 	 * @return  mixed
 	 */
-	public static function apply_v1_setting_filter( mixed $value, string $group, string $field_id, string $key ): mixed {
+	public static function read_setting( string $field_id, ?string $group ): mixed {
+		$setting     = self::find_v1_setting( $field_id, $group );
+		$key         = $setting['key'] ?? null;
+		$replacement = \is_null( $key ) ? 'get_option' : "option_$key";
+
+		$value = null;
+		if ( ! \is_null( $setting ) ) {
+			$stored = get_option( $setting['key'], null );
+			$value  = match ( $setting['key'] ) {
+				self::POST_TYPES                          => \is_array( $stored ) ? \array_values( \array_intersect( \array_filter( $stored, 'is_string' ), get_post_types( array( 'show_ui' => true ) ) ) ) : array(),
+				self::PRIVATE_COMMENTS, self::DELETE_DATA => \filter_var( $stored, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $setting['key'] ], \FILTER_VALIDATE_BOOL ),
+				default                                   => $stored,
+			};
+
+			/**
+			 * Filters a setting's validated value.
+			 *
+			 * @since       1.0.0
+			 * @version     2.0.0
+			 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+			 *
+			 * @param       mixed  $value    The validated value.
+			 * @param       string $field_id The field's v1 id.
+			 */
+			$value = apply_filters_deprecated( "internal_comments/{$setting['group']}_settings/get_validated_option_value", array( $value, $setting['field'] ), '2.0.0', $replacement );
+		}
+
+		if ( ! \is_null( $group ) ) {
+			return $value;
+		}
+
 		/**
-		 * Filters a setting's validated value.
+		 * Filters the validated value of a setting read through the page, after its group's filter, or null for an id no group maps.
 		 *
 		 * @since       1.0.0
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use the hook the deprecation notice names.
 		 *
 		 * @param       mixed  $value    The validated value.
-		 * @param       string $field_id The field's v1 id.
+		 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
 		 */
-		return apply_filters_deprecated( "internal_comments/{$group}_settings/get_validated_option_value", array( $value, $field_id ), '2.0.0', "option_{$key}" );
+		return apply_filters_deprecated( 'internal_comments/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', $replacement );
 	}
 
 	/**
@@ -202,7 +223,32 @@ final class Options {
 	 * @return      string
 	 */
 	public static function get_v1_read_replacement( ?string $key ): string {
-		return \is_null( $key ) ? 'get_option()' : "get_option() on {$key}";
+		return \is_null( $key ) ? 'get_option()' : "get_option() on $key";
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns an option's value, which for a setting v1 had passes through v1's validation and its group's filter, as v1's reads did.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $key The option's key.
+	 *
+	 * @return  mixed
+	 */
+	protected static function read( string $key ): mixed {
+		foreach ( self::V1_SETTINGS as $group => $keys ) {
+			$field_id = \array_search( $key, $keys, true );
+			if ( \is_string( $field_id ) ) {
+				return self::read_setting( $field_id, $group );
+			}
+		}
+
+		return get_option( $key, self::DEFAULTS[ $key ] ?? null );
 	}
 
 	// endregion

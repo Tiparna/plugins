@@ -140,14 +140,9 @@ final class SettingsApiTest extends TestCase {
 				return 'section';
 			},
 		);
-		$v2      = static function ( mixed $value, string $field_id, string $group ) use ( &$seen ): mixed {
-			$seen[] = array( 'v2', $value, $field_id, $group );
-			return 'v2';
-		};
 		foreach ( $filters as $hook => $filter ) {
 			add_filter( $hook, $filter, 10, 2 );
 		}
-		add_filter( 'internal_comments/settings/validated_value', $v2, 10, 3 );
 
 		try {
 			$value = dws_ic_get_validated_setting( $field_id, $group );
@@ -155,11 +150,31 @@ final class SettingsApiTest extends TestCase {
 			foreach ( $filters as $hook => $filter ) {
 				remove_filter( $hook, $filter );
 			}
-			remove_filter( 'internal_comments/settings/validated_value', $v2 );
 		}
 
 		self::assertSame( $filtered, $value );
 		self::assertSame( $expected, $seen );
 		self::assertSame( array( array( 'dws_ic_get_validated_setting', 'get_option() on ' . Options::PRIVATE_COMMENTS ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'option_' . Options::PRIVATE_COMMENTS ), $deprecated ) ), $this->deprecated );
+	}
+
+	// v1 read every id through the page's filter, so an extension answered for an id no group maps.
+	public function test_a_page_read_of_an_id_no_group_maps_passes_the_v1_page_filter(): void {
+		$seen = array();
+		$page = static function ( mixed $value, string $field_id ) use ( &$seen ): mixed {
+			$seen[] = array( $value, $field_id );
+			return "extension:$field_id";
+		};
+		add_filter( 'internal_comments/settings/get_validated_option_value', $page, 10, 2 );
+
+		try {
+			$values = array( dws_ic_get_validated_setting( 'extension-field' ), dws_ic_get_validated_setting( 'other/field' ), dws_ic_get_validated_setting( 'field', 'other' ) );
+		} finally {
+			remove_filter( 'internal_comments/settings/get_validated_option_value', $page );
+		}
+
+		self::assertSame( array( 'extension:extension-field', 'extension:other/field', null ), $values );
+		self::assertSame( array( array( null, 'extension-field' ), array( null, 'other/field' ) ), $seen );
+		$read = array( 'dws_ic_get_validated_setting', 'get_option()' );
+		self::assertSame( array( $read, array( 'internal_comments/settings/get_validated_option_value', 'get_option' ), $read, array( 'internal_comments/settings/get_validated_option_value', 'get_option' ), $read ), $this->deprecated );
 	}
 }

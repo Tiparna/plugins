@@ -40,7 +40,7 @@ The request that activates the plugin does not boot it, because WordPress includ
 ## Where code lives
 
 - `src/` holds the plugin's classes, each final and named for its concept: the composition root; the components, which implement the framework's `ComponentInterface` and add their hooks in `register_hooks()`; and classes that register no hooks. A component takes ungated services in its constructor, such as `AdminNotices`, which `Plugin::get_definitions()` provides.
-- `includes/` extends `functions.php` with the `@api` functions and constants, grouped by topic: which payment methods are locked, and whether one is locked for a user and an order (`grants.php`), the registry of unlock strategies (`unlock-strategies.php`), v1's deprecated helper API (`deprecated.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`). `models/` holds the interfaces `Tiparna_LPMWC_Unlock_Strategy` and `Tiparna_LPMWC_Grant_Strategy`, loaded through Composer's classmap.
+- `includes/` extends `functions.php` with the `@api` functions and constants, grouped by topic: which payment methods are locked, and whether one is locked for a user and an order (`grants.php`), the registry of unlock strategies (`unlock-strategies.php`), the names v1 gave its functions and constants (`deprecated.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`). `models/` holds the interfaces `Tiparna_LPMWC_Unlock_Strategy` and `Tiparna_LPMWC_Grant_Strategy`, loaded through Composer's classmap.
 
 ## Data
 

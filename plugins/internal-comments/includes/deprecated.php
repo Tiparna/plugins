@@ -8,6 +8,8 @@
  * @package Tiparna\InternalComments
  */
 
+use Tiparna\InternalComments\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 // Code written against v1 type-hints the model under v1's name, which stays an alias of the class.
@@ -374,4 +376,46 @@ function dws_ic_get_selected_post_types(): array {
 function dws_ic_are_enabled_private_comments(): bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_are_enabled_private_comments()' );
 	return tiparna_ic_are_enabled_private_comments();
+}
+
+/**
+ * Returns the stored value of a setting, or null for a setting that is not stored or a group v1 did not have.
+ *
+ * @api
+ *
+ * @since       1.0.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use get_option() on the option the notice names.
+ *
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
+ *
+ * @return      mixed
+ */
+function dws_ic_get_raw_setting( string $field_id, ?string $group = null ): mixed {
+	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+
+	return is_null( $key ) ? null : get_option( $key, null );
+}
+
+/**
+ * Returns the validated value of a setting, through v1's filters, or null for a group v1 did not have.
+ *
+ * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
+ *
+ * @api
+ *
+ * @since       1.1.0
+ * @version     2.0.0
+ * @deprecated  2.0.0 Use get_option() on the option the notice names.
+ *
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
+ *
+ * @return      mixed
+ */
+function dws_ic_get_validated_setting( string $field_id, ?string $group = null ): mixed {
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
+	return Options::read_setting( $field_id, $group );
 }
