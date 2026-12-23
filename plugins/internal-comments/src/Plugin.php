@@ -166,7 +166,7 @@ final class Plugin {
 	public function __construct() {
 		$this->identity  = new PluginIdentity( TIPARNA_IC_FILE, self::SLUG, self::PREFIX );
 		$this->logger    = new ErrorLogLogger( $this->identity );
-		$this->scheduler = new Scheduler( $this->identity );
+		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
 

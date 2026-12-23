@@ -19,4 +19,4 @@ jobs:
   audit:
     name: Audit
     # Only production npm packages gate the audit, since a release ships none of the development tooling.
-    uses: tiparna/configs/.github/workflows/reusable-supply-chain-audit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-supply-chain-audit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0

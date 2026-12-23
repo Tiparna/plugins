@@ -170,7 +170,7 @@ final class Plugin {
 		$this->identity  = new PluginIdentity( TIPARNA_LPMWC_FILE, self::SLUG, self::PREFIX );
 		$debug           = \array_find( array( 'TIPARNA_LPMWC_DEBUG', 'DWS_LPMWC_DEBUG' ), static fn ( string $name ): bool => \defined( $name ) ); // A site's configuration can still define v1's constant.
 		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && true === \constant( $debug ) ? 'debug' : null );
-		$this->scheduler = new Scheduler( $this->identity );
+		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
 

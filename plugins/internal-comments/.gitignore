@@ -9,6 +9,7 @@ tests/.cache
 *.key
 id_rsa*
 .npmrc
+!/.npmrc
 auth.json
 
 # Created by https://www.toptal.com/developers/gitignore/api/node,linux,macos,phpunit,windows,composer,phpstorm+all,visualstudiocode

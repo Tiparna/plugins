@@ -165,7 +165,7 @@ final class Plugin {
 		$this->identity  = new PluginIdentity( TIPARNA_LOWC_FILE, self::SLUG, self::PREFIX );
 		$debug           = \array_find( array( 'TIPARNA_LOWC_DEBUG', 'DWS_LOWC_DEBUG' ), static fn ( string $name ): bool => \defined( $name ) ); // A site's configuration can still define v1's constant.
 		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && true === \filter_var( \constant( $debug ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ? 'debug' : null );
-		$this->scheduler = new Scheduler( $this->identity );
+		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
 
