@@ -149,6 +149,7 @@ final class CommentEditScreen implements ComponentInterface {
 			<?php endif; ?>
 		</div>
 		<?php
+
 		return ( \is_string( $html ) ? $html : '' ) . \ob_get_clean();
 	}
 

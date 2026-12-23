@@ -342,6 +342,7 @@ final class ListTableTest extends TestCase {
 			wp_deregister_style( Plugin::SLUG . '-orders-list-table-icons' );
 			set_current_screen( $screen );
 			do_action( 'admin_enqueue_scripts', 'edit.php' );
+
 			return wp_script_is( Plugin::SLUG . '-orders-list-table' ) && wp_style_is( Plugin::SLUG . '-orders-list-table-icons' );
 		};
 		$list     = $this->open_list();
@@ -379,6 +380,7 @@ final class ListTableTest extends TestCase {
 		$screen = OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type";
 		set_current_screen( $screen );
 		$GLOBALS['typenow'] = $type;
+
 		return $screen;
 	}
 

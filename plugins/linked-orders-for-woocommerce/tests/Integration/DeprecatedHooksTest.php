@@ -167,6 +167,7 @@ final class DeprecatedHooksTest extends TestCase {
 	protected function open_list(): string {
 		$screen = wc_get_page_screen_id( 'shop-order' );
 		set_current_screen( $screen );
+
 		return $screen;
 	}
 }

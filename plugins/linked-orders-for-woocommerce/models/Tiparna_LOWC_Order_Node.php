@@ -242,6 +242,7 @@ final class Tiparna_LOWC_Order_Node {
 	public function get_children(): array {
 		$this->maybe_read();
 		$this->children ??= array_values( array_filter( array_map( 'tiparna_lowc_get_order_node', $this->child_ids ) ) );
+
 		return $this->children;
 	}
 
@@ -405,6 +406,7 @@ final class Tiparna_LOWC_Order_Node {
 		$child->parent  = $this;
 		$child->depth   = $this->get_depth() + 1;
 		$this->children = array( ...$this->get_children(), $child );
+
 		return true;
 	}
 

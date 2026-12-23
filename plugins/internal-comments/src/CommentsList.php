@@ -52,6 +52,7 @@ final class CommentsList {
 	public static function get_html( int $post_id ): string {
 		\ob_start();
 		self::render( $post_id );
+
 		return (string) \ob_get_clean();
 	}
 

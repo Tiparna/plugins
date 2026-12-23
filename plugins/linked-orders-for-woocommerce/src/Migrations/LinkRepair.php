@@ -161,6 +161,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	protected function get_children( \WC_Order $order ): array {
 		$ids = $order->get_meta( '_tiparna_lowc_children' );
 		$ids = \is_array( $ids ) ? \filter_var( $ids, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ) : array();
+
 		return \array_values( \array_filter( \array_map( $this->load( ... ), \is_array( $ids ) ? $ids : array() ), static fn ( ?\WC_Order $child ): bool => ! \is_null( $child ) ) );
 	}
 

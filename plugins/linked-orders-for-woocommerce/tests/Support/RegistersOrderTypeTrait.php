@@ -41,6 +41,7 @@ trait RegistersOrderTypeTrait {
 		$order->set_status( 'pending' );
 		$order->save();
 		$this->orders[] = $order->get_id();
+
 		return $order;
 	}
 

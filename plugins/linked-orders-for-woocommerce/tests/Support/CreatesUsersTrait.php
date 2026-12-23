@@ -18,6 +18,7 @@ trait CreatesUsersTrait {
 		);
 		self::assertIsInt( $user );
 		$this->users[] = $user;
+
 		return $user;
 	}
 

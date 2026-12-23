@@ -467,6 +467,7 @@ final class UserProfileStrategyTest extends TestCase {
 	protected static function strategy(): \Tiparna_LPMWC_Grant_Strategy {
 		$strategy = tiparna_lpmwc_get_unlock_strategy( UserProfileStrategy::ID );
 		self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, $strategy );
+
 		return $strategy;
 	}
 
@@ -479,6 +480,7 @@ final class UserProfileStrategyTest extends TestCase {
 	protected static function render( int $user_id ): \Dom\HTMLDocument {
 		\ob_start();
 		do_action( 'edit_user_profile', get_userdata( $user_id ) );
+
 		return self::parse( (string) \ob_get_clean() );
 	}
 

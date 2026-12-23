@@ -223,6 +223,7 @@ final class Plugin {
 		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name and a removal, so where v1 ran they wait until the first migration step has carried its capabilities and grants over.
 		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'linked_orders_for_woocommerce_version' );
 		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
+
 		return true;
 	}
 

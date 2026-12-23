@@ -203,6 +203,7 @@ final class PersonalDataTest extends TestCase {
 		self::assertIsArray( $registered );
 		self::assertIsString( $registered['internal-comments']['exporter_friendly_name'] ?? $registered['internal-comments']['eraser_friendly_name'] ?? null );
 		self::assertIsCallable( $registered['internal-comments']['callback'] ?? null );
+
 		return $registered['internal-comments']['callback'];
 	}
 

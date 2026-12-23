@@ -71,6 +71,7 @@ final class CommentsTest extends TestCase {
 		$v2   = static function ( array $data ) use ( &$seen ): array {
 			$seen[]                  = 'v2:' . $data['comment_content'];
 			$data['comment_content'] = 'v2';
+
 			return $data;
 		};
 		add_filter( 'internal_comments/create_comment_data', $v1 );

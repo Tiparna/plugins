@@ -112,6 +112,7 @@ final class ListColumn implements ComponentInterface {
 
 		$position = \array_search( $preceding, \array_keys( $columns ), true );
 		$position = false === $position ? \count( $columns ) : $position + 1;
+
 		return \array_slice( $columns, 0, $position, true ) + array( self::COLUMN => __( 'Internal Comments', 'internal-comments' ) ) + \array_slice( $columns, $position, null, true );
 	}
 

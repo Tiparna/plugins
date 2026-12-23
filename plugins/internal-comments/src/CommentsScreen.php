@@ -193,6 +193,7 @@ final class CommentsScreen implements ComponentInterface {
 		);
 		$counts          = \get_object_vars( $count );
 		$counts['trash'] = \is_int( $listed ) ? $listed : 0;
+
 		return (object) $counts;
 	}
 

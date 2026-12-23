@@ -121,6 +121,7 @@ final class Options {
 		$default = self::DEFAULTS[ $key ] ?? null;
 		$stored  = get_option( $key, $default );
 		$stored  = \is_array( $stored ) ? $stored : $default;
+
 		return \is_array( $stored ) ? \array_values( \array_filter( $stored, 'is_string' ) ) : array();
 	}
 

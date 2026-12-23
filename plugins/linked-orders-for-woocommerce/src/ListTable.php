@@ -125,6 +125,7 @@ final class ListTable implements ComponentInterface {
 		$preceding = apply_filters( 'linked_orders_for_woocommerce/list_table/preceding_column', $preceding, $type, $columns );
 		$position  = \array_search( $preceding, \array_keys( $columns ), true );
 		$position  = false === $position ? \count( $columns ) : $position + 1;
+
 		return \array_slice( $columns, 0, $position, true ) + array( self::COLUMN => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
 	}
 

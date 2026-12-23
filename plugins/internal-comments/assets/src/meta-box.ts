@@ -150,6 +150,7 @@ if ( root ) {
 
 			clearError( group );
 			announce( done );
+
 			return true;
 		} catch ( error ) {
 			fail( group, errorMessage( error ) );
@@ -174,6 +175,7 @@ if ( root ) {
 				)
 			);
 			group.querySelector< HTMLTextAreaElement >( 'textarea' )?.focus();
+
 			return null;
 		}
 
@@ -252,6 +254,7 @@ if ( root ) {
 
 		place( item, group );
 		textarea.focus();
+
 		return textarea;
 	};
 

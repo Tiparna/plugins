@@ -93,7 +93,6 @@ final class Grants {
 			WooCommerceMembershipsStrategy::ID => get_post_meta( $subject_id, self::META_KEY, true ),
 			default                            => null,
 		};
-
 		return self::get_strings( $stored );
 	}
 
@@ -190,7 +189,6 @@ final class Grants {
 		 * @param   string[] $previous    The ids of the payment methods granted before.
 		 */
 		do_action( 'locked_payment_methods_for_woocommerce/grants/updated', $strategy_id, $subject_id, $ids, $previous );
-
 		return true;
 	}
 

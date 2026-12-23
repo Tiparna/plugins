@@ -268,6 +268,7 @@ final class RestRoutes implements ComponentInterface {
 	public function get_comment( \WP_REST_Request $request ): \WP_REST_Response {
 		$comment_id = (int) $request['id'];
 		$comment    = tiparna_ic_get_comment( $comment_id );
+
 		return new \WP_REST_Response(
 			array(
 				'id'      => $comment_id,

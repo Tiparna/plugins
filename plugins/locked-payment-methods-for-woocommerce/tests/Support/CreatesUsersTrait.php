@@ -34,6 +34,7 @@ trait CreatesUsersTrait {
 			)
 		);
 		self::assertIsInt( $user, is_wp_error( $user ) ? $user->get_error_message() : '' );
+
 		return $user;
 	}
 }

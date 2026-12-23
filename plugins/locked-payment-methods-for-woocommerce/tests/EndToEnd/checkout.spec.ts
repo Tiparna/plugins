@@ -22,6 +22,7 @@ const logIn = async (
 	await page.getByLabel( 'Password', { exact: true } ).fill( 'password' );
 	await page.getByRole( 'button', { name: 'Log In' } ).click();
 	await page.waitForLoadState();
+
 	return { context, page };
 };
 

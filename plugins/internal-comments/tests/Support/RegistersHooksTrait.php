@@ -12,6 +12,7 @@ trait RegistersHooksTrait {
 	protected function register( ComponentInterface $component ): ComponentInterface {
 		$component->register_hooks();
 		$this->registered[] = $component;
+
 		return $component;
 	}
 

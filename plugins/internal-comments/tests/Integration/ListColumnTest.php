@@ -163,6 +163,7 @@ final class ListColumnTest extends TestCase {
 	protected function cell(): \Dom\HTMLDocument {
 		\ob_start();
 		do_action( 'manage_post_posts_custom_column', ListColumn::COLUMN, $this->post );
+
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 

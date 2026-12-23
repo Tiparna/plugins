@@ -230,6 +230,7 @@ final class SettingsTest extends TestCase {
 		$_GET['tab']        = $tab;
 		\ob_start();
 		self::$page->render_page();
+
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 

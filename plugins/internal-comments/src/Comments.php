@@ -423,6 +423,7 @@ final class Comments implements ComponentInterface {
 
 		$post_id = (int) $comment->comment_post_ID;
 		$edit    = self::is_order( $post_id ) ? OrderUtil::get_order_admin_edit_url( $post_id ) : get_edit_post_link( $post_id, 'url' );
+
 		return \is_string( $edit ) && '' !== $edit ? $edit . '#' . ( 0 === (int) $comment->comment_parent ? 'comment-' : 'reply-' ) . $comment->comment_ID : $link;
 	}
 
@@ -608,6 +609,7 @@ final class Comments implements ComponentInterface {
 
 		clean_comment_cache( (int) $comment->comment_ID );
 		wp_update_comment_count( (int) $comment->comment_post_ID );
+
 		return $comment->comment_approved;
 	}
 

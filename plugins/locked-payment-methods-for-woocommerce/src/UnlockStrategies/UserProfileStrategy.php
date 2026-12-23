@@ -234,6 +234,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	public function add_users_column( array $columns ): array {
 		$position = \array_search( 'role', \array_keys( $columns ), true );
 		$position = false === $position ? \count( $columns ) : $position + 1;
+
 		return \array_slice( $columns, 0, $position, true ) + array( self::COLUMN => __( 'Unlocked for', 'locked-payment-methods-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
 	}
 

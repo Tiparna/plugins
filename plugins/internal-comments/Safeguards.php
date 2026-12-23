@@ -129,6 +129,7 @@ final class Safeguards {
 				// WooCommerce leaves product reviews out of no query that names types to leave out, so the type goes into the WHERE clause.
 				$where            = \is_string( $clauses['where'] ?? null ) ? $clauses['where'] : '';
 				$clauses['where'] = ( '' === $where ? '' : "$where AND " ) . self::get_type_condition( $lists_internal );
+
 				return $clauses;
 			},
 			10,
@@ -237,7 +238,6 @@ final class Safeguards {
 
 		// The plugin's capabilities do not cover a comment still under v1's type, so no query returns one.
 		$excluded = $lists_internal ? array( self::V1_TYPE ) : array( self::TYPE, self::V1_TYPE );
-
 		// The comments table's name comes from WordPress, and wpdb::prepare() takes identifiers only since WordPress 6.2.
 		return "$wpdb->comments.comment_type NOT IN ('" . \implode( "', '", $excluded ) . "')";
 	}

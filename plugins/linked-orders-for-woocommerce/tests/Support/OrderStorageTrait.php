@@ -34,6 +34,7 @@ trait OrderStorageTrait {
 		$order = wc_create_order( $args + array( 'status' => 'pending' ) );
 		self::assertInstanceOf( \WC_Order::class, $order );
 		$this->orders[] = $order->get_id();
+
 		return $order;
 	}
 
@@ -64,6 +65,7 @@ trait OrderStorageTrait {
 			}
 		};
 		add_action( 'woocommerce_before_order_object_save', $fail );
+
 		return $fail;
 	}
 }

@@ -120,6 +120,7 @@ final class CommentsScreenTest extends TestCase {
 		$entry  = static function () use ( &$submenu ): bool {
 			$submenu = array( 'edit-comments.php' => array() );
 			new CommentsScreen()->add_comments_view();
+
 			return \in_array( 'edit-comments.php?comment_type=' . Comments::TYPE, \array_column( $submenu['edit-comments.php'], 2 ), true );
 		};
 
@@ -235,6 +236,7 @@ final class CommentsScreenTest extends TestCase {
 			wp_get_current_user()->get_role_caps(); // An earlier row can leave the editor current with capabilities its role has since lost.
 			$editor = (int) wp_count_comments()->trash;
 			wp_set_current_user( self::$users['administrator'] );
+
 			return array( $editor, (int) wp_count_comments()->trash );
 		};
 		$listed      = fn (): array => wp_list_pluck(
