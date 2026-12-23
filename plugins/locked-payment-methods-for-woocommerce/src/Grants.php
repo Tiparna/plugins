@@ -199,7 +199,7 @@ final class Grants {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @return  string
 	 */

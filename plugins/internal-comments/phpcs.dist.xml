@@ -3,7 +3,7 @@
 	<!-- Extend the shared ruleset from configs. -->
 	<rule ref="./vendor/tiparna/configs/php/quality-assurance/phpcs.dist.xml"/>
 
-	<!-- wp-scripts generates the build trees. -->
+	<!-- wp-scripts generates the build tree. -->
 	<exclude-pattern>*/assets/build/*</exclude-pattern>
 
 	<!-- The plugin maps these meta capabilities to the capabilities it grants. -->

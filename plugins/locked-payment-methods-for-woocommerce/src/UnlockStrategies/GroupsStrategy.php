@@ -222,7 +222,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 		if ( isset( $result['errors'][ Grants::FIELD ] ) ) {
 			// The notice shows on the screen after Groups' own, so it names the group.
 			$group = \Groups_Group::read( $group_id );
-			/* translators: 1: the field's title, 2: the Groups group's name. */
+			/* translators: 1: The field's title. 2: The Groups group's name. */
 			$title = \sprintf( __( '%1$s of the group %2$s', 'locked-payment-methods-for-woocommerce' ), $field['title'], \is_object( $group ) && isset( $group->name ) && \is_string( $group->name ) ? $group->name : (string) $group_id );
 			$this->notices->add( new Notice( 'rejection-' . Grants::FIELD, esc_html( Forms::get_rejection_message( $title, $result['errors'][ Grants::FIELD ] ) ) ) );
 		}

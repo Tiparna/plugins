@@ -128,13 +128,13 @@ final class UnlockStrategies implements ComponentInterface {
 				if ( $strategy->unlocks( $gateway_id, $user_id, $order_id ) ) {
 					return $strategy;
 				}
-			} catch ( \Throwable $error ) {
+			} catch ( \Throwable $exception ) {
 				$this->logger->error(
 					'The unlock strategy {strategy} failed, so it unlocks nothing: {message}',
 					array(
 						'strategy'  => $id,
-						'message'   => $error->getMessage(),
-						'exception' => $error,
+						'message'   => $exception->getMessage(),
+						'exception' => $exception,
 					)
 				);
 			}

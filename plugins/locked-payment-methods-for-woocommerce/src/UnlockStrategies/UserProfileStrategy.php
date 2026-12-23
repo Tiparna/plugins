@@ -260,11 +260,11 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 				$state = __( 'locked', 'locked-payment-methods-for-woocommerce' );
 			} else {
 				$rule = $this->strategies->find( $id, $user_id, 0 )?->get_label();
-				/* translators: %s: the name of the rule that unlocks the payment method, such as User roles. */
+				/* translators: %s: The name of the rule that unlocks the payment method, such as User roles. */
 				$state = \is_null( $rule ) ? __( 'unlocked by another rule', 'locked-payment-methods-for-woocommerce' ) : \sprintf( __( 'unlocked by %s', 'locked-payment-methods-for-woocommerce' ), $rule );
 			}
 
-			/* translators: 1: payment method title, 2: the payment method's state for the user. */
+			/* translators: 1: The payment method's title. 2: The payment method's state for the user. */
 			$lines[] = esc_html( \sprintf( __( '%1$s: %2$s', 'locked-payment-methods-for-woocommerce' ), GrantChoices::get_payment_method_title( $id ), $state ) );
 		}
 

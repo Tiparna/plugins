@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Loads the plugin's safeguards, then the rest of the plugin once the site meets its floors, showing a notice where its build is incomplete.
+ * Loads the plugin's safeguards, registers its updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package or built script is missing.
  *
  * Plugin Name:          Internal Comments
  * Plugin URI:           https://github.com/tiparna/internal-comments

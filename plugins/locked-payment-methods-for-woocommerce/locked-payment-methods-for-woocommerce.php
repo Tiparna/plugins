@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Loads the plugin's safeguards, then the rest of the plugin once the site meets its floors, showing a notice where its build is incomplete.
+ * Loads the plugin's safeguards, registers its updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package is missing.
  *
  * Plugin Name:          Locked Payment Methods for WooCommerce
  * Plugin URI:           https://github.com/tiparna/locked-payment-methods-for-woocommerce

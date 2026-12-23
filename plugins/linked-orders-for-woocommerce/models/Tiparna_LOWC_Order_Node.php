@@ -272,9 +272,9 @@ final class Tiparna_LOWC_Order_Node {
 		 * @since   1.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   string         $status_name The status name.
-		 * @param   WP_Post_Type   $post_type   The post type object of the order's type.
-		 * @param   WC_Order       $order       The order.
+		 * @param   string                  $status_name The status name.
+		 * @param   WP_Post_Type            $post_type   The post type object of the order's type.
+		 * @param   WC_Order                $order       The order.
 		 * @param   Tiparna_LOWC_Order_Node $node        The order's node.
 		 */
 		$status_name = apply_filters( 'linked_orders_for_woocommerce/node/status_name', wc_get_order_status_name( $this->order->get_status() ), $this->post_type, $this->order, $this );
@@ -293,7 +293,7 @@ final class Tiparna_LOWC_Order_Node {
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/node/formatted_name.
 		 *
-		 * @param       string         $name The formatted name.
+		 * @param       string                  $name The formatted name.
 		 * @param       Tiparna_LOWC_Order_Node $node The order's node.
 		 */
 		$name = apply_filters_deprecated( 'linked_orders_for_woocommerce/node/get_formatted_name', array( $name, $this ), '2.0.0', 'linked_orders_for_woocommerce/node/formatted_name' );
@@ -304,7 +304,7 @@ final class Tiparna_LOWC_Order_Node {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   string         $name The formatted name.
+		 * @param   string                  $name The formatted name.
 		 * @param   Tiparna_LOWC_Order_Node $node The order's node.
 		 */
 		return apply_filters( 'linked_orders_for_woocommerce/node/formatted_name', $name, $this );
@@ -433,9 +433,9 @@ final class Tiparna_LOWC_Order_Node {
 		 * @since   1.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   bool           $can_create Whether the user may create a child.
-		 * @param   int|null       $user_id    The user's id, or null for the current user.
-		 * @param   WC_Order       $order      The order.
+		 * @param   bool                    $can_create Whether the user may create a child.
+		 * @param   int|null                $user_id    The user's id, or null for the current user.
+		 * @param   WC_Order                $order      The order.
 		 * @param   Tiparna_LOWC_Order_Node $node       The order's node.
 		 */
 		return apply_filters( 'linked_orders_for_woocommerce/node/can_create_child', $permission && $depth && $status, $user_id, $this->order, $this );

@@ -34,7 +34,7 @@ if ( $tiparna_ic_is_private ) {
  * @version     2.0.0
  * @deprecated  2.0.0 Use internal_comments/meta_box/comment_classes.
  *
- * @param       list<string>         $classes The classes the plugin adds to its own.
+ * @param       list<string>       $classes The classes the plugin adds to its own.
  * @param       Tiparna_IC_Comment $comment The comment.
  */
 $tiparna_ic_extra = apply_filters_deprecated( 'internal_comments/metabox_output/comment_classes', array( array(), $tiparna_ic_comment ), '2.0.0', 'internal_comments/meta_box/comment_classes' );
@@ -45,7 +45,7 @@ $tiparna_ic_extra = apply_filters_deprecated( 'internal_comments/metabox_output/
  * @since   2.0.0
  * @version 2.0.0
  *
- * @param   list<string>         $classes The item's classes.
+ * @param   list<string>       $classes The item's classes.
  * @param   Tiparna_IC_Comment $comment The comment.
  */
 $tiparna_ic_classes = apply_filters( 'internal_comments/meta_box/comment_classes', array_merge( $tiparna_ic_classes, is_array( $tiparna_ic_extra ) ? $tiparna_ic_extra : array() ), $tiparna_ic_comment );

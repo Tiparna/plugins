@@ -1,8 +1,8 @@
 <?php declare( strict_types=1 );
 /**
- * Loads the files in includes/, defines the plugin's accessor and hooks the plugin's boot, deactivation and WooCommerce compatibility.
+ * Loads the files in includes/, defines the plugin's accessor, boots the plugin on plugins_loaded, declares its WooCommerce feature compatibility, unschedules its jobs on deactivation and fires v1's boot hooks at the earliest priority of the hooks that replace them.
  *
- * It also fires v1's boot hooks at the earliest priority of the hooks that replace them, and adds to a blocked or failed boot's notice that the lock still holds.
+ * It also adds to a blocked or failed boot's notice that the lock still holds.
  *
  * @since   2.0.0
  * @version 2.0.0

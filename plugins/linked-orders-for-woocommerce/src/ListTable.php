@@ -159,7 +159,7 @@ final class ListTable implements ComponentInterface {
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/list_table/column_content.
 		 *
-		 * @param       string          $label The label.
+		 * @param       string                   $label The label.
 		 * @param       \Tiparna_LOWC_Order_Node $node  The order's node.
 		 */
 		$label = apply_filters_deprecated( 'linked_orders_for_woocommerce/list_table_output/column/content', array( $label, $node ), '2.0.0', 'linked_orders_for_woocommerce/list_table/column_content' );
@@ -170,7 +170,7 @@ final class ListTable implements ComponentInterface {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   string          $label The label.
+		 * @param   string                   $label The label.
 		 * @param   \Tiparna_LOWC_Order_Node $node  The order's node.
 		 */
 		echo esc_html( apply_filters( 'linked_orders_for_woocommerce/list_table/column_content', $label, $node ) );

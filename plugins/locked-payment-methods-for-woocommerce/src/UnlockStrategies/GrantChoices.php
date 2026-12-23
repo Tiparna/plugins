@@ -61,10 +61,10 @@ final class GrantChoices {
 		foreach ( \array_unique( \array_merge( $locked, $granted ) ) as $id ) {
 			$title = self::get_payment_method_title( $id );
 			if ( ! \in_array( $id, $locked, true ) ) {
-				/* translators: %s: payment method title. */
+				/* translators: %s: The payment method's title. */
 				$title = \sprintf( __( '%s (not locked)', 'locked-payment-methods-for-woocommerce' ), $title );
 			} elseif ( 0 !== $user_id && ! \in_array( $id, $granted, true ) && ! Safeguards::should_lock( true, $id, $user_id, 0 ) ) {
-				/* translators: %s: payment method title. */
+				/* translators: %s: The payment method's title. */
 				$title = \sprintf( __( '%s (unlocked by another rule)', 'locked-payment-methods-for-woocommerce' ), $title );
 			}
 			$choices[ $id ] = $title;

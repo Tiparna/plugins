@@ -57,7 +57,7 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @throws  \RuntimeException Thrown when v1's settings could not be read or a setting could not be stored.
 	 *
@@ -142,7 +142,7 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @throws  \RuntimeException Thrown when v1's grants could not be read, a user's grants could not be stored or a v1 grant could not be deleted.
 	 *
@@ -211,7 +211,7 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @throws  \RuntimeException Thrown when v1's order grants could not be read, or an order's grants could not be stored or its v1 rows deleted.
 	 *
@@ -303,7 +303,7 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @throws  \RuntimeException Thrown when v1's options could not be read, a group's option could not be stored or a v1 option could not be deleted.
 	 *
@@ -344,7 +344,7 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @throws  \RuntimeException Thrown when v1's plan meta could not be read, a plan's grants could not be stored or v1's meta could not be deleted.
 	 *
