@@ -47,9 +47,7 @@ final class Autocompletion implements ComponentInterface {
 	/**
 	 * Completes an order's descendants.
 	 *
-	 * Each order of the tree, the completed one first, is set to completed with a note, unless a filter keeps it or names another status. The completed order itself changes only through a filter.
-	 *
-	 * Completing a descendant fires this hook again, so an order a pass in progress covers starts no pass of its own.
+	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is trashed, cancelled or refunded or a filter decides otherwise. The completed order itself changes only through a filter.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -59,6 +57,7 @@ final class Autocompletion implements ComponentInterface {
 	 * @return  void
 	 */
 	public function complete_descendants( int $order_id ): void {
+		// Completing a descendant fires this hook again, so an order a pass in progress covers starts no pass of its own.
 		if ( isset( $this->covered[ $order_id ] ) || ! Options::get_bool( Options::AUTOCOMPLETE ) ) {
 			return;
 		}
@@ -68,33 +67,33 @@ final class Autocompletion implements ComponentInterface {
 		try {
 			$this->covered += $pass;
 			foreach ( $tree as $descendant_id ) {
-				/**
-				 * Filters whether a descendant of a completed order is completed too.
-				 *
-				 * @since   1.0.0
-				 * @version 2.0.0
-				 *
-				 * @param   bool $should_autocomplete Whether the descendant is completed.
-				 * @param   int  $descendant_id       The descendant's id.
-				 */
-				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', true, $descendant_id );
-				if ( true !== $should_autocomplete ) {
-					continue;
-				}
-
 				$node = tiparna_lowc_get_order_node( $descendant_id );
 				if ( \is_null( $node ) ) {
 					continue;
 				}
 
 				/**
-				 * Filters the status a descendant of a completed order is set to.
+				 * Filters whether an order of the completed order's tree is completed too, the completed order itself included.
+				 *
+				 * @since   1.0.0
+				 * @version 2.0.0
+				 *
+				 * @param   bool $should_autocomplete Whether the order is completed, which is false for a trashed, cancelled or refunded one.
+				 * @param   int  $descendant_id       The order's id.
+				 */
+				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', ! $node->get_order()->has_status( array( 'trash', 'cancelled', 'refunded' ) ), $descendant_id );
+				if ( true !== $should_autocomplete ) {
+					continue;
+				}
+
+				/**
+				 * Filters the status an order of the completed order's tree is set to, the completed order itself included.
 				 *
 				 * @since   1.0.0
 				 * @version 2.0.0
 				 *
 				 * @param   string    $status     The status, without its 'wc-' prefix.
-				 * @param   \WC_Order $descendant The descendant.
+				 * @param   \WC_Order $descendant The order.
 				 */
 				$status = apply_filters( 'linked_orders_for_woocommerce/autocompletion/completed_status', 'completed', $node->get_order() );
 
