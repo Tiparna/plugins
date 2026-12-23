@@ -45,11 +45,6 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		new SettingsSection( self::SECTION, 'advanced', $this )->register_hooks();
 		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_LOWC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
-		foreach ( \array_keys( Options::V1_SETTINGS ) as $group ) {
-			foreach ( array( 'start', 'end_end', 'end_after' ) as $place ) {
-				add_action( "woocommerce_settings_tiparna_lowc_{$group}_$place", array( $this, 'fire_v1_group_action' ), \PHP_INT_MIN );
-			}
-		}
 	}
 
 	/**
@@ -118,7 +113,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 
 			$fields[] = array(
 				'type'  => 'title',
-				'id'    => "tiparna_lowc_{$group}_start",
+				'id'    => "tiparna_lowc_$group",
 				'title' => $titles[ $group ],
 			);
 			foreach ( $group_fields as $id => $field ) {
@@ -126,7 +121,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 			}
 			$fields[] = array(
 				'type' => 'sectionend',
-				'id'   => "tiparna_lowc_{$group}_end",
+				'id'   => "tiparna_lowc_$group",
 			);
 		}
 
@@ -168,27 +163,6 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		}
 
 		return $meta;
-	}
-
-	/**
-	 * Fires the action v1's settings page had where WooCommerce fires one around a group's fields, since WooCommerce names it after the group's id.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  void
-	 */
-	public function fire_v1_group_action(): void {
-		$place = \str_replace( 'woocommerce_settings_tiparna_lowc_', '', (string) current_action() );
-
-		/**
-		 * Fires before a group's fields, at their end or after them.
-		 *
-		 * @since       1.0.0
-		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use the action of the group's present id, such as woocommerce_settings_tiparna_lowc_general_start.
-		 */
-		do_action_deprecated( "woocommerce_settings_dws-lowc_$place", array(), '2.0.0', "woocommerce_settings_tiparna_lowc_$place" );
 	}
 
 	// endregion

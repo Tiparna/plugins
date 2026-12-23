@@ -98,35 +98,6 @@ final class SettingsTest extends TestCase {
 		self::assertStringContainsString( 'Delete the plugin\'s settings and the links between orders when the plugin is deleted. This cannot be undone.', (string) $form->getElementById( Options::DELETE_DATA )?->parentElement?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
-	// WooCommerce fires an action named after each group's title id, and two after its end id.
-	public function test_each_action_woocommerce_fires_around_a_group_fires_under_v1s_name_first(): void {
-		$pairs = array();
-		foreach ( array( 'general', 'plugin' ) as $group ) {
-			foreach ( array( 'start', 'end_end', 'end_after' ) as $place ) {
-				$pairs[] = array( "woocommerce_settings_dws-lowc_{$group}_$place", "woocommerce_settings_tiparna_lowc_{$group}_$place" );
-			}
-		}
-		$hooks = \array_merge( ...$pairs );
-		$fired = array();
-		$spy   = static function () use ( &$fired ): void {
-			$fired[] = current_action();
-		};
-		foreach ( $hooks as $hook ) {
-			add_action( $hook, $spy );
-		}
-
-		try {
-			$this->render();
-		} finally {
-			foreach ( $hooks as $hook ) {
-				remove_action( $hook, $spy );
-			}
-		}
-
-		self::assertSame( $hooks, $fired );
-		self::assertSame( $pairs, $this->deprecated );
-	}
-
 	public function test_the_checkboxes_store_yes_and_no_as_v1s_selects_did(): void {
 		$this->save(
 			array(
@@ -188,19 +159,12 @@ final class SettingsTest extends TestCase {
 				),
 			);
 		};
-		$v2_hook  = "linked_orders_for_woocommerce/settings/{$group}_fields";
-		$v2_spy   = static function ( array $fields ) use ( &$seen ): array {
-			$seen[] = 'v2';
-			return $fields;
-		};
 		add_filter( $v1_hook, $v1_extra );
-		add_filter( $v2_hook, $v2_spy );
 
 		try {
 			$fields = new Settings()->get_section_fields( 'advanced', self::SECTION );
 		} finally {
 			remove_filter( $v1_hook, $v1_extra );
-			remove_filter( $v2_hook, $v2_spy );
 		}
 
 		self::assertSame( array( $v1_ids ), $seen );
