@@ -1,16 +1,16 @@
 name: Feature request
-description: Propose a new capability for one of the monorepo plugins or the shared scaffold.
+description: Propose a new capability for one of the plugins or the monorepo's tooling.
 labels: [enhancement, triage]
 body:
   - type: dropdown
     id: plugin
     attributes:
-      label: Target plugin (or scaffold)
+      label: Target plugin or tooling
       options:
         - linked-orders-for-woocommerce
         - internal-comments
         - locked-payment-methods-for-woocommerce
-        - Monorepo scaffold (root composer/npm scripts, wp-env, CI workflows)
+        - The monorepo's tooling (its Composer and npm scripts, wp-env and CI workflows)
         - New plugin proposal
     validations:
       required: true
@@ -24,9 +24,9 @@ body:
         - Composer scoping pipeline
         - Changelog tooling
         - CI workflows (.github/workflows/)
-        - wp-env / integration / E2E test infrastructure
+        - wp-env and the integration and E2E tests
         - Documentation
-        - New area / unsure
+        - New area or unsure
     validations:
       required: true
 
@@ -34,7 +34,7 @@ body:
     id: problem
     attributes:
       label: Problem
-      description: What user- or developer-facing problem would this solve?
+      description: What problem would this solve, and for whom?
     validations:
       required: true
 
@@ -42,7 +42,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: How would you imagine this looking? Code or YAML samples welcome.
+      description: How would it work? Code samples are welcome.
     validations:
       required: true
 
@@ -50,15 +50,15 @@ body:
     id: alternatives
     attributes:
       label: Alternatives considered
-      description: What other approaches did you weigh? Why this one?
+      description: What other approaches did you weigh, and why this one?
 
   - type: dropdown
     id: breaking
     attributes:
-      label: Breaking change for existing installs / mirrors?
+      label: Breaking change for existing installs or mirrors?
       options:
         - 'No (additive — existing installs can ignore the new feature)'
-        - 'Yes (existing installs / mirror consumers need to adapt)'
+        - 'Yes (existing installs or mirror consumers need to adapt)'
         - 'Unsure'
     validations:
       required: true

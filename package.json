@@ -50,6 +50,10 @@
 
 		"plugins:build": "npm --prefix=plugins/linked-orders-for-woocommerce run build && npm --prefix=plugins/internal-comments run build && npm --prefix=plugins/locked-payment-methods-for-woocommerce run build",
 
+		"format:scripts": "wp-scripts format tests/EndToEnd eslint.config.mjs playwright.config.js",
+		"plugins:format:all": "npm --prefix=plugins/linked-orders-for-woocommerce run format:all && npm --prefix=plugins/internal-comments run format:all && npm --prefix=plugins/locked-payment-methods-for-woocommerce run format:all",
+		"format:all": "npm run format:scripts && npm run plugins:format:all",
+
 		"lint": "npm run lint:scripts && npm run lint:types",
 		"lint:scripts": "wp-scripts lint-js tests/EndToEnd eslint.config.mjs playwright.config.js",
 		"lint:types": "tsc",

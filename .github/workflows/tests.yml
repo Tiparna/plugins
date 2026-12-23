@@ -73,7 +73,7 @@ jobs:
       composer-script: 'test:integration:run'
       wp-env-config-file: '.wp-env.tests.json'
 
-  object-cache:
+  integration-object-cache:
     name: Integration (${{ matrix.plugin }}, ${{ matrix.cache }})
     needs: plugins
     strategy:
@@ -104,7 +104,7 @@ jobs:
       wp-env-config-file: '.wp-env.tests.json'
 
   # CI installs only the root, so the shared environment's jobs install and build the plugins it maps.
-  shared-integration:
+  integration-shared:
     name: Integration (shared environment)
     needs: plugins
     uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
@@ -115,7 +115,7 @@ jobs:
       composer-script: 'test:integration:ci'
       wp-env-config-file: '.wp-env.tests.json'
 
-  multisite-integration:
+  integration-multisite:
     name: Integration (multisite)
     needs: plugins
     uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
@@ -126,7 +126,7 @@ jobs:
       composer-script: 'test:integration:multisite:ci'
       wp-env-config-file: '.wp-env.multisite.json'
 
-  shared-e2e:
+  e2e-shared:
     name: E2E (shared environment)
     needs: plugins
     uses: tiparna/configs/.github/workflows/reusable-playwright-e2e.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
