@@ -50,14 +50,7 @@ final class OrderStrategyTest extends TestCase {
 		self::$strategy = new OrderStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();
 		add_filter( 'pre_wp_mail', '__return_false' ); // A processing order sends WooCommerce's emails, and the mailer's stderr fails a row in a separate process.
-		self::$admin = self::insert_user(
-			array(
-				'user_login' => 'lpm-orders-admin',
-				'user_pass'  => 'password',
-				'user_email' => 'lpm-orders-admin@example.org',
-				'role'       => 'administrator',
-			)
-		);
+		self::$admin = self::create_user( 'lpm-orders-admin', 'administrator' );
 	}
 
 	#[\Override]

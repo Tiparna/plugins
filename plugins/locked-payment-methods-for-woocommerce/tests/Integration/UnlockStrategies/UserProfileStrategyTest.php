@@ -32,7 +32,7 @@ final class UserProfileStrategyTest extends TestCase {
 		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
 		require_once ABSPATH . 'wp-admin/includes/screen.php';
 		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::create_user( $role );
+			self::$users[ $role ] = self::create_user( \uniqid( "lpm-profiles-$role-" ), $role );
 		}
 		get_userdata( self::$users['editor'] )?->add_cap( 'edit_users' );
 	}
@@ -40,7 +40,7 @@ final class UserProfileStrategyTest extends TestCase {
 	// The form evaluates its definition and saves an object once per request, so every row edits a customer of its own.
 	#[Before]
 	protected function create_the_customer(): void {
-		self::$users['customer'] = self::create_user( 'customer' );
+		self::$users['customer'] = self::create_user( \uniqid( 'lpm-profiles-customer-' ), 'customer' );
 		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
 		update_option( Options::FULL_ACCESS_ROLES, array( 'shop_manager' ) );
 	}
@@ -404,18 +404,6 @@ final class UserProfileStrategyTest extends TestCase {
 		set_current_screen( 'users' );
 
 		self::assertSame( \array_values( self::$users ), self::queried_users() );
-	}
-
-	protected static function create_user( string $role ): int {
-		$login = \uniqid( "lpm-profiles-$role-" );
-		return self::insert_user(
-			array(
-				'user_login' => $login,
-				'user_pass'  => 'password',
-				'user_email' => "$login@example.org",
-				'role'       => $role,
-			)
-		);
 	}
 
 	public function test_the_grants_step_moves_v1s_user_grants_into_the_sites_lists_and_deletes_every_v1_grant_row(): void {

@@ -27,15 +27,7 @@ final class CommentsTest extends TestCase {
 	#[Before]
 	protected function create_post(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		$this->admin = self::insert_user(
-			array(
-				'user_login'   => 'ic-comments-admin',
-				'user_pass'    => 'password',
-				'user_email'   => 'ic-comments-admin@example.org',
-				'display_name' => 'Comments Admin',
-				'role'         => 'administrator',
-			)
-		);
+		$this->admin = self::create_user( 'ic-comments-admin', 'administrator', array( 'display_name' => 'Comments Admin' ) );
 		wp_set_current_user( $this->admin );
 		$this->post = (int) wp_insert_post(
 			array(
@@ -227,14 +219,7 @@ final class CommentsTest extends TestCase {
 		);
 		$this->comment( array( 'comment_parent' => $hidden ) );
 		$shown  = $this->comment( array( 'comment_parent' => $open ) );
-		$editor = self::insert_user(
-			array(
-				'user_login' => 'ic-comments-editor',
-				'user_pass'  => 'password',
-				'user_email' => 'ic-comments-editor@example.org',
-				'role'       => 'editor',
-			)
-		);
+		$editor = self::create_user( 'ic-comments-editor', 'editor' );
 		$ids    = static fn ( array $comments ): array => \array_map( static fn ( object $comment ): string => $comment->comment_ID, \array_values( $comments ) );
 
 		try {

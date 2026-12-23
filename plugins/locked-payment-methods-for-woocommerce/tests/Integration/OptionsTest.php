@@ -3,14 +3,14 @@
 namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 
-#[CoversNothing]
+#[CoversClass( Options::class )]
 final class OptionsTest extends TestCase {
 	use RestoresOptionsTrait;
 

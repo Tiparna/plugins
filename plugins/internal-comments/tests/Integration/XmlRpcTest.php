@@ -18,22 +18,8 @@ final class XmlRpcTest extends TestCase {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		require_once ABSPATH . WPINC . '/class-IXR.php';
 		require_once ABSPATH . WPINC . '/class-wp-xmlrpc-server.php';
-		$admin  = self::insert_user(
-			array(
-				'user_login' => 'ic-xmlrpc-admin',
-				'user_pass'  => 'password',
-				'user_email' => 'ic-xmlrpc-admin@example.org',
-				'role'       => 'administrator',
-			)
-		);
-		$editor = self::insert_user(
-			array(
-				'user_login' => 'ic-xmlrpc-editor',
-				'user_pass'  => 'password',
-				'user_email' => 'ic-xmlrpc-editor@example.org',
-				'role'       => 'editor',
-			)
-		);
+		$admin  = self::create_user( 'ic-xmlrpc-admin', 'administrator' );
+		$editor = self::create_user( 'ic-xmlrpc-editor', 'editor' );
 		$post   = (int) wp_insert_post(
 			array(
 				'post_title'  => 'XML-RPC',

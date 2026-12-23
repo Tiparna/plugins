@@ -34,15 +34,7 @@ final class DataGuardsTest extends TestCase {
 	protected function create_post(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		foreach ( array( 'admin', 'other' ) as $user ) {
-			$this->$user = self::insert_user(
-				array(
-					'user_login'   => "ic-guards-$user",
-					'user_pass'    => 'password',
-					'user_email'   => "ic-guards-$user@example.org",
-					'display_name' => "$user O'Guard",
-					'role'         => 'administrator',
-				)
-			);
+			$this->$user = self::create_user( "ic-guards-$user", 'administrator', array( 'display_name' => "$user O'Guard" ) );
 		}
 		wp_set_current_user( $this->admin );
 		// WordPress mails no post author about their own comment, so the post is another user's.

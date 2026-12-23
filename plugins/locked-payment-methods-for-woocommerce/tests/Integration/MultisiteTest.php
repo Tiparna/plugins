@@ -56,13 +56,7 @@ final class MultisiteTest extends TestCase {
 		$user = 0;
 
 		try {
-			$user     = self::insert_user(
-				array(
-					'user_login' => 'lpm-multisite-grants',
-					'user_pass'  => 'password',
-					'user_email' => 'lpm-multisite-grants@example.org',
-				)
-			);
+			$user     = self::create_user( 'lpm-multisite-grants', 'subscriber' );
 			$strategy = tiparna_lpmwc_get_unlock_strategy( 'user_profile' );
 			self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, $strategy );
 
@@ -103,13 +97,7 @@ final class MultisiteTest extends TestCase {
 		add_action( 'locked_payment_methods_for_woocommerce/grants/updated', $record, 10, 3 );
 
 		try {
-			$user = self::insert_user(
-				array(
-					'user_login' => 'lpm-multisite-profile',
-					'user_pass'  => 'password',
-					'user_email' => 'lpm-multisite-profile@example.org',
-				)
-			);
+			$user = self::create_user( 'lpm-multisite-profile', 'subscriber' );
 			update_blog_option( $site_id, Options::LOCKED_METHODS, array( 'cod' ) );
 			wp_set_current_user( 1 );
 

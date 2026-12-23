@@ -63,10 +63,10 @@ final class DeprecatedHooksTest extends TestCase {
 		$v1    = "linked_orders_for_woocommerce/$v1_leaf";
 		$fired = array();
 		$made  = static fn ( mixed $value ): mixed => match ( true ) {
-			\is_bool( $value ) => ! $value,
+			\is_bool( $value )   => ! $value,
 			\is_string( $value ) => $value . ' (v1)',
-			\is_array( $value ) => $value + array( 'tiparna_lowc_v1' => 'tiparna_lowc_v1' ),
-			default => $value,
+			\is_array( $value )  => $value + array( 'tiparna_lowc_v1' => 'tiparna_lowc_v1' ),
+			default              => $value,
 		};
 		$spy   = static function ( mixed ...$arguments ) use ( &$fired, $made ): mixed {
 			$fired[] = array( current_filter(), $arguments );

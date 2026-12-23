@@ -4,13 +4,14 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\PersonalData;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 
 // WordPress's own exporter and eraser query only the public statuses, which leave internal comments out.
-#[CoversNothing]
+#[CoversClass( PersonalData::class )]
 final class PersonalDataTest extends TestCase {
 	use CreatesUsersTrait;
 
@@ -23,14 +24,13 @@ final class PersonalDataTest extends TestCase {
 	#[Before]
 	protected function create_fixtures(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		$this->staff = self::insert_user(
+		$this->staff = self::create_user(
+			'ic-privacy-staff',
+			'editor',
 			array(
-				'user_login'   => 'ic-privacy-staff',
-				'user_pass'    => 'password',
 				'user_email'   => self::EMAIL,
 				'user_url'     => 'https://staff.example.org',
 				'display_name' => 'Staff Member',
-				'role'         => 'editor',
 			)
 		);
 		$this->post  = (int) wp_insert_post(

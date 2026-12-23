@@ -19,20 +19,20 @@ trait CreatesUsersTrait {
 
 	protected static function create_users( string $login, string ...$roles ): void {
 		foreach ( $roles as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "$login-$role",
-					'user_pass'  => 'password',
-					'user_email' => "$login-$role@example.org",
-					'role'       => $role,
-				)
-			);
+			self::$users[ $role ] = self::create_user( "$login-$role", $role );
 		}
 	}
 
 	// An insert an aborted run left a login for answers a WP_Error, whose cast to an id is 1, so a cleanup would delete the site's administrator.
-	protected static function insert_user( array $args ): int {
-		$user = wp_insert_user( $args );
+	protected static function create_user( string $login, string $role, array $args = array() ): int {
+		$user = wp_insert_user(
+			$args + array(
+				'user_login' => $login,
+				'user_pass'  => 'password',
+				'user_email' => "$login@example.org",
+				'role'       => $role,
+			)
+		);
 		self::assertIsInt( $user, is_wp_error( $user ) ? $user->get_error_message() : '' );
 		return $user;
 	}
