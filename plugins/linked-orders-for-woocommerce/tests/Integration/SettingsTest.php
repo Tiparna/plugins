@@ -202,7 +202,7 @@ final class SettingsTest extends TestCase {
 	public function test_the_plugin_row_links_to_the_section_and_to_the_support_forum_under_v1s_keys(): void {
 		$basename = plugin_basename( TIPARNA_LOWC_FILE );
 
-		$links = apply_filters( "plugin_action_links_{$basename}", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
+		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
 		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
 
 		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );

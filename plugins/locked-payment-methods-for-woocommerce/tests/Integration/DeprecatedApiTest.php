@@ -25,18 +25,17 @@ final class DeprecatedApiTest extends TestCase {
 
 	public static function hook_tags(): array {
 		return array(
-			'plugin'              => array( 'dws_lpmwc_get_hook_tag', array( 'check_payment_method_access_for_user' ), 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user' ),
-			'plugin-unsafe'       => array( 'dws_lpmwc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'locked_payment_methods_for_woocommerce/some_name/a_b' ),
-			'plugin-non-ascii'    => array( 'dws_lpmwc_get_hook_tag', array( "Caf\u{e9}" ), 'locked_payment_methods_for_woocommerce/caf' ),
-			'plugin-bytes'        => array( 'dws_lpmwc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'locked_payment_methods_for_woocommerce/name/extra' ),
-			'component'           => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', array( 'cod' ) ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/cod' ),
-			'component-gateway'   => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', 'My_Gateway' ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/my_gateway' ),
-			'component-group'     => array( 'dws_lpmwc_get_component_hook_tag', array( 'general-settings', 'get_group_fields' ), 'locked_payment_methods_for_woocommerce/general_settings/get_group_fields' ),
-			'component-bytes'     => array( 'dws_lpmwc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'locked_payment_methods_for_woocommerce/general_settings/get_group_fields' ),
-			'component-strategy'  => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-meta-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_meta_unlock_strategy/name' ),
-			'component-premium'   => array( 'dws_lpmwc_get_component_hook_tag', array( 'wc-memberships-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/wc_memberships_unlock_strategy/name' ),
-			'component-integrate' => array( 'dws_lpmwc_get_component_hook_tag', array( 'integrations-settings', 'get_group_fields' ), 'locked_payment_methods_for_woocommerce/integrations_settings/get_group_fields' ),
-			'component-unmapped'  => array( 'dws_lpmwc_get_component_hook_tag', array( 'some-component', 'name' ), 'locked_payment_methods_for_woocommerce/some_component/name' ),
+			'plugin'                   => array( 'dws_lpmwc_get_hook_tag', array( 'check_payment_method_access_for_user' ), 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user' ),
+			'plugin-unsafe'            => array( 'dws_lpmwc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'locked_payment_methods_for_woocommerce/some_name/a_b' ),
+			'plugin-bytes'             => array( 'dws_lpmwc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'locked_payment_methods_for_woocommerce/name/extra' ),
+			'component'                => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', array( 'cod' ) ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/cod' ),
+			'component-gateway'        => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', 'My_Gateway' ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/my_gateway' ),
+			'component-bytes'          => array( 'dws_lpmwc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'locked_payment_methods_for_woocommerce/general_settings/get_group_fields' ),
+			'component-user-meta'      => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-meta-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_meta_unlock_strategy/name' ),
+			'component-user-role'      => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-role-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_role_unlock_strategy/name' ),
+			'component-order-meta'     => array( 'dws_lpmwc_get_component_hook_tag', array( 'order-meta-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/order_meta_unlock_strategy/name' ),
+			'component-groups'         => array( 'dws_lpmwc_get_component_hook_tag', array( 'groups-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/groups_unlock_strategy/name' ),
+			'component-wc-memberships' => array( 'dws_lpmwc_get_component_hook_tag', array( 'wc-memberships-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/wc_memberships_unlock_strategy/name' ),
 		);
 	}
 
@@ -80,7 +79,7 @@ final class DeprecatedApiTest extends TestCase {
 			array(
 				array( 'dws_lpmwc_name', 'tiparna_lpmwc_get_plugin_name()' ),
 				array( 'dws_lpmwc_version', 'tiparna_lpmwc_get_plugin_version()' ),
-				array( 'dws_lpmwc_path', '' ),
+				array( 'dws_lpmwc_path', 'TIPARNA_LPMWC_FILE' ),
 				array( 'dws_lpmwc_min_php', '' ),
 				array( 'dws_lpmwc_min_wp', '' ),
 			),

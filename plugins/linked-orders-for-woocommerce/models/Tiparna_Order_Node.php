@@ -416,7 +416,7 @@ final class Tiparna_Order_Node {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   int|null $user_id The user's id, or null for the current user.
+	 * @param   int|null $user_id Optional. The user's id. Default is the current user.
 	 *
 	 * @return  bool
 	 */

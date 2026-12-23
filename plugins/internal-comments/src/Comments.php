@@ -189,7 +189,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @return  list<int>|null
 	 */
-	public static function get_private_owners( $comment ): ?array {
+	public static function get_private_owners( mixed $comment ): ?array {
 		$comment = tiparna_ic_get_comment( $comment );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type ) {
 			return null;

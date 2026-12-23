@@ -38,7 +38,7 @@ function tiparna_lpmwc_get_locked_payment_method_ids(): array {
  *
  * @param   string $gateway_id The payment method's id.
  * @param   int    $user_id    The user's id, or 0 for a guest.
- * @param   int    $order_id   Optional. The order being paid, or 0 for none. Default 0.
+ * @param   int    $order_id   Optional. The order being paid, or 0 for none. Default is 0.
  *
  * @return  bool
  */

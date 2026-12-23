@@ -333,7 +333,7 @@ final class ListTable implements ComponentInterface {
 			$added['view_all_customer_orders'] = array(
 				'url'    => add_query_arg( $customer_key, $customer_value, $list ),
 				'name'   => $name,
-				'title'  => "{$name} {$new_tab}",
+				'title'  => "$name $new_tab",
 				'action' => 'view-all-customer-orders',
 			);
 		}
@@ -345,7 +345,7 @@ final class ListTable implements ComponentInterface {
 			$added['view_all_linked_orders'] = array(
 				'url'    => add_query_arg( '_tiparna_linked_order_id', $order->get_id(), $list ),
 				'name'   => $name,
-				'title'  => "{$name} {$new_tab}",
+				'title'  => "$name $new_tab",
 				'action' => 'view-all-linked-orders',
 			);
 		}

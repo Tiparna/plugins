@@ -222,7 +222,7 @@ final class MigrationsTest extends TestCase {
 		$v1_keys = array();
 		foreach ( Options::V1_SETTINGS as $group => $fields ) {
 			foreach ( \array_keys( $fields ) as $id ) {
-				$v1_keys[] = "dws-wc-lpm_{$group}_{$id}";
+				$v1_keys[] = "dws-wc-lpm_{$group}_$id";
 			}
 		}
 

@@ -184,7 +184,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 * @version 2.0.0
 	 *
 	 * @param   mixed $output   The markup Groups prints after its own fields, which an earlier callback that returns nothing leaves null.
-	 * @param   int   $group_id Optional. The edited group's id. Default 0, on the add form.
+	 * @param   int   $group_id Optional. The edited group's id. Default is 0, on the add form.
 	 *
 	 * @return  mixed
 	 */

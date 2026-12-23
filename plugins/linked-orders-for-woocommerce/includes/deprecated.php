@@ -129,12 +129,12 @@ function dws_lowc_version(): string {
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0
+ * @deprecated  2.0.0 Use TIPARNA_LOWC_FILE.
  *
  * @return      string
  */
 function dws_lowc_path(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'TIPARNA_LOWC_FILE' );
 	return DWS_LOWC_PATH;
 }
 
@@ -180,17 +180,19 @@ function dws_lowc_min_wp(): string {
  * @deprecated  2.0.0
  *
  * @param       string               $name  The hook's name.
- * @param       string|array<string> $extra The name's further parts.
+ * @param       string|array<string> $extra Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_lowc_get_hook_tag( string $name, $extra = array() ): string {
+function dws_lowc_get_hook_tag( string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'linked_orders_for_woocommerce', $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
 }
 
 /**
- * Returns a hook name under one of v1's components, its id's dashes as underscores and its non-empty parts joined with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, as v1 built it.
+ * Returns a hook name under one of v1's components, as v1 built it.
+ *
+ * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores.
  *
  * @api
  *
@@ -200,11 +202,11 @@ function dws_lowc_get_hook_tag( string $name, $extra = array() ): string {
  *
  * @param       string               $component_id The v1 component's id.
  * @param       string               $name         The hook's name.
- * @param       string|array<string> $extra        The name's further parts.
+ * @param       string|array<string> $extra        Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_lowc_get_component_hook_tag( string $component_id, string $name, $extra = array() ): string {
+function dws_lowc_get_component_hook_tag( string $component_id, string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'linked_orders_for_woocommerce', str_replace( '-', '_', $component_id ), $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
 }
@@ -222,7 +224,7 @@ function dws_lowc_get_component_hook_tag( string $component_id, string $name, $e
  *
  * @return      Tiparna_Order_Node|null
  */
-function dws_lowc_get_order_node( $order ): ?Tiparna_Order_Node {
+function dws_lowc_get_order_node( mixed $order ): ?Tiparna_Order_Node {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_order_node()' );
 	return tiparna_lowc_get_order_node( $order );
 }
@@ -240,7 +242,7 @@ function dws_lowc_get_order_node( $order ): ?Tiparna_Order_Node {
  *
  * @return      bool|null
  */
-function dws_lowc_is_root_order( $order ): ?bool {
+function dws_lowc_is_root_order( mixed $order ): ?bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_is_root_order()' );
 	return tiparna_lowc_is_root_order( $order );
 }
@@ -277,7 +279,7 @@ function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
  *
  * @return      Tiparna_Order_Node|null
  */
-function dws_lowc_get_root_order( $order ): ?Tiparna_Order_Node {
+function dws_lowc_get_root_order( mixed $order ): ?Tiparna_Order_Node {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_root_order()' );
 	return tiparna_lowc_get_root_order( $order );
 }
@@ -295,7 +297,7 @@ function dws_lowc_get_root_order( $order ): ?Tiparna_Order_Node {
  *
  * @return      int[]|null
  */
-function dws_lowc_get_orders_tree( $order ): ?array {
+function dws_lowc_get_orders_tree( mixed $order ): ?array {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_orders_tree()' );
 	return tiparna_lowc_get_orders_tree( $order );
 }
@@ -329,7 +331,7 @@ function dws_lowc_get_supported_order_types(): array {
  *
  * @return      bool|null
  */
-function dws_lowc_is_supported_order( $order ): ?bool {
+function dws_lowc_is_supported_order( mixed $order ): ?bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_is_supported_order()' );
 	return tiparna_lowc_is_supported_order( $order );
 }
@@ -343,8 +345,8 @@ function dws_lowc_is_supported_order( $order ): ?bool {
  * @version     2.0.0
  * @deprecated  2.0.0 Use tiparna_lowc_get_valid_statuses_for_new_child().
  *
- * @param       string        $order_type The order type, which the order's type replaces when an order is given.
- * @param       WC_Order|null $order      The order the child would be created from.
+ * @param       string        $order_type Optional. The order type, which the order's type replaces when an order is given. Default is 'shop_order'.
+ * @param       WC_Order|null $order      Optional. The order the child would be created from. Default is null.
  *
  * @return      string[]
  */
@@ -363,11 +365,11 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
  * @deprecated  2.0.0 Use tiparna_lowc_create_linked_child().
  *
  * @param       int                  $parent_id The id of the parent order.
- * @param       array<string, mixed> $args      The creator's arguments, which also name the creator under 'create_function'.
+ * @param       array<string, mixed> $args      Optional. The creator's arguments, which also name the creator under 'create_function'. Default is a pending order for the parent's customer, created by wc_create_order().
  *
  * @return      int|WP_Error|null
  */
-function dws_lowc_create_linked_child( int $parent_id, array $args = array() ) {
+function dws_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error|null {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_create_linked_child()' );
 	return tiparna_lowc_create_linked_child( $parent_id, $args );
 }

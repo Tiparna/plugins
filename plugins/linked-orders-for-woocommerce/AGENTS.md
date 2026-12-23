@@ -27,8 +27,8 @@ src/                         the plugin's classes, each named for its concept
 └── Integrations/            SequentialOrderNumbersPro, gated on wc_seq_order_number_pro()
 models/Tiparna_Order_Node.php    the global node class on the classmap, reading the _tiparna_lowc_ order meta, with v1's setters deprecated
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
-├── post-type.php            the order-type API and tiparna_lowc_create_linked_child()
-├── linking.php              the linking API: nodes, links and unlinks, roots and trees
+├── order-types.php          the order-type API: the supported types and the statuses that allow a new child
+├── linking.php              the linking API: nodes, links and unlinks, linked children, roots and trees
 ├── deprecated.php           the names v1 gave its functions, constants and model
 └── metadata.php             the slug, name and version getters, the plugin's surface for a peer plugin
 assets/src/                  the orders list's TypeScript and SCSS, built into assets/build/ (untracked)

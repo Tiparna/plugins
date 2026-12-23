@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Keeps v1's comment API, which creates and reads internal comments: comments of their own type, stored under a status of their own that WordPress's queries, counts, feeds and REST API leave out.
+ * Creates and reads internal comments: comments of their own type, stored under a status of their own that WordPress's queries, counts, feeds and REST API leave out.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @return  WP_Comment|null
  */
-function tiparna_ic_get_comment( $comment ): ?WP_Comment {
+function tiparna_ic_get_comment( mixed $comment ): ?WP_Comment {
 	if ( is_array( $comment ) ) {
 		$comment = $comment['comment_ID'] ?? null;
 	}
@@ -50,7 +50,7 @@ function tiparna_ic_get_comment( $comment ): ?WP_Comment {
  *
  * @return  bool|null
  */
-function tiparna_ic_is_internal_comment( $comment ): ?bool {
+function tiparna_ic_is_internal_comment( mixed $comment ): ?bool {
 	$comment = tiparna_ic_get_comment( $comment );
 	return is_null( $comment ) ? null : Comments::TYPE === $comment->comment_type;
 }
@@ -161,7 +161,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
  *
  * @param   int                  $post_id        The post's id.
  * @param   array<string, mixed> $args           Optional. Further WP_Comment_Query arguments, other than count and fields. Default is the post's internal comments, threaded.
- * @param   bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default false.
+ * @param   bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
  * @return  list<Tiparna_Internal_Comment>
  */
@@ -196,8 +196,8 @@ function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), 
  * @version 2.0.0
  *
  * @param   int    $post_id        The trashed post's id.
- * @param   string $status         Optional. The status the comments had, or 'any'. Default 'tiparna_internal', the internal status.
- * @param   bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default false.
+ * @param   string $status         Optional. The status the comments had, or 'any'. Default is 'tiparna_internal', the internal status.
+ * @param   bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
  * @return  list<Tiparna_Internal_Comment>
  */
@@ -233,7 +233,7 @@ function tiparna_ic_get_internal_comments_from_trash_meta( int $post_id, string 
  *
  * @return  bool|null
  */
-function tiparna_ic_is_private_comment( $comment ): ?bool {
+function tiparna_ic_is_private_comment( mixed $comment ): ?bool {
 	$owners = Comments::get_private_owners( $comment );
 	return is_null( $owners ) ? null : array() !== $owners;
 }

@@ -83,7 +83,7 @@ final class CommentsList {
 	 * @version 2.0.0
 	 *
 	 * @param   'new'|'edit'|'reply' $form        The form.
-	 * @param   bool                 $can_private Optional. Whether the current user may mark a new comment private. Default false.
+	 * @param   bool                 $can_private Optional. Whether the current user may mark a new comment private. Default is false.
 	 *
 	 * @return  void
 	 */

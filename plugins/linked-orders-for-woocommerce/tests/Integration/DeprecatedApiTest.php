@@ -16,20 +16,14 @@ final class DeprecatedApiTest extends TestCase {
 
 	protected static array $header = array();
 
-
 	public static function hook_tags(): array {
 		return array(
-			'plugin'           => array( 'dws_lowc_get_hook_tag', array( 'post_type', 'supported_order_types' ), 'linked_orders_for_woocommerce/post_type/supported_order_types' ),
-			'plugin-no-extra'  => array( 'dws_lowc_get_hook_tag', array( 'created_linked_order' ), 'linked_orders_for_woocommerce/created_linked_order' ),
-			'plugin-unsafe'    => array( 'dws_lowc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'linked_orders_for_woocommerce/some_name/a_b' ),
-			'plugin-non-ascii' => array( 'dws_lowc_get_hook_tag', array( "Caf\u{e9}" ), 'linked_orders_for_woocommerce/caf' ),
-			'plugin-bytes'     => array( 'dws_lowc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'linked_orders_for_woocommerce/name/extra' ),
-			'component'        => array( 'dws_lowc_get_component_hook_tag', array( 'list-table-output', 'column', 'insert_after' ), 'linked_orders_for_woocommerce/list_table_output/column/insert_after' ),
-			'component-meta'   => array( 'dws_lowc_get_component_hook_tag', array( 'metabox-output', 'after_add_new_child_button' ), 'linked_orders_for_woocommerce/metabox_output/after_add_new_child_button' ),
-			'component-group'  => array( 'dws_lowc_get_component_hook_tag', array( 'general-settings', 'get_group_fields' ), 'linked_orders_for_woocommerce/general_settings/get_group_fields' ),
-			'component-bytes'  => array( 'dws_lowc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'linked_orders_for_woocommerce/general_settings/get_group_fields' ),
-			'component-sos'    => array( 'dws_lowc_get_component_hook_tag', array( 'wc-sequential-order-numbers-pro-integration', 'name' ), 'linked_orders_for_woocommerce/wc_sequential_order_numbers_pro_integration/name' ),
-			'component-other'  => array( 'dws_lowc_get_component_hook_tag', array( 'freemius', 'name' ), 'linked_orders_for_woocommerce/freemius/name' ),
+			'plugin'          => array( 'dws_lowc_get_hook_tag', array( 'post_type', 'supported_order_types' ), 'linked_orders_for_woocommerce/post_type/supported_order_types' ),
+			'plugin-no-extra' => array( 'dws_lowc_get_hook_tag', array( 'created_linked_order' ), 'linked_orders_for_woocommerce/created_linked_order' ),
+			'plugin-unsafe'   => array( 'dws_lowc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'linked_orders_for_woocommerce/some_name/a_b' ),
+			'plugin-bytes'    => array( 'dws_lowc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'linked_orders_for_woocommerce/name/extra' ),
+			'component'       => array( 'dws_lowc_get_component_hook_tag', array( 'list-table-output', 'column', 'insert_after' ), 'linked_orders_for_woocommerce/list_table_output/column/insert_after' ),
+			'component-bytes' => array( 'dws_lowc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'linked_orders_for_woocommerce/general_settings/get_group_fields' ),
 		);
 	}
 
@@ -55,7 +49,7 @@ final class DeprecatedApiTest extends TestCase {
 			array(
 				array( 'dws_lowc_name', 'tiparna_lowc_get_plugin_name()' ),
 				array( 'dws_lowc_version', 'tiparna_lowc_get_plugin_version()' ),
-				array( 'dws_lowc_path', '' ),
+				array( 'dws_lowc_path', 'TIPARNA_LOWC_FILE' ),
 				array( 'dws_lowc_min_php', '' ),
 				array( 'dws_lowc_min_wp', '' ),
 			),

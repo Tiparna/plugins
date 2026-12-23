@@ -426,7 +426,7 @@ final class RestRoutes implements ComponentInterface {
 	 * @phpstan-param int<100, 599> $status
 	 *
 	 * @param   int $post_id The post's id.
-	 * @param   int $status  Optional. The response's status. Default 200.
+	 * @param   int $status  Optional. The response's status. Default is 200.
 	 *
 	 * @return  \WP_REST_Response
 	 */

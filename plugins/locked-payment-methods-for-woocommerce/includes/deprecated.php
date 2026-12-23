@@ -132,12 +132,12 @@ function dws_lpmwc_version(): string {
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0
+ * @deprecated  2.0.0 Use TIPARNA_LPMWC_FILE.
  *
  * @return      string
  */
 function dws_lpmwc_path(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'TIPARNA_LPMWC_FILE' );
 	return DWS_LPMWC_PATH;
 }
 
@@ -183,11 +183,11 @@ function dws_lpmwc_min_wp(): string {
  * @deprecated  2.0.0
  *
  * @param       string               $name  The hook's name.
- * @param       string|array<string> $extra The name's further parts.
+ * @param       string|array<string> $extra Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_lpmwc_get_hook_tag( string $name, $extra = array() ): string {
+function dws_lpmwc_get_hook_tag( string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'locked_payment_methods_for_woocommerce', $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
 }
@@ -205,11 +205,11 @@ function dws_lpmwc_get_hook_tag( string $name, $extra = array() ): string {
  *
  * @param       string               $component_id The v1 component's id.
  * @param       string               $name         The hook's name.
- * @param       string|array<string> $extra        The name's further parts.
+ * @param       string|array<string> $extra        Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, $extra = array() ): string {
+function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$root = match ( $component_id ) {
 		'user-meta-strategy'      => 'user_meta_unlock_strategy',

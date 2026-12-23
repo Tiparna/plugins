@@ -43,7 +43,7 @@ final class Tiparna_Internal_Comment {
 	 *
 	 * @throws  InvalidArgumentException Thrown when the comment does not exist or is not internal.
 	 */
-	public function __construct( $comment ) {
+	public function __construct( mixed $comment ) {
 		$comment = tiparna_ic_get_comment( $comment );
 		if ( is_null( $comment ) || Comments::TYPE !== $comment->comment_type ) {
 			throw new InvalidArgumentException( 'The comment is not an internal comment.' );
@@ -62,7 +62,7 @@ final class Tiparna_Internal_Comment {
 	 *
 	 * @return  mixed
 	 */
-	public function __get( string $name ) {
+	public function __get( string $name ): mixed {
 		return property_exists( $this->comment, $name ) ? $this->comment->$name : null; // @phpstan-ignore property.dynamicName (v1 forwards every field of the comment by name.)
 	}
 
@@ -86,13 +86,13 @@ final class Tiparna_Internal_Comment {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string       $name The method's name.
-	 * @param   array<mixed> $args The method's arguments.
+	 * @param   string       $name      The method's name.
+	 * @param   array<mixed> $arguments The method's arguments.
 	 *
 	 * @return  mixed
 	 */
-	public function __call( string $name, array $args ) {
-		return method_exists( $this->comment, $name ) ? $this->comment->$name( ...$args ) : null; // @phpstan-ignore method.dynamicName (v1 forwards every method of the comment by name.)
+	public function __call( string $name, array $arguments ): mixed {
+		return method_exists( $this->comment, $name ) ? $this->comment->$name( ...$arguments ) : null; // @phpstan-ignore method.dynamicName (v1 forwards every method of the comment by name.)
 	}
 
 	// endregion

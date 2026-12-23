@@ -31,7 +31,7 @@ models/                      Tiparna_Internal_Comment.php, the global model clas
 templates/admin/             the comment list, each comment with its replies, and the meta box's forms, with the hooks they fire, loaded through load_template() and reading only $args
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── settings.php             the readers of the selected post types and of private comments
-├── comments.php             v1's comment API: create, read, thread, trash meta, privacy
+├── comments.php             the comment API: create, read, thread, trash meta, privacy
 ├── deprecated.php           the names v1 gave its functions, constants and model
 └── metadata.php             the slug, name and version getters, the plugin's surface for a peer plugin
 assets/src/                  the meta box's and quick view's TypeScript and SCSS, sharing the comment list's look through _comments.scss, built into assets/build/ (untracked); the release ships its sources, as wordpress.org asks of compiled code

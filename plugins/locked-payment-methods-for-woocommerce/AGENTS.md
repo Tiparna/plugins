@@ -34,7 +34,7 @@ src/                         the plugin's classes, each named for its concept
     ├── Hosts/MembershipPlanTab.php   an ObjectForm host for Memberships' plan data box
     └── Stores/GrantsStore.php        an ObjectForm store that saves a grants form's grants through Grants and any other field through the host's store
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
-├── grants.php               tiparna_lpmwc_get_locked_payment_method_ids() and tiparna_lpmwc_is_payment_method_locked()
+├── payment-methods.php      tiparna_lpmwc_get_locked_payment_method_ids() and tiparna_lpmwc_is_payment_method_locked()
 ├── unlock-strategies.php    tiparna_lpmwc_register_unlock_strategy(), tiparna_lpmwc_get_unlock_strategy() and tiparna_lpmwc_get_unlock_strategies()
 ├── deprecated.php           the names v1 gave its functions and constants
 └── metadata.php             the slug, name and version getters, the plugin's surface for a peer plugin

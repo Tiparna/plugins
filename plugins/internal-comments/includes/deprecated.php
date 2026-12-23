@@ -129,12 +129,12 @@ function dws_ic_version(): string {
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0
+ * @deprecated  2.0.0 Use TIPARNA_IC_FILE.
  *
  * @return      string
  */
 function dws_ic_path(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'TIPARNA_IC_FILE' );
 	return DWS_IC_PATH;
 }
 
@@ -180,17 +180,19 @@ function dws_ic_min_wp(): string {
  * @deprecated  2.0.0
  *
  * @param       string               $name  The hook's name.
- * @param       string|array<string> $extra The name's further parts.
+ * @param       string|array<string> $extra Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_ic_get_hook_tag( string $name, $extra = array() ): string {
+function dws_ic_get_hook_tag( string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'internal_comments', $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
 }
 
 /**
- * Returns a hook name under one of v1's components, its non-empty parts joined with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, as v1 built it: the root v1 named the component's hooks under, which is its id with dashes as underscores but for two components v1 renamed.
+ * Returns a hook name under one of v1's components, as v1 built it.
+ *
+ * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores, but for two components v1 renamed.
  *
  * @api
  *
@@ -200,11 +202,11 @@ function dws_ic_get_hook_tag( string $name, $extra = array() ): string {
  *
  * @param       string               $component_id The v1 component's id.
  * @param       string               $name         The hook's name.
- * @param       string|array<string> $extra        The name's further parts.
+ * @param       string|array<string> $extra        Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_ic_get_component_hook_tag( string $component_id, string $name, $extra = array() ): string {
+function dws_ic_get_component_hook_tag( string $component_id, string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$root = match ( $component_id ) {
 		'comments-list-table' => 'internal_comments_list_table',
@@ -228,7 +230,7 @@ function dws_ic_get_component_hook_tag( string $component_id, string $name, $ext
  *
  * @return      WP_Comment|null
  */
-function dws_ic_get_comment( $comment ): ?WP_Comment {
+function dws_ic_get_comment( mixed $comment ): ?WP_Comment {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_comment()' );
 	return tiparna_ic_get_comment( $comment );
 }
@@ -246,7 +248,7 @@ function dws_ic_get_comment( $comment ): ?WP_Comment {
  *
  * @return      bool|null
  */
-function dws_ic_is_internal_comment( $comment ): ?bool {
+function dws_ic_is_internal_comment( mixed $comment ): ?bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_is_internal_comment()' );
 	return tiparna_ic_is_internal_comment( $comment );
 }
@@ -299,7 +301,7 @@ function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author
  *
  * @param       int                  $post_id        The post's id.
  * @param       array<string, mixed> $args           Optional. Further WP_Comment_Query arguments, other than count and fields. Default is the post's internal comments, threaded.
- * @param       bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default false.
+ * @param       bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
  * @return      list<Tiparna_Internal_Comment>
  */
@@ -318,8 +320,8 @@ function dws_ic_get_internal_comments( int $post_id, array $args = array(), bool
  * @deprecated  2.0.0 Use tiparna_ic_get_internal_comments_from_trash_meta().
  *
  * @param       int    $post_id        The trashed post's id.
- * @param       string $status         Optional. The status the comments had, or 'any'. Default 'tiparna_internal', the internal status.
- * @param       bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default false.
+ * @param       string $status         Optional. The status the comments had, or 'any'. Default is 'tiparna_internal', the internal status.
+ * @param       bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
  * @return      list<Tiparna_Internal_Comment>
  */
@@ -341,7 +343,7 @@ function dws_ic_get_internal_comments_from_trash_meta( int $post_id, string $sta
  *
  * @return      bool|null
  */
-function dws_ic_is_private_comment( $comment ): ?bool {
+function dws_ic_is_private_comment( mixed $comment ): ?bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_is_private_comment()' );
 	return tiparna_ic_is_private_comment( $comment );
 }
