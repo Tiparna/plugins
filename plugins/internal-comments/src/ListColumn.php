@@ -203,7 +203,7 @@ final class ListColumn implements ComponentInterface {
 		$post_type = null;
 		if ( 'edit.php' === $hook_suffix ) {
 			$post_type = \is_null( $screen ) || '' === $screen->post_type ? 'post' : $screen->post_type;
-		} elseif ( \function_exists( 'wc_get_page_screen_id' ) && ! isset( $_GET['action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Tells the order tables' list from their edit screen, which shares its hook suffix.
+		} elseif ( \function_exists( 'wc_get_page_screen_id' ) && ! \in_array( $_GET['action'] ?? '', array( 'edit', 'new' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Tells the order tables' list from the order screen, which shares its hook suffix.
 			$post_type = \array_find( Options::get_list( Options::POST_TYPES ), static fn ( string $type ): bool => wc_get_page_screen_id( $type ) === $hook_suffix );
 		}
 

@@ -66,6 +66,15 @@ final class OrdersTest extends TestCase {
 		update_option( Options::POST_TYPES, array( 'shop_order' ) );
 	}
 
+	// WordPress refuses to register a handle twice, so each row's enqueue starts afresh.
+	#[After]
+	protected function unload_the_quick_view(): void {
+		wp_dequeue_script( 'internal-comments-quick-view' );
+		wp_dequeue_style( 'internal-comments-quick-view' );
+		wp_deregister_script( 'internal-comments-quick-view' );
+		wp_deregister_style( 'internal-comments-quick-view' );
+	}
+
 	#[After]
 	protected function restore_settings(): void {
 		global $wp_meta_boxes;
@@ -141,16 +150,35 @@ final class OrdersTest extends TestCase {
 			$loaded = wp_script_is( 'internal-comments-quick-view' );
 		} finally {
 			unset( $GLOBALS['current_screen'] );
-			// WordPress refuses to register a handle twice, so the next row's enqueue starts afresh.
-			wp_dequeue_script( 'internal-comments-quick-view' );
-			wp_dequeue_style( 'internal-comments-quick-view' );
-			wp_deregister_script( 'internal-comments-quick-view' );
-			wp_deregister_style( 'internal-comments-quick-view' );
 		}
 
 		self::assertSame( array( 'order_number', ListColumn::COLUMN ), \array_keys( $columns ) );
 		self::assertStringContainsString( '1 internal comment', $cell );
 		self::assertTrue( $loaded );
+	}
+
+	public static function order_table_actions(): array {
+		return array(
+			'filtered-list' => array( '-1', true ), // The list's form sends the bulk action nobody chose along with a filter or a search.
+			'edit'          => array( 'edit', false ),
+			'new'           => array( 'new', false ),
+		);
+	}
+
+	// The order tables' list shares its hook suffix with the order screen.
+	#[DataProvider( 'order_table_actions' )]
+	public function test_the_quick_view_loads_on_the_order_tables_list_and_not_on_the_order_screen( string $action, bool $expected ): void {
+		$this->use_storage( true, false );
+		wp_set_current_user( self::$users['shop_manager'] );
+		$_GET['action'] = $action;
+
+		try {
+			new ListColumn( self::make_assets() )->enqueue_list_assets( wc_get_page_screen_id( 'shop_order' ) );
+		} finally {
+			unset( $_GET['action'] );
+		}
+
+		self::assertSame( $expected, wp_script_is( 'internal-comments-quick-view' ) );
 	}
 
 	// WooCommerce's v1 to v3 note routes check only that a comment sits on the order, never its type.
