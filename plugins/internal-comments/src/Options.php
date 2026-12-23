@@ -159,7 +159,7 @@ final class Options {
 	/**
 	 * Returns a setting's value as v1's settings read it: validated, through its group's filter, then through v1's page filter when the group is null, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it. The plugin's own reads of the private-comments setting pass through here too, so v1's callbacks keep changing what it does until the next major removes v1's filters; the selected post types, which v1 read raw, and the uninstall consent, which the uninstall engine reads, do not.
+	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it. The plugin's own reads of the private-comments setting pass through here too, so v1's callbacks keep changing what it does until the next major removes v1's filters. The selected post types, which v1 read raw, and the uninstall consent, which the uninstall engine reads, do not.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

@@ -44,7 +44,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	protected int $plan;
 
-	// Memberships is off by default, so the booted plugin runs no Memberships strategy; the class hooks one of its own, as the plugin does with the switch on.
+	// Memberships is off by default, so the booted plugin runs no Memberships strategy. The class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Support/memberships-functions.php';

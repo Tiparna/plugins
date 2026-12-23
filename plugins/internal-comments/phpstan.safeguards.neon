@@ -9,7 +9,7 @@ parameters:
 	paths:
 		- internal-comments.php
 		- Safeguards.php
-	# A safeguard calls WooCommerce where the plugin requires it.
+	# The safeguards name WooCommerce's REST controller, which exists only where WooCommerce runs.
 	scanFiles:
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 	# The entry and the safeguards run before the floor gate, so they are analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets.

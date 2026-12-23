@@ -10,9 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Wraps an order of a supported type with its place in a tree of linked orders.
  *
- * It reads the place from the order's meta once, and loads its parent's and children's orders only when asked for them.
- *
- * Calls to it that name no method of its own reach the order.
+ * It reads the place from the order's meta once, and loads its parent's and children's orders only when asked for them. Calls to it that name no method of its own reach the order.
  *
  * @api
  *

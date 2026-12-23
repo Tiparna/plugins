@@ -1,6 +1,6 @@
 name: Release Rehearsal
 
-# The mirrors take no pull requests, so each plugin's own release workflow first runs on its tag; this builds, checks and tests every plugin's release here without publishing it.
+# The mirrors take no pull requests, so each plugin's own release workflow first runs on its tag. This one builds, checks and tests every plugin's release here without publishing it.
 on:
   push:
     branches: [trunk]

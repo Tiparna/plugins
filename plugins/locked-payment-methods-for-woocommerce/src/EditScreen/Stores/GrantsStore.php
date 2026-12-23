@@ -8,7 +8,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\EditScreen\Ob
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Stores a grants form's grants field through the grants writer, so a form's save changes and announces the grants as the plugin's functions do, and every field another plugin adds through the host's own store.
+ * Stores a grants form's grants field through the grants writer, so a form's save changes and announces the grants as the strategies' grant() and revoke() do, and every field another plugin adds through the host's own store.
  *
  * @since   2.0.0
  * @version 2.0.0

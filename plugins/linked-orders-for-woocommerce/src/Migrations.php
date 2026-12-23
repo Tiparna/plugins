@@ -51,7 +51,7 @@ final class Migrations {
 	// region HELPERS
 
 	/**
-	 * Copies each of v1's settings, and each field an extension added to v1's groups, to the option it now has, where the site has not stored that option yet, and leaves v1's rows in place until the plugin is uninstalled.
+	 * Copies each of v1's settings, and each field an extension added to v1's groups, to its own option, where the site has not stored that option yet, and leaves v1's rows in place until the plugin is uninstalled.
 	 *
 	 * The seeding step that follows stores the default of each setting this step leaves absent.
 	 *

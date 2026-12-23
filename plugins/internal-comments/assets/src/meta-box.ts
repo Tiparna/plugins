@@ -38,7 +38,7 @@ if ( root ) {
 		}
 	};
 
-	// A reply's or an edit's error shows inside its form, tied to its field; any other shows on the status line.
+	// A reply's or an edit's error shows inside its form, tied to its field. Any other shows on the status line.
 	let errors = 0;
 	const fail = ( group: HTMLElement, message: string ): void => {
 		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
@@ -114,7 +114,7 @@ if ( root ) {
 			return false;
 		}
 
-		// The fields stay as sent until the answer clears or replaces them; read-only keeps the focus that disabling would drop.
+		// The fields stay as sent until the answer clears or replaces them. Read-only keeps the focus that disabling would drop.
 		const controls = group.querySelectorAll<
 			HTMLButtonElement | HTMLInputElement
 		>( 'button, input' );

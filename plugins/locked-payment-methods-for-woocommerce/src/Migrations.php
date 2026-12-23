@@ -50,9 +50,9 @@ final class Migrations {
 	// region HELPERS
 
 	/**
-	 * Copies each of v1's settings the site has not stored under its own name yet, where v1's row holds a value of the setting's kind, and leaves v1's rows in place until the plugin is uninstalled. A field an extension added to one of v1's groups is copied as it is.
+	 * Copies each of v1's settings the site has not stored under its own name yet, where v1's row holds a value of the setting's kind, and leaves v1's rows in place until the plugin is uninstalled.
 	 *
-	 * The seeding step that follows stores the default of each setting this step leaves unstored.
+	 * A field an extension added to one of v1's groups is copied as it is. The seeding step that follows stores the default of each setting this step leaves unstored.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

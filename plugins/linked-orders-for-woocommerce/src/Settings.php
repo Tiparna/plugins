@@ -66,7 +66,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 */
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
-		// v1's group titles, and fields with checkboxes in place of its yes-or-no selects.
+		// v1's group titles.
 		$titles      = array(
 			'general' => __( 'General settings', 'linked-orders-for-woocommerce' ),
 			'plugin'  => __( 'Plugin settings', 'linked-orders-for-woocommerce' ),

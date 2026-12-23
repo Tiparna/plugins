@@ -234,7 +234,7 @@ final class SettingsTest extends TestCase {
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 
-	// options.php registers the posted tab's settings, then saves each of its fields through update_option(), with null for one the form did not post; the page's filters go afterwards, so a later row saves without them.
+	// options.php registers the posted tab's settings, then saves each of its fields through update_option(), with null for one the form did not post. The page's filters go afterwards, so a later row saves without them.
 	protected function save( OptionsPage $page, string $tab, array $posted ): void {
 		$group                   = "tiparna-internal-comments_$tab";
 		$pagenow                 = $GLOBALS['pagenow'] ?? null;

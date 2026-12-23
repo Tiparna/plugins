@@ -45,7 +45,7 @@ final class GroupsStrategyTest extends TestCase {
 
 	protected array $groups = array();
 
-	// Groups is off by default, so the booted plugin runs no Groups strategy; the class hooks one of its own, as the plugin does with the switch on.
+	// Groups is off by default, so the booted plugin runs no Groups strategy. The class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		self::$notices  = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );

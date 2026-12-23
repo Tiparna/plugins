@@ -53,7 +53,7 @@ if ( ! is_readable( $tiparna_lpmwc_bootstrap ) ) { // The floor gate lives in th
 }
 
 require_once $tiparna_lpmwc_bootstrap;
-Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Inert while the header names no Update URI, since wordpress.org delivers the plugin's updates.
 if ( ! Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }

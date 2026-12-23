@@ -36,7 +36,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	public const string ID = 'groups';
 
 	/**
-	 * The plugin's entry of Groups' form.
+	 * The key the grants field posts under in Groups' group form.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -146,7 +146,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	// region METHODS
 
 	/**
-	 * Returns whether Groups is active at the oldest version v1 supported.
+	 * Returns whether Groups is active at the oldest version v1 supported or later.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

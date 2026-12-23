@@ -52,7 +52,7 @@ if ( ! is_readable( $tiparna_ic_bootstrap ) || ! is_readable( __DIR__ . '/assets
 }
 
 require_once $tiparna_ic_bootstrap;
-Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Inert while the header names no Update URI, since wordpress.org delivers the plugin's updates.
 if ( ! Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }

@@ -38,7 +38,7 @@ final class OrderStrategyTest extends TestCase {
 
 	protected static int $admin;
 
-	// Orders are off by default, so the booted plugin runs no order strategy; the class hooks one of its own, as the plugin does with the switch on.
+	// Orders are off by default, so the booted plugin runs no order strategy. The class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';

@@ -9,6 +9,8 @@ use Automattic\WooCommerce\Utilities\OrderUtil;
 /**
  * Reads the orders and statuses of the order types that can be linked, and words those types: their singular names, the phrase that adds a child and their admin lists.
  *
+ * The plugin's global functions and model stay defined where WooCommerce is inactive, so they read orders and statuses only through here, once the boot has checked WooCommerce.
+ *
  * @since   2.0.0
  * @version 2.0.0
  */
@@ -30,8 +32,6 @@ final class OrderTypes {
 	/**
 	 * Returns an order, or null when there is none or the plugin has not booted.
 	 *
-	 * The plugin's global functions and model stay defined where WooCommerce is inactive, so they read orders only through here, once the boot has checked WooCommerce.
-	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
@@ -50,8 +50,6 @@ final class OrderTypes {
 
 	/**
 	 * Returns WooCommerce's order statuses without their 'wc-' prefix, or none until the plugin has booted.
-	 *
-	 * The plugin's global functions stay defined where WooCommerce is inactive, so they read the statuses only through here, once the boot has checked WooCommerce.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

@@ -195,9 +195,7 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 /**
  * Returns the node at the top of an order's tree, or null when the order has no node, as no order has until the plugin has booted.
  *
- * A root is its own top, and so is a child whose parent was deleted.
- *
- * The walk stops below an order it has already visited, since v1 stored links without refusing a cycle.
+ * A root is its own top, and so is a child whose parent was deleted. The walk stops below an order it has already visited, since v1 stored links without refusing a cycle.
  *
  * @api
  *

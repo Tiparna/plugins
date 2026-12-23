@@ -331,7 +331,7 @@ final class ListTableTest extends TestCase {
 		self::assertArrayNotHasKey( 'view_all_customer_orders', apply_filters( 'woocommerce_admin_order_actions', array(), $guest ) );
 	}
 
-	// The order tables' editor shares its list's screen, so only the posts storage tells the two apart; a request registers the assets once, so each screen starts without them.
+	// The order tables' editor shares its list's screen, so only the posts storage tells the two apart. A request registers the assets once, so each screen starts without them.
 	#[DataProvider( 'storages' )]
 	public function test_the_list_loads_the_script_and_the_icons_only_on_order_lists_for_a_user_who_sees_the_column( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

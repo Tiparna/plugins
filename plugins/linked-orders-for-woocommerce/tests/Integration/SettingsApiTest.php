@@ -99,7 +99,7 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( \array_fill( 0, 4, array( 'dws_lowc_validate_setting', '' ) ), $this->deprecated );
 	}
 
-	// v1 fired its section filter only for a read through the section, which names the group in the field id; the depth's filters give way to the child-creation decision.
+	// v1 fired its section filter only for a read through the section, which names the group in the field id. The depth's filters give way to the child-creation decision.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, int $filtered, array $deprecated ): void {
 		update_option( Options::MAX_DEPTH, '2' );

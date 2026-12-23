@@ -55,7 +55,7 @@ final class SettingsTest extends TestCase {
 		self::assertSame( 'Locked Payment Methods', self::$advanced->get_sections()[ self::SECTION ] ?? null );
 	}
 
-	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first; an integration's field lists only while its plugin is active.
+	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first. An integration's field lists only while its plugin is active.
 	public function test_each_field_defaults_to_the_value_the_migrations_seed(): void {
 		$fields = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => \array_key_exists( $field['id'] ?? '', Options::DEFAULTS ) );
 

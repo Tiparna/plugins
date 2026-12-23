@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { keepOptions } from './cli';
 
-// The tests environment stores orders in WooCommerce's order tables; the Integration suite covers the posts storage.
+// The tests environment stores orders in WooCommerce's order tables. The Integration suite covers the posts storage.
 test.describe( 'Linked orders', () => {
 	const orders: number[] = [];
 

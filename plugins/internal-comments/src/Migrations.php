@@ -51,7 +51,7 @@ final class Migrations {
 	// region HELPERS
 
 	/**
-	 * Copies each field of v1's two settings rows into the row of its own that the field now has, where the site has not stored that row yet, and leaves v1's rows in place until the plugin is uninstalled.
+	 * Copies each field of v1's two settings rows into the field's own row, where the site has not stored that row yet, and leaves v1's rows in place until the plugin is uninstalled.
 	 *
 	 * A field an extension added to a group moves to the row tiparna_ic_{group}_{id}, where v1's getters read it, unless its id cannot name an option. The seeding step that follows stores the default of each setting this step leaves absent.
 	 *

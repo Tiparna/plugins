@@ -173,7 +173,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	// region METHODS
 
 	/**
-	 * Returns whether WooCommerce Memberships is active at the oldest version v1 supported.
+	 * Returns whether WooCommerce Memberships is active at the oldest version v1 supported or later.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

@@ -50,7 +50,7 @@ if ( ! is_readable( $tiparna_lowc_bootstrap ) || ! is_readable( __DIR__ . '/asse
 }
 
 require_once $tiparna_lowc_bootstrap;
-Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Inert while the header names no Update URI, since wordpress.org delivers the plugin's updates.
 if ( ! Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }

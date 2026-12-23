@@ -13,8 +13,6 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigratio
  *
  * Under the linking lock, a child whose parent no longer loads becomes the root of its own tree, a child its parent does not list joins the parent's children, and a child stored at any other depth than one below its parent moves there with its descendants.
  *
- * Children of an order v1 deleted still name it, v1's links could lose a child from its parent's list, and a request killed while a tree's depths are rewritten leaves some unwritten. A repair keeps every order on its page, so the pages hold still while the walk runs, and the option that holds its position is deleted once it ends. A batch that waits five seconds for the lock in vain runs again later.
- *
  * @since   2.0.0
  * @version 2.0.0
  */
@@ -48,7 +46,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 		$ids   = \is_array( $ids ) ? $ids : array();
 		$owner = wp_generate_uuid4();
 		$lock  = Linking::acquire_lock( $owner );
-		if ( \is_null( $lock ) ) {
+		if ( \is_null( $lock ) ) { // Another request held the lock for the whole wait, so the same page runs again later.
 			return true;
 		}
 
@@ -67,6 +65,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 					Linking::refresh_links( $parent );
 					$depth    = $this->get_depth( $parent ) + 1;
 					$children = $this->get_children( $parent );
+					// Two of v1's links at a time could lose a child from its parent's list.
 					if ( ! \in_array( $order_id, $this->get_ids( $children ), true ) ) {
 						$this->save( $parent, $this->get_depth( $parent ), array( ...$children, $order ) );
 						Linking::refresh_links( $parent );
@@ -76,6 +75,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 					}
 				}
 
+				// A child of an order v1 deleted keeps its depth, and a request killed while it rewrote a tree's depths left some unwritten.
 				if ( $this->get_depth( $order ) !== $depth ) {
 					$this->store_depths( $order_id, $depth );
 					Linking::refresh_links( $order );
@@ -93,6 +93,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 			return false;
 		}
 
+		// A repair keeps every order on its page, so the pages hold still while the walk runs.
 		if ( ! update_option( 'tiparna_lowc_link_repair_page', $page + 1, false ) ) {
 			throw new \RuntimeException( "The repair of the links could not store its position after page $page." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 		}

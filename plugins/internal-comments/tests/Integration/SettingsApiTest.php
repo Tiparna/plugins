@@ -60,7 +60,7 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( array( 'dws_ic_get_validated_setting', 'get_option()' ), \end( $this->deprecated ) );
 	}
 
-	// v1 read any field of a known group, such as one an extension adds through the group's field filter, which now has a row of its own.
+	// v1 read any field of a known group, such as one an extension adds through the group's field filter, which has a row of its own.
 	public function test_a_field_an_extension_added_to_a_group_reads_from_its_own_row(): void {
 		update_option( 'tiparna_ic_general_extra', 'kept' );
 
@@ -125,7 +125,7 @@ final class SettingsApiTest extends TestCase {
 		);
 	}
 
-	// v1 fired its section filter only for a read through the section, which names the group in the field id; each filter still receives v1's ids, though the value comes from its row.
+	// v1 fired its section filter only for a read through the section, which names the group in the field id. Each filter still receives v1's ids, though the value comes from its row.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, string $filtered, array $deprecated ): void {
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
