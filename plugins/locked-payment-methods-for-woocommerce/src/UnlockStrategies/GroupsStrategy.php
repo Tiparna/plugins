@@ -5,7 +5,6 @@ namespace Tiparna\LockedPaymentMethods\UnlockStrategies;
 use Tiparna\LockedPaymentMethods\Capabilities;
 use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
@@ -44,7 +43,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 *
 	 * @var     string
 	 */
-	protected const string ENTRY = Plugin::PREFIX . '_group';
+	protected const string ENTRY = 'tiparna_lpmwc_group';
 
 	// endregion
 

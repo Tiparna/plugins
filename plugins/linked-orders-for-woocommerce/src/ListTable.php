@@ -15,6 +15,20 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @version 2.0.0
  */
 final class ListTable implements ComponentInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The id of the orders list's column of each order's depth.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const string COLUMN = 'tiparna_lowc_depth';
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -111,7 +125,7 @@ final class ListTable implements ComponentInterface {
 		$preceding = apply_filters( 'linked_orders_for_woocommerce/list_table/preceding_column', $preceding, $type, $columns );
 		$position  = \array_search( $preceding, \array_keys( $columns ), true );
 		$position  = false === $position ? \count( $columns ) : $position + 1;
-		return \array_slice( $columns, 0, $position, true ) + array( 'tiparna_lowc_depth' => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
+		return \array_slice( $columns, 0, $position, true ) + array( self::COLUMN => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
 	}
 
 	/**
@@ -126,7 +140,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_depth_cell( string $column, mixed $post_or_order ): void {
-		$node = 'tiparna_lowc_depth' === $column ? tiparna_lowc_get_order_node( $post_or_order ) : null;
+		$node = self::COLUMN === $column ? tiparna_lowc_get_order_node( $post_or_order ) : null;
 		if ( \is_null( $node ) ) {
 			return;
 		}
@@ -396,7 +410,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  bool
 	 */
 	protected function can_see(): bool {
-		return current_user_can( Capabilities::SEE_ORDER_LINKS ) && current_user_can( Capabilities::SEE_TABLE_COLUMN );
+		return current_user_can( Capabilities::SEE_ORDER_LINKS ) && current_user_can( Capabilities::SEE_COLUMN );
 	}
 
 	/**

@@ -6,7 +6,6 @@ use Tiparna\LockedPaymentMethods\Capabilities;
 use Tiparna\LockedPaymentMethods\EditScreen\Stores\GrantsStore;
 use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
@@ -45,7 +44,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 *
 	 * @var     string
 	 */
-	protected const string FORM = Plugin::PREFIX . '_order';
+	protected const string FORM = 'tiparna_lpmwc_order';
 
 	// endregion
 

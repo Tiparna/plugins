@@ -32,7 +32,7 @@ final class Plugin {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The plugin's slug, which is also its text domain and its log source.
+	 * The plugin's slug, which is also its text domain, its log source and, in snake case, the root of its hook names.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -42,7 +42,7 @@ final class Plugin {
 	public const string SLUG = 'locked-payment-methods-for-woocommerce';
 
 	/**
-	 * The prefix of the plugin's hook names, options, transients and scheduled jobs.
+	 * The prefix of the names the plugin stores its data under, and its Action Scheduler group.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -169,7 +169,7 @@ final class Plugin {
 	public function __construct() {
 		$this->identity  = new PluginIdentity( TIPARNA_LPMWC_FILE, self::SLUG, self::PREFIX );
 		$debug           = \array_find( array( 'TIPARNA_LPMWC_DEBUG', 'DWS_LPMWC_DEBUG' ), static fn ( string $name ): bool => \defined( $name ) ); // A site's configuration can still define v1's constant.
-		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && true === \constant( $debug ) ? 'debug' : null );
+		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && \filter_var( \constant( $debug ), \FILTER_VALIDATE_BOOL ) ? 'debug' : null );
 		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
@@ -199,21 +199,7 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function deactivate(): void {
-		foreach ( array( 'cron_hooks', 'as_hooks' ) as $kind ) {
-			foreach ( self::FOOTPRINT[ $kind ] ?? array() as $hook ) {
-				$unscheduled = $this->scheduler->unschedule_hook( $hook );
-				if ( true !== $unscheduled ) {
-					$this->logger->warning(
-						'Could not unschedule {hook} on deactivation: {error}',
-						array(
-							'hook'      => $hook,
-							'error'     => $unscheduled->get_error_message(),
-							'exception' => $unscheduled->get_error_data(),
-						)
-					);
-				}
-			}
-		}
+		$this->scheduler->unschedule_footprint( self::FOOTPRINT );
 	}
 
 	// endregion

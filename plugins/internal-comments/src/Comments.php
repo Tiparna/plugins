@@ -225,7 +225,7 @@ final class Comments implements ComponentInterface {
 		$thread = new \WP_Comment( (object) $fields );
 		$thread->populated_children( true );
 		foreach ( $comment->get_children() as $reply ) {
-			if ( $reply instanceof \WP_Comment && current_user_can( 'see_tiparna_internal_comment', (int) $reply->comment_ID ) ) {
+			if ( $reply instanceof \WP_Comment && current_user_can( Permissions::SEE_COMMENT, (int) $reply->comment_ID ) ) {
 				$thread->add_child( self::keep_visible_replies( $reply ) );
 			}
 		}

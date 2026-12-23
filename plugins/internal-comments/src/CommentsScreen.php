@@ -123,7 +123,7 @@ final class CommentsScreen implements ComponentInterface {
 		return \array_values(
 			\array_filter(
 				$comments,
-				static fn ( mixed $comment ): bool => ! $comment instanceof \WP_Comment || Comments::TYPE !== $comment->comment_type || current_user_can( 'see_tiparna_internal_comment', (int) $comment->comment_ID )
+				static fn ( mixed $comment ): bool => ! $comment instanceof \WP_Comment || Comments::TYPE !== $comment->comment_type || current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID )
 			)
 		);
 	}

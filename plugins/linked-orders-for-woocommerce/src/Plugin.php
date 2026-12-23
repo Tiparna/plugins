@@ -28,7 +28,7 @@ final class Plugin {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The plugin's slug, which is also its text domain and its log source.
+	 * The plugin's slug, which is also its text domain, its log source and, in snake case, the root of its hook names.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -38,7 +38,7 @@ final class Plugin {
 	public const string SLUG = 'linked-orders-for-woocommerce';
 
 	/**
-	 * The prefix of the plugin's hook names, options, transients and scheduled jobs.
+	 * The prefix of the names the plugin stores its data under, and its Action Scheduler group.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -81,12 +81,12 @@ final class Plugin {
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-lowc_' ),
 		'options'                   => array( 'linked_orders_for_woocommerce_version', 'linked_orders_for_woocommerce_original_version', '_linked_orders_for_woocommerce_admin_notices' ),
-		'meta_prefixes'             => array( 'order' => array( '_tiparna_lowc_', '_dws_lo_' ) ),
+		'meta_prefixes'             => array( 'order' => array( '_' . self::PREFIX . '_', '_dws_lo_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
 		'user_meta_global'          => array( '_linked_orders_for_woocommerce_admin_notices' ),
 		'network_options'           => array( 'tiparna_lowc_network_notices' ),
-		'capabilities'              => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_TABLE_COLUMN, ...Capabilities::V1_NAMES ),
+		'capabilities'              => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, ...Capabilities::V1_NAMES ),
 		'cron_hooks'                => array( 'linked_orders_for_woocommerce/migration/run' ),
 		'as_groups'                 => array( self::PREFIX ),
 	);
@@ -164,7 +164,7 @@ final class Plugin {
 	public function __construct() {
 		$this->identity  = new PluginIdentity( TIPARNA_LOWC_FILE, self::SLUG, self::PREFIX );
 		$debug           = \array_find( array( 'TIPARNA_LOWC_DEBUG', 'DWS_LOWC_DEBUG' ), static fn ( string $name ): bool => \defined( $name ) ); // A site's configuration can still define v1's constant.
-		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && true === \filter_var( \constant( $debug ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ? 'debug' : null );
+		$this->logger    = new WooCommerceLogger( $this->identity, ! \is_null( $debug ) && \filter_var( \constant( $debug ), \FILTER_VALIDATE_BOOL ) ? 'debug' : null );
 		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
@@ -194,21 +194,7 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function deactivate(): void {
-		foreach ( array( 'cron_hooks', 'as_hooks' ) as $kind ) {
-			foreach ( self::FOOTPRINT[ $kind ] ?? array() as $hook ) {
-				$unscheduled = $this->scheduler->unschedule_hook( $hook );
-				if ( true !== $unscheduled ) {
-					$this->logger->warning(
-						'Could not unschedule {hook} on deactivation: {error}',
-						array(
-							'hook'      => $hook,
-							'error'     => $unscheduled->get_error_message(),
-							'exception' => $unscheduled->get_error_data(),
-						)
-					);
-				}
-			}
-		}
+		$this->scheduler->unschedule_footprint( self::FOOTPRINT );
 	}
 
 	// endregion

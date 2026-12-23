@@ -20,11 +20,11 @@ final class CapabilitiesTest extends TestCase {
 		self::assertSame( 'create_tiparna_linked_children', Capabilities::CREATE_LINKED_CHILDREN );
 		self::assertSame( 'see_tiparna_order_links', Capabilities::SEE_ORDER_LINKS );
 		self::assertSame( 'see_tiparna_linked_orders_metabox', Capabilities::SEE_METABOX );
-		self::assertSame( 'see_tiparna_linked_orders_column', Capabilities::SEE_TABLE_COLUMN );
+		self::assertSame( 'see_tiparna_linked_orders_column', Capabilities::SEE_COLUMN );
 	}
 
 	public function test_administrators_and_shop_managers_hold_every_capability_as_in_v1(): void {
-		$all = array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_TABLE_COLUMN );
+		$all = array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN );
 
 		self::assertSame(
 			array(

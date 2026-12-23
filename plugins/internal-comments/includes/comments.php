@@ -9,6 +9,7 @@
  */
 
 use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Permissions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -177,7 +178,7 @@ function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), 
 
 	$comments = array();
 	foreach ( (array) get_comments( $args ) as $comment ) { // @phpstan-ignore argument.type (The caller's arguments are WP_Comment_Query's own.)
-		if ( ! $comment instanceof WP_Comment || ( ! $include_hidden && ! current_user_can( 'see_tiparna_internal_comment', (int) $comment->comment_ID ) ) ) {
+		if ( ! $comment instanceof WP_Comment || ( ! $include_hidden && ! current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) ) ) {
 			continue;
 		}
 

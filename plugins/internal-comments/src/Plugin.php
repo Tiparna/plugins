@@ -27,7 +27,7 @@ final class Plugin {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The plugin's slug, which is also its text domain and its log source.
+	 * The plugin's slug, which is also its text domain, its log source and, in snake case, the root of its hook names.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -37,7 +37,7 @@ final class Plugin {
 	public const string SLUG = 'internal-comments';
 
 	/**
-	 * The prefix of the plugin's hook names, options, transients and scheduled jobs.
+	 * The prefix of the names the plugin stores its data under, and its Action Scheduler group.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -83,7 +83,7 @@ final class Plugin {
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-internal-comments_' ),
 		'options'                   => array( 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ),
 		'comment_types'             => array( 'tiparna_internal', 'dws_internal' ),
-		'meta_prefixes'             => array( 'comment' => array( '_tiparna_ic_', '_dws_ic_' ) ),
+		'meta_prefixes'             => array( 'comment' => array( '_' . self::PREFIX . '_', '_dws_ic_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
 		'user_meta_global'          => array( '_internal_comments_admin_notices' ),
@@ -165,7 +165,7 @@ final class Plugin {
 	 */
 	public function __construct() {
 		$this->identity  = new PluginIdentity( TIPARNA_IC_FILE, self::SLUG, self::PREFIX );
-		$this->logger    = new ErrorLogLogger( $this->identity );
+		$this->logger    = new ErrorLogLogger( $this->identity, \defined( 'TIPARNA_IC_DEBUG' ) && \filter_var( \constant( 'TIPARNA_IC_DEBUG' ), \FILTER_VALIDATE_BOOL ) ? 'debug' : null );
 		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
@@ -195,21 +195,7 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function deactivate(): void {
-		foreach ( array( 'cron_hooks', 'as_hooks' ) as $kind ) {
-			foreach ( self::FOOTPRINT[ $kind ] ?? array() as $hook ) {
-				$unscheduled = $this->scheduler->unschedule_hook( $hook );
-				if ( true !== $unscheduled ) {
-					$this->logger->warning(
-						'Could not unschedule {hook} on deactivation: {error}',
-						array(
-							'hook'      => $hook,
-							'error'     => $unscheduled->get_error_message(),
-							'exception' => $unscheduled->get_error_data(),
-						)
-					);
-				}
-			}
-		}
+		$this->scheduler->unschedule_footprint( self::FOOTPRINT );
 	}
 
 	// endregion

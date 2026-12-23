@@ -65,7 +65,7 @@ final class CommentEditScreen implements ComponentInterface {
 	 * @return  void
 	 */
 	public function add_revisions_meta_box( mixed $comment ): void {
-		if ( $comment instanceof \WP_Comment && Comments::TYPE === $comment->comment_type && current_user_can( 'see_tiparna_internal_comment', (int) $comment->comment_ID ) ) {
+		if ( $comment instanceof \WP_Comment && Comments::TYPE === $comment->comment_type && current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) ) {
 			add_meta_box( 'tiparna-internal-comments-revisions', __( 'Revision history', 'internal-comments' ), array( $this, 'render_revisions' ), 'comment', 'normal' );
 		}
 	}

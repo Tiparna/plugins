@@ -46,7 +46,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	 *
 	 * @var     string
 	 */
-	protected const string FORM = Plugin::PREFIX . '_user_profile';
+	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
 	/**
 	 * The Users screen's column of each user's locked payment methods.

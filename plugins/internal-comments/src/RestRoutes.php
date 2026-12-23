@@ -159,7 +159,7 @@ final class RestRoutes implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function can_edit_comment( \WP_REST_Request $request ): bool {
-		return current_user_can( 'edit_tiparna_internal_comment', (int) $request['id'] );
+		return current_user_can( Permissions::EDIT_COMMENT, (int) $request['id'] );
 	}
 
 	/**
@@ -173,7 +173,7 @@ final class RestRoutes implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function can_trash_comment( \WP_REST_Request $request ): bool {
-		return current_user_can( 'trash_tiparna_internal_comment', (int) $request['id'] );
+		return current_user_can( Permissions::TRASH_COMMENT, (int) $request['id'] );
 	}
 
 	/**
@@ -209,7 +209,7 @@ final class RestRoutes implements ComponentInterface {
 			return $refused;
 		}
 
-		if ( 0 !== $parent_id && ( ! Comments::is_valid_parent( $parent_id, $post_id ) || ! current_user_can( 'see_tiparna_internal_comment', $parent_id ) ) ) {
+		if ( 0 !== $parent_id && ( ! Comments::is_valid_parent( $parent_id, $post_id ) || ! current_user_can( Permissions::SEE_COMMENT, $parent_id ) ) ) {
 			return new \WP_Error( 'tiparna_ic_invalid_parent', __( 'The comment you are replying to is not one of this item\'s internal comments.', 'internal-comments' ), array( 'status' => 400 ) );
 		}
 

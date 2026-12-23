@@ -1,6 +1,7 @@
 <?php declare( strict_types=1 );
 
 use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Permissions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -185,7 +186,7 @@ final class Tiparna_IC_Comment {
 	 * @return  bool
 	 */
 	public function can_see( ?int $user_id = null ): bool {
-		return user_can( $user_id ?? get_current_user_id(), 'see_tiparna_internal_comment', (int) $this->comment->comment_ID );
+		return user_can( $user_id ?? get_current_user_id(), Permissions::SEE_COMMENT, (int) $this->comment->comment_ID );
 	}
 
 	/**
@@ -199,7 +200,7 @@ final class Tiparna_IC_Comment {
 	 * @return  bool
 	 */
 	public function can_edit( ?int $user_id = null ): bool {
-		return user_can( $user_id ?? get_current_user_id(), 'edit_tiparna_internal_comment', (int) $this->comment->comment_ID );
+		return user_can( $user_id ?? get_current_user_id(), Permissions::EDIT_COMMENT, (int) $this->comment->comment_ID );
 	}
 
 	/**
@@ -213,7 +214,7 @@ final class Tiparna_IC_Comment {
 	 * @return  bool
 	 */
 	public function can_trash( ?int $user_id = null ): bool {
-		return user_can( $user_id ?? get_current_user_id(), 'trash_tiparna_internal_comment', (int) $this->comment->comment_ID );
+		return user_can( $user_id ?? get_current_user_id(), Permissions::TRASH_COMMENT, (int) $this->comment->comment_ID );
 	}
 
 	// endregion
