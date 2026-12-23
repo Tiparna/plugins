@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
@@ -17,17 +18,94 @@ final class PartialDeployTest extends TestCase {
 
 	protected const string NOTICE = 'Internal Comments is missing some of its files, so its features stay off until the plugin is reinstalled.';
 
-	// Finds the notice the entry hooks for an incomplete build, and prints whether the plugin booted and what an administrator and a visitor see of the notice.
-	protected const string PROBE = '$notice = null; foreach ( isset( $GLOBALS["wp_filter"]["all_admin_notices"] ) ? $GLOBALS["wp_filter"]["all_admin_notices"]->callbacks : array() as $callbacks ) { foreach ( $callbacks as $callback ) { if ( $callback["function"] instanceof Closure && TIPARNA_IC_FILE === new ReflectionFunction( $callback["function"] )->getFileName() ) { $notice = $callback["function"]; } } } $seen = array(); foreach ( array( 1, 0 ) as $user ) { wp_set_current_user( $user ); ob_start(); if ( $notice instanceof Closure ) { $notice(); } $seen[] = trim( wp_strip_all_tags( (string) ob_get_clean() ) ); } echo wp_json_encode( array( did_action( "internal_comments/boot/succeeded" ), $seen ) );';
+	// Prints whether the plugin booted and what an administrator and a visitor see of the admin notices.
+	protected const string PROBE = <<<'PHP'
+		require_once ABSPATH . 'wp-admin/includes/plugin.php'; // The framework's notices read the plugin's header.
+		$seen = array( 'booted' => did_action( 'internal_comments/boot/succeeded' ) );
+		foreach ( array( 'administrator' => 1, 'visitor' => 0 ) as $viewer => $user_id ) {
+			wp_set_current_user( $user_id );
+			ob_start();
+			do_action( 'all_admin_notices' );
+			$seen[ $viewer ] = html_entity_decode( wp_strip_all_tags( (string) ob_get_clean() ) );
+		}
 
-	// As an administrator, who moderates comments and edits orders: core's edit check by id and by each empty value, which names the loop's comment, a REST update that approves and a deletion, WooCommerce's note route and its note deletion, then what is left of both comments.
-	protected const string CORE_ACTIONS = 'wp_set_current_user( 1 ); $update = new WP_REST_Request( "PUT", "/wp/v2/comments/%1$d" ); $update->set_body_params( array( "status" => "approve" ) ); $delete = new WP_REST_Request( "DELETE", "/wp/v2/comments/%1$d" ); $delete->set_query_params( array( "force" => true ) ); $note = rest_do_request( new WP_REST_Request( "GET", "/wc/v3/orders/%3$d/notes/%4$d" ) )->get_status(); $_POST = array( "note_id" => "%4$dabc", "security" => wp_create_nonce( "delete-order-note" ) ); $_REQUEST = $_POST; add_filter( "wp_doing_ajax", "__return_true" ); add_filter( "wp_die_ajax_handler", static fn () => static function ( $message, $title = "", $args = array() ) { throw new RuntimeException( (string) ( $args["response"] ?? "" ) ); } ); try { do_action( "wp_ajax_woocommerce_delete_order_note" ); $deletion = "not stopped"; } catch ( RuntimeException $stopped ) { $deletion = $stopped->getMessage(); } $GLOBALS["comment"] = get_comment( %1$d ); $looped = current_user_can( "edit_comment", 0 ) || current_user_can( "edit_comment", "" ) || current_user_can( "edit_comment", false ) || current_user_can( "edit_comment", array() ); unset( $GLOBALS["comment"] ); echo wp_json_encode( array( did_action( "internal_comments/boot/succeeded" ), current_user_can( "edit_comment", %1$d ), $looped, current_user_can( "edit_comment", %2$d ), rest_do_request( $update )->get_status(), rest_do_request( $delete )->get_status(), $note, $deletion, get_comment( %1$d )?->comment_approved, get_comment( %4$d ) instanceof WP_Comment ) );';
+		echo wp_json_encode( $seen );
+		PHP;
 
-	// As the tests site's administrator, who moderates comments: core's REST listing of the internal type and status, whose type defaults to plain comments, with an internal comment's id that the listing ignores, a query of the internal type's Trash, as the Comments screen builds one from its URL, XML-RPC's listing, which reads the request type from a constant, then the Trash query again once the boot's event has fired, which must not answer from the first query's cache.
-	protected const string LISTINGS = '$list = new WP_REST_Request( "GET", "/wp/v2/comments" ); $list->set_query_params( array( "id" => %1$d, "status" => "tiparna_internal", "type" => "tiparna_internal", "post" => %2$d, "context" => "edit" ) ); wp_set_current_user( 1 ); $listed = rest_do_request( $list ); $rest = array( $listed->get_status(), wp_list_pluck( (array) $listed->get_data(), "id" ) ); $table = get_comments( array( "type" => "tiparna_internal", "status" => "trash", "post_id" => %2$d, "fields" => "ids" ) ); require_once ABSPATH . WPINC . "/class-IXR.php"; require_once ABSPATH . WPINC . "/class-wp-xmlrpc-server.php"; define( "XMLRPC_REQUEST", true ); add_filter( "xmlrpc_enabled", "__return_true" ); $xml = new wp_xmlrpc_server()->wp_getComments( array( 1, "admin", "password", array( "status" => "tiparna_internal", "post_id" => %2$d ) ) ); $booted = did_action( "internal_comments/boot/succeeded" ); do_action( "internal_comments/boot/succeeded" ); echo wp_json_encode( array( $booted, $rest, $table, is_array( $xml ) ? wp_list_pluck( $xml, "comment_id" ) : $xml, get_comment( %1$d )?->comment_approved, get_comments( array( "type" => "tiparna_internal", "status" => "trash", "post_id" => %2$d, "fields" => "ids" ) ) ) );';
 
-	// A comment query and a feed's comment query of the post, neither naming the internal type or status, then whether the comment is still approved.
-	protected const string V1_LISTINGS = 'global $wpdb; $where = apply_filters( "comment_feed_where", "WHERE comment_post_ID = %2$d AND comment_approved = \'1\'", null ); echo wp_json_encode( array( did_action( "internal_comments/boot/succeeded" ), get_comments( array( "post_id" => %2$d, "fields" => "ids" ) ), $wpdb->get_col( "SELECT comment_ID FROM $wpdb->comments $where" ), get_comment( %1$d )?->comment_approved ) );';
+	// Tries core's and WooCommerce's own ways to change or read an internal comment, as an administrator, who moderates comments and edits orders, and prints what is left. Each empty value names the loop's comment in the edit check.
+	protected const string CORE_ACTIONS = <<<'PHP'
+		wp_set_current_user( 1 );
+		$_POST    = array( 'note_id' => '%4$dabc', 'security' => wp_create_nonce( 'delete-order-note' ) );
+		$_REQUEST = $_POST;
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', static fn () => static fn ( $message, $title = '', $args = array() ) => throw new RuntimeException( (string) ( $args['response'] ?? '' ) ) );
+		$seen = array( 'booted' => did_action( 'internal_comments/boot/succeeded' ) );
+
+		$seen['note_read'] = rest_do_request( new WP_REST_Request( 'GET', '/wc/v3/orders/%3$d/notes/%4$d' ) )->get_status();
+		try {
+			do_action( 'wp_ajax_woocommerce_delete_order_note' );
+		} catch ( RuntimeException $stopped ) {
+			$seen['note_deletion'] = $stopped->getMessage();
+		}
+
+		$GLOBALS['comment']  = get_comment( %1$d );
+		$seen['edit_looped'] = array_filter( array( 0, '', false, array() ), static fn ( mixed $id ): bool => current_user_can( 'edit_comment', $id ) );
+		unset( $GLOBALS['comment'] );
+		$seen['edit_internal'] = current_user_can( 'edit_comment', %1$d );
+		$seen['edit_public']   = current_user_can( 'edit_comment', %2$d );
+
+		$update = new WP_REST_Request( 'PUT', '/wp/v2/comments/%1$d' );
+		$update->set_body_params( array( 'status' => 'approve' ) );
+		$seen['rest_update'] = rest_do_request( $update )->get_status();
+		$delete = new WP_REST_Request( 'DELETE', '/wp/v2/comments/%1$d' );
+		$delete->set_query_params( array( 'force' => true ) );
+		$seen['rest_delete'] = rest_do_request( $delete )->get_status();
+
+		$seen['status']    = get_comment( %1$d )?->comment_approved;
+		$seen['note_kept'] = get_comment( %4$d ) instanceof WP_Comment;
+		echo wp_json_encode( $seen );
+		PHP;
+
+	// Lists internal comments through core as the tests site's administrator, who moderates comments, and queries the Trash again once the boot's event has fired, which must not answer from the first query's cache.
+	protected const string LISTINGS = <<<'PHP'
+		wp_set_current_user( 1 );
+		$seen  = array( 'booted' => did_action( 'internal_comments/boot/succeeded' ) );
+		$trash = array( 'type' => 'tiparna_internal', 'status' => 'trash', 'post_id' => %2$d, 'fields' => 'ids' );
+
+		$list = new WP_REST_Request( 'GET', '/wp/v2/comments' );
+		$list->set_query_params( array( 'id' => %1$d, 'status' => 'tiparna_internal', 'type' => 'tiparna_internal', 'post' => %2$d, 'context' => 'edit' ) ); // The listing ignores the id.
+		$listed              = rest_do_request( $list );
+		$seen['rest_status'] = $listed->get_status();
+		$seen['rest']        = wp_list_pluck( (array) $listed->get_data(), 'id' );
+		$seen['trash']       = get_comments( $trash );
+
+		require_once ABSPATH . WPINC . '/class-IXR.php';
+		require_once ABSPATH . WPINC . '/class-wp-xmlrpc-server.php';
+		define( 'XMLRPC_REQUEST', true );
+		add_filter( 'xmlrpc_enabled', '__return_true' );
+		$xml            = new wp_xmlrpc_server()->wp_getComments( array( 1, 'admin', 'password', array( 'status' => 'tiparna_internal', 'post_id' => %2$d ) ) );
+		$seen['xmlrpc'] = is_array( $xml ) ? wp_list_pluck( $xml, 'comment_id' ) : $xml;
+
+		do_action( 'internal_comments/boot/succeeded' );
+		$seen['status']            = get_comment( %1$d )?->comment_approved;
+		$seen['trash_once_booted'] = get_comments( $trash );
+		echo wp_json_encode( $seen );
+		PHP;
+
+	// Reads the post's comments and its feed's, neither naming the internal type or status.
+	protected const string V1_LISTINGS = <<<'PHP'
+		global $wpdb;
+		$where = apply_filters( 'comment_feed_where', "WHERE comment_post_ID = %2$d AND comment_approved = '1'", null );
+		echo wp_json_encode(
+			array(
+				'booted' => did_action( 'internal_comments/boot/succeeded' ),
+				'query'  => get_comments( array( 'post_id' => %2$d, 'fields' => 'ids' ) ),
+				'feed'   => $wpdb->get_col( "SELECT comment_ID FROM $wpdb->comments $where" ),
+				'status' => get_comment( %1$d )?->comment_approved,
+			)
+		);
+		PHP;
 
 	public static function missing_build_files(): array {
 		return array(
@@ -40,7 +118,10 @@ final class PartialDeployTest extends TestCase {
 		$request = self::request( self::PROBE );
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 1, array( '', '' ) ) ), $request['last'] );
+		$seen = \json_decode( $request['last'], true );
+		self::assertSame( 1, $seen['booted'] );
+		self::assertStringNotContainsString( self::NOTICE, $seen['administrator'] );
+		self::assertStringNotContainsString( self::NOTICE, $seen['visitor'] );
 	}
 
 	#[DataProvider( 'missing_build_files' )]
@@ -54,7 +135,10 @@ final class PartialDeployTest extends TestCase {
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, array( self::NOTICE, '' ) ) ), $request['last'] );
+		$seen = \json_decode( $request['last'], true );
+		self::assertSame( 0, $seen['booted'] );
+		self::assertStringContainsString( self::NOTICE, $seen['administrator'] );
+		self::assertStringNotContainsString( self::NOTICE, $seen['visitor'] );
 	}
 
 	// The safeguard loads before the bootstrap package, so core and WooCommerce still ask the plugin before they let anyone change or read an internal comment, whatever capability lets them past their own checks.
@@ -70,19 +154,30 @@ final class PartialDeployTest extends TestCase {
 		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $post ), $author );
 		$noted    = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $order->get_id() ), $author );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		$path     = \dirname( TIPARNA_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
-		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request( \sprintf( self::CORE_ACTIONS, $internal, $public, $order->get_id(), $noted ) );
+			$request = self::request_without_the_bootstrap( \sprintf( self::CORE_ACTIONS, $internal, $public, $order->get_id(), $noted ) );
 		} finally {
-			\rename( "$path.hidden", $path );
 			wp_delete_post( $post, true );
 			wp_delete_comment( $noted, true );
 			$order->delete( true );
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, false, false, true, 403, 403, 404, '403', Comments::STATUS, true ) ), $request['last'] );
+		self::assertSame(
+			array(
+				'booted'        => 0,
+				'note_read'     => 404,
+				'note_deletion' => '403',
+				'edit_looped'   => array(),
+				'edit_internal' => false,
+				'edit_public'   => true,
+				'rest_update'   => 403,
+				'rest_delete'   => 403,
+				'status'        => Comments::STATUS,
+				'note_kept'     => true,
+			),
+			\json_decode( $request['last'], true )
+		);
 	}
 
 	// Core's REST listing and XML-RPC's list comments of any status a user who moderates comments names, and the Comments screen queries the type its URL names.
@@ -114,59 +209,66 @@ final class PartialDeployTest extends TestCase {
 				)
 			)
 		);
-		$path = \dirname( TIPARNA_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
-		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request( \sprintf( self::LISTINGS, $internal, $post ) );
+			$request = self::request_without_the_bootstrap( \sprintf( self::LISTINGS, $internal, $post ) );
 		} finally {
-			\rename( "$path.hidden", $path );
 			wp_delete_post( $post, true );
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, array( 200, array() ), array(), array(), Comments::STATUS, array( $trashed ) ) ), $request['last'] );
+		self::assertSame(
+			array(
+				'booted'            => 0,
+				'rest_status'       => 200,
+				'rest'              => array(),
+				'trash'             => array(),
+				'xmlrpc'            => array(),
+				'status'            => Comments::STATUS,
+				'trash_once_booted' => array( $trashed ),
+			),
+			\json_decode( $request['last'], true )
+		);
 	}
 
 	// 1.2.4 stored internal comments approved, so until the migration moves them only their type keeps them out of the post's comments and feeds.
 	public function test_a_build_that_cannot_boot_shows_no_comment_1_2_4_stored_approved(): void {
-		global $wpdb;
-		$post = (int) wp_insert_post(
+		$post     = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Stored approved',
 				'post_status' => 'publish',
 			)
 		);
-		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for 1.2.4, which ran without the plugin's guards.
-			$wpdb->comments,
+		$internal = (int) wp_insert_comment(
 			array(
-				'comment_post_ID'  => $post,
-				'comment_type'     => 'dws_internal',
-				'comment_approved' => '1',
-				'comment_content'  => 'Stored approved',
-				'comment_date'     => current_time( 'mysql' ),
-				'comment_date_gmt' => current_time( 'mysql', true ),
+				'comment_post_ID' => $post,
+				'comment_content' => 'Stored approved',
+				'comment_type'    => 'dws_internal',
 			)
 		);
-		$internal = (int) $wpdb->insert_id;
-		$path     = \dirname( TIPARNA_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
-		\rename( $path, "$path.hidden" );
 		try {
-			$request = self::request( \sprintf( self::V1_LISTINGS, $internal, $post ) );
+			$request = self::request_without_the_bootstrap( \sprintf( self::V1_LISTINGS, $internal, $post ) );
 		} finally {
-			\rename( "$path.hidden", $path );
 			wp_delete_post( $post, true );
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, array(), array(), '1' ) ), $request['last'] );
+		self::assertSame(
+			array(
+				'booted' => 0,
+				'query'  => array(),
+				'feed'   => array(),
+				'status' => '1',
+			),
+			\json_decode( $request['last'], true )
+		);
 	}
 
 	#[RunInSeparateProcess]
 	public function test_an_uninstall_whose_engine_is_missing_keeps_the_data_and_lets_the_web_delete_the_files(): void {
-		$stored = get_option( Options::DELETE_DATA );
+		$consent = get_option( Options::DELETE_DATA );
 		update_option( Options::DELETE_DATA, 'yes' );
-		$log = (string) \tempnam( \sys_get_temp_dir(), 'tiparna-ic-uninstall-' );
-		\ini_set( 'error_log', $log );
+		$log = (string) \tempnam( \sys_get_temp_dir(), \str_replace( '_', '-', Plugin::PREFIX ) . '-uninstall-' );
+		\ini_set( 'error_log', $log ); // The child process's stderr would fail the test.
 		\spl_autoload_register(
 			static function ( string $class_name ): void {
 				if ( Uninstaller::class === $class_name ) {
@@ -183,7 +285,17 @@ final class PartialDeployTest extends TestCase {
 			self::assertStringContainsString( 'kept its data on uninstall', (string) \file_get_contents( $log ) );
 		} finally {
 			\unlink( $log );
-			update_option( Options::DELETE_DATA, $stored );
+			false === $consent ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $consent );
+		}
+	}
+
+	protected static function request_without_the_bootstrap( string $php ): array {
+		$path = \dirname( TIPARNA_IC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
+		\rename( $path, "$path.hidden" );
+		try {
+			return self::request( $php );
+		} finally {
+			\rename( "$path.hidden", $path );
 		}
 	}
 }

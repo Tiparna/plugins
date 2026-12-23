@@ -115,7 +115,15 @@ final class SettingsTest extends TestCase {
 	public function test_a_locked_method_no_gateway_registers_is_offered_as_not_available_and_stays_locked_through_a_save(): void {
 		update_option( Options::LOCKED_METHODS, array( 'cod', 'acme_invoice' ) );
 
-		$request = self::request( 'require_once WC_ABSPATH . "includes/admin/class-wc-admin-settings.php"; foreach ( WC_Admin_Settings::get_settings_pages() as $page ) { if ( "advanced" === $page->get_id() ) { $fields = $page->get_settings_for_section( "' . self::SECTION . '" ); } } $locked = array_values( array_filter( $fields, static fn ( array $field ): bool => "' . Options::LOCKED_METHODS . '" === ( $field["id"] ?? null ) ) )[0]; WC_Admin_Settings::save_fields( $fields, array( "' . Options::LOCKED_METHODS . '" => array( "cod", "acme_invoice" ), "save" => "Save changes" ) ); echo wp_json_encode( $locked["options"]["acme_invoice"] ?? null );' );
+		$php     = <<<'PHP'
+			require_once WC_ABSPATH . 'includes/admin/class-wc-admin-settings.php';
+			$page   = array_find( WC_Admin_Settings::get_settings_pages(), static fn ( WC_Settings_Page $page ): bool => 'advanced' === $page->get_id() );
+			$fields = $page->get_settings_for_section( '%1$s' );
+			$locked = array_find( $fields, static fn ( array $field ): bool => '%2$s' === ( $field['id'] ?? null ) );
+			WC_Admin_Settings::save_fields( $fields, array( '%2$s' => array( 'cod', 'acme_invoice' ), 'save' => 'Save changes' ) );
+			echo wp_json_encode( $locked['options']['acme_invoice'] ?? null );
+			PHP;
+		$request = self::request( \sprintf( $php, self::SECTION, Options::LOCKED_METHODS ) );
 		wp_cache_flush();
 
 		self::assertSame( '"acme_invoice (not available)"', $request['last'], $request['output'] );
