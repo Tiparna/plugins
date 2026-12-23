@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report it privately through [GitHub's security advisory form](https://github.com/tiparna/plugins/security/advisories/new), never in a public issue. The first response comes within 7 days.
+Report it privately through [GitHub's security advisory form](https://github.com/tiparna/plugins/security/advisories/new), never in a public issue. The first response comes within 7 days, and the advisory credits the reporter once a fix is released, unless they ask to stay anonymous.
 
 ## Supported versions
 
