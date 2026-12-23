@@ -170,7 +170,7 @@ final class Linking {
 
 			if ( ! \is_null( $parent ) ) {
 				self::refresh_links( $parent->get_order() );
-				$children = \array_filter( $parent->get_children(), static fn ( \Tiparna_Order_Node $child ): bool => $child->get_order()->get_id() !== $order->get_id() );
+				$children = \array_filter( $parent->get_children(), static fn ( \Tiparna_LOWC_Order_Node $child ): bool => $child->get_order()->get_id() !== $order->get_id() );
 				self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), \array_values( $children ) );
 			}
 		} finally {
@@ -315,17 +315,17 @@ final class Linking {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \WC_Order                 $order       The order.
-	 * @param   int                       $depth       The order's depth, 0 for a root.
-	 * @param   \Tiparna_Order_Node|null  $parent_node The parent's node, or null for a root.
-	 * @param   list<\Tiparna_Order_Node> $children    The children's nodes.
+	 * @param   \WC_Order                      $order       The order.
+	 * @param   int                            $depth       The order's depth, 0 for a root.
+	 * @param   \Tiparna_LOWC_Order_Node|null  $parent_node The parent's node, or null for a root.
+	 * @param   list<\Tiparna_LOWC_Order_Node> $children    The children's nodes.
 	 *
 	 * @return  void
 	 */
-	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_Order_Node $parent_node, array $children ): void {
+	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_LOWC_Order_Node $parent_node, array $children ): void {
 		$order->update_meta_data( self::META_DEPTH, (string) $depth );
 		$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
-		$order->update_meta_data( self::META_CHILDREN, \array_map( static fn ( \Tiparna_Order_Node $child ): int => $child->get_order()->get_id(), $children ) );
+		$order->update_meta_data( self::META_CHILDREN, \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), $children ) );
 		$order->save();
 	}
 

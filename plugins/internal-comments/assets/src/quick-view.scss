@@ -1,6 +1,6 @@
 @use "comments";
 
-.tiparna-ic-column .button-link {
+.tiparna-internal-comments-column .button-link {
 	display: block;
 	margin-top: 4px;
 }
@@ -9,12 +9,12 @@
 // number only in its own comments column.
 @media screen and (max-width: 782px) {
 
-	.tiparna-ic-column .post-com-count [aria-hidden="true"] {
+	.tiparna-internal-comments-column .post-com-count [aria-hidden="true"] {
 		display: none;
 	}
 }
 
-.tiparna-ic-quick-view {
+.tiparna-internal-comments-quick-view {
 	width: min(40em, 90vw);
 	max-height: 70vh;
 	overflow: auto;

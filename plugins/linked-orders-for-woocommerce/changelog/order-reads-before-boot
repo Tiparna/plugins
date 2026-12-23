@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Until the plugin has booted on plugins_loaded, and so while WooCommerce is inactive, Tiparna_Order_Node's constructor throws, tiparna_lowc_get_order_node() and the other node, link and tree functions, tiparna_lowc_is_supported_order() and tiparna_lowc_create_linked_child() answer null, and post_type/valid_statuses_for_new_child starts from no statuses.
+Until the plugin has booted on plugins_loaded, and so while WooCommerce is inactive, Tiparna_LOWC_Order_Node's constructor throws, tiparna_lowc_get_order_node() and the other node, link and tree functions, tiparna_lowc_is_supported_order() and tiparna_lowc_create_linked_child() answer null, and post_type/valid_statuses_for_new_child starts from no statuses.

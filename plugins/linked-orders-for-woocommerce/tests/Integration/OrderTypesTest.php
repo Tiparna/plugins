@@ -65,7 +65,7 @@ final class OrderTypesTest extends TestCase {
 			remove_filter( 'woocommerce_order_class', $count );
 		}
 
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $node );
 		self::assertSame( 1, $loads );
 	}
 }

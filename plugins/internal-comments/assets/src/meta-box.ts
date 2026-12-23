@@ -49,12 +49,12 @@ if ( root ) {
 			return;
 		}
 		let error = group.querySelector< HTMLElement >(
-			'.tiparna-ic-form__error'
+			'.tiparna-internal-comments-form__error'
 		);
 		if ( ! error ) {
 			error = document.createElement( 'p' );
-			error.className = 'tiparna-ic-form__error';
-			error.id = `tiparna-ic-form-error-${ ++errors }`;
+			error.className = 'tiparna-internal-comments-form__error';
+			error.id = `tiparna-internal-comments-form-error-${ ++errors }`;
 			field.closest( 'p' )?.after( error );
 		}
 		error.textContent = message;
@@ -65,7 +65,9 @@ if ( root ) {
 	};
 
 	const clearError = ( group: HTMLElement ): void => {
-		group.querySelector( '.tiparna-ic-form__error' )?.remove();
+		group
+			.querySelector( '.tiparna-internal-comments-form__error' )
+			?.remove();
 		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
 		field?.removeAttribute( 'aria-invalid' );
 		field?.removeAttribute( 'aria-describedby' );
@@ -84,7 +86,7 @@ if ( root ) {
 	// A form's place in its comment's item: before the list of the comment's replies.
 	const place = ( item: Element, form: HTMLElement ): void => {
 		const replies = item.querySelector(
-			':scope > .tiparna-internal-comments-replies__list'
+			':scope > .tiparna-internal-comment-replies'
 		);
 		if ( replies ) {
 			replies.before( form );
@@ -307,7 +309,7 @@ if ( root ) {
 				.then( ( comment ) => {
 					const textarea = openForm(
 						item,
-						'#tiparna-ic-edit-form',
+						'#tiparna-internal-comments-edit-form',
 						commentId,
 						action,
 						( group, content ) =>
@@ -335,7 +337,7 @@ if ( root ) {
 		} else if ( action === 'reply' ) {
 			openForm(
 				item,
-				'#tiparna-ic-reply-form',
+				'#tiparna-internal-comments-reply-form',
 				commentId,
 				action,
 				( group, content ) =>

@@ -296,7 +296,7 @@ final class OrdersTest extends TestCase {
 
 		self::assertSame( 'Order #' . $order->get_order_number(), $title );
 		self::assertSame( 'Plain', $plain );
-		self::assertContains( 'tiparna-ic-order-comment', $classes );
+		self::assertContains( 'tiparna-internal-comments-order-comment', $classes );
 		self::assertNotSame( 'Order #' . $order->get_order_number(), get_the_title( $order->get_id() ), 'Other screens keep the title.' );
 	}
 

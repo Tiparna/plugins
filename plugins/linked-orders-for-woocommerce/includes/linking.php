@@ -23,11 +23,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * @param   mixed $order The order, its post or its id.
  *
- * @return  Tiparna_Order_Node|null
+ * @return  Tiparna_LOWC_Order_Node|null
  */
-function tiparna_lowc_get_order_node( mixed $order ): ?Tiparna_Order_Node {
+function tiparna_lowc_get_order_node( mixed $order ): ?Tiparna_LOWC_Order_Node {
 	try {
-		return new Tiparna_Order_Node( $order );
+		return new Tiparna_LOWC_Order_Node( $order );
 	} catch ( InvalidArgumentException $exception ) {
 		return null;
 	}
@@ -206,9 +206,9 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
- * @return  Tiparna_Order_Node|null
+ * @return  Tiparna_LOWC_Order_Node|null
  */
-function tiparna_lowc_get_root_order( mixed $order ): ?Tiparna_Order_Node {
+function tiparna_lowc_get_root_order( mixed $order ): ?Tiparna_LOWC_Order_Node {
 	$node    = tiparna_lowc_get_order_node( $order );
 	$visited = array();
 	while ( ! is_null( $node ) ) {

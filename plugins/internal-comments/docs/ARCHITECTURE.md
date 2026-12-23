@@ -29,9 +29,9 @@ WooCommerce is optional: without it, every feature but the order screens and the
 ## Where code lives
 
 - `src/` holds the plugin's classes, each final and named for its concept. The components implement the framework's `ComponentInterface` and add their hooks in `register_hooks()`. Each component checks the user's capabilities in its callbacks. A component takes ungated services in its constructor, such as `AdminNotices` or `Assets`, which `Plugin::get_definitions()` provides.
-- `models/Tiparna_Internal_Comment.php` holds the global model class on Composer's classmap, which v1's `DWS_Internal_Comment` aliases: it wraps an internal comment, passes reads and calls to it, and answers whether a user may see, edit or trash it.
+- `models/Tiparna_IC_Comment.php` holds the global model class on Composer's classmap, which v1's `DWS_Internal_Comment` aliases: it wraps an internal comment, passes reads and calls to it, and answers whether a user may see, edit or trash it.
 - `templates/admin/` holds v1-style views; the meta box's shell, the list column, the revisions box and the privacy field print from their classes.
-- `includes/` extends `functions.php` with the `@api` functions and constants, grouped by topic: the settings' readers (`settings.php`), the comment API (`comments.php`), the names v1 gave its functions, constants and model (`deprecated.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`). With the entry's `TIPARNA_IC_FILE` and `Tiparna_Internal_Comment`, these are the plugin's only globals, each tagged `@api`, so other plugins integrate through them, its hooks and WordPress's APIs on the names it documents, and never through `src/`.
+- `includes/` extends `functions.php` with the `@api` functions and constants, grouped by topic: the settings' readers (`settings.php`), the comment API (`comments.php`), the names v1 gave its functions, constants and model (`deprecated.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`). With the entry's `TIPARNA_IC_FILE` and `Tiparna_IC_Comment`, these are the plugin's only globals, each tagged `@api`, so other plugins integrate through them, its hooks and WordPress's APIs on the names it documents, and never through `src/`.
 
 ## Data
 

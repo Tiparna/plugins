@@ -13,7 +13,7 @@ use Tiparna\LinkedOrders\Options;
 defined( 'ABSPATH' ) || exit;
 
 // Code written against v1 type-hints the model under v1's name, which stays an alias of the class.
-class_alias( Tiparna_Order_Node::class, 'DWS_Order_Node' );
+class_alias( Tiparna_LOWC_Order_Node::class, 'DWS_Order_Node' );
 
 /**
  * The plugin's header values that v1's constants and getters returned, read once per request.
@@ -222,9 +222,9 @@ function dws_lowc_get_component_hook_tag( string $component_id, string $name, mi
  *
  * @param       mixed $order The order, its post or its id.
  *
- * @return      Tiparna_Order_Node|null
+ * @return      Tiparna_LOWC_Order_Node|null
  */
-function dws_lowc_get_order_node( mixed $order ): ?Tiparna_Order_Node {
+function dws_lowc_get_order_node( mixed $order ): ?Tiparna_LOWC_Order_Node {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_order_node()' );
 	return tiparna_lowc_get_order_node( $order );
 }
@@ -277,9 +277,9 @@ function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
  *
  * @param       WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
- * @return      Tiparna_Order_Node|null
+ * @return      Tiparna_LOWC_Order_Node|null
  */
-function dws_lowc_get_root_order( mixed $order ): ?Tiparna_Order_Node {
+function dws_lowc_get_root_order( mixed $order ): ?Tiparna_LOWC_Order_Node {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_get_root_order()' );
 	return tiparna_lowc_get_root_order( $order );
 }

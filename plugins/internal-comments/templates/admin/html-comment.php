@@ -9,7 +9,7 @@
  *
  * @package Tiparna\InternalComments
  *
- * @var     array{comment: Tiparna_Internal_Comment, level: int} $args The comment, and its depth in its thread, from 0.
+ * @var     array{comment: Tiparna_IC_Comment, level: int} $args The comment, and its depth in its thread, from 0.
  */
 
 use Tiparna\InternalComments\Capabilities;
@@ -34,7 +34,7 @@ if ( true === tiparna_ic_is_private_comment( $tiparna_ic_comment_id ) ) {
  * @deprecated  2.0.0 Use internal_comments/meta_box/comment_classes.
  *
  * @param       list<string>         $classes The classes the plugin adds to its own.
- * @param       Tiparna_Internal_Comment $comment The comment.
+ * @param       Tiparna_IC_Comment $comment The comment.
  */
 $tiparna_ic_extra = apply_filters_deprecated( 'internal_comments/metabox_output/comment_classes', array( array(), $tiparna_ic_comment ), '2.0.0', 'internal_comments/meta_box/comment_classes' );
 
@@ -45,13 +45,13 @@ $tiparna_ic_extra = apply_filters_deprecated( 'internal_comments/metabox_output/
  * @version 2.0.0
  *
  * @param   list<string>         $classes The item's classes.
- * @param   Tiparna_Internal_Comment $comment The comment.
+ * @param   Tiparna_IC_Comment $comment The comment.
  */
 $tiparna_ic_classes = apply_filters( 'internal_comments/meta_box/comment_classes', array_merge( $tiparna_ic_classes, is_array( $tiparna_ic_extra ) ? $tiparna_ic_extra : array() ), $tiparna_ic_comment );
 
 $tiparna_ic_replies = array();
 foreach ( (array) $tiparna_ic_comment->get_children() as $tiparna_ic_child ) {
-	$tiparna_ic_replies[] = new Tiparna_Internal_Comment( $tiparna_ic_child );
+	$tiparna_ic_replies[] = new Tiparna_IC_Comment( $tiparna_ic_child );
 }
 
 $tiparna_ic_author      = get_comment_author( $tiparna_ic_comment_id );
@@ -104,7 +104,7 @@ $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( 
 			 * @version     2.0.0
 			 * @deprecated  2.0.0 Use internal_comments/meta_box/before_comment_actions.
 			 *
-			 * @param       Tiparna_Internal_Comment $comment The comment.
+			 * @param       Tiparna_IC_Comment $comment The comment.
 			 */
 			do_action_deprecated( 'internal_comments/metabox_output/single_comment/actions/start', array( $tiparna_ic_comment ), '2.0.0', 'internal_comments/meta_box/before_comment_actions' );
 
@@ -114,7 +114,7 @@ $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( 
 			 * @since   2.0.0
 			 * @version 2.0.0
 			 *
-			 * @param   Tiparna_Internal_Comment $comment The comment.
+			 * @param   Tiparna_IC_Comment $comment The comment.
 			 */
 			do_action( 'internal_comments/meta_box/before_comment_actions', $tiparna_ic_comment );
 			?>
@@ -135,7 +135,7 @@ $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( 
 			 * @version     2.0.0
 			 * @deprecated  2.0.0 Use internal_comments/meta_box/after_comment_actions.
 			 *
-			 * @param       Tiparna_Internal_Comment $comment The comment.
+			 * @param       Tiparna_IC_Comment $comment The comment.
 			 */
 			do_action_deprecated( 'internal_comments/metabox_output/single_comment/actions/end', array( $tiparna_ic_comment ), '2.0.0', 'internal_comments/meta_box/after_comment_actions' );
 
@@ -145,14 +145,14 @@ $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( 
 			 * @since   2.0.0
 			 * @version 2.0.0
 			 *
-			 * @param   Tiparna_Internal_Comment $comment The comment.
+			 * @param   Tiparna_IC_Comment $comment The comment.
 			 */
 			do_action( 'internal_comments/meta_box/after_comment_actions', $tiparna_ic_comment );
 			?>
 		</div>
 	</div>
 	<?php if ( array() !== $tiparna_ic_replies ) : ?>
-		<ul id="replies-comment-<?php echo esc_attr( (string) $tiparna_ic_comment_id ); ?>" class="tiparna-internal-comment-replies tiparna-internal-comments-replies__list" data-level="<?php echo esc_attr( (string) ( $args['level'] + 1 ) ); ?>">
+		<ul id="replies-comment-<?php echo esc_attr( (string) $tiparna_ic_comment_id ); ?>" class="tiparna-internal-comment-replies" data-level="<?php echo esc_attr( (string) ( $args['level'] + 1 ) ); ?>">
 			<?php
 			foreach ( $tiparna_ic_replies as $tiparna_ic_reply ) {
 				load_template(

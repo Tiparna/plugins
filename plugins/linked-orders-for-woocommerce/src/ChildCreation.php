@@ -76,11 +76,11 @@ final class ChildCreation implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \Tiparna_Order_Node $node The order's node.
+	 * @param   \Tiparna_LOWC_Order_Node $node The order's node.
 	 *
 	 * @return  string
 	 */
-	public static function get_refusal( \Tiparna_Order_Node $node ): string {
+	public static function get_refusal( \Tiparna_LOWC_Order_Node $node ): string {
 		$label  = OrderTypes::get_singular_name( $node->get_post_type() );
 		$number = $node->get_order()->get_order_number();
 		return Linking::get_max_depth() <= $node->get_depth()

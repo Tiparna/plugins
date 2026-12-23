@@ -134,7 +134,7 @@ final class CommentsTest extends TestCase {
 		$comments = tiparna_ic_get_internal_comments( $this->post );
 
 		self::assertCount( 1, $comments );
-		self::assertInstanceOf( \Tiparna_Internal_Comment::class, $comments[0] );
+		self::assertInstanceOf( \Tiparna_IC_Comment::class, $comments[0] );
 		self::assertSame( (string) $parent, $comments[0]->comment_ID );
 		self::assertSame( array( (string) $reply ), \array_map( static fn ( \WP_Comment $child ): string => $child->comment_ID, \array_values( $comments[0]->get_children() ) ) );
 		self::assertCount( 2, tiparna_ic_get_internal_comments( $this->post, array( 'hierarchical' => false ) ) );
@@ -144,7 +144,7 @@ final class CommentsTest extends TestCase {
 		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
 
-		$model = new \Tiparna_Internal_Comment( $internal );
+		$model = new \Tiparna_IC_Comment( $internal );
 
 		self::assertSame( (string) $internal, $model->comment_ID );
 		self::assertNull( $model->not_a_property );
@@ -155,7 +155,7 @@ final class CommentsTest extends TestCase {
 		self::assertTrue( $model->can_edit_author() );
 		self::assertStringContainsString( "c=$internal", (string) $model->get_edit_comment_link() );
 		$this->expectException( \InvalidArgumentException::class );
-		new \Tiparna_Internal_Comment( $public );
+		new \Tiparna_IC_Comment( $public );
 	}
 
 	public function test_a_trashed_posts_internal_comments_read_from_its_trash_meta(): void {
@@ -164,7 +164,7 @@ final class CommentsTest extends TestCase {
 
 		wp_trash_post( $this->post );
 
-		self::assertSame( array( (string) $internal ), \array_map( static fn ( \Tiparna_Internal_Comment $comment ): string => $comment->comment_ID, \array_values( tiparna_ic_get_internal_comments_from_trash_meta( $this->post ) ) ) );
+		self::assertSame( array( (string) $internal ), \array_map( static fn ( \Tiparna_IC_Comment $comment ): string => $comment->comment_ID, \array_values( tiparna_ic_get_internal_comments_from_trash_meta( $this->post ) ) ) );
 
 		$statuses              = get_post_meta( $this->post, '_wp_trash_meta_comments_status', true );
 		$statuses[ $internal ] = '1'; // v1 stored internal comments approved.
@@ -354,7 +354,7 @@ final class CommentsTest extends TestCase {
 
 	public function test_the_model_returns_a_comments_earlier_versions_newest_first(): void {
 		$comment = $this->comment( array( 'comment_content' => 'First' ) );
-		$model   = new \Tiparna_Internal_Comment( $comment );
+		$model   = new \Tiparna_IC_Comment( $comment );
 		self::assertSame( array(), $model->get_revisions() );
 
 		foreach ( array( 'Second', 'Third' ) as $content ) {
@@ -366,7 +366,7 @@ final class CommentsTest extends TestCase {
 			);
 		}
 		add_comment_meta( $comment, '_tiparna_ic_change_id', 'malformed' );
-		$revisions = new \Tiparna_Internal_Comment( $comment )->get_revisions();
+		$revisions = new \Tiparna_IC_Comment( $comment )->get_revisions();
 
 		self::assertSame( array( 'Second', 'First' ), \array_column( $revisions, 'content' ) );
 		self::assertSame( array( $this->admin, $this->admin ), \array_column( $revisions, 'user_id' ) );

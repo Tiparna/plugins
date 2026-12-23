@@ -1,4 +1,4 @@
 Significance: minor
 Type: deprecated
 
-The dws_lowc_ functions v1 shipped, such as dws_lowc_link_orders() and dws_lowc_get_order_node(), each of which names its replacement in its notice where it has one. DWS_Order_Node stays as an alias of the node class, Tiparna_Order_Node, and a site's DWS_LOWC_DEBUG constant still turns the debug log on where it defines no TIPARNA_LOWC_DEBUG.
+The dws_lowc_ functions v1 shipped, such as dws_lowc_link_orders() and dws_lowc_get_order_node(), each of which names its replacement in its notice where it has one. DWS_Order_Node stays as an alias of the node class, Tiparna_LOWC_Order_Node, and a site's DWS_LOWC_DEBUG constant still turns the debug log on where it defines no TIPARNA_LOWC_DEBUG.

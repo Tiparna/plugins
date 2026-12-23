@@ -203,7 +203,7 @@ final class PermissionsTest extends TestCase {
 		$post    = $this->post( 'author' );
 		$open    = $this->comment( $post, 'author' );
 		$private = $this->comment( $post, 'author', array( 'comment_meta' => array( Comments::META_PRIVATE => 'yes' ) ) );
-		$ids     = static fn ( array $comments ): array => \array_map( static fn ( \Tiparna_Internal_Comment $comment ): int => (int) $comment->comment_ID, \array_values( $comments ) );
+		$ids     = static fn ( array $comments ): array => \array_map( static fn ( \Tiparna_IC_Comment $comment ): int => (int) $comment->comment_ID, \array_values( $comments ) );
 
 		wp_set_current_user( self::$users['editor'] );
 		self::assertSame( array( $open ), $ids( tiparna_ic_get_internal_comments( $post ) ) );

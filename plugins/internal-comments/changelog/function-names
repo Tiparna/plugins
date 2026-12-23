@@ -1,4 +1,4 @@
 Significance: minor
 Type: deprecated
 
-The dws_ic_ functions v1 shipped, such as dws_ic_create_internal_comment() and dws_ic_get_internal_comments(), each of which names its replacement in its notice where it has one. DWS_Internal_Comment stays as an alias of the model class, Tiparna_Internal_Comment.
+The dws_ic_ functions v1 shipped, such as dws_ic_create_internal_comment() and dws_ic_get_internal_comments(), each of which names its replacement in its notice where it has one. DWS_Internal_Comment stays as an alias of the model class, Tiparna_IC_Comment.

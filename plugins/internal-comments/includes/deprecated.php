@@ -13,7 +13,7 @@ use Tiparna\InternalComments\Options;
 defined( 'ABSPATH' ) || exit;
 
 // Code written against v1 type-hints the model under v1's name, which stays an alias of the class.
-class_alias( Tiparna_Internal_Comment::class, 'DWS_Internal_Comment' );
+class_alias( Tiparna_IC_Comment::class, 'DWS_Internal_Comment' );
 
 /**
  * The plugin's header values that v1's constants and getters returned, read once per request.
@@ -303,7 +303,7 @@ function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author
  * @param       array<string, mixed> $args           Optional. Further WP_Comment_Query arguments, other than count and fields. Default is the post's internal comments, threaded.
  * @param       bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
- * @return      list<Tiparna_Internal_Comment>
+ * @return      list<Tiparna_IC_Comment>
  */
 function dws_ic_get_internal_comments( int $post_id, array $args = array(), bool $include_hidden = false ): array {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_internal_comments()' );
@@ -323,7 +323,7 @@ function dws_ic_get_internal_comments( int $post_id, array $args = array(), bool
  * @param       string $status         Optional. The status the comments had, or 'any'. Default is 'tiparna_internal', the internal status.
  * @param       bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
- * @return      list<Tiparna_Internal_Comment>
+ * @return      list<Tiparna_IC_Comment>
  */
 function dws_ic_get_internal_comments_from_trash_meta( int $post_id, string $status = 'tiparna_internal', bool $include_hidden = false ): array {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_internal_comments_from_trash_meta()' );

@@ -95,7 +95,7 @@ final class PersonalDataTest extends TestCase {
 			get_user_by( 'id', 1 ) ?: null
 		);
 		$erase  = $this->registered( 'wp_privacy_personal_data_erasers' );
-		$pluck  = static fn ( int $comment, string $field ): array => wp_list_pluck( new \Tiparna_Internal_Comment( $comment )->get_revisions(), $field );
+		$pluck  = static fn ( int $comment, string $field ): array => wp_list_pluck( new \Tiparna_IC_Comment( $comment )->get_revisions(), $field );
 		$keys   = static fn ( int $comment ): array => \array_keys( (array) get_comment_meta( $comment ) );
 		$legacy = \uniqid( (string) $this->staff, true );
 		add_comment_meta( $own, Comments::META_CHANGE_ID, $legacy );
@@ -150,7 +150,7 @@ final class PersonalDataTest extends TestCase {
 		add_comment_meta( $own, Comments::META_CHANGED_TIME . $legacy, \time() );
 		$erase = $this->registered( 'wp_privacy_personal_data_erasers' );
 		$fail  = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, "'" . Comments::META_CHANGE_ID . "'" ) ? '' : $query;
-		$state = static fn (): array => array( get_comment_meta( $own, Comments::META_CHANGE_ID, false ), new \Tiparna_Internal_Comment( $own )->get_revisions()[0]['content'] ?? null );
+		$state = static fn (): array => array( get_comment_meta( $own, Comments::META_CHANGE_ID, false ), new \Tiparna_IC_Comment( $own )->get_revisions()[0]['content'] ?? null );
 		add_filter( 'query', $fail );
 
 		try {

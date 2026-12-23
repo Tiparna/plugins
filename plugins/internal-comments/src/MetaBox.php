@@ -129,11 +129,11 @@ final class MetaBox implements ComponentInterface {
 			<p class="tiparna-internal-comments__status"></p>
 			<?php if ( $can_post ) : ?>
 				<?php CommentsList::render_form( 'new', $can_private ); ?>
-				<template id="tiparna-ic-reply-form">
+				<template id="tiparna-internal-comments-reply-form">
 					<?php CommentsList::render_form( 'reply' ); ?>
 				</template>
 			<?php endif; ?>
-			<template id="tiparna-ic-edit-form">
+			<template id="tiparna-internal-comments-edit-form">
 				<?php CommentsList::render_form( 'edit' ); ?>
 			</template>
 		</div>

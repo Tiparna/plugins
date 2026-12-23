@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The CSS classes of the meta box start with tiparna- instead of dws-, such as tiparna-internal-comment__content, and the posts list's count no longer carries dws-internal-comments. The new comment field's id is tiparna-ic-new-comment instead of new-internal-comment, and that of its private checkbox, a premium feature in 1.x, tiparna-ic-new-comment-private instead of internal-comment-private.
+The CSS classes of the meta box start with tiparna- instead of dws-, such as tiparna-internal-comment__content, and the posts list's count no longer carries dws-internal-comments. The new comment field's id is tiparna-internal-comments-new-comment instead of new-internal-comment, and that of its private checkbox, a premium feature in 1.x, tiparna-internal-comments-new-comment-private instead of internal-comment-private.

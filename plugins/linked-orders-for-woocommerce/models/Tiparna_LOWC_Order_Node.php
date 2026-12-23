@@ -21,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @mixin   WC_Order
  */
-final class Tiparna_Order_Node {
+final class Tiparna_LOWC_Order_Node {
 	// region FIELDS AND CONSTANTS
 
 	/**
@@ -90,9 +90,9 @@ final class Tiparna_Order_Node {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     Tiparna_Order_Node|false|null
+	 * @var     Tiparna_LOWC_Order_Node|false|null
 	 */
-	protected Tiparna_Order_Node|false|null $parent = false;
+	protected Tiparna_LOWC_Order_Node|false|null $parent = false;
 
 	/**
 	 * The nodes of the order's children that still exist, or null until they are first asked for.
@@ -100,7 +100,7 @@ final class Tiparna_Order_Node {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     list<Tiparna_Order_Node>|null
+	 * @var     list<Tiparna_LOWC_Order_Node>|null
 	 */
 	protected ?array $children = null;
 
@@ -208,9 +208,9 @@ final class Tiparna_Order_Node {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  Tiparna_Order_Node|null
+	 * @return  Tiparna_LOWC_Order_Node|null
 	 */
-	public function get_parent(): ?Tiparna_Order_Node {
+	public function get_parent(): ?Tiparna_LOWC_Order_Node {
 		$this->maybe_read();
 		if ( false === $this->parent ) {
 			$this->parent = $this->depth > 0 ? tiparna_lowc_get_order_node( $this->parent_id ) : null;
@@ -237,7 +237,7 @@ final class Tiparna_Order_Node {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  list<Tiparna_Order_Node>
+	 * @return  list<Tiparna_LOWC_Order_Node>
 	 */
 	public function get_children(): array {
 		$this->maybe_read();
@@ -275,7 +275,7 @@ final class Tiparna_Order_Node {
 		 * @param   string         $status_name The status name.
 		 * @param   WP_Post_Type   $post_type   The post type object of the order's type.
 		 * @param   WC_Order       $order       The order.
-		 * @param   Tiparna_Order_Node $node        The order's node.
+		 * @param   Tiparna_LOWC_Order_Node $node        The order's node.
 		 */
 		$status_name = apply_filters( 'linked_orders_for_woocommerce/node/status_name', wc_get_order_status_name( $this->order->get_status() ), $this->post_type, $this->order, $this );
 		$name        = sprintf(
@@ -294,7 +294,7 @@ final class Tiparna_Order_Node {
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/node/formatted_name.
 		 *
 		 * @param       string         $name The formatted name.
-		 * @param       Tiparna_Order_Node $node The order's node.
+		 * @param       Tiparna_LOWC_Order_Node $node The order's node.
 		 */
 		$name = apply_filters_deprecated( 'linked_orders_for_woocommerce/node/get_formatted_name', array( $name, $this ), '2.0.0', 'linked_orders_for_woocommerce/node/formatted_name' );
 
@@ -305,7 +305,7 @@ final class Tiparna_Order_Node {
 		 * @version 2.0.0
 		 *
 		 * @param   string         $name The formatted name.
-		 * @param   Tiparna_Order_Node $node The order's node.
+		 * @param   Tiparna_LOWC_Order_Node $node The order's node.
 		 */
 		return apply_filters( 'linked_orders_for_woocommerce/node/formatted_name', $name, $this );
 	}
@@ -350,11 +350,11 @@ final class Tiparna_Order_Node {
 	 * @version     2.0.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
 	 *
-	 * @param       Tiparna_Order_Node $parent_node The parent's node.
+	 * @param       Tiparna_LOWC_Order_Node $parent_node The parent's node.
 	 *
 	 * @return      void
 	 */
-	public function set_parent( Tiparna_Order_Node $parent_node ): void {
+	public function set_parent( Tiparna_LOWC_Order_Node $parent_node ): void {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders()' );
 		$this->maybe_read();
 		$this->parent = $parent_node;
@@ -391,11 +391,11 @@ final class Tiparna_Order_Node {
 	 * @version     2.0.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
 	 *
-	 * @param       Tiparna_Order_Node $child The child's node.
+	 * @param       Tiparna_LOWC_Order_Node $child The child's node.
 	 *
 	 * @return      bool
 	 */
-	public function add_child( Tiparna_Order_Node $child ): bool {
+	public function add_child( Tiparna_LOWC_Order_Node $child ): bool {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders()' );
 		$this->maybe_read();
 		if ( $child->has_parent() || $child->has_children() || $child->get_order()->get_id() === $this->order->get_id() ) {
@@ -436,7 +436,7 @@ final class Tiparna_Order_Node {
 		 * @param   bool           $can_create Whether the user may create a child.
 		 * @param   int|null       $user_id    The user's id, or null for the current user.
 		 * @param   WC_Order       $order      The order.
-		 * @param   Tiparna_Order_Node $node       The order's node.
+		 * @param   Tiparna_LOWC_Order_Node $node       The order's node.
 		 */
 		return apply_filters( 'linked_orders_for_woocommerce/node/can_create_child', $permission && $depth && $status, $user_id, $this->order, $this );
 	}

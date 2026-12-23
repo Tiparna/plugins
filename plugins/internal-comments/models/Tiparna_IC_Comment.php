@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @mixin   WP_Comment
  */
-final class Tiparna_Internal_Comment {
+final class Tiparna_IC_Comment {
 	// region FIELDS AND CONSTANTS
 
 	/**

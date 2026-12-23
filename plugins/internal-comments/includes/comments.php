@@ -163,7 +163,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
  * @param   array<string, mixed> $args           Optional. Further WP_Comment_Query arguments, other than count and fields. Default is the post's internal comments, threaded.
  * @param   bool                 $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
- * @return  list<Tiparna_Internal_Comment>
+ * @return  list<Tiparna_IC_Comment>
  */
 function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), bool $include_hidden = false ): array {
 	$args = array(
@@ -181,7 +181,7 @@ function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), 
 			continue;
 		}
 
-		$comments[] = new Tiparna_Internal_Comment( ! $include_hidden && 'threaded' === $args['hierarchical'] ? Comments::keep_visible_replies( $comment ) : $comment );
+		$comments[] = new Tiparna_IC_Comment( ! $include_hidden && 'threaded' === $args['hierarchical'] ? Comments::keep_visible_replies( $comment ) : $comment );
 	}
 
 	return $comments;
@@ -199,7 +199,7 @@ function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), 
  * @param   string $status         Optional. The status the comments had, or 'any'. Default is 'tiparna_internal', the internal status.
  * @param   bool   $include_hidden Optional. Whether to include the comments the current user cannot see. Default is false.
  *
- * @return  list<Tiparna_Internal_Comment>
+ * @return  list<Tiparna_IC_Comment>
  */
 function tiparna_ic_get_internal_comments_from_trash_meta( int $post_id, string $status = 'tiparna_internal', bool $include_hidden = false ): array {
 	$statuses = get_post_meta( $post_id, '_wp_trash_meta_comments_status', true );
@@ -212,7 +212,7 @@ function tiparna_ic_get_internal_comments_from_trash_meta( int $post_id, string 
 			continue;
 		}
 
-		$comment = new Tiparna_Internal_Comment( $comment_id );
+		$comment = new Tiparna_IC_Comment( $comment_id );
 		if ( $include_hidden || $comment->can_see() ) {
 			$comments[] = $comment;
 		}

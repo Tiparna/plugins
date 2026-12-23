@@ -159,7 +159,7 @@ final class ListColumn implements ComponentInterface {
 		);
 
 		$number  = '<span class="comment-count" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span><span class="screen-reader-text">' . esc_html( $label ) . '</span>';
-		$popover = 'tiparna-ic-quick-view-' . $post_id;
+		$popover = 'tiparna-internal-comments-quick-view-' . $post_id;
 		$link    = add_query_arg(
 			array(
 				'p'            => $post_id,
@@ -173,16 +173,16 @@ final class ListColumn implements ComponentInterface {
 			Comments::get_order_title( $post_id ) ?? get_the_title( $post_id )
 		);
 		?>
-		<div class="post-com-count-wrapper tiparna-ic-column">
+		<div class="post-com-count-wrapper tiparna-internal-comments-column">
 			<?php if ( ! $is_trashed && current_user_can( Capabilities::SEE_TABLE ) ) : ?>
 				<a class="post-com-count" href="<?php echo esc_url( $link ); ?>"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></a>
 			<?php else : ?>
 				<span class="post-com-count"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></span>
 			<?php endif; ?>
 			<button type="button" class="button-link" popovertarget="<?php echo esc_attr( $popover ); ?>" aria-label="<?php echo esc_attr( $opener ); ?>"><?php esc_html_e( 'Quick view', 'internal-comments' ); ?></button>
-			<div id="<?php echo esc_attr( $popover ); ?>" class="tiparna-ic-quick-view no-link" popover role="dialog" aria-label="<?php echo esc_attr( $label ); ?>" data-post-id="<?php echo esc_attr( (string) $post_id ); ?>">
-				<button type="button" class="button-link tiparna-ic-quick-view__close" popovertarget="<?php echo esc_attr( $popover ); ?>" popovertargetaction="hide"><?php esc_html_e( 'Close', 'internal-comments' ); ?></button>
-				<div class="tiparna-ic-quick-view__comments" aria-live="polite"><?php esc_html_e( 'Loading…', 'internal-comments' ); ?></div>
+			<div id="<?php echo esc_attr( $popover ); ?>" class="tiparna-internal-comments-quick-view no-link" popover role="dialog" aria-label="<?php echo esc_attr( $label ); ?>" data-post-id="<?php echo esc_attr( (string) $post_id ); ?>">
+				<button type="button" class="button-link tiparna-internal-comments-quick-view__close" popovertarget="<?php echo esc_attr( $popover ); ?>" popovertargetaction="hide"><?php esc_html_e( 'Close', 'internal-comments' ); ?></button>
+				<div class="tiparna-internal-comments-quick-view__comments" aria-live="polite"><?php esc_html_e( 'Loading…', 'internal-comments' ); ?></div>
 			</div>
 		</div>
 		<?php

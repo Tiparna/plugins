@@ -82,9 +82,9 @@ final class DeprecatedApiTest extends TestCase {
 		$parent_node = tiparna_lowc_get_order_node( $parent->get_id() );
 		$child_node  = tiparna_lowc_get_order_node( $child->get_id() );
 		$other_node  = tiparna_lowc_get_order_node( $other->get_id() );
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $parent_node );
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $child_node );
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $other_node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $parent_node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $child_node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $other_node );
 
 		self::assertTrue( $parent_node->add_child( $child_node ) );
 		$child_node->save();
@@ -107,14 +107,14 @@ final class DeprecatedApiTest extends TestCase {
 		$either = 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()';
 		self::assertSame(
 			array(
-				array( 'Tiparna_Order_Node::add_child', 'tiparna_lowc_link_orders()' ),
-				array( 'Tiparna_Order_Node::save', $either ),
-				array( 'Tiparna_Order_Node::save', $either ),
-				array( 'Tiparna_Order_Node::set_parent', 'tiparna_lowc_link_orders()' ),
-				array( 'Tiparna_Order_Node::set_children', $either ),
-				array( 'Tiparna_Order_Node::set_depth', $either ),
-				array( 'Tiparna_Order_Node::save', $either ),
-				array( 'Tiparna_Order_Node::save', $either ),
+				array( 'Tiparna_LOWC_Order_Node::add_child', 'tiparna_lowc_link_orders()' ),
+				array( 'Tiparna_LOWC_Order_Node::save', $either ),
+				array( 'Tiparna_LOWC_Order_Node::save', $either ),
+				array( 'Tiparna_LOWC_Order_Node::set_parent', 'tiparna_lowc_link_orders()' ),
+				array( 'Tiparna_LOWC_Order_Node::set_children', $either ),
+				array( 'Tiparna_LOWC_Order_Node::set_depth', $either ),
+				array( 'Tiparna_LOWC_Order_Node::save', $either ),
+				array( 'Tiparna_LOWC_Order_Node::save', $either ),
 			),
 			$this->deprecated
 		);
@@ -191,6 +191,6 @@ final class DeprecatedApiTest extends TestCase {
 
 	// Code written against v1 type-hints the model and tests for it under v1's name.
 	public function test_the_model_answers_to_v1s_name(): void {
-		self::assertSame( \Tiparna_Order_Node::class, new \ReflectionClass( 'DWS_Order_Node' )->getName() );
+		self::assertSame( \Tiparna_LOWC_Order_Node::class, new \ReflectionClass( 'DWS_Order_Node' )->getName() );
 	}
 }

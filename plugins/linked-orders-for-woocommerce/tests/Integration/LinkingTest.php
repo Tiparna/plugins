@@ -104,7 +104,7 @@ final class LinkingTest extends TestCase {
 		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $second->get_id() ) );
 
 		// Once as this request reads it after the saves, then as a new request reads it.
-		$children = static fn (): array => \array_map( static fn ( \Tiparna_Order_Node $child ): int => $child->get_order()->get_id(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array() );
+		$children = static fn (): array => \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array() );
 		self::assertSame( array( $first->get_id(), $second->get_id() ), $children() );
 		wp_cache_flush();
 		self::assertSame( array( $first->get_id(), $second->get_id() ), $children() );
@@ -489,7 +489,7 @@ final class LinkingTest extends TestCase {
 		$order = $this->create_order();
 		$node  = tiparna_lowc_get_order_node( $order );
 
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $node );
 		self::assertSame( $order->get_id(), $node->get_id() );
 		self::assertSame( $order->get_id(), $node->get_order()->get_id() );
 		self::assertSame( 'shop_order', $node->get_post_type()->name );
@@ -500,7 +500,7 @@ final class LinkingTest extends TestCase {
 	public function test_a_node_of_an_unsupported_order_cannot_be_built(): void {
 		$this->expectException( \InvalidArgumentException::class );
 
-		new \Tiparna_Order_Node( \PHP_INT_MAX );
+		new \Tiparna_LOWC_Order_Node( \PHP_INT_MAX );
 	}
 
 	// A user who may edit orders may still not edit another user's, which WooCommerce checks before it opens one.

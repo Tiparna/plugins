@@ -9,7 +9,7 @@
  *
  * @package Tiparna\InternalComments
  *
- * @var     array{comments: list<Tiparna_Internal_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
+ * @var     array{comments: list<Tiparna_IC_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
  */
 
 defined( 'ABSPATH' ) || exit;

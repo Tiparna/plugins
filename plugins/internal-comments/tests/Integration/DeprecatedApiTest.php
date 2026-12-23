@@ -141,6 +141,6 @@ final class DeprecatedApiTest extends TestCase {
 
 	// Code written against v1 type-hints the model and tests for it under v1's name.
 	public function test_the_model_answers_to_v1s_name(): void {
-		self::assertSame( \Tiparna_Internal_Comment::class, new \ReflectionClass( 'DWS_Internal_Comment' )->getName() );
+		self::assertSame( \Tiparna_IC_Comment::class, new \ReflectionClass( 'DWS_Internal_Comment' )->getName() );
 	}
 }

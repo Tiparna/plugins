@@ -137,7 +137,7 @@ final class MetaBoxTest extends TestCase {
 		$role?->remove_cap( Capabilities::INSERT );
 		wp_get_current_user()->get_role_caps();
 		try {
-			$form = $this->render( 'editor' )->querySelector( 'textarea#tiparna-ic-new-comment' );
+			$form = $this->render( 'editor' )->querySelector( 'textarea#tiparna-internal-comments-new-comment' );
 		} finally {
 			$role?->add_cap( Capabilities::INSERT );
 			wp_get_current_user()->get_role_caps();
@@ -145,7 +145,7 @@ final class MetaBoxTest extends TestCase {
 
 		self::assertFalse( $boxed );
 		self::assertNull( $form );
-		self::assertNotNull( $this->render( 'editor' )->querySelector( 'textarea#tiparna-ic-new-comment' ) );
+		self::assertNotNull( $this->render( 'editor' )->querySelector( 'textarea#tiparna-internal-comments-new-comment' ) );
 	}
 
 	public function test_the_meta_box_lists_the_comments_and_the_forms_the_user_may_use(): void {
@@ -155,10 +155,10 @@ final class MetaBoxTest extends TestCase {
 		$editor = $this->render( 'editor' );
 
 		self::assertSame( 'First', \trim( (string) $admin->querySelector( "#comment-$comment .tiparna-internal-comment__content" )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertNotNull( $admin->querySelector( 'textarea#tiparna-ic-new-comment' ) );
-		self::assertNotNull( $admin->querySelector( 'input[type="checkbox"]#tiparna-ic-new-comment-private' ) );
-		self::assertNotNull( $admin->querySelector( 'template#tiparna-ic-edit-form' ) );
-		self::assertNotNull( $admin->querySelector( 'template#tiparna-ic-reply-form' ) );
+		self::assertNotNull( $admin->querySelector( 'textarea#tiparna-internal-comments-new-comment' ) );
+		self::assertNotNull( $admin->querySelector( 'input[type="checkbox"]#tiparna-internal-comments-new-comment-private' ) );
+		self::assertNotNull( $admin->querySelector( 'template#tiparna-internal-comments-edit-form' ) );
+		self::assertNotNull( $admin->querySelector( 'template#tiparna-internal-comments-reply-form' ) );
 		self::assertNotNull( $admin->querySelector( '.tiparna-internal-comments__status' ) );
 		// The edit screen submits every named field inside the post's form, and WordPress saves `content` as the post's body.
 		self::assertNull( $admin->querySelector( '.tiparna-internal-comments [name]' ) );
@@ -166,7 +166,7 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( array( 'edit', 'reply', 'trash' ), $this->actions( $admin, $comment ) );
 		self::assertSame( array( 'reply' ), $this->actions( $editor, $comment ) );
 		update_option( Options::PRIVATE_COMMENTS, 'no' );
-		self::assertNull( $this->render( 'administrator' )->querySelector( '#tiparna-ic-new-comment-private' ) );
+		self::assertNull( $this->render( 'administrator' )->querySelector( '#tiparna-internal-comments-new-comment-private' ) );
 	}
 
 	// The byline reads as one sentence in every language, and each action names its comment, since a list holds many of each.
@@ -220,7 +220,7 @@ final class MetaBoxTest extends TestCase {
 	public function test_the_markup_hooks_fire_v1s_names_first_then_v2s(): void {
 		$comment = $this->comment( 'Hooked' );
 		$classes = static fn ( array $classes ): array => \array_merge( $classes, array( 'from-v2' ) );
-		$action  = static function ( \Tiparna_Internal_Comment $comment ): void {
+		$action  = static function ( \Tiparna_IC_Comment $comment ): void {
 			echo '<span class="from-action">' . esc_html( (string) $comment->comment_ID ) . '</span>';
 		};
 		add_filter( 'internal_comments/meta_box/comment_classes', $classes );

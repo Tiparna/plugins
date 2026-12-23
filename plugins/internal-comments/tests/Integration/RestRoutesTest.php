@@ -246,7 +246,7 @@ final class RestRoutesTest extends TestCase {
 		self::assertSame( 'tiparna_ic_too_long', $updated->as_error()?->get_error_code() );
 		self::assertCount( 1, $this->stored_comments() );
 		self::assertSame( 'Short', get_comment( $comment )?->comment_content );
-		self::assertSame( array(), new \Tiparna_Internal_Comment( $comment )->get_revisions() );
+		self::assertSame( array(), new \Tiparna_IC_Comment( $comment )->get_revisions() );
 	}
 
 	public function test_trashing_moves_a_comment_the_user_can_trash_to_the_trash(): void {
