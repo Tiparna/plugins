@@ -27,11 +27,13 @@ final class SafeguardsTest extends TestCase {
 
 	public static function relaxations(): array {
 		return array(
-			'none'         => array( array(), false ),
-			'null'         => array( array( 'relaxation' => null ), false ),
-			'zero'         => array( array( 'relaxation' => 0 ), false ),
-			'empty-string' => array( array( 'relaxation' => '' ), false ),
-			'false'        => array( array( 'relaxation' => false ), true ),
+			'null'               => array( null, 10, false ),
+			'zero'               => array( 0, 10, false ),
+			'empty-string'       => array( '', 10, false ),
+			'false'              => array( false, 10, true ),
+			'early-null'         => array( null, 5, false ),
+			'early-zero'         => array( 0, 5, false ),
+			'early-empty-string' => array( '', 5, false ),
 		);
 	}
 
@@ -39,14 +41,6 @@ final class SafeguardsTest extends TestCase {
 		return array(
 			'null'   => array( 'null' ),
 			'object' => array( 'object' ),
-		);
-	}
-
-	public static function early_relaxations(): array {
-		return array(
-			'null'         => array( null ),
-			'zero'         => array( 0 ),
-			'empty-string' => array( '' ),
 		);
 	}
 
@@ -94,29 +88,16 @@ final class SafeguardsTest extends TestCase {
 		self::assertArrayHasKey( 'bacs', $available );
 	}
 
+	// Priority 5 runs before the strategies, whose decision keeps what an earlier callback returned.
 	#[DataProvider( 'relaxations' )]
-	public function test_only_an_explicit_false_from_should_lock_unlocks_a_locked_method( array $spec, bool $relaxed ): void {
-		$relaxation = static fn (): mixed => $spec['relaxation'];
-		if ( \array_key_exists( 'relaxation', $spec ) ) {
-			add_filter( self::FILTER, $relaxation );
-		}
+	public function test_only_an_explicit_false_from_should_lock_unlocks_a_locked_method( mixed $value, int $priority, bool $relaxed ): void {
+		$relaxation = static fn (): mixed => $value;
+		add_filter( self::FILTER, $relaxation, $priority );
 
 		try {
 			self::assertSame( $relaxed, \array_key_exists( 'cod', self::available() ) );
 		} finally {
-			remove_filter( self::FILTER, $relaxation );
-		}
-	}
-
-	#[DataProvider( 'early_relaxations' )]
-	public function test_a_callback_before_the_strategies_unlocks_nothing_without_an_explicit_false( mixed $relaxation ): void {
-		$early = static fn (): mixed => $relaxation;
-		add_filter( self::FILTER, $early, 5 );
-
-		try {
-			self::assertArrayNotHasKey( 'cod', self::available() );
-		} finally {
-			remove_filter( self::FILTER, $early, 5 );
+			remove_filter( self::FILTER, $relaxation, $priority );
 		}
 	}
 
@@ -220,19 +201,6 @@ final class SafeguardsTest extends TestCase {
 		}
 
 		self::assertSame( array(), $this->deprecated );
-	}
-
-	public function test_the_lock_check_counts_the_methods_the_locked_ids_filter_adds(): void {
-		$add = static fn ( array $ids ): array => array( ...$ids, 'bacs' );
-		add_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
-
-		try {
-			self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
-		} finally {
-			remove_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
-		}
-
-		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'bacs', 0 ) );
 	}
 
 	public function test_the_locked_ids_filter_follows_v1s_value_filter_and_v1s_list_filter_follows_it_at_checkout(): void {

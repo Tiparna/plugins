@@ -58,7 +58,7 @@ final class Safeguards {
 					 */
 					$ids = self::add_locked_ids( $ids, apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/lock_manager/locked_payment_methods', array( $ids, $gateways ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/locked_ids' ) );
 
-					// The order-pay page pays the order its key names, which WooCommerce requires before it takes the payment, so a request naming another order's id gains none of its grants. The classic AJAX checkout pays a new order from the cart, and the Store API's pay-for-order route, which WooCommerce's own screens do not use, stays locked, as in v1.
+					// WooCommerce takes an order's payment on the order-pay page only with the order's key, so a request naming another order's id gains none of its grants.
 					$order_id = 0;
 					if ( ! wp_doing_ajax() && ! ( \defined( 'REST_REQUEST' ) && true === REST_REQUEST ) && \function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() ) {
 						$order = wc_get_order( $GLOBALS['wp'] instanceof \WP ? ( $GLOBALS['wp']->query_vars['order-pay'] ?? 0 ) : 0 );
