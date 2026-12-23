@@ -144,7 +144,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 
 	// WordPress stores a comment's meta after the comment and reports no failure of it.
 	$meta = $data['comment_meta'] ?? array();
-	if ( is_array( $meta ) && true === filter_var( $meta[ Comments::META_PRIVATE ] ?? null, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE ) && true !== filter_var( get_comment_meta( $comment_id, Comments::META_PRIVATE, true ), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE ) ) {
+	if ( is_array( $meta ) && true === filter_var( $meta[ Comments::META_PRIVATE ] ?? null, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE ) && ! Comments::is_marked_private( $comment_id ) ) {
 		wp_delete_comment( $comment_id, true );
 		return null;
 	}

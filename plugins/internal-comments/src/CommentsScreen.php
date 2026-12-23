@@ -154,7 +154,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  array<string, string>
 	 */
 	public function filter_bulk_actions( array $actions ): array {
-		return self::is_internal_view() ? \array_intersect_key( $actions, \array_flip( array( 'trash', 'untrash', 'delete' ) ) ) : $actions;
+		return $this->is_internal_view() ? \array_intersect_key( $actions, \array_flip( array( 'trash', 'untrash', 'delete' ) ) ) : $actions;
 	}
 
 	/**
@@ -171,7 +171,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  mixed
 	 */
 	public function count_listed_comments( mixed $count, int $post_id ): mixed {
-		if ( ! self::is_comments_screen() ) {
+		if ( ! $this->is_comments_screen() ) {
 			return $count;
 		}
 
@@ -208,7 +208,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  mixed
 	 */
 	public function mark_comments_view( mixed $submenu_file, string $parent_file ): mixed {
-		return 'edit-comments.php' === $parent_file && self::is_internal_view() ? 'edit-comments.php?comment_type=' . Comments::TYPE : $submenu_file;
+		return 'edit-comments.php' === $parent_file && $this->is_internal_view() ? 'edit-comments.php?comment_type=' . Comments::TYPE : $submenu_file;
 	}
 
 	/**
@@ -223,7 +223,7 @@ final class CommentsScreen implements ComponentInterface {
 	 */
 	public function count_dropdown_type( \WP_Comment_Query $query ): void {
 		$vars = $query->query_vars;
-		if ( true === (bool) ( $vars['count'] ?? false ) && Comments::TYPE === ( $vars['type'] ?? null ) && \in_array( $vars['status'] ?? '', array( '', 'all' ), true ) && self::is_comments_screen() && current_user_can( Capabilities::SEE_TABLE ) ) {
+		if ( true === (bool) ( $vars['count'] ?? false ) && Comments::TYPE === ( $vars['type'] ?? null ) && \in_array( $vars['status'] ?? '', array( '', 'all' ), true ) && $this->is_comments_screen() && current_user_can( Capabilities::SEE_TABLE ) ) {
 			$query->query_vars['status'] = Comments::STATUS;
 		}
 	}
@@ -241,7 +241,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  array<string, string>
 	 */
 	public function filter_status_links( array $links ): array {
-		if ( ! self::is_internal_view() ) {
+		if ( ! $this->is_internal_view() ) {
 			return $links;
 		}
 
@@ -277,7 +277,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  mixed
 	 */
 	public function name_order( mixed $title, mixed $post_id = 0 ): mixed {
-		return \is_numeric( $post_id ) && self::is_comments_screen() ? Comments::get_order_title( (int) $post_id ) ?? $title : $title;
+		return \is_numeric( $post_id ) && $this->is_comments_screen() ? Comments::get_order_title( (int) $post_id ) ?? $title : $title;
 	}
 
 	/**
@@ -294,7 +294,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * @return  array<string>
 	 */
 	public function mark_order_comment( array $classes, mixed $css_class, mixed $comment_id, mixed $comment ): array {
-		if ( $comment instanceof \WP_Comment && self::is_comments_screen() && Comments::is_order( (int) $comment->comment_post_ID ) ) {
+		if ( $comment instanceof \WP_Comment && $this->is_comments_screen() && Comments::is_order( (int) $comment->comment_post_ID ) ) {
 			$classes[] = 'tiparna-internal-comments-order-comment';
 		}
 
@@ -333,7 +333,7 @@ final class CommentsScreen implements ComponentInterface {
 	 *
 	 * @return  bool
 	 */
-	protected static function is_comments_screen(): bool {
+	protected function is_comments_screen(): bool {
 		$screen = \function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		return 'edit-comments' === $screen?->id;
 	}
@@ -346,7 +346,7 @@ final class CommentsScreen implements ComponentInterface {
 	 *
 	 * @return  bool
 	 */
-	protected static function is_internal_view(): bool {
+	protected function is_internal_view(): bool {
 		return isset( $_GET['comment_type'] ) && \is_string( $_GET['comment_type'] ) && Comments::TYPE === sanitize_key( wp_unslash( $_GET['comment_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the screen's view.
 	}
 

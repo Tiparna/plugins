@@ -71,7 +71,6 @@ final class CommentsList {
 			false,
 			array(
 				'comments' => 'trash' === get_post_status( $post_id ) ? tiparna_ic_get_internal_comments_from_trash_meta( $post_id ) : tiparna_ic_get_internal_comments( $post_id ),
-				'empty'    => __( 'No internal comments yet.', 'internal-comments' ),
 			)
 		);
 	}

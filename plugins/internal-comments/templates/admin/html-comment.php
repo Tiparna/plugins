@@ -18,11 +18,12 @@ defined( 'ABSPATH' ) || exit;
 
 $tiparna_ic_comment    = $args['comment'];
 $tiparna_ic_comment_id = (int) $tiparna_ic_comment->comment_ID;
+$tiparna_ic_is_private = true === tiparna_ic_is_private_comment( $tiparna_ic_comment_id );
 $tiparna_ic_classes    = array( 'tiparna-internal-comment' );
 if ( $args['level'] > 0 ) {
 	$tiparna_ic_classes[] = 'internal-comment-reply';
 }
-if ( true === tiparna_ic_is_private_comment( $tiparna_ic_comment_id ) ) {
+if ( $tiparna_ic_is_private ) {
 	$tiparna_ic_classes[] = 'is-private';
 }
 
@@ -79,7 +80,7 @@ $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( 
 	</div>
 	<div class="tiparna-internal-comment__other">
 		<p class="tiparna-internal-comment__meta">
-			<?php if ( true === tiparna_ic_is_private_comment( $tiparna_ic_comment_id ) ) : ?>
+			<?php if ( $tiparna_ic_is_private ) : ?>
 				<span class="tiparna-internal-comment__private"><?php esc_html_e( 'Private', 'internal-comments' ); ?></span>
 			<?php endif; ?>
 			<?php

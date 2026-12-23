@@ -36,10 +36,11 @@ final class DataGuardsTest extends TestCase {
 		foreach ( array( 'admin', 'other' ) as $user ) {
 			$this->$user = self::insert_user(
 				array(
-					'user_login' => "ic-guards-$user",
-					'user_pass'  => 'password',
-					'user_email' => "ic-guards-$user@example.org",
-					'role'       => 'administrator',
+					'user_login'   => "ic-guards-$user",
+					'user_pass'    => 'password',
+					'user_email'   => "ic-guards-$user@example.org",
+					'display_name' => "$user O'Guard",
+					'role'         => 'administrator',
 				)
 			);
 		}

@@ -99,7 +99,7 @@ final class ListColumnTest extends TestCase {
 		update_option( Options::POST_TYPES, array( 'shop_order' ) );
 		$column = $this->register( new ListColumn( self::make_assets() ) );
 
-		$priority = has_filter( 'manage_shop_order_posts_columns', array( $column, 'add_posts_column' ) );
+		$priority = has_filter( 'manage_shop_order_posts_columns', array( $column, 'insert_column' ) );
 
 		self::assertIsInt( $priority );
 		self::assertGreaterThan( 10, $priority );

@@ -91,7 +91,7 @@ final class Permissions implements ComponentInterface {
 				return $caps;
 			}
 
-			return self::get_unique( \array_merge( map_meta_cap( self::EDIT_COMMENT, $user_id, (int) $comment->comment_ID ), map_meta_cap( self::TRASH_COMMENT, $user_id, (int) $comment->comment_ID ) ) );
+			return $this->get_unique( \array_merge( map_meta_cap( self::EDIT_COMMENT, $user_id, (int) $comment->comment_ID ), map_meta_cap( self::TRASH_COMMENT, $user_id, (int) $comment->comment_ID ) ) );
 		}
 
 		if ( ! \in_array( $cap, array( self::SEE_COMMENT, self::EDIT_COMMENT, self::TRASH_COMMENT ), true ) ) {
@@ -114,7 +114,7 @@ final class Permissions implements ComponentInterface {
 			$caps[] = Capabilities::SEE_PRIVATE;
 		}
 
-		return self::get_unique( \array_merge( $caps, map_meta_cap( 'edit_post', $user_id, (int) $comment->comment_post_ID ) ) );
+		return $this->get_unique( \array_merge( $caps, map_meta_cap( 'edit_post', $user_id, (int) $comment->comment_post_ID ) ) );
 	}
 
 	/**
@@ -195,7 +195,7 @@ final class Permissions implements ComponentInterface {
 	 *
 	 * @return  list<string>
 	 */
-	protected static function get_unique( array $caps ): array {
+	protected function get_unique( array $caps ): array {
 		return \array_values( \array_unique( $caps ) );
 	}
 
