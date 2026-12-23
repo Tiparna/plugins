@@ -5,7 +5,6 @@ namespace Tiparna\InternalComments\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Storage\Lock;
@@ -39,47 +38,20 @@ final class CapabilitiesTest extends TestCase {
 		'insert_private_tiparna_internal_comments',
 	);
 
-	public function test_the_capabilities_keep_their_names(): void {
-		self::assertSame(
-			self::EVERY,
-			array(
-				Capabilities::INSERT,
-				Capabilities::EDIT,
-				Capabilities::EDIT_OTHERS,
-				Capabilities::TRASH,
-				Capabilities::TRASH_OTHERS,
-				Capabilities::SEE,
-				Capabilities::SEE_TABLE,
-				Capabilities::SEE_METABOX,
-				Capabilities::SEE_COLUMN,
-				Capabilities::MANAGE_OPTIONS,
-				Capabilities::INSERT_PRIVATE,
-				Capabilities::SEE_PRIVATE,
-			)
+	public function test_each_role_holds_exactly_the_capabilities_v1_granted_it(): void {
+		$expected = array(
+			'administrator' => self::EVERY,
+			'editor'        => self::CONTRIBUTING,
+			'author'        => self::CONTRIBUTING,
+			'contributor'   => self::CONTRIBUTING,
+			'shop_manager'  => self::CONTRIBUTING,
+			'subscriber'    => array(),
 		);
-	}
 
-	public function test_each_role_receives_the_capabilities_v1_granted_it(): void {
-		self::assertSame(
-			array(
-				'administrator' => self::EVERY,
-				'editor'        => self::CONTRIBUTING,
-				'author'        => self::CONTRIBUTING,
-				'contributor'   => self::CONTRIBUTING,
-				'shop_manager'  => self::CONTRIBUTING,
-			),
-			Capabilities::GRANTS
-		);
-		foreach ( Capabilities::GRANTS as $role => $capabilities ) {
-			if ( \is_null( get_role( $role ) ) ) {
-				continue; // The shop manager role exists only beside WooCommerce.
-			}
-			foreach ( $capabilities as $capability ) {
-				self::assertTrue( get_role( $role )->has_cap( $capability ), "The $role role lacks $capability." );
-			}
+		foreach ( $expected as $role => $capabilities ) {
+			$held = \array_values( \array_filter( \array_keys( \array_filter( get_role( $role )?->capabilities ?? array() ) ), static fn ( string $capability ): bool => \str_contains( $capability, 'tiparna' ) ) );
+			self::assertEqualsCanonicalizing( $capabilities, $held, "The capabilities of the $role role differ." );
 		}
-		self::assertFalse( get_role( 'subscriber' )?->has_cap( Capabilities::SEE ) );
-		self::assertFalse( get_role( 'editor' )?->has_cap( Capabilities::SEE_PRIVATE ) );
 	}
 
 	public static function v1_states(): array {

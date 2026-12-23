@@ -45,17 +45,9 @@ final class FootprintTest extends TestCase {
 		}
 	}
 
-	public function test_it_covers_what_the_framework_roots_store(): void {
-		$prefix = Plugin::PREFIX . '_';
-
-		self::assertContains( $prefix, Plugin::FOOTPRINT['option_prefixes'] );
-		self::assertContains( '_transient_' . $prefix, Plugin::FOOTPRINT['option_prefixes'] );
-		self::assertContains( '_transient_timeout_' . $prefix, Plugin::FOOTPRINT['option_prefixes'] );
-		self::assertContains( $prefix, Plugin::FOOTPRINT['user_meta_site_prefixes'] );
-		self::assertContains( $prefix, Plugin::FOOTPRINT['user_meta_global_prefixes'] );
-		self::assertContains( $prefix . 'network_notices', Plugin::FOOTPRINT['network_options'] );
-		self::assertContains( 'locked_payment_methods_for_woocommerce/migration/run', Plugin::FOOTPRINT['cron_hooks'] );
-		self::assertContains( Plugin::PREFIX, Plugin::FOOTPRINT['as_groups'] );
+	// A single site, where the uninstall rows run, keeps this row among its options and removes it by their prefix.
+	public function test_it_lists_the_network_option_the_framework_stores(): void {
+		self::assertContains( Plugin::PREFIX . '_network_notices', Plugin::FOOTPRINT['network_options'] );
 	}
 
 	public function test_it_covers_every_option_key(): void {

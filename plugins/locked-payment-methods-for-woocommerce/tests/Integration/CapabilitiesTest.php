@@ -5,7 +5,6 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Capabilities;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Storage\Lock;
@@ -16,32 +15,17 @@ use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 final class CapabilitiesTest extends TestCase {
 	use RunsRequestsTrait;
 
-	protected const array EVERY = array(
-		'unlock_tiparna_lpm_via_user_profiles',
-		'unlock_tiparna_lpm_via_orders',
-		'unlock_tiparna_lpm_via_groups',
-		'unlock_tiparna_lpm_via_wc_memberships',
-	);
-
-	public function test_the_capabilities_keep_their_names(): void {
-		self::assertSame( self::EVERY, array( Capabilities::UNLOCK_VIA_USER_PROFILES, Capabilities::UNLOCK_VIA_ORDERS, Capabilities::UNLOCK_VIA_GROUPS, Capabilities::UNLOCK_VIA_WC_MEMBERSHIPS ) );
-	}
-
-	public function test_each_role_receives_the_capabilities_v1_granted_it(): void {
-		self::assertSame(
-			array(
-				'administrator' => self::EVERY,
-				'shop_manager'  => array( Capabilities::UNLOCK_VIA_USER_PROFILES, Capabilities::UNLOCK_VIA_ORDERS ),
-			),
-			Capabilities::GRANTS
+	public function test_each_role_holds_exactly_the_capabilities_v1_granted_it(): void {
+		$expected = array(
+			'administrator' => array( 'unlock_tiparna_lpm_via_user_profiles', 'unlock_tiparna_lpm_via_orders', 'unlock_tiparna_lpm_via_groups', 'unlock_tiparna_lpm_via_wc_memberships' ),
+			'shop_manager'  => array( 'unlock_tiparna_lpm_via_user_profiles', 'unlock_tiparna_lpm_via_orders' ),
+			'customer'      => array(),
 		);
-		foreach ( Capabilities::GRANTS as $role => $capabilities ) {
-			foreach ( $capabilities as $capability ) {
-				self::assertTrue( get_role( $role )?->has_cap( $capability ), "The $role role lacks $capability." );
-			}
+
+		foreach ( $expected as $role => $capabilities ) {
+			$held = \array_values( \array_filter( \array_keys( \array_filter( get_role( $role )?->capabilities ?? array() ) ), static fn ( string $capability ): bool => \str_contains( $capability, 'tiparna' ) ) );
+			self::assertEqualsCanonicalizing( $capabilities, $held, "The capabilities of the $role role differ." );
 		}
-		self::assertFalse( get_role( 'shop_manager' )?->has_cap( Capabilities::UNLOCK_VIA_GROUPS ) );
-		self::assertFalse( get_role( 'customer' )?->has_cap( Capabilities::UNLOCK_VIA_USER_PROFILES ) );
 	}
 
 	public static function v1_states(): array {

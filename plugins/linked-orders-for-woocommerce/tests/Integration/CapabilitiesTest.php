@@ -5,7 +5,6 @@ namespace Tiparna\LinkedOrders\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\Plugin;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
@@ -16,29 +15,17 @@ use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
 final class CapabilitiesTest extends TestCase {
 	use RunsRequestsTrait;
 
-	public function test_the_capabilities_keep_their_names(): void {
-		self::assertSame( 'create_tiparna_linked_children', Capabilities::CREATE_LINKED_CHILDREN );
-		self::assertSame( 'see_tiparna_order_links', Capabilities::SEE_ORDER_LINKS );
-		self::assertSame( 'see_tiparna_linked_orders_metabox', Capabilities::SEE_METABOX );
-		self::assertSame( 'see_tiparna_linked_orders_column', Capabilities::SEE_COLUMN );
-	}
-
-	public function test_administrators_and_shop_managers_hold_every_capability_as_in_v1(): void {
-		$all = array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN );
-
-		self::assertSame(
-			array(
-				'administrator' => $all,
-				'shop_manager'  => $all,
-			),
-			Capabilities::GRANTS
+	public function test_each_role_holds_exactly_the_capabilities_v1_granted_it(): void {
+		$expected = array(
+			'administrator' => array( 'create_tiparna_linked_children', 'see_tiparna_order_links', 'see_tiparna_linked_orders_metabox', 'see_tiparna_linked_orders_column' ),
+			'shop_manager'  => array( 'create_tiparna_linked_children', 'see_tiparna_order_links', 'see_tiparna_linked_orders_metabox', 'see_tiparna_linked_orders_column' ),
+			'customer'      => array(),
 		);
-		foreach ( Capabilities::GRANTS as $role => $capabilities ) {
-			foreach ( $capabilities as $capability ) {
-				self::assertTrue( get_role( $role )?->has_cap( $capability ), "The $role role lacks $capability." );
-			}
+
+		foreach ( $expected as $role => $capabilities ) {
+			$held = \array_values( \array_filter( \array_keys( \array_filter( get_role( $role )?->capabilities ?? array() ) ), static fn ( string $capability ): bool => \str_contains( $capability, 'tiparna' ) ) );
+			self::assertEqualsCanonicalizing( $capabilities, $held, "The capabilities of the $role role differ." );
 		}
-		self::assertFalse( get_role( 'customer' )?->has_cap( Capabilities::SEE_ORDER_LINKS ) );
 	}
 
 	public static function v1_states(): array {
