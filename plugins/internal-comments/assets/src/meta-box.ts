@@ -182,6 +182,17 @@ if ( root ) {
 		).focus();
 	};
 
+	const onSubmitKey = (
+		form: HTMLElement,
+		submit: () => Promise< void >
+	): void =>
+		form.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Enter' && ( event.ctrlKey || event.metaKey ) ) {
+				event.preventDefault();
+				void submit();
+			}
+		} );
+
 	// The edit and reply forms are cloned from templates the meta box prints, one open at a time per comment.
 	const openForm = (
 		item: HTMLElement,
@@ -228,14 +239,9 @@ if ( root ) {
 				if ( ! root.hasAttribute( 'aria-busy' ) ) {
 					close();
 				}
-			} else if (
-				event.key === 'Enter' &&
-				( event.ctrlKey || event.metaKey )
-			) {
-				event.preventDefault();
-				void submit();
 			}
 		} );
+		onSubmitKey( group, submit );
 
 		place( item, group );
 		textarea.focus();
@@ -243,50 +249,42 @@ if ( root ) {
 	};
 
 	const newForm = root.querySelector< HTMLElement >( '[data-form="new"]' );
-	const postComment = async (): Promise< void > => {
-		if ( ! newForm ) {
-			return;
-		}
-		const content = readContent( newForm );
-		const isPrivate =
-			newForm.querySelector< HTMLInputElement >(
-				'input[type="checkbox"]'
-			)?.checked ?? false;
-		if (
-			content !== null &&
-			( await send(
-				newForm,
-				{
-					path: `/internal-comments/v1/posts/${ postId }/comments`,
-					method: 'POST',
-					data: { content, private: isPrivate },
-				},
-				__( 'Internal comment posted.', 'internal-comments' )
-			) )
-		) {
-			newForm
-				.querySelectorAll< HTMLTextAreaElement | HTMLInputElement >(
-					'textarea, input[type="checkbox"]'
-				)
-				.forEach( ( field ) => {
-					if ( field instanceof HTMLInputElement ) {
-						field.checked = false;
-					} else {
-						field.value = '';
-					}
-				} );
-			newForm.querySelector< HTMLTextAreaElement >( 'textarea' )?.focus();
-		}
-	};
-	newForm
-		?.querySelector( '[data-action="post"]' )
-		?.addEventListener( 'click', () => void postComment() );
-	newForm?.addEventListener( 'keydown', ( event ) => {
-		if ( event.key === 'Enter' && ( event.ctrlKey || event.metaKey ) ) {
-			event.preventDefault();
-			void postComment();
-		}
-	} );
+	const newField = root.querySelector< HTMLTextAreaElement >(
+		'#tiparna-internal-comments-new-comment'
+	);
+	const newPrivate = root.querySelector< HTMLInputElement >(
+		'#tiparna-internal-comments-new-comment-private'
+	);
+	if ( newForm && newField ) {
+		const postComment = async (): Promise< void > => {
+			const content = readContent( newForm );
+			if (
+				content !== null &&
+				( await send(
+					newForm,
+					{
+						path: `/internal-comments/v1/posts/${ postId }/comments`,
+						method: 'POST',
+						data: {
+							content,
+							private: newPrivate?.checked ?? false,
+						},
+					},
+					__( 'Internal comment posted.', 'internal-comments' )
+				) )
+			) {
+				newField.value = '';
+				if ( newPrivate ) {
+					newPrivate.checked = false;
+				}
+				newField.focus();
+			}
+		};
+		newForm
+			.querySelector( '[data-action="post"]' )
+			?.addEventListener( 'click', () => void postComment() );
+		onSubmitKey( newForm, postComment );
+	}
 
 	list?.addEventListener( 'click', ( event ) => {
 		const button =
