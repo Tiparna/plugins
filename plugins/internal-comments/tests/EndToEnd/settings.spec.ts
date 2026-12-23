@@ -1,12 +1,15 @@
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
-import { cli } from './cli';
-import { storeSettings } from './settings';
+import { cli, keepOptions } from './cli';
 
 test.describe( 'Settings page', () => {
-	test.afterAll( () => {
-		storeSettings( { tiparna_ic_post_types: [] } );
+	let restore = (): void => {};
+
+	test.beforeAll( () => {
+		restore = keepOptions( { tiparna_ic_post_types: [] } );
 	} );
+
+	test.afterAll( () => restore() );
 
 	test( 'the registered page saves and clears the post types', async ( {
 		admin,

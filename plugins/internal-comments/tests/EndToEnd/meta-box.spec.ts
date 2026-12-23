@@ -1,15 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
-import { cli } from './cli';
-import { openMetaBoxes } from './editor';
-import { storeSettings } from './settings';
+import { cli, keepOptions } from './cli';
+import { openMetaBox } from './editor';
 
 test.describe( 'Meta box', () => {
 	let post = 0;
+	let restore = (): void => {};
 
 	test.beforeAll( async ( { requestUtils } ) => {
-		storeSettings( {
+		restore = keepOptions( {
 			tiparna_ic_post_types: [ 'post', 'shop_order' ],
 			tiparna_ic_private_comments_enabled: 'yes',
 		} );
@@ -24,20 +24,14 @@ test.describe( 'Meta box', () => {
 
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
-		storeSettings( {
-			tiparna_ic_post_types: [],
-			tiparna_ic_private_comments_enabled: 'no',
-		} );
+		restore();
 	} );
 
 	test( 'a comment is posted, replied to, edited and trashed in place', async ( {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
-		const status = box.locator( '.tiparna-internal-comments__status' );
+		const { box, status } = await openMetaBox( admin, page, post );
 
 		await box.getByLabel( 'New internal comment' ).fill( 'First note' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
@@ -90,15 +84,13 @@ test.describe( 'Meta box', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box, status } = await openMetaBox( admin, page, post );
 
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'An internal comment cannot be empty.' );
+		await expect( status ).toHaveText(
+			'An internal comment cannot be empty.'
+		);
 		await expect( page.locator( '#a11y-speak-assertive' ) ).toContainText(
 			'An internal comment cannot be empty.'
 		);
@@ -109,9 +101,7 @@ test.describe( 'Meta box', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box, status } = await openMetaBox( admin, page, post );
 		await box.getByLabel( 'New internal comment' ).fill( 'Replied to' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 		const item = box.locator( '.tiparna-internal-comments__list > li', {
@@ -130,30 +120,22 @@ test.describe( 'Meta box', () => {
 		await expect( error ).toHaveText(
 			'An internal comment cannot be empty.'
 		);
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toBeEmpty();
+		await expect( status ).toBeEmpty();
 
 		await form.getByRole( 'button', { name: 'Cancel' } ).click();
 		await expect( form ).toHaveCount( 0 );
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toBeEmpty();
+		await expect( status ).toBeEmpty();
 	} );
 
 	test( 'a request runs alone, so a repeated shortcut or Escape waits for it', async ( {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box, status } = await openMetaBox( admin, page, post );
 		const field = box.getByLabel( 'New internal comment' );
 		let posts = 0;
-		let answer = (): void => {};
-		const answered = new Promise< void >( ( resolve ) => {
-			answer = resolve;
-		} );
+		const { promise: answered, resolve: answer } =
+			Promise.withResolvers< void >();
 		await page.route(
 			( url ) => url.href.includes( 'internal-comments' ),
 			async ( route ) => {
@@ -168,15 +150,11 @@ test.describe( 'Meta box', () => {
 		await field.fill( 'Sent once' );
 		await field.press( 'ControlOrMeta+Enter' );
 		await field.press( 'ControlOrMeta+Enter' );
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText(
+		await expect( status ).toHaveText(
 			'Wait for the previous change to finish, then try again.'
 		);
 		answer();
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'Internal comment posted.' );
+		await expect( status ).toHaveText( 'Internal comment posted.' );
 		await expect(
 			box.locator( '.tiparna-internal-comment__content', {
 				hasText: 'Sent once',
@@ -184,10 +162,8 @@ test.describe( 'Meta box', () => {
 		).toHaveCount( 1 );
 		expect( posts ).toBe( 1 );
 
-		let release = (): void => {};
-		const released = new Promise< void >( ( resolve ) => {
-			release = resolve;
-		} );
+		const { promise: released, resolve: release } =
+			Promise.withResolvers< void >();
 		await page.unrouteAll();
 		await page.route(
 			( url ) => url.href.includes( 'internal-comments' ),
@@ -209,9 +185,7 @@ test.describe( 'Meta box', () => {
 		await expect( reply ).toHaveCount( 1 );
 		release();
 
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'Reply posted.' );
+		await expect( status ).toHaveText( 'Reply posted.' );
 		await expect( box.locator( '.internal-comment-reply' ) ).toContainText(
 			'Pending reply'
 		);
@@ -221,18 +195,21 @@ test.describe( 'Meta box', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box } = await openMetaBox( admin, page, post );
 
-		await box.getByLabel( 'New internal comment' ).fill( 'Kept private' );
-		await box.getByLabel( 'Mark as private' ).check();
+		const field = box.getByLabel( 'New internal comment' );
+		const privacy = box.getByLabel( 'Mark as private' );
+		await field.fill( 'Kept private' );
+		await privacy.check();
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
 		const item = box.locator( '.tiparna-internal-comment', {
 			hasText: 'Kept private',
 		} );
 		await expect( item ).toHaveClass( /is-private/ );
+		await expect( field ).toBeFocused();
+		await expect( field ).toHaveValue( '' );
+		await expect( privacy ).not.toBeChecked();
 		const id = ( await item.getAttribute( 'data-comment-id' ) ) ?? '';
 		expect(
 			cli(
@@ -246,16 +223,12 @@ test.describe( 'Meta box', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box, status } = await openMetaBox( admin, page, post );
 		const field = box.getByLabel( 'New internal comment' );
 		const privacy = box.getByLabel( 'Mark as private' );
 		const button = box.getByRole( 'button', { name: 'Post comment' } );
 		await page.route(
-			( url ) =>
-				url.href.includes( 'internal-comments' ) &&
-				url.href.includes( 'comments' ),
+			( url ) => url.href.includes( 'internal-comments' ),
 			async ( route ) => {
 				if ( route.request().method() !== 'POST' ) {
 					return route.continue();
@@ -275,9 +248,9 @@ test.describe( 'Meta box', () => {
 		await privacy.check();
 		await button.click();
 
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'The internal comment could not be stored.' );
+		await expect( status ).toHaveText(
+			'The internal comment could not be stored.'
+		);
 		await expect( field ).toHaveValue( 'Retried note' );
 		await expect( field ).toBeEditable();
 		await expect( privacy ).toBeChecked();
@@ -285,9 +258,7 @@ test.describe( 'Meta box', () => {
 
 		await page.unrouteAll();
 		await button.click();
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'Internal comment posted.' );
+		await expect( status ).toHaveText( 'Internal comment posted.' );
 		await expect(
 			box.locator( '.tiparna-internal-comment.is-private', {
 				hasText: 'Retried note',
@@ -299,14 +270,10 @@ test.describe( 'Meta box', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box, status } = await openMetaBox( admin, page, post );
 		const field = box.getByLabel( 'New internal comment' );
-		let answer = (): void => {};
-		const answered = new Promise< void >( ( resolve ) => {
-			answer = resolve;
-		} );
+		const { promise: answered, resolve: answer } =
+			Promise.withResolvers< void >();
 		await page.route(
 			( url ) => url.href.includes( 'internal-comments' ),
 			async ( route ) => {
@@ -320,9 +287,7 @@ test.describe( 'Meta box', () => {
 		await expect( field ).not.toBeEditable();
 		answer();
 
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'Internal comment posted.' );
+		await expect( status ).toHaveText( 'Internal comment posted.' );
 		await expect( field ).toBeEditable();
 	} );
 
@@ -330,10 +295,7 @@ test.describe( 'Meta box', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
-		const status = box.locator( '.tiparna-internal-comments__status' );
+		const { box, status } = await openMetaBox( admin, page, post );
 		const item = ( text: string ) =>
 			box.locator( '.tiparna-internal-comments__list > li', {
 				hasText: text,
@@ -376,14 +338,13 @@ test.describe( 'Meta box', () => {
 				`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ order.id }`
 			);
 			const box = page.locator( '#tiparna-internal-comments' );
+			const status = box.locator( '.tiparna-internal-comments__status' );
 			await box
 				.getByRole( 'textbox', { name: 'New internal comment' } )
 				.fill( 'About the order' );
 			await box.getByRole( 'button', { name: 'Post comment' } ).click();
 
-			await expect(
-				box.locator( '.tiparna-internal-comments__status' )
-			).toHaveText( 'Internal comment posted.' );
+			await expect( status ).toHaveText( 'Internal comment posted.' );
 			await expect( box ).toContainText( 'About the order' );
 		} finally {
 			await requestUtils.rest( {
