@@ -2,10 +2,9 @@
 
 namespace Tiparna\LinkedOrders;
 
-use Tiparna\LinkedOrders\Scoped\DI\ContainerBuilder;
+use Tiparna\LinkedOrders\Scoped\DI\Container;
 use Tiparna\LinkedOrders\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginBoot;
@@ -218,7 +217,7 @@ final class Plugin {
 		$this->migrations = new MigrationRunner( $this->identity, Migrations::get_steps(), $this->logger, $this->scheduler );
 		$this->migrations->register_hooks();
 
-		$this->kernel = new PluginKernel( new ContainerBuilder()->addDefinitions( $this->get_definitions( $this->identity, $this->logger, $this->scheduler ) )->build() );
+		$this->kernel = new PluginKernel( new Container( $this->get_definitions() ) );
 
 		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name and a removal, so where v1 ran they wait until the first migration step has carried its capabilities and grants over.
 		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'linked_orders_for_woocommerce_version' );
@@ -228,26 +227,20 @@ final class Plugin {
 	}
 
 	/**
-	 * Returns the container's definitions of the services the root builds, which the kernel's components share.
+	 * Returns the objects the container hands out instead of building, keyed by the type a component asks for.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   PluginIdentity     $identity  The plugin's identity.
-	 * @param   PsrLoggerInterface $logger    The plugin's logger.
-	 * @param   Scheduler          $scheduler The plugin's scheduler.
-	 *
-	 * @return  array<string, \Closure(): object>
+	 * @return  array<class-string, object>
 	 */
-	protected function get_definitions( PluginIdentity $identity, PsrLoggerInterface $logger, Scheduler $scheduler ): array {
+	protected function get_definitions(): array {
 		return array(
-			PluginIdentity::class     => static fn (): PluginIdentity => $identity,
-			PsrLoggerInterface::class => static fn (): PsrLoggerInterface => $logger,
-			Scheduler::class          => static fn (): Scheduler => $scheduler,
-			SchedulerInterface::class => static fn (): Scheduler => $scheduler,
-			AdminNotices::class       => static fn (): AdminNotices => new AdminNotices( $identity, $logger ),
-			Assets::class             => static fn (): Assets => new Assets( $identity ),
-			CapabilityGrants::class   => static fn (): CapabilityGrants => new CapabilityGrants( $identity, Capabilities::GRANTS, $logger ),
+			PluginIdentity::class     => $this->identity,
+			PsrLoggerInterface::class => $this->logger,
+			Scheduler::class          => $this->scheduler,
+			SchedulerInterface::class => $this->scheduler,
+			CapabilityGrants::class   => new CapabilityGrants( $this->identity, Capabilities::GRANTS, $this->logger ),
 		);
 	}
 
