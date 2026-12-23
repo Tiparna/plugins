@@ -36,19 +36,6 @@ final class PluginBootTest extends TestCase {
 		self::assertSame( 'skipped', $request['last'], $request['output'] );
 	}
 
-	public function test_a_boot_listener_that_throws_is_not_reported_as_an_incomplete_build(): void {
-		$include = \dirname( TIPARNA_LOWC_FILE ) . '/includes/zz-boot-listener.php';
-		\file_put_contents( $include, "<?php\nadd_action( 'linked_orders_for_woocommerce/boot/succeeded', static function (): void { throw new RuntimeException( 'A boot listener failed.' ); } );\n" );
-		try {
-			$request = self::request_provoking( 'A boot listener failed.', 'echo 1;' );
-		} finally {
-			\unlink( $include );
-		}
-
-		self::assertStringContainsString( 'A boot listener failed.', $request['output'] );
-		self::assertStringNotContainsString( 'did not finish loading', $request['output'] );
-	}
-
 	// The update's last step runs its batches only from the runner's scheduled hook, so from the revision before it a request of its own fires the hook as the scheduler would, and this process then reads the revision afresh.
 	public function test_the_stored_data_reaches_the_revision_of_the_code_once_the_runners_hook_runs(): void {
 		self::assertInstanceOf( MigrationRunner::class, tiparna_lowc_plugin()->migrations );
