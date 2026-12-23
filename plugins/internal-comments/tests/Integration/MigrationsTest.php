@@ -4,6 +4,7 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
@@ -345,6 +346,34 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( (array) wp_count_comments(), $cached );
 
 		wp_delete_post( $post, true );
+	}
+
+	public static function comment_reads(): array {
+		return array(
+			'last-id' => array( 'SELECT MAX(comment_ID)' ),
+			'rows'    => array( 'SELECT comment_ID, comment_post_ID' ),
+		);
+	}
+
+	// A read that failed unnoticed would pass over v1's comments, which would then stay hidden for good.
+	#[DataProvider( 'comment_reads' )]
+	public function test_the_move_throws_when_the_comments_cannot_be_read( string $read ): void {
+		global $wpdb;
+		$post       = wp_insert_post( array( 'post_title' => 'Unread' ) );
+		$fail       = static fn ( string $query ): string => \str_starts_with( $query, $read ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		wp_insert_comment( array( 'comment_post_ID' => $post ) );
+		delete_option( 'tiparna_ic_v1_comments_cursor' );
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The comments after id 0 could not be read.' ) );
+			new CommentMove()->process_batch();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+			wp_delete_post( $post, true );
+		}
 	}
 
 	// Each call moves one window of ids from the stored cursor, so ids far apart take a call each, and a later call resumes from the cursor.
