@@ -38,7 +38,7 @@ final class UnlockStrategySettings {
 	 *
 	 * @return  list<Field>
 	 */
-	public static function get_fields(): array {
+	public static function get_settings_fields(): array {
 		$fields = array(
 			array(
 				'id'      => Options::UNLOCK_VIA_USER_ROLES,

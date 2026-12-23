@@ -74,7 +74,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		);
 
 		$definitions = array();
-		foreach ( array( ...$this->get_fields(), ...UnlockStrategySettings::get_fields() ) as $field ) {
+		foreach ( array( ...$this->get_fields(), ...UnlockStrategySettings::get_settings_fields() ) as $field ) {
 			$definitions[ $field['id'] ?? '' ] = \array_diff_key( $field, array( 'id' => true ) );
 		}
 

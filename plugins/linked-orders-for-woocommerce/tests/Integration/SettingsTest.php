@@ -172,7 +172,6 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( array( $v1_hook, 'woocommerce_get_settings_advanced' ) ), $this->deprecated );
 	}
 
-	// A v1 field keyed by its v1 id may name its own option, which the field's id gives.
 	// v1's WooCommerce settings adapter stored every group field under {group}_{key}, whatever id the field named, where v1's getters read it.
 	public function test_a_field_a_v1_callback_appends_is_stored_by_group_whatever_id_it_names(): void {
 		$extra = static fn ( array $fields ): array => $fields + array(
