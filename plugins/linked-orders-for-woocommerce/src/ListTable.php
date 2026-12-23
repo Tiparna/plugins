@@ -193,7 +193,7 @@ final class ListTable implements ComponentInterface {
 		}
 
 		// The Trash view lists trashed orders, and another plugin's order type may register its statuses only as post statuses, so the deepest stored order is read in every status.
-		$deepest  = wc_get_orders(
+		$ids      = wc_get_orders(
 			Linking::get_meta_key_args( Linking::META_DEPTH ) + array(
 				'type'    => $type,
 				'status'  => \array_values( get_post_stati() ),
@@ -203,7 +203,8 @@ final class ListTable implements ComponentInterface {
 				'order'   => 'DESC',
 			)
 		);
-		$deepest  = \max( Linking::get_max_depth(), ( \is_array( $deepest ) && array() !== $deepest ? tiparna_lowc_get_order_node( \reset( $deepest ) )?->get_depth() : null ) ?? 0 );
+		$stored   = \is_array( $ids ) && array() !== $ids ? tiparna_lowc_get_order_node( \reset( $ids ) )?->get_depth() : null;
+		$deepest  = \max( Linking::get_max_depth(), $stored ?? 0 );
 		$selected = $this->get_depth_filter();
 		$email    = $this->get_guest_email();
 		$pivot    = $this->get_tree_pivot();

@@ -318,4 +318,30 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( $lost->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
 	}
+
+	public function test_the_link_repair_throws_when_a_parent_or_an_orphan_is_not_saved(): void {
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		self::store_links( $child, 1, $parent->get_id(), array() );
+		$fail = self::fail_saving( $parent->get_id() );
+
+		try {
+			$message = null;
+			new LinkRepair()->process_batch();
+		} catch ( \RuntimeException $exception ) {
+			$message = $exception->getMessage();
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+		self::assertSame( "The order {$child->get_id()} could not be listed among its parent's children.", $message );
+
+		$parent->delete( true );
+		$fail = self::fail_saving( $child->get_id() );
+		try {
+			$this->expectExceptionObject( new \RuntimeException( "The order {$child->get_id()} could not be stored at depth 0." ) );
+			new LinkRepair()->process_batch();
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+	}
 }

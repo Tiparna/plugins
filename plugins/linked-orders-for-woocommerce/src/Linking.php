@@ -164,7 +164,7 @@ final class Linking {
 
 			$parent    = $node->get_parent();
 			$parent_id = \filter_var( $order->get_meta( self::META_PARENT ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
-			if ( ! self::store_depths( $order->get_id(), 0 ) ) {
+			if ( ! self::store_as_root( $order->get_id() ) ) {
 				return false;
 			}
 
@@ -214,7 +214,7 @@ final class Linking {
 			self::refresh_links( $node->get_order() );
 			foreach ( $node->get_children() as $child ) {
 				$parent = $child->get_parent();
-				if ( ! \is_null( $parent ) && $order_id === $parent->get_order()->get_id() && self::store_depths( $child->get_order()->get_id(), 0 ) ) {
+				if ( ! \is_null( $parent ) && $order_id === $parent->get_order()->get_id() && self::store_as_root( $child->get_order()->get_id() ) ) {
 					$rerooted[] = $child->get_order()->get_id();
 				}
 			}
@@ -334,7 +334,7 @@ final class Linking {
 	// region HELPERS
 
 	/**
-	 * Stores an order at a depth, 0 for the root of its tree, and each descendant one level below its parent, and returns false when the order's depth does not read back as stored.
+	 * Stores an order as the root of its tree and each descendant one level below its parent, and returns false when the order's depth does not read back as stored.
 	 *
 	 * The caller holds the linking lock. WooCommerce logs a save that fails and returns as if it had saved, so the order's depth reads back before any descendant is rewritten, and one that does not leaves them as they were.
 	 *
@@ -342,12 +342,11 @@ final class Linking {
 	 * @version 2.0.0
 	 *
 	 * @param   int $order_id The id of the order.
-	 * @param   int $depth    The order's depth.
 	 *
 	 * @return  bool
 	 */
-	protected static function store_depths( int $order_id, int $depth ): bool {
-		$depths  = array( $order_id => $depth );
+	protected static function store_as_root( int $order_id ): bool {
+		$depths  = array( $order_id => 0 );
 		$pending = array( $order_id );
 		while ( array() !== $pending ) {
 			$id   = \array_shift( $pending );
@@ -367,7 +366,7 @@ final class Linking {
 			self::store_links( $order, $depths[ $id ], $parent, $node->get_children() );
 			if ( $order_id === $id ) {
 				self::refresh_links( $order );
-				if ( \filter_var( $order->get_meta( self::META_DEPTH ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) !== $depth ) {
+				if ( 0 !== \filter_var( $order->get_meta( self::META_DEPTH ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) {
 					return false;
 				}
 			}
