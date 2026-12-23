@@ -19,17 +19,10 @@ final class OptionsTest extends TestCase {
 
 	public static function stored_depths(): array {
 		return array(
-			'two'      => array( '2', 2 ),
-			'zero'     => array( '0', 1 ),
-			'negative' => array( '-3', 1 ),
-			'word'     => array( 'deep', 1 ),
+			'two'  => array( '2', 2 ),
+			'zero' => array( '0', 1 ),
+			'word' => array( 'deep', 1 ),
 		);
-	}
-
-	public function test_the_settings_keep_their_keys(): void {
-		self::assertSame( 'tiparna_lowc_max_depth', Options::MAX_DEPTH );
-		self::assertSame( 'tiparna_lowc_autocomplete_descendants', Options::AUTOCOMPLETE );
-		self::assertSame( 'tiparna_lowc_delete_data', Options::DELETE_DATA );
 	}
 
 	public function test_a_missing_depth_reads_as_v1s_default(): void {

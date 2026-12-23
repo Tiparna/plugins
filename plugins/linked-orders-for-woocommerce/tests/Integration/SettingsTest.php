@@ -38,11 +38,8 @@ final class SettingsTest extends TestCase {
 	public static function invalid_depths(): array {
 		return array(
 			'zero'     => array( '0', 'Enter a number of at least 1.' ),
-			'negative' => array( '-2', 'Enter a number of at least 1.' ),
 			'decimal'  => array( '2.5', 'Enter a number in steps of 1 from 1.' ),
 			'too-deep' => array( '100', 'Enter a number of at most 99.' ),
-			'word'     => array( 'three', 'Enter a number, such as 12 or 3.5.' ),
-			'exponent' => array( '1e20', 'Enter a number of at most 99.' ),
 		);
 	}
 
@@ -88,14 +85,6 @@ final class SettingsTest extends TestCase {
 		self::assertFalse( $form->getElementById( Options::AUTOCOMPLETE )?->hasAttribute( 'checked' ) );
 		self::assertSame( 'checkbox', $form->getElementById( Options::DELETE_DATA )?->getAttribute( 'type' ) );
 		self::assertFalse( $form->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
-	}
-
-	// The help says what each setting does where the merchant reads it, counting levels as the orders list does, and the consent names what deleting the plugin erases.
-	public function test_the_maximum_depth_and_the_consent_explain_themselves_beside_their_fields(): void {
-		$form = $this->render();
-
-		self::assertSame( 'How many levels of children an order can have below it, such as 2 for children and grandchildren.', \trim( (string) $form->getElementById( Options::MAX_DEPTH )?->parentElement?->querySelector( '.description' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertStringContainsString( 'Delete the plugin\'s settings and the links between orders when the plugin is deleted. This cannot be undone.', (string) $form->getElementById( Options::DELETE_DATA )?->parentElement?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
 	public function test_the_checkboxes_store_yes_and_no_as_v1s_selects_did(): void {

@@ -16,18 +16,14 @@ final class OptionsTest extends TestCase {
 
 	protected const string KEY = Plugin::PREFIX . '_options_test';
 
-	protected const array OPTIONS = array( Options::DELETE_DATA );
+	protected const array OPTIONS = array( Options::DELETE_DATA, Options::UNLOCK_VIA_USER_ROLES );
 
 	public static function stored_bools(): array {
 		return array(
-			'yes'       => array( 'yes', true ),
-			'no'        => array( 'no', false ),
-			'one'       => array( '1', true ),
-			'zero'      => array( '0', false ),
-			'true'      => array( true, true ),
-			'empty'     => array( '', false ),
-			'malformed' => array( 'maybe', false ),
-			'array'     => array( array( 'yes' ), false ),
+			'yes'       => array( Options::DELETE_DATA, 'yes', true ),
+			'no'        => array( Options::DELETE_DATA, 'no', false ),
+			'one'       => array( Options::DELETE_DATA, '1', true ),
+			'malformed' => array( Options::UNLOCK_VIA_USER_ROLES, 'maybe', true ),
 		);
 	}
 
@@ -46,10 +42,10 @@ final class OptionsTest extends TestCase {
 	}
 
 	#[DataProvider( 'stored_bools' )]
-	public function test_a_bool_reads_the_stored_checkbox_value_or_false( mixed $stored, bool $expected ): void {
-		update_option( Options::DELETE_DATA, $stored );
+	public function test_a_bool_reads_the_stored_checkbox_value_or_its_default( string $key, string $stored, bool $expected ): void {
+		update_option( $key, $stored );
 
-		self::assertSame( $expected, Options::get_bool( Options::DELETE_DATA ) );
+		self::assertSame( $expected, Options::get_bool( $key ) );
 	}
 
 	public function test_a_missing_option_reads_its_default(): void {

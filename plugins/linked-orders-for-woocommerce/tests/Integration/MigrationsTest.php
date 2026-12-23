@@ -82,6 +82,23 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 
+	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
+		global $wpdb;
+		update_option( 'dws-lowc_plugin_remove-data-uninstall', 'yes' );
+		delete_option( Options::DELETE_DATA );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
+			Migrations::get_steps()[1]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
 	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
 		global $wpdb;
 		delete_option( Options::DELETE_DATA );

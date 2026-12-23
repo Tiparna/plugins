@@ -297,20 +297,14 @@ final class MigrationsTest extends TestCase {
 			)
 		);
 
-		$insert = static function ( string $type, string $status ) use ( $wpdb, $post ): int {
-			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for v1, which ran without the plugin's guards.
-				$wpdb->comments,
-				array(
-					'comment_post_ID'  => $post,
-					'comment_type'     => $type,
-					'comment_approved' => $status,
-					'comment_content'  => "$type $status",
-					'comment_date'     => current_time( 'mysql' ),
-					'comment_date_gmt' => current_time( 'mysql', true ),
-				)
-			);
-			return (int) $wpdb->insert_id;
-		};
+		$insert = static fn ( string $type, string $status ): int => (int) wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post,
+				'comment_type'     => $type,
+				'comment_approved' => $status,
+				'comment_content'  => "$type $status",
+			)
+		);
 
 		$approved = $insert( 'dws_internal', '1' );
 		$pending  = $insert( 'dws_internal', '0' );
