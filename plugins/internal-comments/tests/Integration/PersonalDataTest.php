@@ -43,6 +43,7 @@ final class PersonalDataTest extends TestCase {
 
 	#[After]
 	protected function delete_fixtures(): void {
+		wp_set_current_user( 0 );
 		wp_delete_post( $this->post, true );
 		wp_delete_user( $this->staff );
 	}
