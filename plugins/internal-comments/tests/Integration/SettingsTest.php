@@ -142,6 +142,19 @@ final class SettingsTest extends TestCase {
 		self::assertCount( 1, get_settings_errors( Options::POST_TYPES ) );
 	}
 
+	// The form posts only the choices it shows, so a save would deselect one it left out.
+	public function test_a_selected_post_type_whose_plugin_is_inactive_stays_a_choice(): void {
+		update_option( Options::POST_TYPES, array( 'post', 'absent_type' ) );
+		$settings = new Settings( self::$identity );
+
+		$choices = $settings->get_tab_fields( 'tiparna-internal-comments', 'general' )[0]['options'] ?? array();
+		$this->save( new OptionsPage( self::$identity, 'tiparna-internal-comments', $settings ), 'general', array( Options::POST_TYPES => array( 'page', 'absent_type' ) ) );
+
+		self::assertSame( 'absent_type (not available)', $choices['absent_type'] ?? null );
+		self::assertSame( 'Posts', $choices['post'] ?? null );
+		self::assertSame( array( 'page', 'absent_type' ), get_option( Options::POST_TYPES ) );
+	}
+
 	// v1's group filter still sees v1's field ids, each in its field too, as v1 passed them, and the page's own fields filter is its replacement.
 	#[DataProvider( 'setting_groups' )]
 	public function test_a_groups_fields_pass_its_v1_filter_keyed_by_v1s_ids_and_a_field_it_adds_takes_a_row_of_its_own( string $group, array $rows ): void {
