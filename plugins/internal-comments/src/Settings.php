@@ -98,15 +98,17 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	 */
 	#[\Override]
 	public function get_tab_fields( string $page_id, string $tab_slug ): array {
-		// Keyed by v1's field ids, which v1's group filter passes on.
+		// Keyed by v1's field ids and naming them too, since v1's group filter passed fields that name their id.
 		$group_fields = 'general' === $tab_slug ? array(
 			'post-types'              => array(
+				'id'      => 'post-types',
 				'type'    => 'checkboxes',
 				'title'   => __( 'Post types that support internal comments', 'internal-comments' ),
 				'options' => \array_map( static fn ( \WP_Post_Type $type ): string => (string) $type->label, get_post_types( array( 'show_ui' => true ), 'objects' ) ),
 				'default' => Options::DEFAULTS[ Options::POST_TYPES ],
 			),
 			'enable-private-comments' => array(
+				'id'      => 'enable-private-comments',
 				'type'    => 'checkbox',
 				'title'   => __( 'Private comments', 'internal-comments' ),
 				'desc'    => __( 'Allow internal comments that only their author and the users allowed to read private comments can see', 'internal-comments' ),
@@ -114,6 +116,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 			),
 		) : array(
 			'remove-data-uninstall' => array(
+				'id'      => 'remove-data-uninstall',
 				'type'    => 'checkbox',
 				'title'   => __( 'Remove all data on uninstallation', 'internal-comments' ),
 				'desc'    => __( 'Delete the plugin\'s settings and every internal comment when it is uninstalled, which cannot be undone', 'internal-comments' ),
@@ -134,7 +137,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 
 		$fields = array();
 		foreach ( $group_fields as $id => $field ) {
-			// v1 passed a list of fields, each naming its own id, so a field a v1 callback appends names the row v1's getters read.
+			// A field a v1 callback appends has its id in the field alone.
 			$setting = Options::find_v1_setting( \is_string( $field['id'] ?? null ) ? $field['id'] : (string) $id, $tab_slug );
 			if ( ! \is_null( $setting ) ) {
 				$fields[] = array( 'id' => $setting['key'] ) + $field; // A field a v1 callback adds stores in a row of its own, which v1's getters read.

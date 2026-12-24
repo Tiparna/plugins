@@ -142,13 +142,13 @@ final class SettingsTest extends TestCase {
 		self::assertCount( 1, get_settings_errors( Options::POST_TYPES ) );
 	}
 
-	// v1's group filter still sees v1's field ids, and the page's own fields filter is its replacement.
+	// v1's group filter still sees v1's field ids, each in its field too, as v1 passed them, and the page's own fields filter is its replacement.
 	#[DataProvider( 'setting_groups' )]
 	public function test_a_groups_fields_pass_its_v1_filter_keyed_by_v1s_ids_and_a_field_it_adds_takes_a_row_of_its_own( string $group, array $rows ): void {
 		$seen     = array();
 		$v1_hook  = "internal_comments/{$group}_settings/get_group_fields";
 		$v1_extra = static function ( array $fields ) use ( &$seen ): array {
-			$seen[] = \array_keys( $fields );
+			$seen[] = \array_map( static fn ( array $field ): ?string => $field['id'] ?? null, $fields );
 			return $fields + array(
 				'extra' => array(
 					'type'  => 'text',
@@ -164,7 +164,7 @@ final class SettingsTest extends TestCase {
 			remove_filter( $v1_hook, $v1_extra );
 		}
 
-		self::assertSame( array( \array_keys( $rows ) ), $seen );
+		self::assertSame( array( \array_combine( \array_keys( $rows ), \array_keys( $rows ) ) ), $seen );
 		self::assertSame( array( ...\array_values( $rows ), "tiparna_ic_{$group}_extra" ), \array_column( $fields, 'id' ) );
 		self::assertSame( array( array( $v1_hook, 'internal_comments/options_page/fields' ) ), $this->deprecated );
 	}
