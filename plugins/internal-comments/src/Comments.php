@@ -88,6 +88,16 @@ final class Comments implements ComponentInterface {
 	 */
 	public const string META_CHANGED_TIME = '_tiparna_ic_changed_time_';
 
+	/**
+	 * The key under which a new reply's data carries its parent past wp_new_comment().
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const string REPLY_PARENT = 'tiparna_ic_reply_parent';
+
 	// endregion
 
 	// region INHERITED METHODS
@@ -119,6 +129,9 @@ final class Comments implements ComponentInterface {
 		add_action( 'trashed_comment', array( $this, 'trash_replies' ) );
 		add_action( 'untrashed_comment', array( $this, 'restore_replies' ) );
 		add_action( 'untrashed_post_comments', array( $this, 'keep_post_comments_internal' ) );
+		add_filter( 'preprocess_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
+		add_filter( 'rest_pre_insert_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
+		add_action( 'comment_post', array( $this, 'restore_reply_parent' ), 1, 3 );
 		add_filter( 'wp_update_comment_data', array( $this, 'filter_update_data' ), \PHP_INT_MAX, 2 );
 		add_filter( 'update_comment_metadata', array( $this, 'guard_privacy' ), 10, 4 );
 		add_filter( 'delete_comment_metadata', array( $this, 'guard_privacy' ), 10, 3 );
@@ -485,6 +498,60 @@ final class Comments implements ComponentInterface {
 		foreach ( \is_array( $comments ) ? $comments : array() as $comment_id ) {
 			$this->put_back( $comment_id );
 		}
+	}
+
+	/**
+	 * Makes a reply to an internal comment internal where WordPress itself stores it, over XML-RPC or through its REST API, since it would otherwise become a comment anyone can read.
+	 *
+	 * The reply keeps its parent only on the parent's own post. The REST API stores that parent, while wp_new_comment() drops one stored under the internal status, so the data also carries it to restore_reply_parent().
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   mixed $data The new comment's fields, or the error an earlier callback of the REST API's filter returned.
+	 *
+	 * @return  mixed
+	 */
+	public function keep_reply_internal( mixed $data ): mixed {
+		$parent_id = \is_array( $data ) ? (int) \filter_var( $data['comment_parent'] ?? 0, \FILTER_VALIDATE_INT ) : 0;
+		if ( ! \is_array( $data ) || true !== tiparna_ic_is_internal_comment( $parent_id ) ) {
+			return $data;
+		}
+
+		$post_id   = (int) \filter_var( $data['comment_post_ID'] ?? 0, \FILTER_VALIDATE_INT );
+		$parent_id = self::is_valid_parent( $parent_id, $post_id ) ? $parent_id : 0;
+
+		return array(
+			'comment_type'     => self::TYPE,
+			'comment_parent'   => $parent_id,
+			self::REPLY_PARENT => $parent_id,
+		) + $data;
+	}
+
+	/**
+	 * Puts back the parent that wp_new_comment() dropped from a reply to an internal comment, so the reply shows in its thread and is private where the thread is.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @param   int|string           $comment_id The reply's id.
+	 * @param   int|string           $approved   The status WordPress gave the reply.
+	 * @param   array<string, mixed> $data       Optional. The reply's fields. Default is none.
+	 *
+	 * @return  void
+	 */
+	public function restore_reply_parent( int|string $comment_id, int|string $approved, array $data = array() ): void {
+		global $wpdb;
+
+		$parent_id = $data[ self::REPLY_PARENT ] ?? 0;
+		if ( ! \is_int( $parent_id ) || 0 === $parent_id ) {
+			return;
+		}
+
+		$wpdb->update( $wpdb->comments, array( 'comment_parent' => $parent_id ), array( 'comment_ID' => (int) $comment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_update_comment() changes only an internal comment's text, and the cache is cleaned below.
+		clean_comment_cache( (int) $comment_id );
 	}
 
 	/**

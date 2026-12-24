@@ -138,7 +138,7 @@ final class Plugin {
 	 *
 	 * @var     PsrLoggerInterface
 	 */
-	protected readonly PsrLoggerInterface $logger;
+	public readonly PsrLoggerInterface $logger;
 
 	/**
 	 * The plugin's identity, which every framework class the root builds takes.
