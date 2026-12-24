@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\ChildCreation;
 use Tiparna\LinkedOrders\Plugin;
 use Tiparna\LinkedOrders\Scoped\Psr\Log\NullLogger as PsrNullLogger;
@@ -98,7 +99,6 @@ final class ChildCreationTest extends TestCase {
 		self::assertSame( admin_url( 'admin-post.php' ), \strtok( $url, '?' ) );
 		self::assertSame( 'tiparna_lowc_create_linked_child', $query['action'] ?? null );
 		self::assertSame( (string) $parent->get_id(), $query['parent_id'] ?? null );
-		self::assertSame( 1, wp_verify_nonce( (string) ( $query['_wpnonce'] ?? '' ), 'tiparna_create_linked_child' ) );
 
 		$_GET['parent_id']     = $query['parent_id'];
 		$_REQUEST['parent_id'] = $query['parent_id'];
@@ -116,17 +116,18 @@ final class ChildCreationTest extends TestCase {
 		self::assertSame( $children[0]->get_order()->get_edit_order_url(), $location );
 	}
 
-	public function test_a_request_without_a_valid_nonce_dies_without_a_child(): void {
-		$parent                = $this->create_order();
-		$_GET['parent_id']     = (string) $parent->get_id();
-		$_REQUEST['parent_id'] = (string) $parent->get_id();
-		$_REQUEST['_wpnonce']  = 'invalid';
+	// A nonce that served every order would let whoever has one order's link ask about any other.
+	public function test_a_request_without_the_orders_own_nonce_dies_without_a_child(): void {
+		$parent = $this->create_order();
+		$other  = $this->create_order();
 
-		try {
-			do_action( self::ACTION );
-			self::fail( 'The request did not die.' );
-		} catch ( \LogicException ) {
-			self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
+		foreach ( array( 'invalid', self::get_nonce( $other->get_id() ) ) as $nonce ) {
+			try {
+				$this->request( (string) $parent->get_id(), $nonce );
+				self::fail( 'The request did not die.' );
+			} catch ( \LogicException ) {
+				self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
+			}
 		}
 	}
 
@@ -143,13 +144,28 @@ final class ChildCreationTest extends TestCase {
 	public function test_a_user_who_may_not_create_a_child_returns_to_the_parent_with_a_notice( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
-		$user   = $this->create_user( 'tiparna-lowc-child-creation-editor', 'editor' );
+		$user   = $this->create_user( 'tiparna-lowc-child-creation-manager', 'shop_manager' );
+		get_userdata( $user )->add_cap( Capabilities::CREATE_LINKED_CHILDREN, false );
 		wp_set_current_user( $user );
 
 		$location = $this->request( (string) $parent->get_id() );
 
 		self::assertSame( $parent->get_edit_order_url(), $location );
 		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' cannot have a new linked child.' ), \array_map( static fn ( Notice $notice ): string => $notice->message, $this->notices->get_notices( NoticeScope::User, $user ) ) );
+		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_an_order_the_user_may_not_edit_answers_like_one_that_does_not_exist( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order();
+		$user   = $this->create_user( 'tiparna-lowc-child-creation-editor', 'editor' );
+		wp_set_current_user( $user );
+
+		$location = $this->request( (string) $parent->get_id() );
+
+		self::assertSame( admin_url( 'index.php' ), $location );
+		self::assertSame( array( "There is no order {$parent->get_id()} to create a linked child for." ), \array_map( static fn ( Notice $notice ): string => $notice->message, $this->notices->get_notices( NoticeScope::User, $user ) ) );
 		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
 	}
 
@@ -202,11 +218,16 @@ final class ChildCreationTest extends TestCase {
 		self::assertSame( array( "No linked child of order {$parent->get_id()} was created: The linked child's create_function returned no new order of a supported type." => 'error' ), $this->logged );
 	}
 
-	public function test_a_parent_id_that_is_not_a_whole_number_names_no_order(): void {
+	public function test_a_parent_id_that_is_not_a_whole_number_dies_without_a_child(): void {
 		$parent = $this->create_order();
 
 		foreach ( array( '-' . $parent->get_id(), $parent->get_id() . 'abc' ) as $parent_id ) {
-			$this->request( $parent_id );
+			try {
+				$this->request( $parent_id, self::get_nonce( $parent->get_id() ) );
+				self::fail( 'The request did not die.' );
+			} catch ( \LogicException ) {
+				self::assertSame( array(), $this->get_messages() );
+			}
 		}
 
 		$children = tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
@@ -215,13 +236,12 @@ final class ChildCreationTest extends TestCase {
 		}
 
 		self::assertSame( array(), $children );
-		self::assertSame( array( 'There is no order 0 to create a linked child for.' ), $this->get_messages() );
 	}
 
-	protected function request( string $parent_id ): string {
+	protected function request( string $parent_id, ?string $nonce = null ): string {
 		$_GET['parent_id']     = $parent_id;
 		$_REQUEST['parent_id'] = $parent_id;
-		$_REQUEST['_wpnonce']  = wp_create_nonce( 'tiparna_create_linked_child' );
+		$_REQUEST['_wpnonce']  = $nonce ?? self::get_nonce( (int) $parent_id );
 
 		try {
 			do_action( self::ACTION );
@@ -230,6 +250,11 @@ final class ChildCreationTest extends TestCase {
 		}
 
 		self::fail( 'The request did not redirect.' );
+	}
+
+	protected static function get_nonce( int $parent_id ): string {
+		\parse_str( (string) wp_parse_url( ChildCreation::get_url( $parent_id ), \PHP_URL_QUERY ), $query );
+		return (string) $query['_wpnonce'];
 	}
 
 	protected function get_messages(): array {
