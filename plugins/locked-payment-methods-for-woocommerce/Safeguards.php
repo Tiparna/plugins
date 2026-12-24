@@ -116,7 +116,7 @@ final class Safeguards {
 	}
 
 	/**
-	 * Returns a setting's value after v1's value filter for its settings group, which v1 applied on every read of a setting through that group.
+	 * Returns a setting's value after v1's value filter for its settings group, which v1 applied on every validated read of a setting through that group.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

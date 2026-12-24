@@ -93,7 +93,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 			return false;
 		}
 
-		// A repair keeps every order on its page, so the pages hold still while the walk runs.
+		// A repair takes no order off its page, so the walk passes over none.
 		if ( ! update_option( 'tiparna_lowc_link_repair_page', $page + 1, false ) ) {
 			throw new \RuntimeException( "The repair of the links could not store its position after page $page." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
 		}

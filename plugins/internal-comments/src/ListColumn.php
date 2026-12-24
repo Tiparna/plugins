@@ -88,25 +88,25 @@ final class ListColumn implements ComponentInterface {
 		$preceding = isset( $columns['comments'] ) ? 'comments' : 'title';
 
 		/**
-		 * Filters the column the internal comments column follows in a posts list.
+		 * Filters the column the internal comments column follows in the list of a post or order type.
 		 *
 		 * @since       1.0.0
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use internal_comments/list_table/preceding_column.
 		 *
 		 * @param       string      $preceding The id of the column it follows.
-		 * @param       string|null $post_type The list's post type.
+		 * @param       string|null $post_type The list's post or order type.
 		 */
 		$preceding = apply_filters_deprecated( 'internal_comments/wp_table_output/insert_after', array( $preceding, $matches[1] ), '2.0.0', 'internal_comments/list_table/preceding_column' );
 
 		/**
-		 * Filters the column the internal comments column follows in a posts list, which it ends where that column is missing.
+		 * Filters the column the internal comments column follows in the list of a post or order type, which it ends where that column is missing.
 		 *
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
 		 * @param   string $preceding The id of the column it follows.
-		 * @param   string $post_type The list's post type.
+		 * @param   string $post_type The list's post or order type.
 		 */
 		$preceding = apply_filters( 'internal_comments/list_table/preceding_column', $preceding, $matches[1] );
 

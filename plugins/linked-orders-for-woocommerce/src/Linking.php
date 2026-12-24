@@ -336,7 +336,7 @@ final class Linking {
 	/**
 	 * Stores an order as the root of its tree and each descendant one level below its parent, and returns false when the order's depth does not read back as stored.
 	 *
-	 * The caller holds the linking lock. WooCommerce logs a save that fails and returns as if it had saved, so the order's depth reads back before any descendant is rewritten, and one that does not leaves them as they were.
+	 * The caller holds the linking lock, or has waited for it in vain. WooCommerce logs a save that fails and returns as if it had saved, so the order's depth reads back before any descendant is rewritten, and one that does not leaves them as they were.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

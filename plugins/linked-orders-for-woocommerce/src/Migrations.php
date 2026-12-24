@@ -145,7 +145,7 @@ final class Migrations {
 			'administrator' => Capabilities::V1_NAMES,
 			'shop_manager'  => Capabilities::V1_NAMES,
 		);
-		$recorded = \implode( '', \array_filter( (array) get_option( 'linked_orders_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON, where a premium capability is absent on a free site.
+		$recorded = \implode( '', \array_filter( (array) get_option( 'linked_orders_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON.
 		$grants   = array();
 		foreach ( $granted as $role => $v1_names ) {
 			foreach ( $v1_names as $v1_name ) {

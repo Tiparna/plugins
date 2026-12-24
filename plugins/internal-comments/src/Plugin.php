@@ -103,7 +103,7 @@ final class Plugin {
 	public readonly PluginBoot $boundary;
 
 	/**
-	 * The scheduler, which the components and the deactivation callback share.
+	 * The scheduler, which the migration runner and the deactivation callback share.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

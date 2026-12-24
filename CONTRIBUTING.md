@@ -1,6 +1,6 @@
 # Contributing
 
-Changes land here, in pull requests against `trunk`. The plugin mirrors are read-only copies that the split rewrites on every push, so they take neither issues nor pull requests.
+Changes land here, in pull requests against `trunk`. The plugin mirrors are read-only copies that the split rewrites, so they take neither issues nor pull requests.
 
 ## Before opening a pull request
 
