@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+The linked orders box is titled Linked orders for every order type, the note on an order that autocompletion completed reads "Status set by Linked Orders' autocompletion.", and the orders list offers View all linked on an order whose only child was deleted for good.
