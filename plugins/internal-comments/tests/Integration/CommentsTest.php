@@ -89,6 +89,30 @@ final class CommentsTest extends TestCase {
 		self::assertSame( array( array( 'internal_comments/create_comment_data', 'internal_comments/internal_comment/creation_data' ) ), $this->deprecated );
 	}
 
+	// WordPress stores a comment without a type as an ordinary, approved one, which every visitor of the post reads.
+	public function test_a_creation_filter_that_drops_the_type_stores_nothing(): void {
+		global $wpdb;
+		$callbacks = array(
+			static fn (): null => null,
+			static fn ( array $data ): array => \array_intersect_key( $data, \array_flip( array( 'comment_post_ID', 'comment_content' ) ) ),
+		);
+		$count     = static fn (): int => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $wpdb->comments ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts a comment on any post.
+		$before    = $count();
+
+		$created = array();
+		foreach ( $callbacks as $callback ) {
+			add_filter( 'internal_comments/internal_comment/creation_data', $callback );
+			try {
+				$created[] = $this->comment( array( 'comment_content' => 'Secret' ) );
+			} finally {
+				remove_filter( 'internal_comments/internal_comment/creation_data', $callback );
+			}
+		}
+
+		self::assertSame( array( 0, 0 ), $created );
+		self::assertSame( $before, $count() );
+	}
+
 	public function test_a_comment_reads_as_internal_by_its_type(): void {
 		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );

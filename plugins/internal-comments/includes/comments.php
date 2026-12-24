@@ -73,7 +73,7 @@ function tiparna_ic_is_selected_post_type( ?int $post_id = null ): bool {
 }
 
 /**
- * Stores an internal comment by an author, the current user by default, and returns its id, or null when it could not be stored or its parent is not an internal comment of its post.
+ * Stores an internal comment by an author, the current user by default, and returns its id, or null when it could not be stored, a filter took its type from it or its parent is not an internal comment of its post.
  *
  * @api
  *
@@ -113,7 +113,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 	$data = apply_filters_deprecated( 'internal_comments/create_comment_data', array( $data ), '2.0.0', 'internal_comments/internal_comment/creation_data' );
 
 	/**
-	 * Filters the fields of an internal comment before it is stored.
+	 * Filters the fields of an internal comment before it is stored, which it is only while its comment_type stays.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -121,6 +121,9 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 	 * @param   array<string, mixed> $data The comment's fields, as wp_insert_comment() takes them unslashed, and its comment_meta.
 	 */
 	$data = apply_filters( 'internal_comments/internal_comment/creation_data', $data );
+	if ( Comments::TYPE !== ( $data['comment_type'] ?? null ) ) { // WordPress would store it as an ordinary, approved comment, on no post where a callback returned nothing.
+		return null;
+	}
 
 	// A reply under anything but an internal comment of its own post shows in no thread and takes its privacy from that parent, while '' and false mean no parent.
 	$parent    = $data['comment_parent'] ?? 0;
