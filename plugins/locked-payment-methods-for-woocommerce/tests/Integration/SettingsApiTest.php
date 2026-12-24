@@ -93,9 +93,10 @@ final class SettingsApiTest extends TestCase {
 		self::assertTrue( dws_lpmwc_validate_setting( null, 'unlock-via-user-meta', 'general' ) );
 		self::assertFalse( dws_lpmwc_validate_setting( 'maybe', 'remove-data-uninstall', 'plugin' ) );
 		self::assertSame( array( 'bacs' ), dws_lpmwc_validate_setting( array( 'bacs', 7 ), 'general/locked-payment-methods' ) );
+		self::assertSame( array( 'cod' ), dws_lpmwc_validate_setting( 'cod', 'general/locked-payment-methods' ) );
 		self::assertSame( array( 'administrator', 'shop_manager' ), dws_lpmwc_validate_setting( null, 'full-access-user-roles', 'general' ) );
-		self::assertNull( dws_lpmwc_validate_setting( 'yes', 'unlock-via-user-role', 'unknown' ) );
-		self::assertSame( \array_fill( 0, 5, array( 'dws_lpmwc_validate_setting', '' ) ), $this->deprecated );
+		self::assertSame( 'yes', dws_lpmwc_validate_setting( 'yes', 'unlock-via-user-role', 'unknown' ) );
+		self::assertSame( \array_fill( 0, 6, array( 'dws_lpmwc_validate_setting', '' ) ), $this->deprecated );
 	}
 
 	public function test_a_read_of_the_locked_list_names_what_answers_for_it(): void {

@@ -389,7 +389,7 @@ function dws_lowc_create_linked_child( int $parent_id, array $args = array() ): 
  * @return      mixed
  */
 function dws_lowc_get_raw_setting( string $field_id, ?string $group = null ): mixed {
-	$key = Options::find_v1_setting( $field_id, $group )['key'];
+	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
 	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
 
 	return is_null( $key ) ? null : get_option( $key, null );
@@ -412,12 +412,12 @@ function dws_lowc_get_raw_setting( string $field_id, ?string $group = null ): mi
  * @return      mixed
  */
 function dws_lowc_get_validated_setting( string $field_id, ?string $group = null ): mixed {
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ) ) );
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
 	return Options::read_setting( $field_id, $group );
 }
 
 /**
- * Returns a value validated as the given built-in setting stores it, or the value itself for any other field.
+ * Returns a value validated as the plugin validates the given built-in setting, or the value itself for any other field.
  *
  * @api
  *
@@ -433,5 +433,7 @@ function dws_lowc_get_validated_setting( string $field_id, ?string $group = null
  */
 function dws_lowc_validate_setting( mixed $value, string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
-	return Options::validate_setting( $value, Options::find_v1_setting( $field_id, $group )['key'] );
+	$setting = Options::find_v1_setting( $field_id, $group );
+
+	return is_null( $setting ) ? $value : Options::validate_setting( $value, $setting['key'] );
 }

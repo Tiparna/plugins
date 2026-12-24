@@ -96,7 +96,8 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( 7, dws_lowc_validate_setting( '7', 'general/max-depth' ) );
 		self::assertTrue( dws_lowc_validate_setting( 'yes', 'autocomplete-descendants', 'general' ) );
 		self::assertFalse( dws_lowc_validate_setting( 'maybe', 'remove-data-uninstall', 'plugin' ) );
-		self::assertSame( \array_fill( 0, 4, array( 'dws_lowc_validate_setting', '' ) ), $this->deprecated );
+		self::assertSame( 'yes', dws_lowc_validate_setting( 'yes', 'autocomplete-descendants', 'unknown' ) );
+		self::assertSame( \array_fill( 0, 5, array( 'dws_lowc_validate_setting', '' ) ), $this->deprecated );
 	}
 
 	// v1 fired its section filter only for a read through the section, which names the group in the field id. The depth's filters give way to the child-creation decision.

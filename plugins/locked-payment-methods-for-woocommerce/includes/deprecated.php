@@ -432,7 +432,7 @@ function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = nul
 }
 
 /**
- * Returns a value validated as the given built-in setting stores it, the value itself for any other field, or null for a group v1 did not have.
+ * Returns a value validated as the plugin validates the given built-in setting, or the value itself for any other field.
  *
  * @api
  *
@@ -450,7 +450,7 @@ function dws_lpmwc_validate_setting( mixed $value, string $field_id, ?string $gr
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$setting = Options::find_v1_setting( $field_id, $group );
 
-	return is_null( $setting ) ? null : Options::validate_setting( $value, $setting['key'] );
+	return is_null( $setting ) ? $value : Options::validate_setting( $value, $setting['key'] );
 }
 
 /**
