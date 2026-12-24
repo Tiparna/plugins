@@ -208,7 +208,7 @@ final class CommentsTest extends TestCase {
 
 		self::assertSame( array( (string) $open ), $ids( $read ) );
 		self::assertSame( array( (string) $shown ), $ids( $read[0]->get_children() ) );
-		self::assertSame( array( (string) $hidden, (string) $shown ), $ids( $all[0]->get_children() ) );
+		self::assertEqualsCanonicalizing( array( (string) $hidden, (string) $shown ), $ids( $all[0]->get_children() ) ); // WordPress orders replies by their second alone.
 	}
 
 	public function test_trashing_an_internal_comment_trashes_its_replies_and_restoring_it_restores_them(): void {
