@@ -93,11 +93,6 @@
 			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce packages-update"
 		],
 
-		"plugins:format:php": [
-			"@composer --working-dir=plugins/linked-orders-for-woocommerce format:php",
-			"@composer --working-dir=plugins/internal-comments format:php",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce format:php"
-		],
 		"plugins:lint:php": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce lint:php",
 			"@composer --working-dir=plugins/internal-comments lint:php",

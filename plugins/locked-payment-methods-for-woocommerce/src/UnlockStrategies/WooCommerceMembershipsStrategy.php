@@ -7,7 +7,6 @@ use Tiparna\LockedPaymentMethods\EditScreen\Hosts\MembershipPlanTab;
 use Tiparna\LockedPaymentMethods\EditScreen\Stores\GrantsStore;
 use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
@@ -45,7 +44,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	 *
 	 * @var     string
 	 */
-	protected const string FORM = Plugin::PREFIX . '_membership_plan';
+	protected const string FORM = 'tiparna_lpmwc_membership_plan';
 
 	// endregion
 
@@ -174,7 +173,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	// region METHODS
 
 	/**
-	 * Returns whether WooCommerce Memberships is active at the oldest version v1 supported.
+	 * Returns whether WooCommerce Memberships is active at the oldest version v1 supported or later.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

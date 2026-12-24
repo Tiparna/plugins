@@ -7,13 +7,13 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 #[Group( 'multisite' )]
 final class MultisiteTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RunsRequestsTrait;
 
 	public function test_the_plugin_boots_on_another_site_of_the_network_and_stores_its_settings_there(): void {
@@ -56,13 +56,7 @@ final class MultisiteTest extends TestCase {
 		$user = 0;
 
 		try {
-			$user     = self::insert_user(
-				array(
-					'user_login' => 'lpm-multisite-grants',
-					'user_pass'  => 'password',
-					'user_email' => 'lpm-multisite-grants@example.org',
-				)
-			);
+			$user     = self::create_user( 'lpm-multisite-grants', 'subscriber' );
 			$strategy = tiparna_lpmwc_get_unlock_strategy( 'user_profile' );
 			self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, $strategy );
 
@@ -81,6 +75,7 @@ final class MultisiteTest extends TestCase {
 			if ( 0 !== $user ) {
 				wpmu_delete_user( $user );
 			}
+
 			wp_delete_site( $site_id );
 		}
 	}
@@ -103,13 +98,7 @@ final class MultisiteTest extends TestCase {
 		add_action( 'locked_payment_methods_for_woocommerce/grants/updated', $record, 10, 3 );
 
 		try {
-			$user = self::insert_user(
-				array(
-					'user_login' => 'lpm-multisite-profile',
-					'user_pass'  => 'password',
-					'user_email' => 'lpm-multisite-profile@example.org',
-				)
-			);
+			$user = self::create_user( 'lpm-multisite-profile', 'subscriber' );
 			update_blog_option( $site_id, Options::LOCKED_METHODS, array( 'cod' ) );
 			wp_set_current_user( 1 );
 
@@ -132,6 +121,7 @@ final class MultisiteTest extends TestCase {
 			if ( 0 !== $user ) {
 				wpmu_delete_user( $user );
 			}
+
 			wp_delete_site( $site_id );
 		}
 	}

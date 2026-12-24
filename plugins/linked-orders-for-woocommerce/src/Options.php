@@ -120,9 +120,9 @@ final class Options {
 	}
 
 	/**
-	 * Returns a setting's group without its '-settings' suffix, its field id and its option, which is null for a group v1 did not have.
+	 * Returns a setting's group without its '-settings' suffix, its field id and its option, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/max-depth', and a field an extension adds to a group lives in the option tiparna_lowc_{group}_{field}. An id read without a group that names none has an empty group.
+	 * As in v1, a read without a group names the group in the field id, such as 'general/max-depth', and a field an extension adds to a group lives in the option tiparna_lowc_{group}_{field}.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -130,18 +130,24 @@ final class Options {
 	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
 	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
 	 *
-	 * @return  array{0: string, 1: string, 2: string|null}
+	 * @return  array{group: string, field: string, key: string}|null
 	 */
-	public static function find_v1_setting( string $field_id, ?string $group ): array {
+	public static function find_v1_setting( string $field_id, ?string $group ): ?array {
 		if ( \is_null( $group ) ) {
-			list( $group, $field_id ) = \array_pad( \explode( '/', $field_id, 2 ), -2, '' );
+			$parts = \explode( '/', $field_id, 2 );
+			if ( 2 !== \count( $parts ) ) {
+				return null;
+			}
+
+			list( $group, $field_id ) = $parts;
 		}
 
-		if ( '-settings' === \substr( $group, -9 ) ) {
-			$group = \substr( $group, 0, -9 );
-		}
-
-		return array( $group, $field_id, isset( self::V1_SETTINGS[ $group ] ) ? self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_lowc_{$group}_$field_id" : null );
+		$group = \str_ends_with( $group, '-settings' ) ? \substr( $group, 0, -9 ) : $group;
+		return isset( self::V1_SETTINGS[ $group ] ) ? array(
+			'group' => $group,
+			'field' => $field_id,
+			'key'   => self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_lowc_{$group}_$field_id",
+		) : null;
 	}
 
 	/**
@@ -158,19 +164,16 @@ final class Options {
 	 * @return  mixed
 	 */
 	public static function read_setting( string $field_id, ?string $group ): mixed {
-		list( $group_id, $id, $key ) = self::find_v1_setting( $field_id, $group );
-		if ( \is_null( $key ) && ! \is_null( $group ) ) {
-			return null;
-		}
-
+		$setting     = self::find_v1_setting( $field_id, $group );
+		$key         = $setting['key'] ?? null;
 		$replacement = match ( $key ) {
 			null            => 'get_option',
 			self::MAX_DEPTH => 'linked_orders_for_woocommerce/node/can_create_child',
-			default         => "option_{$key}",
+			default         => "option_$key",
 		};
 
 		$value = null;
-		if ( ! \is_null( $key ) ) {
+		if ( ! \is_null( $setting ) ) {
 			/**
 			 * Filters a setting's validated value.
 			 *
@@ -181,7 +184,7 @@ final class Options {
 			 * @param       mixed  $value    The validated value.
 			 * @param       string $field_id The field's v1 id.
 			 */
-			$value = apply_filters_deprecated( "linked_orders_for_woocommerce/{$group_id}_settings/get_validated_option_value", array( self::validate_setting( get_option( $key, null ), $key ), $id ), '2.0.0', $replacement );
+			$value = apply_filters_deprecated( "linked_orders_for_woocommerce/{$setting['group']}_settings/get_validated_option_value", array( self::validate_setting( get_option( $setting['key'], null ), $setting['key'] ), $setting['field'] ), '2.0.0', $replacement );
 		}
 
 		if ( ! \is_null( $group ) ) {
@@ -202,17 +205,17 @@ final class Options {
 	}
 
 	/**
-	 * Returns a value validated as v1 validated the given setting, or the value itself for any other option.
+	 * Returns a value validated as the plugin validates the given setting, or the value itself for any other option.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   mixed       $value The value to validate.
-	 * @param   string|null $key   The setting's option.
+	 * @param   mixed  $value The value to validate.
+	 * @param   string $key   The setting's option.
 	 *
 	 * @return  mixed
 	 */
-	public static function validate_setting( mixed $value, ?string $key ): mixed {
+	public static function validate_setting( mixed $value, string $key ): mixed {
 		return match ( $key ) {
 			self::MAX_DEPTH                       => \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) self::DEFAULTS[ $key ], 1 ),
 			self::AUTOCOMPLETE, self::DELETE_DATA => \filter_var( $value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ], \FILTER_VALIDATE_BOOL ),
@@ -232,7 +235,7 @@ final class Options {
 	 * @return      string
 	 */
 	public static function get_v1_read_replacement( ?string $key ): string {
-		return \is_null( $key ) ? 'get_option()' : "get_option() on {$key}";
+		return \is_null( $key ) ? 'get_option()' : "get_option() on $key";
 	}
 
 	// endregion

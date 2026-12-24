@@ -4,6 +4,7 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
@@ -19,7 +20,7 @@ use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra' );
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra', 'internal_comments_version', 'tiparna_ic_capabilities' );
 
 	#[After]
 	protected function restore_the_revision(): void {
@@ -33,6 +34,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::OPTIONS as $row ) {
 			delete_option( $row );
 		}
+
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
 		do_action( 'internal_comments/migration/run' ); // A batched step runs only from the runner's scheduled hook.
@@ -42,6 +44,7 @@ final class MigrationsTest extends TestCase {
 			self::assertSame( $default, get_option( $row ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 		}
+
 		self::assertFalse( get_option( 'dws-internal-comments_general' ) );
 	}
 
@@ -56,6 +59,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
 			delete_option( $row );
 		}
+
 		update_option( 'dws-internal-comments_general', $general );
 		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'yes' ) );
 
@@ -157,6 +161,7 @@ final class MigrationsTest extends TestCase {
 		while ( new CommentMove()->process_batch() ) {
 			continue;
 		}
+
 		$cached = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
@@ -220,6 +225,23 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
+	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
+		global $wpdb;
+		update_option( 'internal_comments_version', array( 'v1' => '["insert_dws_internal_comments"]' ) );
+		delete_option( 'tiparna_ic_capabilities' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_ic_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_ic_capabilities could not be stored.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
 	// v1's premium edition recorded revisions on any comment, and WordPress serves a comment's meta from its cache.
 	public function test_the_fourth_step_renames_v1s_comment_meta_and_leaves_other_meta(): void {
 		$comment = (int) wp_insert_comment( array( 'comment_content' => 'Annotated' ) );
@@ -234,6 +256,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( $meta as $key => $value ) {
 			add_comment_meta( $comment, $key, $value );
 		}
+
 		get_comment_meta( $comment );
 
 		try {
@@ -280,20 +303,14 @@ final class MigrationsTest extends TestCase {
 			)
 		);
 
-		$insert = static function ( string $type, string $status ) use ( $wpdb, $post ): int {
-			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for v1, which ran without the plugin's guards.
-				$wpdb->comments,
-				array(
-					'comment_post_ID'  => $post,
-					'comment_type'     => $type,
-					'comment_approved' => $status,
-					'comment_content'  => "$type $status",
-					'comment_date'     => current_time( 'mysql' ),
-					'comment_date_gmt' => current_time( 'mysql', true ),
-				)
-			);
-			return (int) $wpdb->insert_id;
-		};
+		$insert = static fn ( string $type, string $status ): int => (int) wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post,
+				'comment_type'     => $type,
+				'comment_approved' => $status,
+				'comment_content'  => "$type $status",
+			)
+		);
 
 		$approved = $insert( 'dws_internal', '1' );
 		$pending  = $insert( 'dws_internal', '0' );
@@ -317,6 +334,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( array( $approved, $pending, $trashed ) as $moved ) {
 			self::assertSame( Comments::TYPE, get_comment( $moved )?->comment_type );
 		}
+
 		self::assertSame( 'comment', get_comment( $public )?->comment_type );
 		self::assertSame( '1', get_comment( $public )?->comment_approved );
 		self::assertSame( '1', get_comment( $note )?->comment_approved );
@@ -334,6 +352,34 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( (array) wp_count_comments(), $cached );
 
 		wp_delete_post( $post, true );
+	}
+
+	public static function comment_reads(): array {
+		return array(
+			'last-id' => array( 'SELECT MAX(comment_ID)' ),
+			'rows'    => array( 'SELECT comment_ID, comment_post_ID' ),
+		);
+	}
+
+	// A read that failed unnoticed would pass over v1's comments, which would then stay hidden for good.
+	#[DataProvider( 'comment_reads' )]
+	public function test_the_move_throws_when_the_comments_cannot_be_read( string $read ): void {
+		global $wpdb;
+		$post       = wp_insert_post( array( 'post_title' => 'Unread' ) );
+		$fail       = static fn ( string $query ): string => \str_starts_with( $query, $read ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		wp_insert_comment( array( 'comment_post_ID' => $post ) );
+		delete_option( 'tiparna_ic_v1_comments_cursor' );
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The comments after id 0 could not be read.' ) );
+			new CommentMove()->process_batch();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+			wp_delete_post( $post, true );
+		}
 	}
 
 	// Each call moves one window of ids from the stored cursor, so ids far apart take a call each, and a later call resumes from the cursor.

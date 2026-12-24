@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4, and declares compatibility with WooCommerce's order tables.

@@ -135,12 +135,89 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( 'processing', wc_get_order( $grandchild->get_id() )->get_status() );
 	}
 
+	#[DataProvider( 'storages' )]
+	public function test_the_status_filter_receives_an_order_as_the_filter_before_it_saved_it( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		list( $root, $child ) = $this->create_tree();
+
+		$hold     = static function ( bool $should, int $order_id ) use ( $child ): bool {
+			if ( $child->get_id() === $order_id ) {
+				wc_get_order( $order_id )->update_status( 'on-hold' );
+			}
+
+			return $should;
+		};
+		$received = array();
+		$record   = static function ( string $status, \WC_Order $order ) use ( &$received ): string {
+			$received[ $order->get_id() ] = $order->get_status();
+			return $status;
+		};
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $hold, 10, 2 );
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $record, 10, 2 );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $hold );
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $record );
+		}
+
+		self::assertSame( 'on-hold', $received[ $child->get_id() ] );
+	}
+
+	// Completing a trashed, cancelled or refunded order would email its customer about an order the shop gave up, and count its sales.
+	#[DataProvider( 'storages' )]
+	public function test_a_trashed_cancelled_or_refunded_descendant_keeps_its_status_and_its_own_child_is_completed( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		foreach ( array( 'trash', 'cancelled', 'refunded' ) as $status ) {
+			list( $root, $child, $grandchild ) = $this->create_tree();
+			$child_id                          = $child->get_id(); // An order in the trash forgets its id.
+			'trash' === $status ? $child->delete() : $child->update_status( $status );
+
+			$root->update_status( 'completed' );
+
+			self::assertSame( $status, wc_get_order( $child_id )->get_status() );
+			self::assertSame( 'completed', wc_get_order( $grandchild->get_id() )->get_status() );
+		}
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_filter_completes_a_descendant_that_would_keep_its_status( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		list( $root, $child, $grandchild ) = $this->create_tree();
+		$child->update_status( 'cancelled' );
+
+		$defaults = array();
+		$complete = static function ( bool $should, int $order_id ) use ( &$defaults ): bool {
+			$defaults[ $order_id ] = $should;
+			return true;
+		};
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $complete, 10, 2 );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $complete );
+		}
+
+		self::assertSame(
+			array(
+				$root->get_id()       => true,
+				$child->get_id()      => false,
+				$grandchild->get_id() => true,
+			),
+			$defaults
+		);
+		self::assertSame( 'completed', wc_get_order( $child->get_id() )->get_status() );
+	}
+
 	protected function create_tree(): array {
 		$root       = $this->create_order();
 		$child      = $this->create_order();
 		$grandchild = $this->create_order();
 		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 		self::assertTrue( tiparna_lowc_link_orders( $child->get_id(), $grandchild->get_id() ) );
+
 		return array( wc_get_order( $root->get_id() ), wc_get_order( $child->get_id() ), wc_get_order( $grandchild->get_id() ) );
 	}
 }

@@ -9,7 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
@@ -17,7 +18,8 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
 #[CoversClass( UserProfileStrategy::class )]
 final class UserProfileStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
@@ -25,31 +27,20 @@ final class UserProfileStrategyTest extends TestCase {
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_PROFILES, Options::FULL_ACCESS_ROLES );
 
-	protected static array $users = array();
-
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
 		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::create_user( $role );
+			self::$users[ $role ] = self::create_user( \uniqid( "lpm-profiles-$role-" ), $role );
 		}
-		get_userdata( self::$users['editor'] )?->add_cap( 'edit_users' );
-	}
 
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		get_userdata( self::$users['editor'] )?->add_cap( 'edit_users' );
 	}
 
 	// The form evaluates its definition and saves an object once per request, so every row edits a customer of its own.
 	#[Before]
 	protected function create_the_customer(): void {
-		self::$users['customer'] = self::create_user( 'customer' );
+		self::$users['customer'] = self::create_user( \uniqid( 'lpm-profiles-customer-' ), 'customer' );
 		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
 		update_option( Options::FULL_ACCESS_ROLES, array( 'shop_manager' ) );
 	}
@@ -61,6 +52,7 @@ final class UserProfileStrategyTest extends TestCase {
 			delete_user_meta( $user, self::key() );
 			delete_user_meta( $user, 'tiparna_lpmwc_unlocked_payment_methods' );
 		}
+
 		delete_option( 'tiparna_lpmwc_notices' );
 		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ], $_GET['tiparna_lpmwc_unlocked_for_top'], $_GET['tiparna_lpmwc_unlocked_for_bottom'], $_GET['bottom'] );
 		$GLOBALS['pagenow'] = 'index.php';
@@ -415,18 +407,6 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( \array_values( self::$users ), self::queried_users() );
 	}
 
-	protected static function create_user( string $role ): int {
-		$login = \uniqid( "lpm-profiles-$role-" );
-		return self::insert_user(
-			array(
-				'user_login' => $login,
-				'user_pass'  => 'password',
-				'user_email' => "$login@example.org",
-				'role'       => $role,
-			)
-		);
-	}
-
 	public function test_the_grants_step_moves_v1s_user_grants_into_the_sites_lists_and_deletes_every_v1_grant_row(): void {
 		global $wpdb;
 
@@ -486,6 +466,7 @@ final class UserProfileStrategyTest extends TestCase {
 	protected static function strategy(): \Tiparna_LPMWC_Grant_Strategy {
 		$strategy = tiparna_lpmwc_get_unlock_strategy( UserProfileStrategy::ID );
 		self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, $strategy );
+
 		return $strategy;
 	}
 
@@ -494,10 +475,10 @@ final class UserProfileStrategyTest extends TestCase {
 		return $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods';
 	}
 
-
 	protected static function render( int $user_id ): \Dom\HTMLDocument {
 		\ob_start();
 		do_action( 'edit_user_profile', get_userdata( $user_id ) );
+
 		return self::parse( (string) \ob_get_clean() );
 	}
 

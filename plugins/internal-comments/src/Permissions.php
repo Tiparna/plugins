@@ -15,6 +15,40 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @version 2.0.0
  */
 final class Permissions implements ComponentInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The meta capability to see one internal comment, which takes its id.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string SEE_COMMENT = 'see_tiparna_internal_comment';
+
+	/**
+	 * The meta capability to edit one internal comment, which takes its id.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string EDIT_COMMENT = 'edit_tiparna_internal_comment';
+
+	/**
+	 * The meta capability to trash one internal comment, which takes its id.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string TRASH_COMMENT = 'trash_tiparna_internal_comment';
+
+	// endregion
+
 	// region INHERITED METHODS
 
 	/**
@@ -57,10 +91,10 @@ final class Permissions implements ComponentInterface {
 				return $caps;
 			}
 
-			return self::get_unique( \array_merge( map_meta_cap( 'edit_tiparna_internal_comment', $user_id, (int) $comment->comment_ID ), map_meta_cap( 'trash_tiparna_internal_comment', $user_id, (int) $comment->comment_ID ) ) );
+			return $this->get_unique( \array_merge( map_meta_cap( self::EDIT_COMMENT, $user_id, (int) $comment->comment_ID ), map_meta_cap( self::TRASH_COMMENT, $user_id, (int) $comment->comment_ID ) ) );
 		}
 
-		if ( ! \in_array( $cap, array( 'see_tiparna_internal_comment', 'edit_tiparna_internal_comment', 'trash_tiparna_internal_comment' ), true ) ) {
+		if ( ! \in_array( $cap, array( self::SEE_COMMENT, self::EDIT_COMMENT, self::TRASH_COMMENT ), true ) ) {
 			return $caps;
 		}
 
@@ -72,15 +106,15 @@ final class Permissions implements ComponentInterface {
 
 		$is_author = 0 !== $user_id && (int) $comment->user_id === $user_id;
 		$caps      = match ( $cap ) {
-			'see_tiparna_internal_comment'  => $is_author ? array() : array( Capabilities::SEE ),
-			'edit_tiparna_internal_comment' => $is_author ? array( Capabilities::EDIT ) : array( Capabilities::EDIT_OTHERS, Capabilities::SEE ),
-			default                     => array( $is_author ? Capabilities::TRASH : Capabilities::TRASH_OTHERS ),
+			self::SEE_COMMENT  => $is_author ? array() : array( Capabilities::SEE ),
+			self::EDIT_COMMENT => $is_author ? array( Capabilities::EDIT ) : array( Capabilities::EDIT_OTHERS, Capabilities::SEE ),
+			default            => array( $is_author ? Capabilities::TRASH : Capabilities::TRASH_OTHERS ),
 		};
 		if ( array() !== $owners && ! $is_author && ! \in_array( $user_id, $owners, true ) ) {
 			$caps[] = Capabilities::SEE_PRIVATE;
 		}
 
-		return self::get_unique( \array_merge( $caps, map_meta_cap( 'edit_post', $user_id, (int) $comment->comment_post_ID ) ) );
+		return $this->get_unique( \array_merge( $caps, map_meta_cap( 'edit_post', $user_id, (int) $comment->comment_post_ID ) ) );
 	}
 
 	/**
@@ -112,9 +146,9 @@ final class Permissions implements ComponentInterface {
 	public function guard_core_rest_comment( mixed $response, mixed $handler, \WP_REST_Request $request ): mixed {
 		$callback   = \is_array( $handler ) ? ( $handler['callback'] ?? null ) : null;
 		$capability = \is_array( $callback ) && ( $callback[0] ?? null ) instanceof \WP_REST_Comments_Controller ? match ( $callback[1] ?? null ) {
-			'get_item'    => 'see_tiparna_internal_comment',
-			'update_item' => 'edit_tiparna_internal_comment',
-			'delete_item' => 'trash_tiparna_internal_comment',
+			'get_item'    => self::SEE_COMMENT,
+			'update_item' => self::EDIT_COMMENT,
+			'delete_item' => self::TRASH_COMMENT,
 			default       => null,
 		} : null;
 		$comment_id = \is_numeric( $request['id'] ) ? (int) $request['id'] : 0;
@@ -161,7 +195,7 @@ final class Permissions implements ComponentInterface {
 	 *
 	 * @return  list<string>
 	 */
-	protected static function get_unique( array $caps ): array {
+	protected function get_unique( array $caps ): array {
 		return \array_values( \array_unique( $caps ) );
 	}
 

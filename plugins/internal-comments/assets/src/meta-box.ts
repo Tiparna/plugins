@@ -32,12 +32,13 @@ if ( root ) {
 			status.textContent = message;
 			status.classList.toggle( 'is-error', isError );
 		}
+
 		if ( message !== '' ) {
 			speak( message, isError ? 'assertive' : 'polite' );
 		}
 	};
 
-	// A reply's or an edit's error shows inside its form, tied to its field; any other shows on the status line.
+	// A reply's or an edit's error shows inside its form, tied to its field. Any other shows on the status line.
 	let errors = 0;
 	const fail = ( group: HTMLElement, message: string ): void => {
 		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
@@ -48,15 +49,17 @@ if ( root ) {
 			announce( message, true );
 			return;
 		}
+
 		let error = group.querySelector< HTMLElement >(
-			'.tiparna-ic-form__error'
+			'.tiparna-internal-comments-form__error'
 		);
 		if ( ! error ) {
 			error = document.createElement( 'p' );
-			error.className = 'tiparna-ic-form__error';
-			error.id = `tiparna-ic-form-error-${ ++errors }`;
+			error.className = 'tiparna-internal-comments-form__error';
+			error.id = `tiparna-internal-comments-form-error-${ ++errors }`;
 			field.closest( 'p' )?.after( error );
 		}
+
 		error.textContent = message;
 		field.setAttribute( 'aria-invalid', 'true' );
 		field.setAttribute( 'aria-describedby', error.id );
@@ -65,7 +68,9 @@ if ( root ) {
 	};
 
 	const clearError = ( group: HTMLElement ): void => {
-		group.querySelector( '.tiparna-ic-form__error' )?.remove();
+		group
+			.querySelector( '.tiparna-internal-comments-form__error' )
+			?.remove();
 		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
 		field?.removeAttribute( 'aria-invalid' );
 		field?.removeAttribute( 'aria-describedby' );
@@ -84,7 +89,7 @@ if ( root ) {
 	// A form's place in its comment's item: before the list of the comment's replies.
 	const place = ( item: Element, form: HTMLElement ): void => {
 		const replies = item.querySelector(
-			':scope > .tiparna-internal-comments-replies__list'
+			':scope > .tiparna-internal-comment-replies'
 		);
 		if ( replies ) {
 			replies.before( form );
@@ -108,7 +113,8 @@ if ( root ) {
 			);
 			return false;
 		}
-		// The fields stay as sent until the answer clears or replaces them; read-only keeps the focus that disabling would drop.
+
+		// The fields stay as sent until the answer clears or replaces them. Read-only keeps the focus that disabling would drop.
 		const controls = group.querySelectorAll<
 			HTMLButtonElement | HTMLInputElement
 		>( 'button, input' );
@@ -141,8 +147,10 @@ if ( root ) {
 					}
 				} );
 			}
+
 			clearError( group );
 			announce( done );
+
 			return true;
 		} catch ( error ) {
 			fail( group, errorMessage( error ) );
@@ -167,8 +175,10 @@ if ( root ) {
 				)
 			);
 			group.querySelector< HTMLTextAreaElement >( 'textarea' )?.focus();
+
 			return null;
 		}
+
 		return content;
 	};
 
@@ -179,6 +189,17 @@ if ( root ) {
 			) ?? root
 		).focus();
 	};
+
+	const onSubmitKey = (
+		form: HTMLElement,
+		submit: () => Promise< void >
+	): void =>
+		form.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Enter' && ( event.ctrlKey || event.metaKey ) ) {
+				event.preventDefault();
+				void submit();
+			}
+		} );
 
 	// The edit and reply forms are cloned from templates the meta box prints, one open at a time per comment.
 	const openForm = (
@@ -195,6 +216,7 @@ if ( root ) {
 		if ( ! ( fragment instanceof DocumentFragment ) ) {
 			return null;
 		}
+
 		const group = fragment.querySelector< HTMLElement >( '[data-form]' );
 		const textarea =
 			fragment.querySelector< HTMLTextAreaElement >( 'textarea' );
@@ -226,65 +248,54 @@ if ( root ) {
 				if ( ! root.hasAttribute( 'aria-busy' ) ) {
 					close();
 				}
-			} else if (
-				event.key === 'Enter' &&
-				( event.ctrlKey || event.metaKey )
-			) {
-				event.preventDefault();
-				void submit();
 			}
 		} );
+		onSubmitKey( group, submit );
 
 		place( item, group );
 		textarea.focus();
+
 		return textarea;
 	};
 
 	const newForm = root.querySelector< HTMLElement >( '[data-form="new"]' );
-	const postComment = async (): Promise< void > => {
-		if ( ! newForm ) {
-			return;
-		}
-		const content = readContent( newForm );
-		const isPrivate =
-			newForm.querySelector< HTMLInputElement >(
-				'input[type="checkbox"]'
-			)?.checked ?? false;
-		if (
-			content !== null &&
-			( await send(
-				newForm,
-				{
-					path: `/internal-comments/v1/posts/${ postId }/comments`,
-					method: 'POST',
-					data: { content, private: isPrivate },
-				},
-				__( 'Internal comment posted.', 'internal-comments' )
-			) )
-		) {
-			newForm
-				.querySelectorAll< HTMLTextAreaElement | HTMLInputElement >(
-					'textarea, input[type="checkbox"]'
-				)
-				.forEach( ( field ) => {
-					if ( field instanceof HTMLInputElement ) {
-						field.checked = false;
-					} else {
-						field.value = '';
-					}
-				} );
-			newForm.querySelector< HTMLTextAreaElement >( 'textarea' )?.focus();
-		}
-	};
-	newForm
-		?.querySelector( '[data-action="post"]' )
-		?.addEventListener( 'click', () => void postComment() );
-	newForm?.addEventListener( 'keydown', ( event ) => {
-		if ( event.key === 'Enter' && ( event.ctrlKey || event.metaKey ) ) {
-			event.preventDefault();
-			void postComment();
-		}
-	} );
+	const newField = root.querySelector< HTMLTextAreaElement >(
+		'#tiparna-internal-comments-new-comment'
+	);
+	const newPrivate = root.querySelector< HTMLInputElement >(
+		'#tiparna-internal-comments-new-comment-private'
+	);
+	if ( newForm && newField ) {
+		const postComment = async (): Promise< void > => {
+			const content = readContent( newForm );
+			if (
+				content !== null &&
+				( await send(
+					newForm,
+					{
+						path: `/internal-comments/v1/posts/${ postId }/comments`,
+						method: 'POST',
+						data: {
+							content,
+							private: newPrivate?.checked ?? false,
+						},
+					},
+					__( 'Internal comment posted.', 'internal-comments' )
+				) )
+			) {
+				newField.value = '';
+				if ( newPrivate ) {
+					newPrivate.checked = false;
+				}
+
+				newField.focus();
+			}
+		};
+		newForm
+			.querySelector( '[data-action="post"]' )
+			?.addEventListener( 'click', () => void postComment() );
+		onSubmitKey( newForm, postComment );
+	}
 
 	list?.addEventListener( 'click', ( event ) => {
 		const button =
@@ -297,6 +308,7 @@ if ( root ) {
 		if ( ! button || ! item ) {
 			return;
 		}
+
 		const commentId = button.dataset.commentId ?? '';
 		const action = button.dataset.action ?? '';
 		const path = `/internal-comments/v1/comments/${ commentId }`;
@@ -307,7 +319,7 @@ if ( root ) {
 				.then( ( comment ) => {
 					const textarea = openForm(
 						item,
-						'#tiparna-ic-edit-form',
+						'#tiparna-internal-comments-edit-form',
 						commentId,
 						action,
 						( group, content ) =>
@@ -335,7 +347,7 @@ if ( root ) {
 		} else if ( action === 'reply' ) {
 			openForm(
 				item,
-				'#tiparna-ic-reply-form',
+				'#tiparna-internal-comments-reply-form',
 				commentId,
 				action,
 				( group, content ) =>
@@ -355,6 +367,7 @@ if ( root ) {
 			if ( confirmation && ! window.confirm( confirmation ) ) {
 				return;
 			}
+
 			void send(
 				item,
 				{ path, method: 'DELETE' },

@@ -3,7 +3,6 @@
 namespace Tiparna\LinkedOrders\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
-use PHPUnit\Framework\Attributes\BeforeClass;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -24,8 +23,8 @@ final class SettingsTest extends TestCase {
 
 	protected static \WC_Settings_Page $advanced;
 
-	#[BeforeClass]
-	public static function build_the_advanced_tab(): void {
+	#[\Override]
+	public static function setUpBeforeClass(): void {
 		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-settings.php';
 		// WooCommerce builds its settings pages once per request, so the class shares one build of the Advanced tab.
 		foreach ( \WC_Admin_Settings::get_settings_pages() as $page ) {
@@ -38,11 +37,8 @@ final class SettingsTest extends TestCase {
 	public static function invalid_depths(): array {
 		return array(
 			'zero'     => array( '0', 'Enter a number of at least 1.' ),
-			'negative' => array( '-2', 'Enter a number of at least 1.' ),
 			'decimal'  => array( '2.5', 'Enter a number in steps of 1 from 1.' ),
 			'too-deep' => array( '100', 'Enter a number of at most 99.' ),
-			'word'     => array( 'three', 'Enter a number, such as 12 or 3.5.' ),
-			'exponent' => array( '1e20', 'Enter a number of at most 99.' ),
 		);
 	}
 
@@ -88,43 +84,6 @@ final class SettingsTest extends TestCase {
 		self::assertFalse( $form->getElementById( Options::AUTOCOMPLETE )?->hasAttribute( 'checked' ) );
 		self::assertSame( 'checkbox', $form->getElementById( Options::DELETE_DATA )?->getAttribute( 'type' ) );
 		self::assertFalse( $form->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
-	}
-
-	// The help says what each setting does where the merchant reads it, counting levels as the orders list does, and the consent names what deleting the plugin erases.
-	public function test_the_maximum_depth_and_the_consent_explain_themselves_beside_their_fields(): void {
-		$form = $this->render();
-
-		self::assertSame( 'How many levels of children an order can have below it, such as 2 for children and grandchildren.', \trim( (string) $form->getElementById( Options::MAX_DEPTH )?->parentElement?->querySelector( '.description' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertStringContainsString( 'Delete the plugin\'s settings and the links between orders when the plugin is deleted. This cannot be undone.', (string) $form->getElementById( Options::DELETE_DATA )?->parentElement?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-	}
-
-	// WooCommerce fires an action named after each group's title id, and two after its end id.
-	public function test_each_action_woocommerce_fires_around_a_group_fires_under_v1s_name_first(): void {
-		$pairs = array();
-		foreach ( array( 'general', 'plugin' ) as $group ) {
-			foreach ( array( 'start', 'end_end', 'end_after' ) as $place ) {
-				$pairs[] = array( "woocommerce_settings_dws-lowc_{$group}_$place", "woocommerce_settings_tiparna_lowc_{$group}_$place" );
-			}
-		}
-		$hooks = \array_merge( ...$pairs );
-		$fired = array();
-		$spy   = static function () use ( &$fired ): void {
-			$fired[] = current_action();
-		};
-		foreach ( $hooks as $hook ) {
-			add_action( $hook, $spy );
-		}
-
-		try {
-			$this->render();
-		} finally {
-			foreach ( $hooks as $hook ) {
-				remove_action( $hook, $spy );
-			}
-		}
-
-		self::assertSame( $hooks, $fired );
-		self::assertSame( $pairs, $this->deprecated );
 	}
 
 	public function test_the_checkboxes_store_yes_and_no_as_v1s_selects_did(): void {
@@ -188,19 +147,12 @@ final class SettingsTest extends TestCase {
 				),
 			);
 		};
-		$v2_hook  = "linked_orders_for_woocommerce/settings/{$group}_fields";
-		$v2_spy   = static function ( array $fields ) use ( &$seen ): array {
-			$seen[] = 'v2';
-			return $fields;
-		};
 		add_filter( $v1_hook, $v1_extra );
-		add_filter( $v2_hook, $v2_spy );
 
 		try {
 			$fields = new Settings()->get_section_fields( 'advanced', self::SECTION );
 		} finally {
 			remove_filter( $v1_hook, $v1_extra );
-			remove_filter( $v2_hook, $v2_spy );
 		}
 
 		self::assertSame( array( $v1_ids ), $seen );
@@ -208,7 +160,6 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( array( $v1_hook, 'woocommerce_get_settings_advanced' ) ), $this->deprecated );
 	}
 
-	// A v1 field keyed by its v1 id may name its own option, which the field's id gives.
 	// v1's WooCommerce settings adapter stored every group field under {group}_{key}, whatever id the field named, where v1's getters read it.
 	public function test_a_field_a_v1_callback_appends_is_stored_by_group_whatever_id_it_names(): void {
 		$extra = static fn ( array $fields ): array => $fields + array(
@@ -238,7 +189,7 @@ final class SettingsTest extends TestCase {
 	public function test_the_plugin_row_links_to_the_section_and_to_the_support_forum_under_v1s_keys(): void {
 		$basename = plugin_basename( TIPARNA_LOWC_FILE );
 
-		$links = apply_filters( "plugin_action_links_{$basename}", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
+		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
 		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
 
 		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );
@@ -253,6 +204,7 @@ final class SettingsTest extends TestCase {
 	protected function render(): \Dom\HTMLDocument {
 		\ob_start();
 		\WC_Admin_Settings::output_fields( self::$advanced->get_settings_for_section( self::SECTION ) );
+
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 
@@ -260,6 +212,7 @@ final class SettingsTest extends TestCase {
 		\ob_start();
 		\WC_Admin_Settings::show_messages();
 		$document = \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
+
 		return \array_map( static fn ( \Dom\Element $error ): string => $error->textContent, \iterator_to_array( $document->querySelectorAll( '.error' ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 

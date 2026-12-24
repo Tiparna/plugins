@@ -9,13 +9,13 @@
  *
  * @package Tiparna\InternalComments
  *
- * @var     array{comments: list<Tiparna_Internal_Comment>, empty: string} $args The post's top-level comments the user can see, and the note shown where it has none.
+ * @var     array{comments: list<Tiparna_IC_Comment>} $args The post's top-level comments the user can see.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 if ( array() === $args['comments'] ) : ?>
-	<p class="tiparna-internal-comments__empty"><?php echo esc_html( $args['empty'] ); ?></p>
+	<p class="tiparna-internal-comments__empty"><?php esc_html_e( 'No internal comments yet.', 'internal-comments' ); ?></p>
 <?php else : ?>
 	<ul class="tiparna-internal-comments__list">
 		<?php

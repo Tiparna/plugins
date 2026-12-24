@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Capabilities;
-use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
@@ -19,11 +18,9 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notic
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 
 #[CoversClass( GroupsStrategy::class )]
@@ -31,11 +28,9 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class GroupsStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
-	use RecordsDeprecationsTrait;
+	use CreatesUsersTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
-	use RunsRequestsTrait;
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_GROUPS );
 
@@ -43,34 +38,15 @@ final class GroupsStrategyTest extends TestCase {
 
 	protected static AdminNotices $notices;
 
-	protected static array $users = array();
-
 	protected array $groups = array();
 
-	// Groups is off by default, so the booted plugin runs no Groups strategy; the class hooks one of its own, as the plugin does with the switch on.
+	// Groups is off by default, so the booted plugin runs no Groups strategy. The class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
 		self::$notices  = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		self::$strategy = new GroupsStrategy( self::$notices );
 		self::$strategy->register_hooks();
-		foreach ( array( 'administrator', 'shop_manager', 'customer', 'subscriber' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "lpm-groups-$role",
-					'user_pass'  => 'password',
-					'user_email' => "lpm-groups-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'lpm-groups', 'administrator', 'shop_manager', 'customer', 'subscriber' );
 	}
 
 	#[Before]
@@ -84,6 +60,7 @@ final class GroupsStrategyTest extends TestCase {
 			\Groups_Group::delete( $group );
 			delete_option( self::key( $group ) );
 		}
+
 		unset( $_POST['tiparna_lpmwc_group'] );
 		wp_set_current_user( 0 );
 	}
@@ -122,13 +99,6 @@ final class GroupsStrategyTest extends TestCase {
 		self::assertTrue( self::should_lock( 'bacs', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'cod', self::$users['subscriber'] ) );
 		self::assertTrue( self::should_lock( 'cod', 0 ) );
-
-		self::assertFalse( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['customer'] ) );
-		self::assertTrue( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['subscriber'] ) );
-		// A request of its own boots the plugin with the switch off, so no Groups strategy answers there.
-		$off = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_groups( "cod", ' . self::$users['customer'] . ' ) );' );
-		self::assertSame( 'true', $off['last'], $off['output'] );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_groups', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 
 	public function test_the_group_forms_offer_the_locked_methods_to_a_user_with_both_capabilities(): void {
@@ -288,41 +258,6 @@ final class GroupsStrategyTest extends TestCase {
 		self::assertSame( array( array( 'groups', $deleted, array(), array( 'bacs' ) ) ), $this->updates );
 	}
 
-	public function test_the_grants_step_moves_each_v1_group_option_to_the_groups_own_option(): void {
-		$moved  = $this->create_group( 'LPM moved' );
-		$merged = $this->create_group( 'LPM merged' );
-		update_option( "dws-wc-lpm_groups-settings_$moved", array( 'cod' ) );
-		update_option( "dws-wc-lpm_groups-settings_$merged", array( 'cod', 7 ) );
-		update_option( self::key( $merged ), array( 'cheque' ) );
-
-		Migrations::get_steps()[5]();
-		Migrations::get_steps()[5]();
-
-		self::assertSame( array( 'cod' ), get_option( self::key( $moved ) ) );
-		self::assertSame( array( 'cheque', 'cod' ), get_option( self::key( $merged ) ) );
-		self::assertFalse( get_option( "dws-wc-lpm_groups-settings_$moved" ) );
-		self::assertFalse( get_option( "dws-wc-lpm_groups-settings_$merged" ) );
-	}
-
-	public function test_the_grants_step_keeps_v1s_group_option_when_the_groups_own_option_cannot_be_stored(): void {
-		$group = $this->create_group( 'LPM refused' );
-		update_option( "dws-wc-lpm_groups-settings_$group", array( 'cod' ) );
-		$refuse = static fn ( mixed $value, mixed $old ): mixed => $old;
-		add_filter( 'pre_update_option_' . self::key( $group ), $refuse, 10, 2 );
-
-		try {
-			Migrations::get_steps()[5]();
-			self::fail( 'The step stored nothing and still went on.' );
-		} catch ( \RuntimeException ) {
-			self::assertFalse( get_option( self::key( $group ) ) );
-		} finally {
-			remove_filter( 'pre_update_option_' . self::key( $group ), $refuse );
-		}
-
-		self::assertSame( array( 'cod' ), get_option( "dws-wc-lpm_groups-settings_$group" ) );
-		delete_option( "dws-wc-lpm_groups-settings_$group" );
-	}
-
 	protected function create_group( string $name, int $parent_id = 0 ): int {
 		$group          = (int) \Groups_Group::create(
 			array(
@@ -331,14 +266,13 @@ final class GroupsStrategyTest extends TestCase {
 			)
 		);
 		$this->groups[] = $group;
+
 		return $group;
 	}
 
 	protected static function key( int $group_id ): string {
 		return "tiparna_lpmwc_group_{$group_id}_unlocked_payment_methods";
 	}
-
-
 
 	protected static function choices( \Dom\HTMLDocument $form ): array {
 		$choices = array();

@@ -4,15 +4,16 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\PersonalData;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 
 // WordPress's own exporter and eraser query only the public statuses, which leave internal comments out.
-#[CoversNothing]
+#[CoversClass( PersonalData::class )]
 final class PersonalDataTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 
 	protected const string EMAIL = 'ic-privacy-staff@example.org';
 
@@ -23,14 +24,13 @@ final class PersonalDataTest extends TestCase {
 	#[Before]
 	protected function create_fixtures(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		$this->staff = self::insert_user(
+		$this->staff = self::create_user(
+			'ic-privacy-staff',
+			'editor',
 			array(
-				'user_login'   => 'ic-privacy-staff',
-				'user_pass'    => 'password',
 				'user_email'   => self::EMAIL,
 				'user_url'     => 'https://staff.example.org',
 				'display_name' => 'Staff Member',
-				'role'         => 'editor',
 			)
 		);
 		$this->post  = (int) wp_insert_post(
@@ -43,6 +43,7 @@ final class PersonalDataTest extends TestCase {
 
 	#[After]
 	protected function delete_fixtures(): void {
+		wp_set_current_user( 0 );
 		wp_delete_post( $this->post, true );
 		wp_delete_user( $this->staff );
 	}
@@ -79,6 +80,7 @@ final class PersonalDataTest extends TestCase {
 			self::assertInstanceOf( \WP_Comment::class, $stored );
 			self::assertSame( array( 'Anonymous', '', '', '0' ), array( $stored->comment_author, $stored->comment_author_email, $stored->comment_author_url, $stored->user_id ) );
 		}
+
 		self::assertSame( 'Kept', get_comment( $kept )?->comment_content );
 		self::assertSame( 'trash', get_comment( $trashed )?->comment_approved );
 		self::assertSame( self::EMAIL, get_comment( $public )?->comment_author_email, "WordPress's own eraser handles public comments." );
@@ -95,7 +97,7 @@ final class PersonalDataTest extends TestCase {
 			get_user_by( 'id', 1 ) ?: null
 		);
 		$erase  = $this->registered( 'wp_privacy_personal_data_erasers' );
-		$pluck  = static fn ( int $comment, string $field ): array => wp_list_pluck( new \Tiparna_Internal_Comment( $comment )->get_revisions(), $field );
+		$pluck  = static fn ( int $comment, string $field ): array => wp_list_pluck( new \Tiparna_IC_Comment( $comment )->get_revisions(), $field );
 		$keys   = static fn ( int $comment ): array => \array_keys( (array) get_comment_meta( $comment ) );
 		$legacy = \uniqid( (string) $this->staff, true );
 		add_comment_meta( $own, Comments::META_CHANGE_ID, $legacy );
@@ -134,6 +136,7 @@ final class PersonalDataTest extends TestCase {
 			foreach ( (array) get_comment_meta( $comment, Comments::META_CHANGE_ID, false ) as $change_id ) {
 				self::assertTrue( wp_is_uuid( (string) $change_id, 4 ), (string) $change_id );
 			}
+
 			foreach ( $keys( $comment ) as $key ) {
 				self::assertStringNotContainsString( $legacy, $key );
 			}
@@ -150,7 +153,7 @@ final class PersonalDataTest extends TestCase {
 		add_comment_meta( $own, Comments::META_CHANGED_TIME . $legacy, \time() );
 		$erase = $this->registered( 'wp_privacy_personal_data_erasers' );
 		$fail  = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, "'" . Comments::META_CHANGE_ID . "'" ) ? '' : $query;
-		$state = static fn (): array => array( get_comment_meta( $own, Comments::META_CHANGE_ID, false ), new \Tiparna_Internal_Comment( $own )->get_revisions()[0]['content'] ?? null );
+		$state = static fn (): array => array( get_comment_meta( $own, Comments::META_CHANGE_ID, false ), new \Tiparna_IC_Comment( $own )->get_revisions()[0]['content'] ?? null );
 		add_filter( 'query', $fail );
 
 		try {
@@ -158,6 +161,7 @@ final class PersonalDataTest extends TestCase {
 		} finally {
 			remove_filter( 'query', $fail );
 		}
+
 		$kept    = $state();
 		$retried = \call_user_func( $erase, self::EMAIL, 1 );
 		$after   = $state();
@@ -178,6 +182,7 @@ final class PersonalDataTest extends TestCase {
 		for ( $revision = 0; $revision <= 500; $revision++ ) {
 			$rows[] = $wpdb->prepare( '( %d, %s, %s )', $comment, Comments::META_CHANGED_BY . wp_generate_uuid4(), (string) $this->staff );
 		}
+
 		$wpdb->query( "INSERT INTO $wpdb->commentmeta ( comment_id, meta_key, meta_value ) VALUES " . \implode( ', ', $rows ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- Each row is prepared above, and 501 revisions through the meta API would take thousands of queries.
 		wp_cache_delete( $comment, 'comment_meta' );
 		$erase  = $this->registered( 'wp_privacy_personal_data_erasers' );
@@ -199,6 +204,7 @@ final class PersonalDataTest extends TestCase {
 		self::assertIsArray( $registered );
 		self::assertIsString( $registered['internal-comments']['exporter_friendly_name'] ?? $registered['internal-comments']['eraser_friendly_name'] ?? null );
 		self::assertIsCallable( $registered['internal-comments']['callback'] ?? null );
+
 		return $registered['internal-comments']['callback'];
 	}
 

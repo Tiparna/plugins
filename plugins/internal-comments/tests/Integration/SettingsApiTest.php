@@ -60,7 +60,7 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( array( 'dws_ic_get_validated_setting', 'get_option()' ), \end( $this->deprecated ) );
 	}
 
-	// v1 read any field of a known group, such as one an extension adds through the group's field filter, which now has a row of its own.
+	// v1 read any field of a known group, such as one an extension adds through the group's field filter, which has a row of its own.
 	public function test_a_field_an_extension_added_to_a_group_reads_from_its_own_row(): void {
 		update_option( 'tiparna_ic_general_extra', 'kept' );
 
@@ -85,8 +85,7 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( array(), $this->deprecated );
 	}
 
-	// v1 read private comments through its group filter and the selected post types raw, and the plugin's own reads still do.
-	public function test_the_private_comments_read_passes_v1s_group_filter_and_the_post_types_read_none(): void {
+	public function test_the_plugins_own_reads_pass_no_v1_value_filter(): void {
 		$hook   = 'internal_comments/general_settings/get_validated_option_value';
 		$answer = static fn ( mixed $value, string $field_id ): mixed => 'post-types' === $field_id ? array( ...$value, 'page' ) : ! $value;
 		update_option( Options::POST_TYPES, array( 'post' ) );
@@ -95,12 +94,12 @@ final class SettingsApiTest extends TestCase {
 
 		try {
 			self::assertSame( array( 'post' ), tiparna_ic_get_selected_post_types() );
-			self::assertTrue( tiparna_ic_are_enabled_private_comments() );
+			self::assertFalse( tiparna_ic_are_enabled_private_comments() );
 		} finally {
 			remove_filter( $hook, $answer );
 		}
 
-		self::assertSame( array( array( $hook, 'option_' . Options::PRIVATE_COMMENTS ) ), $this->deprecated );
+		self::assertSame( array(), $this->deprecated );
 	}
 
 	public static function paths(): array {
@@ -125,7 +124,7 @@ final class SettingsApiTest extends TestCase {
 		);
 	}
 
-	// v1 fired its section filter only for a read through the section, which names the group in the field id; each filter still receives v1's ids, though the value comes from its row.
+	// v1 fired its section filter only for a read through the section, which names the group in the field id. Each filter still receives v1's ids, though the value comes from its row.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, string $filtered, array $deprecated ): void {
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
@@ -140,14 +139,9 @@ final class SettingsApiTest extends TestCase {
 				return 'section';
 			},
 		);
-		$v2      = static function ( mixed $value, string $field_id, string $group ) use ( &$seen ): mixed {
-			$seen[] = array( 'v2', $value, $field_id, $group );
-			return 'v2';
-		};
 		foreach ( $filters as $hook => $filter ) {
 			add_filter( $hook, $filter, 10, 2 );
 		}
-		add_filter( 'internal_comments/settings/validated_value', $v2, 10, 3 );
 
 		try {
 			$value = dws_ic_get_validated_setting( $field_id, $group );
@@ -155,11 +149,31 @@ final class SettingsApiTest extends TestCase {
 			foreach ( $filters as $hook => $filter ) {
 				remove_filter( $hook, $filter );
 			}
-			remove_filter( 'internal_comments/settings/validated_value', $v2 );
 		}
 
 		self::assertSame( $filtered, $value );
 		self::assertSame( $expected, $seen );
 		self::assertSame( array( array( 'dws_ic_get_validated_setting', 'get_option() on ' . Options::PRIVATE_COMMENTS ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'option_' . Options::PRIVATE_COMMENTS ), $deprecated ) ), $this->deprecated );
+	}
+
+	// v1 read every id through the page's filter, so an extension answered for an id no group maps.
+	public function test_a_page_read_of_an_id_no_group_maps_passes_the_v1_page_filter(): void {
+		$seen = array();
+		$page = static function ( mixed $value, string $field_id ) use ( &$seen ): mixed {
+			$seen[] = array( $value, $field_id );
+			return "extension:$field_id";
+		};
+		add_filter( 'internal_comments/settings/get_validated_option_value', $page, 10, 2 );
+
+		try {
+			$values = array( dws_ic_get_validated_setting( 'extension-field' ), dws_ic_get_validated_setting( 'other/field' ), dws_ic_get_validated_setting( 'field', 'other' ) );
+		} finally {
+			remove_filter( 'internal_comments/settings/get_validated_option_value', $page );
+		}
+
+		self::assertSame( array( 'extension:extension-field', 'extension:other/field', null ), $values );
+		self::assertSame( array( array( null, 'extension-field' ), array( null, 'other/field' ) ), $seen );
+		$read = array( 'dws_ic_get_validated_setting', 'get_option()' );
+		self::assertSame( array( $read, array( 'internal_comments/settings/get_validated_option_value', 'get_option' ), $read, array( 'internal_comments/settings/get_validated_option_value', 'get_option' ), $read ), $this->deprecated );
 	}
 }

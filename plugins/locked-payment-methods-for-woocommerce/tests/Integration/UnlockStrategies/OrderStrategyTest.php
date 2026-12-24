@@ -8,14 +8,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\OrderStorageTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
@@ -25,7 +25,8 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class OrderStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use OrderStorageTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
@@ -38,26 +39,15 @@ final class OrderStrategyTest extends TestCase {
 
 	protected static int $admin;
 
-	// Orders are off by default, so the booted plugin runs no order strategy; the class hooks one of its own, as the plugin does with the switch on.
+	// Orders are off by default, so the booted plugin runs no order strategy. The class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php'; // WordPress and WooCommerce load their meta box and screen APIs only in admin requests.
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
-		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
 		$identity       = new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
 		self::$strategy = new OrderStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();
 		add_filter( 'pre_wp_mail', '__return_false' ); // A processing order sends WooCommerce's emails, and the mailer's stderr fails a row in a separate process.
-		self::$admin = self::insert_user(
-			array(
-				'user_login' => 'lpm-orders-admin',
-				'user_pass'  => 'password',
-				'user_email' => 'lpm-orders-admin@example.org',
-				'role'       => 'administrator',
-			)
-		);
+		self::$admin = self::create_user( 'lpm-orders-admin', 'administrator' );
 	}
 
 	#[\Override]
@@ -127,6 +117,7 @@ final class OrderStrategyTest extends TestCase {
 		foreach ( $form->querySelectorAll( 'input[type="checkbox"]' ) as $input ) {
 			$choices[ (string) $input->getAttribute( 'value' ) ] = $input->hasAttribute( 'checked' ) && ! $input->hasAttribute( 'disabled' );
 		}
+
 		self::assertSame(
 			array(
 				'cod'    => true,
@@ -240,73 +231,6 @@ final class OrderStrategyTest extends TestCase {
 		self::assertArrayHasKey( 'cod', $available );
 		self::assertArrayNotHasKey( 'bacs', $available );
 	}
-
-	#[DataProvider( 'storages' )]
-	public function test_the_grants_step_moves_v1s_order_grants_into_the_orders_list( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$moved = $this->create_order();
-		$moved->update_meta_data( '_dws_wc_lpm_grant_access_cod', 'yes' );
-		$moved->update_meta_data( '_dws_wc_lpm_grant_access_bacs', 'no' );
-		$moved->save();
-		$merged = $this->create_order();
-		$merged->update_meta_data( '_dws_wc_lpm_grant_access_cod', 'yes' );
-		$merged->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cheque' ) );
-		$merged->save();
-
-		Migrations::get_steps()[4]();
-		Migrations::get_steps()[4]();
-
-		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $moved->get_id() ) );
-		self::assertSame( array( 'cheque', 'cod' ), self::$strategy->get_granted_ids( $merged->get_id() ) );
-		foreach ( array( $moved, $merged ) as $order ) {
-			$keys = \array_map( static fn ( \WC_Meta_Data $meta ): string => (string) $meta->get_data()['key'], wc_get_order( $order->get_id() )->get_meta_data() );
-			self::assertSame( array(), \array_values( \array_filter( $keys, static fn ( string $key ): bool => \str_starts_with( $key, '_dws_wc_lpm_' ) ) ) );
-		}
-	}
-
-	public function test_the_grants_step_throws_when_it_cannot_tell_whether_an_order_table_exists(): void {
-		global $wpdb;
-
-		$fail       = static fn ( string $query ): string => \str_starts_with( \ltrim( $query ), 'SHOW TABLES' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The v1 order grants could not be read.' ) );
-			Migrations::get_steps()[4]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_a_grants_step_whose_write_fails_keeps_v1s_grants_for_its_retry( bool $hpos, bool $sync ): void {
-		global $wpdb;
-
-		$this->use_storage( $hpos, $sync );
-		$order = $this->create_order();
-		$order->update_meta_data( '_dws_wc_lpm_grant_access_cod', 'yes' );
-		$order->save();
-		$refuse     = static fn ( string $query ): string => \str_contains( $query, "'_tiparna_lpmwc_unlocked_payment_methods'" ) && \preg_match( '/^\s*(INSERT|UPDATE)/i', $query ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $refuse );
-
-		$failed = false;
-		try {
-			Migrations::get_steps()[4]();
-		} catch ( \RuntimeException ) {
-			$failed = true;
-		} finally {
-			remove_filter( 'query', $refuse );
-			$wpdb->suppress_errors( $suppressed );
-		}
-
-		self::assertTrue( $failed );
-		self::assertSame( 'yes', wc_get_order( $order->get_id() )->get_meta( '_dws_wc_lpm_grant_access_cod' ) );
-		Migrations::get_steps()[4]();
-		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $order->get_id() ) );
-	}
-
 
 	protected static function save( int $order_id, array|string $methods ): void {
 		$_POST[ self::FORM ]            = array( 'tiparna_lpmwc_unlocked_payment_methods' => $methods );

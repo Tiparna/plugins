@@ -8,36 +8,17 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Permissions;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 
 #[CoversClass( Permissions::class )]
 final class PermissionsTest extends TestCase {
-	use InsertsUsersTrait;
-
-	protected static array $users = array();
+	use CreatesUsersTrait;
 
 	protected array $posts = array();
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		foreach ( array( 'administrator', 'editor', 'author', 'subscriber' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-permissions-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-permissions-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-permissions', 'administrator', 'editor', 'author', 'subscriber' );
 	}
 
 	#[After]
@@ -45,6 +26,7 @@ final class PermissionsTest extends TestCase {
 		foreach ( $this->posts as $post ) {
 			wp_delete_post( $post, true );
 		}
+
 		wp_set_current_user( 0 );
 	}
 
@@ -83,6 +65,7 @@ final class PermissionsTest extends TestCase {
 			get_role( 'author' )?->remove_cap( Capabilities::EDIT );
 			get_role( 'author' )?->remove_cap( Capabilities::TRASH );
 		}
+
 		self::assertTrue( user_can( self::$users['administrator'], 'edit_tiparna_internal_comment', $own ) );
 		self::assertTrue( user_can( self::$users['administrator'], 'trash_tiparna_internal_comment', $own ) );
 	}
@@ -203,7 +186,7 @@ final class PermissionsTest extends TestCase {
 		$post    = $this->post( 'author' );
 		$open    = $this->comment( $post, 'author' );
 		$private = $this->comment( $post, 'author', array( 'comment_meta' => array( Comments::META_PRIVATE => 'yes' ) ) );
-		$ids     = static fn ( array $comments ): array => \array_map( static fn ( \Tiparna_Internal_Comment $comment ): int => (int) $comment->comment_ID, \array_values( $comments ) );
+		$ids     = static fn ( array $comments ): array => \array_map( static fn ( \Tiparna_IC_Comment $comment ): int => (int) $comment->comment_ID, \array_values( $comments ) );
 
 		wp_set_current_user( self::$users['editor'] );
 		self::assertSame( array( $open ), $ids( tiparna_ic_get_internal_comments( $post ) ) );
@@ -360,6 +343,7 @@ final class PermissionsTest extends TestCase {
 			foreach ( $woocommerce as $callback ) {
 				add_action( 'wp_ajax_replyto-comment', $callback['function'], -1, $callback['accepted_args'] );
 			}
+
 			remove_filter( 'wp_doing_ajax', '__return_true' );
 			remove_filter( 'wp_die_ajax_handler', $stop );
 		}
@@ -388,6 +372,7 @@ final class PermissionsTest extends TestCase {
 			)
 		);
 		$this->posts[] = $post;
+
 		return $post;
 	}
 

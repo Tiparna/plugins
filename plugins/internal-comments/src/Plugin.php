@@ -2,10 +2,9 @@
 
 namespace Tiparna\InternalComments;
 
-use Tiparna\InternalComments\Scoped\DI\ContainerBuilder;
+use Tiparna\InternalComments\Scoped\DI\Container;
 use Tiparna\InternalComments\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Logging\ErrorLogLogger;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
@@ -27,7 +26,7 @@ final class Plugin {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The plugin's slug, which is also its text domain and its log source.
+	 * The plugin's slug, which is also its text domain, its log source and, in snake case, the root of its hook names.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -37,7 +36,7 @@ final class Plugin {
 	public const string SLUG = 'internal-comments';
 
 	/**
-	 * The prefix of the plugin's hook names, options, transients and scheduled jobs.
+	 * The prefix of the names the plugin stores its data under, and its Action Scheduler group.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -83,7 +82,7 @@ final class Plugin {
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-internal-comments_' ),
 		'options'                   => array( 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ),
 		'comment_types'             => array( 'tiparna_internal', 'dws_internal' ),
-		'meta_prefixes'             => array( 'comment' => array( '_tiparna_ic_', '_dws_ic_' ) ),
+		'meta_prefixes'             => array( 'comment' => array( '_' . self::PREFIX . '_', '_dws_ic_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
 		'user_meta_global'          => array( '_internal_comments_admin_notices' ),
@@ -104,7 +103,7 @@ final class Plugin {
 	public readonly PluginBoot $boundary;
 
 	/**
-	 * The scheduler, which the components and the deactivation callback share.
+	 * The scheduler, which the migration runner and the deactivation callback share.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -165,8 +164,8 @@ final class Plugin {
 	 */
 	public function __construct() {
 		$this->identity  = new PluginIdentity( TIPARNA_IC_FILE, self::SLUG, self::PREFIX );
-		$this->logger    = new ErrorLogLogger( $this->identity );
-		$this->scheduler = new Scheduler( $this->identity );
+		$this->logger    = new ErrorLogLogger( $this->identity, \defined( 'TIPARNA_IC_DEBUG' ) && \filter_var( \constant( 'TIPARNA_IC_DEBUG' ), \FILTER_VALIDATE_BOOL ) ? 'debug' : null );
+		$this->scheduler = new Scheduler( $this->identity, $this->logger );
 		$this->boundary  = new PluginBoot( $this->identity, $this->logger );
 	}
 
@@ -195,21 +194,7 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function deactivate(): void {
-		foreach ( array( 'cron_hooks', 'as_hooks' ) as $kind ) {
-			foreach ( self::FOOTPRINT[ $kind ] ?? array() as $hook ) {
-				$unscheduled = $this->scheduler->unschedule_hook( $hook );
-				if ( true !== $unscheduled ) {
-					$this->logger->warning(
-						'Could not unschedule {hook} on deactivation: {error}',
-						array(
-							'hook'      => $hook,
-							'error'     => $unscheduled->get_error_message(),
-							'exception' => $unscheduled->get_error_data(),
-						)
-					);
-				}
-			}
-		}
+		$this->scheduler->unschedule_footprint( self::FOOTPRINT );
 	}
 
 	// endregion
@@ -229,35 +214,30 @@ final class Plugin {
 		$this->migrations = new MigrationRunner( $this->identity, Migrations::get_steps(), $this->logger, $this->scheduler );
 		$this->migrations->register_hooks();
 
-		$this->kernel = new PluginKernel( new ContainerBuilder()->addDefinitions( $this->get_definitions( $this->identity, $this->logger, $this->scheduler ) )->build() );
+		$this->kernel = new PluginKernel( new Container( $this->get_definitions() ) );
 
-		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name, so where v1 ran they wait until the first migration step has renamed its capabilities.
+		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name and a removal, so where v1 ran they wait until the first migration step has carried its capabilities and grants over.
 		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'internal_comments_version' );
 		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
+
 		return true;
 	}
 
 	/**
-	 * Returns the container's definitions of the services the root builds, which the kernel's components share.
+	 * Returns the objects the container hands out instead of building, keyed by the type a component asks for.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   PluginIdentity     $identity  The plugin's identity.
-	 * @param   PsrLoggerInterface $logger    The plugin's logger.
-	 * @param   Scheduler          $scheduler The plugin's scheduler.
-	 *
-	 * @return  array<string, \Closure(): object>
+	 * @return  array<class-string, object>
 	 */
-	protected function get_definitions( PluginIdentity $identity, PsrLoggerInterface $logger, Scheduler $scheduler ): array {
+	protected function get_definitions(): array {
 		return array(
-			PluginIdentity::class     => static fn (): PluginIdentity => $identity,
-			PsrLoggerInterface::class => static fn (): PsrLoggerInterface => $logger,
-			Scheduler::class          => static fn (): Scheduler => $scheduler,
-			SchedulerInterface::class => static fn (): Scheduler => $scheduler,
-			AdminNotices::class       => static fn (): AdminNotices => new AdminNotices( $identity, $logger ),
-			Assets::class             => static fn (): Assets => new Assets( $identity ),
-			CapabilityGrants::class   => static fn (): CapabilityGrants => new CapabilityGrants( $identity, Capabilities::GRANTS, $logger ),
+			PluginIdentity::class     => $this->identity,
+			PsrLoggerInterface::class => $this->logger,
+			Scheduler::class          => $this->scheduler,
+			SchedulerInterface::class => $this->scheduler,
+			CapabilityGrants::class   => new CapabilityGrants( $this->identity, Capabilities::GRANTS, $this->logger ),
 		);
 	}
 

@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The capabilities unlock_dws_lpm_via_user_profiles, unlock_dws_lpm_via_orders, unlock_dws_lpm_via_groups and unlock_dws_lpm_via_wc_memberships move to the same names with tiparna in place of dws, for every role that holds or is denied one. The update moves them once and no old name keeps working, so code that checks one needs the new name, as does a capability given to a single user.

@@ -76,13 +76,14 @@ final class ChildCreation implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \Tiparna_Order_Node $node The order's node.
+	 * @param   \Tiparna_LOWC_Order_Node $node The order's node.
 	 *
 	 * @return  string
 	 */
-	public static function get_refusal( \Tiparna_Order_Node $node ): string {
+	public static function get_refusal( \Tiparna_LOWC_Order_Node $node ): string {
 		$label  = OrderTypes::get_singular_name( $node->get_post_type() );
 		$number = $node->get_order()->get_order_number();
+
 		return Linking::get_max_depth() <= $node->get_depth()
 			? \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s is at the maximum linked orders depth, set under WooCommerce > Settings > Advanced > Linked Orders.', 'linked-orders-for-woocommerce' ), $label, $number )
 			: \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot have a new linked child.', 'linked-orders-for-woocommerce' ), $label, $number );

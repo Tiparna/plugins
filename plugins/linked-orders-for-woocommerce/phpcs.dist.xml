@@ -35,11 +35,6 @@
 		</properties>
 	</rule>
 
-	<!-- The model class takes the organization's prefix, in the shape of the name v1 gave it. -->
-	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound">
-		<exclude-pattern>*/models/Tiparna_Order_Node\.php</exclude-pattern>
-	</rule>
-
 	<!-- v1 named these constants, which the plugin keeps as deprecated API. -->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
 		<exclude-pattern>*/includes/deprecated\.php</exclude-pattern>

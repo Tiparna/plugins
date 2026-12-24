@@ -2,8 +2,6 @@
 /**
  * Defines the getters through which a peer plugin reads the plugin's slug, name and version.
  *
- * Each reads only the plugin's header, so a getter that is defined still answers when a later include fails.
- *
  * @since   2.0.0
  * @version 2.0.0
  *

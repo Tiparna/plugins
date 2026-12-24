@@ -17,62 +17,47 @@ use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\OrderStorageTrait;
 use Tiparna\InternalComments\Tests\Support\RegistersHooksTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 // Orders live in WooCommerce's order tables, in the posts table, or in both, so each row runs on every storage.
 #[CoversNothing]
 final class OrdersTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use OrderStorageTrait;
 	use RegistersHooksTrait;
+	use RestoresOptionsTrait;
 
-	protected static array $users = array();
-
-	protected array $stored = array();
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
 		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
-		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-orders-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-orders-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-orders', 'administrator', 'shop_manager', 'editor' );
 	}
 
 	#[Before]
 	protected function select_orders(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'shop_order' ) );
+	}
+
+	// WordPress refuses to register a handle twice, so each row's enqueue starts afresh.
+	#[After]
+	protected function unload_the_quick_view(): void {
+		wp_dequeue_script( 'internal-comments-quick-view' );
+		wp_dequeue_style( 'internal-comments-quick-view' );
+		wp_deregister_script( 'internal-comments-quick-view' );
+		wp_deregister_style( 'internal-comments-quick-view' );
 	}
 
 	#[After]
 	protected function restore_settings(): void {
 		global $wp_meta_boxes;
 		$wp_meta_boxes = array();
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
 	}
 
@@ -141,16 +126,35 @@ final class OrdersTest extends TestCase {
 			$loaded = wp_script_is( 'internal-comments-quick-view' );
 		} finally {
 			unset( $GLOBALS['current_screen'] );
-			// WordPress refuses to register a handle twice, so the next row's enqueue starts afresh.
-			wp_dequeue_script( 'internal-comments-quick-view' );
-			wp_dequeue_style( 'internal-comments-quick-view' );
-			wp_deregister_script( 'internal-comments-quick-view' );
-			wp_deregister_style( 'internal-comments-quick-view' );
 		}
 
 		self::assertSame( array( 'order_number', ListColumn::COLUMN ), \array_keys( $columns ) );
 		self::assertStringContainsString( '1 internal comment', $cell );
 		self::assertTrue( $loaded );
+	}
+
+	public static function order_table_actions(): array {
+		return array(
+			'filtered-list' => array( '-1', true ), // The list's form sends the bulk action nobody chose along with a filter or a search.
+			'edit'          => array( 'edit', false ),
+			'new'           => array( 'new', false ),
+		);
+	}
+
+	// The order tables' list shares its hook suffix with the order screen.
+	#[DataProvider( 'order_table_actions' )]
+	public function test_the_quick_view_loads_on_the_order_tables_list_and_not_on_the_order_screen( string $action, bool $expected ): void {
+		$this->use_storage( true, false );
+		wp_set_current_user( self::$users['shop_manager'] );
+		$_GET['action'] = $action;
+
+		try {
+			new ListColumn( self::make_assets() )->enqueue_list_assets( wc_get_page_screen_id( 'shop_order' ) );
+		} finally {
+			unset( $_GET['action'] );
+		}
+
+		self::assertSame( $expected, wp_script_is( 'internal-comments-quick-view' ) );
 	}
 
 	// WooCommerce's v1 to v3 note routes check only that a comment sits on the order, never its type.
@@ -182,6 +186,7 @@ final class OrdersTest extends TestCase {
 			self::assertSame( 404, $deleted->get_status(), $namespace );
 			self::assertSame( 200, rest_do_request( new \WP_REST_Request( 'GET', "$route/$note" ) )->get_status(), $namespace );
 		}
+
 		self::assertInstanceOf( \WP_Comment::class, get_comment( $internal ) );
 	}
 
@@ -268,7 +273,7 @@ final class OrdersTest extends TestCase {
 
 		self::assertSame( 'Order #' . $order->get_order_number(), $title );
 		self::assertSame( 'Plain', $plain );
-		self::assertContains( 'tiparna-ic-order-comment', $classes );
+		self::assertContains( 'tiparna-internal-comments-order-comment', $classes );
 		self::assertNotSame( 'Order #' . $order->get_order_number(), get_the_title( $order->get_id() ), 'Other screens keep the title.' );
 	}
 
@@ -280,6 +285,7 @@ final class OrdersTest extends TestCase {
 		wp_set_current_user( self::$users[ $role ] );
 		$request = new \WP_REST_Request( 'POST', "/internal-comments/v1/posts/$order_id/comments" );
 		$request->set_param( 'content', $content );
+
 		return rest_do_request( $request )->get_status();
 	}
 

@@ -52,6 +52,7 @@ final class CommentsList {
 	public static function get_html( int $post_id ): string {
 		\ob_start();
 		self::render( $post_id );
+
 		return (string) \ob_get_clean();
 	}
 
@@ -71,7 +72,6 @@ final class CommentsList {
 			false,
 			array(
 				'comments' => 'trash' === get_post_status( $post_id ) ? tiparna_ic_get_internal_comments_from_trash_meta( $post_id ) : tiparna_ic_get_internal_comments( $post_id ),
-				'empty'    => __( 'No internal comments yet.', 'internal-comments' ),
 			)
 		);
 	}
@@ -83,7 +83,7 @@ final class CommentsList {
 	 * @version 2.0.0
 	 *
 	 * @param   'new'|'edit'|'reply' $form        The form.
-	 * @param   bool                 $can_private Optional. Whether the current user may mark a new comment private. Default false.
+	 * @param   bool                 $can_private Optional. Whether the current user may mark a new comment private. Default is false.
 	 *
 	 * @return  void
 	 */

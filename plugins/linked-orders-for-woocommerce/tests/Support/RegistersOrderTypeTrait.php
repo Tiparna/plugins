@@ -41,6 +41,7 @@ trait RegistersOrderTypeTrait {
 		$order->set_status( 'pending' );
 		$order->save();
 		$this->orders[] = $order->get_id();
+
 		return $order;
 	}
 
@@ -52,6 +53,7 @@ trait RegistersOrderTypeTrait {
 			unregister_post_type( self::ORDER_TYPE );
 			$GLOBALS['post_type_meta_caps'] = $this->meta_caps;
 		}
+
 		unset( $GLOBALS['wc_order_types'][ self::ORDER_TYPE ] );
 	}
 }

@@ -1,17 +1,17 @@
 name: Bug report
-description: Report a defect in one of the monorepo plugins or the shared scaffold.
+description: Report a defect in one of the plugins or the monorepo's tooling.
 labels: [bug, triage]
 body:
   - type: dropdown
     id: plugin
     attributes:
-      label: Affected plugin (or scaffold)
+      label: Affected plugin or tooling
       options:
         - linked-orders-for-woocommerce
         - internal-comments
         - locked-payment-methods-for-woocommerce
-        - Monorepo scaffold (root composer/npm scripts, wp-env, CI workflows)
-        - Other / unsure
+        - The monorepo's tooling (its Composer and npm scripts, wp-env and CI workflows)
+        - Other or unsure
     validations:
       required: true
 
@@ -24,17 +24,17 @@ body:
         - Composer scoping pipeline (scoper.inc.php, post-autoload-dump)
         - Changelog tooling (composer changelog:* scripts)
         - CI workflows (.github/workflows/)
-        - wp-env / integration / E2E test infrastructure
+        - wp-env and the integration and E2E tests
         - Cross-plugin interactions (multiple plugins active together)
-        - Documentation / readme
-        - Other / unsure
+        - Documentation
+        - Other or unsure
     validations:
       required: true
 
   - type: input
     id: commit
     attributes:
-      label: Monorepo commit / SHA
+      label: Monorepo commit
       placeholder: 'trunk@<sha>'
     validations:
       required: true
@@ -56,7 +56,7 @@ body:
   - type: input
     id: wc-version
     attributes:
-      label: WooCommerce version (if applicable)
+      label: WooCommerce version, if active
       placeholder: 'x.y.z'
 
   - type: textarea
@@ -87,5 +87,5 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant logs / stack traces / CI run URL
+      label: Relevant logs, stack traces or a CI run URL
       render: text

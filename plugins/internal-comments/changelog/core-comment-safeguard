@@ -1,4 +1,4 @@
 Significance: patch
 Type: security
 
-While the plugin is active but cannot boot, WordPress refuses every edit, moderation, trashing and deletion of an internal comment, on its screens and through its REST API, until the plugin has booted and relaxed the internal_comments/core_comment_actions/should_restrict filter, and a comment query that names internal comments returns none until the plugin has booted. Whether or not it has booted, WooCommerce's order-note routes and note deletion refuse internal comments, and comment feeds, core's REST and XML-RPC comment lists and every comment query that names neither their type nor their status leave them out, those 1.2.4 stored approved included.
+Until the plugin has booted, WordPress refuses every edit, moderation, trashing and deletion of an internal comment, and, booted or not, WooCommerce's order-note routes and note deletion refuse internal comments, and comment feeds, core's REST and XML-RPC comment lists and every comment query that names neither their type nor their status leave them out.

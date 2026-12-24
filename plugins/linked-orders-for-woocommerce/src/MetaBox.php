@@ -147,7 +147,7 @@ final class MetaBox implements ComponentInterface {
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/meta_box/after_add_new_child_button.
 		 *
-		 * @param       \Tiparna_Order_Node $node The edited order's node.
+		 * @param       \Tiparna_LOWC_Order_Node $node The edited order's node.
 		 */
 		do_action_deprecated( 'linked_orders_for_woocommerce/metabox_output/after_add_new_child_button', array( $node ), '2.0.0', 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button' );
 
@@ -157,7 +157,7 @@ final class MetaBox implements ComponentInterface {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   \Tiparna_Order_Node $node The edited order's node.
+		 * @param   \Tiparna_LOWC_Order_Node $node The edited order's node.
 		 */
 		do_action( 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button', $node );
 	}

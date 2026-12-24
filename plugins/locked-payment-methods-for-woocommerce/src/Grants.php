@@ -75,7 +75,7 @@ final class Grants {
 	// region METHODS
 
 	/**
-	 * Returns the ids of the payment methods a strategy grants a subject, each once, and none for a strategy without grants or an order before the plugin has booted.
+	 * Returns the ids of the payment methods a strategy grants a subject, each once, and none for a strategy without grants or an order that does not exist.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -93,7 +93,6 @@ final class Grants {
 			WooCommerceMembershipsStrategy::ID => get_post_meta( $subject_id, self::META_KEY, true ),
 			default                            => null,
 		};
-
 		return self::get_strings( $stored );
 	}
 
@@ -148,6 +147,7 @@ final class Grants {
 		if ( ( UserProfileStrategy::ID === $strategy_id && ! get_userdata( $subject_id ) instanceof \WP_User ) || ( OrderStrategy::ID === $strategy_id && \is_null( $order ) ) ) {
 			return new \WP_Error( 'tiparna_lpmwc_subject_not_found', __( 'The user or order does not exist.', 'locked-payment-methods-for-woocommerce' ) );
 		}
+
 		if ( true === $order?->is_paid() ) {
 			return new \WP_Error( 'tiparna_lpmwc_order_paid', __( 'This order is paid, so its unlocked payment methods no longer change.', 'locked-payment-methods-for-woocommerce' ) );
 		}
@@ -189,7 +189,6 @@ final class Grants {
 		 * @param   string[] $previous    The ids of the payment methods granted before.
 		 */
 		do_action( 'locked_payment_methods_for_woocommerce/grants/updated', $strategy_id, $subject_id, $ids, $previous );
-
 		return true;
 	}
 
@@ -199,7 +198,7 @@ final class Grants {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @global  \wpdb $wpdb WordPress's database access.
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @return  string
 	 */

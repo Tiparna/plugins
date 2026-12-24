@@ -48,8 +48,10 @@ final class ListTableTest extends TestCase {
 				remove_all_filters( "manage_{$screen}_columns" );
 				remove_all_actions( "manage_{$screen}_custom_column" );
 			}
+
 			remove_all_actions( "manage_{$type}_posts_custom_column" );
 		}
+
 		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $_GET['_tiparna_lowc_depth'], $_GET['_guest_customer_user'], $_GET['_tiparna_linked_order_id'], $_GET['_customer_user'] );
 		wp_dequeue_script( Plugin::SLUG . '-orders-list-table' );
 		wp_dequeue_style( Plugin::SLUG . '-orders-list-table-icons' );
@@ -95,6 +97,7 @@ final class ListTableTest extends TestCase {
 			$order->set_date_created( \time() + DAY_IN_SECONDS / $depth );
 			$order->save();
 		}
+
 		$this->open_list();
 		$_GET['_tiparna_lowc_depth'] = '2';
 
@@ -196,6 +199,7 @@ final class ListTableTest extends TestCase {
 			$guest->set_billing_email( 'guest-' . $root->get_id() . '@example.com' );
 			$guest->save();
 		}
+
 		$this->open_list();
 
 		$_GET['_tiparna_lowc_depth'] = '1';
@@ -224,6 +228,7 @@ final class ListTableTest extends TestCase {
 			$flagged->update_meta_data( '_tiparna_lowc_test_flag', 'yes' );
 			$flagged->save();
 		}
+
 		$this->open_list();
 		$_GET['_tiparna_lowc_depth'] = '0';
 
@@ -294,6 +299,7 @@ final class ListTableTest extends TestCase {
 			$order->update_meta_data( '_tiparna_lowc_children', $children );
 			$order->save();
 		}
+
 		$this->open_list();
 		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $counted );
 
@@ -325,7 +331,7 @@ final class ListTableTest extends TestCase {
 		self::assertArrayNotHasKey( 'view_all_customer_orders', apply_filters( 'woocommerce_admin_order_actions', array(), $guest ) );
 	}
 
-	// The order tables' editor shares its list's screen, so only the posts storage tells the two apart; a request registers the assets once, so each screen starts without them.
+	// The order tables' editor shares its list's screen, so only the posts storage tells the two apart. A request registers the assets once, so each screen starts without them.
 	#[DataProvider( 'storages' )]
 	public function test_the_list_loads_the_script_and_the_icons_only_on_order_lists_for_a_user_who_sees_the_column( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -336,6 +342,7 @@ final class ListTableTest extends TestCase {
 			wp_deregister_style( Plugin::SLUG . '-orders-list-table-icons' );
 			set_current_screen( $screen );
 			do_action( 'admin_enqueue_scripts', 'edit.php' );
+
 			return wp_script_is( Plugin::SLUG . '-orders-list-table' ) && wp_style_is( Plugin::SLUG . '-orders-list-table-icons' );
 		};
 		$list     = $this->open_list();
@@ -373,6 +380,7 @@ final class ListTableTest extends TestCase {
 		$screen = OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type";
 		set_current_screen( $screen );
 		$GLOBALS['typenow'] = $type;
+
 		return $screen;
 	}
 

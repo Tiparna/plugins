@@ -1,4 +1,4 @@
 Significance: minor
-Type: deprecated
+Type: changed
 
-dws_ic_initialized and dws_ic_initialization_failure fire deprecated, before internal_comments/boot/succeeded and internal_comments/boot/failed; the failure hook passes the Throwable that failed the boot.
+The deprecated dws_ic_initialization_failure action passes the Throwable that failed the boot.

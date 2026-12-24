@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Keeps v1's linking API, which links orders into trees and walks them.
+ * Links orders into trees, creates linked children and walks the trees.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -9,6 +9,7 @@
  */
 
 use Tiparna\LinkedOrders\Linking;
+use Tiparna\LinkedOrders\OrderTypes;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,11 +23,11 @@ defined( 'ABSPATH' ) || exit;
  *
  * @param   mixed $order The order, its post or its id.
  *
- * @return  Tiparna_Order_Node|null
+ * @return  Tiparna_LOWC_Order_Node|null
  */
-function tiparna_lowc_get_order_node( $order ): ?Tiparna_Order_Node {
+function tiparna_lowc_get_order_node( mixed $order ): ?Tiparna_LOWC_Order_Node {
 	try {
-		return new Tiparna_Order_Node( $order );
+		return new Tiparna_LOWC_Order_Node( $order );
 	} catch ( InvalidArgumentException $exception ) {
 		return null;
 	}
@@ -44,7 +45,7 @@ function tiparna_lowc_get_order_node( $order ): ?Tiparna_Order_Node {
  *
  * @return  bool|null
  */
-function tiparna_lowc_is_root_order( $order ): ?bool {
+function tiparna_lowc_is_root_order( mixed $order ): ?bool {
 	$node = tiparna_lowc_get_order_node( $order );
 	return is_null( $node ) ? null : 0 === $node->get_depth();
 }
@@ -87,11 +88,114 @@ function tiparna_lowc_unlink_order( int $child_id ): ?bool {
 }
 
 /**
+ * Creates an order linked as the child of a supported order, with the parent's customer and addresses, and returns its id.
+ *
+ * The creator must create a new order, because a refused link deletes what it returned, so the function refuses the parent and any order with a parent or children before it changes them. An existing order without links that a creator returns is still deleted when the link gives up waiting for another request's. Returns null when the parent is missing or unsupported or the plugin has not booted, or when the creator is not callable or returns no such order, the creator's error when it fails, and an error when the link is refused, after deleting the child.
+ *
+ * @api
+ *
+ * @since   2.0.0
+ * @version 2.0.0
+ *
+ * @param   int                  $parent_id The id of the parent order.
+ * @param   array<string, mixed> $args      Optional. The creator's arguments, which also name the creator under 'create_function'. Default is a pending order for the parent's customer, created by wc_create_order().
+ *
+ * @return  int|WP_Error|null
+ */
+function tiparna_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error|null {
+	$parent = OrderTypes::get_order( $parent_id );
+	if ( ! $parent instanceof WC_Order || ! in_array( $parent->get_type(), tiparna_lowc_get_supported_order_types(), true ) ) {
+		return null;
+	}
+
+	$args = wp_parse_args(
+		$args,
+		array(
+			'status'          => 'pending',
+			'customer_id'     => $parent->get_customer_id(),
+			'created_via'     => 'tiparna-linking',
+			'create_function' => 'wc_create_order',
+		)
+	);
+
+	/**
+	 * Filters the arguments a linked child is created with, which name the creator under 'create_function'.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/linked_order/creation_args.
+	 *
+	 * @param       array<string, mixed> $args   The creator's arguments.
+	 * @param       WC_Order             $parent The parent order.
+	 */
+	$args = apply_filters_deprecated( 'linked_orders_for_woocommerce/create_linked_order_args', array( $args, $parent ), '2.0.0', 'linked_orders_for_woocommerce/linked_order/creation_args' );
+
+	/**
+	 * Filters the arguments a linked child is created with, which name the creator under 'create_function'.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, mixed> $args   The creator's arguments.
+	 * @param   WC_Order             $parent The parent order.
+	 */
+	$args = apply_filters( 'linked_orders_for_woocommerce/linked_order/creation_args', $args, $parent );
+	if ( ! is_callable( $args['create_function'] ?? null ) ) {
+		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function argument is not callable.', 'linked-orders-for-woocommerce' ), '1.0.0' );
+		return null;
+	}
+
+	$child = call_user_func( $args['create_function'], $args );
+	if ( is_wp_error( $child ) ) {
+		return $child;
+	}
+
+	$node = $child instanceof WC_Order ? tiparna_lowc_get_order_node( $child ) : null;
+	if ( ! $child instanceof WC_Order || is_null( $node ) || $parent_id === $child->get_id() || $node->has_parent() || $node->has_children() ) {
+		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' ), '1.0.0' );
+		return null;
+	}
+
+	$child->set_address( $parent->get_address( 'billing' ), 'billing' );
+	$child->set_address( $parent->get_address( 'shipping' ), 'shipping' );
+	$child->add_meta_data( Linking::META_CREATED_BY, (string) get_current_user_id() );
+
+	/**
+	 * Fires when a linked child has been created, before it is saved and linked.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/linked_order/created.
+	 *
+	 * @param       WC_Order $child  The child order.
+	 * @param       WC_Order $parent The parent order.
+	 */
+	do_action_deprecated( 'linked_orders_for_woocommerce/created_linked_order', array( $child, $parent ), '2.0.0', 'linked_orders_for_woocommerce/linked_order/created' );
+
+	/**
+	 * Fires when a linked child has been created, before it is saved and linked.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   WC_Order $child  The child order.
+	 * @param   WC_Order $parent The parent order.
+	 */
+	do_action( 'linked_orders_for_woocommerce/linked_order/created', $child, $parent );
+
+	$child->save();
+	if ( true !== tiparna_lowc_link_orders( $parent_id, $child->get_id() ) ) {
+		$child->delete( true );
+		return new WP_Error( 'tiparna_lowc_link_refused', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
+	}
+
+	return $child->get_id();
+}
+
+/**
  * Returns the node at the top of an order's tree, or null when the order has no node, as no order has until the plugin has booted.
  *
- * A root is its own top, and so is a child whose parent was deleted.
- *
- * The walk stops below an order it has already visited, since v1 stored links without refusing a cycle.
+ * A root is its own top, and so is a child whose parent was deleted. The walk stops below an order it has already visited, since v1 stored links without refusing a cycle.
  *
  * @api
  *
@@ -100,9 +204,9 @@ function tiparna_lowc_unlink_order( int $child_id ): ?bool {
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
- * @return  Tiparna_Order_Node|null
+ * @return  Tiparna_LOWC_Order_Node|null
  */
-function tiparna_lowc_get_root_order( $order ): ?Tiparna_Order_Node {
+function tiparna_lowc_get_root_order( mixed $order ): ?Tiparna_LOWC_Order_Node {
 	$node    = tiparna_lowc_get_order_node( $order );
 	$visited = array();
 	while ( ! is_null( $node ) ) {
@@ -132,7 +236,7 @@ function tiparna_lowc_get_root_order( $order ): ?Tiparna_Order_Node {
  *
  * @return  int[]|null
  */
-function tiparna_lowc_get_orders_tree( $order ): ?array {
+function tiparna_lowc_get_orders_tree( mixed $order ): ?array {
 	$node = tiparna_lowc_get_order_node( $order );
 	if ( is_null( $node ) ) {
 		return null;

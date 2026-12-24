@@ -24,7 +24,7 @@ final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS );
+	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
 
 	protected const array V1_OPTIONS = array( 'dws-lowc_general_max-depth', 'dws-lowc_general_autocomplete-descendants', 'dws-lowc_plugin_remove-data-uninstall', 'dws-lowc_general_extra' );
 
@@ -42,6 +42,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::OPTIONS as $key ) {
 			delete_option( $key );
 		}
+
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
 		tiparna_lowc_plugin()->migrations?->run();
@@ -58,6 +59,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::OPTIONS as $key ) {
 			delete_option( $key );
 		}
+
 		foreach ( $v1 as $key => $value ) {
 			update_option( $key, $value );
 		}
@@ -80,6 +82,23 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '3', get_option( Options::MAX_DEPTH ) );
 		self::assertSame( 'yes', get_option( Options::AUTOCOMPLETE ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
+	}
+
+	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
+		global $wpdb;
+		update_option( 'dws-lowc_plugin_remove-data-uninstall', 'yes' );
+		delete_option( Options::DELETE_DATA );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
+			Migrations::get_steps()[1]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
 	}
 
 	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
@@ -152,6 +171,23 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
+	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
+		global $wpdb;
+		update_option( 'linked_orders_for_woocommerce_version', array( 'v1' => '["create_dws_linked_children"]' ) );
+		delete_option( 'tiparna_lowc_capabilities' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_lowc_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_lowc_capabilities could not be stored.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
 	// A store can keep its orders in either storage or in both, and WooCommerce serves their meta from its cache.
 	#[DataProvider( 'storages' )]
 	public function test_the_fourth_step_renames_v1s_links_and_source_wherever_the_store_keeps_its_orders( bool $hpos, bool $sync ): void {
@@ -177,6 +213,7 @@ final class MigrationsTest extends TestCase {
 			foreach ( $links[ $order->get_id() ] as $key => $value ) {
 				$order->update_meta_data( "_dws_lo_$key", $value );
 			}
+
 			$order->save();
 			wc_get_order( $order->get_id() )->get_meta( '_dws_lo_depth' );
 		}
@@ -187,6 +224,7 @@ final class MigrationsTest extends TestCase {
 			$order = wc_get_order( $id );
 			self::assertSame( \array_values( $meta ), \array_map( static fn ( string $key ): mixed => $order->get_meta( $key ), array( Linking::META_DEPTH, Linking::META_PARENT, Linking::META_CHILDREN, Linking::META_CREATED_BY ) ) );
 		}
+
 		self::assertSame( array( 'checkout', 'tiparna-linking' ), array( wc_get_order( $parent->get_id() )->get_created_via(), wc_get_order( $child->get_id() )->get_created_via() ) );
 		self::assertSame( '0', $wpdb->get_var( "SELECT ( SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key LIKE '%dws_lo%' OR meta_value = 'dws-linking' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key LIKE '%dws_lo%' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_order_operational_data WHERE created_via = 'dws-linking' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads both storages, whichever WooCommerce reads.
 	}
@@ -283,5 +321,34 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame( array( $lost->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_throws_when_a_parent_or_an_orphan_is_not_saved( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		self::store_links( $child, 1, $parent->get_id(), array() );
+		$fail = self::fail_saving( $parent->get_id() );
+
+		try {
+			$message = null;
+			new LinkRepair()->process_batch();
+		} catch ( \RuntimeException $exception ) {
+			$message = $exception->getMessage();
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+
+		self::assertSame( "The order {$child->get_id()} could not be listed among its parent's children.", $message );
+
+		$parent->delete( true );
+		$fail = self::fail_saving( $child->get_id() );
+		try {
+			$this->expectExceptionObject( new \RuntimeException( "The order {$child->get_id()} could not be stored at depth 0." ) );
+			new LinkRepair()->process_batch();
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
 	}
 }

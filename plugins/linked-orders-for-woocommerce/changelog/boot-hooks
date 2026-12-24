@@ -1,4 +1,4 @@
 Significance: minor
-Type: deprecated
+Type: changed
 
-dws_lowc_initialized and dws_lowc_initialization_failure fire deprecated, before linked_orders_for_woocommerce/boot/succeeded and linked_orders_for_woocommerce/boot/failed; the failure hook passes the Throwable that failed the boot.
+The deprecated dws_lowc_initialization_failure action passes the Throwable that failed the boot.

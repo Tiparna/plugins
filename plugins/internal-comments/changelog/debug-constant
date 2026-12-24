@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+TIPARNA_IC_DEBUG, a constant that turns the debug log on where a site defines it as true.

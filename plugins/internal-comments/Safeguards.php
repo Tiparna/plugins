@@ -26,6 +26,16 @@ final class Safeguards {
 	protected const TYPE = 'tiparna_internal';
 
 	/**
+	 * The status the plugin's internal comments are stored under.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const STATUS = 'tiparna_internal';
+
+	/**
 	 * The type v1 stored internal comments under, which each keeps until the plugin's migration reaches it, on a site below the plugin's floors for as long as it stays there.
 	 *
 	 * @since   2.0.0
@@ -109,12 +119,17 @@ final class Safeguards {
 			-10
 		);
 
-		// 1.2.4 stored internal comments approved and a move back under the status can fail, so only the type keeps such a comment out of a query, through the WHERE clause, since WooCommerce leaves product reviews out of no query that names types to leave out, and only the booted plugin answers a query that names internal comments, which before the boot comes from input it does not judge, such as the Comments screen's type from its URL. No query returns a comment still under v1's type, which the plugin's capabilities do not cover.
+		// An internal comment can be stored approved, by 1.2.4 or where a move back under the status failed, so only its type keeps it out of a query.
 		add_filter(
 			'comments_clauses',
 			static function ( array $clauses, \WP_Comment_Query $query ): array {
+				// Before the boot, a query that names internal comments comes from input the plugin has not judged, such as the Comments screen's type from its URL.
+				$lists_internal = self::has_booted() && self::names_internal_comments( $query->query_vars );
+
+				// WooCommerce leaves product reviews out of no query that names types to leave out, so the type goes into the WHERE clause.
 				$where            = \is_string( $clauses['where'] ?? null ) ? $clauses['where'] : '';
-				$clauses['where'] = ( '' === $where ? '' : "$where AND " ) . self::get_type_condition( self::has_booted() && self::names_internal_comments( $query->query_vars ) );
+				$clauses['where'] = ( '' === $where ? '' : "$where AND " ) . self::get_type_condition( $lists_internal );
+
 				return $clauses;
 			},
 			10,
@@ -203,7 +218,7 @@ final class Safeguards {
 	 * @return  bool
 	 */
 	protected static function names_internal_comments( array $query_vars ): bool {
-		return self::names_internal_type( $query_vars ) || \in_array( 'tiparna_internal', wp_parse_list( $query_vars['status'] ?? array() ), true ); // @phpstan-ignore argument.type (WP_Comment_Query parses the query's statuses as given.)
+		return self::names_internal_type( $query_vars ) || \in_array( self::STATUS, wp_parse_list( $query_vars['status'] ?? array() ), true ); // @phpstan-ignore argument.type (WP_Comment_Query parses the query's statuses as given.)
 	}
 
 	/**
@@ -221,8 +236,10 @@ final class Safeguards {
 	protected static function get_type_condition( bool $lists_internal ): string {
 		global $wpdb;
 
+		// The plugin's capabilities do not cover a comment still under v1's type, so no query returns one.
+		$excluded = $lists_internal ? array( self::V1_TYPE ) : array( self::TYPE, self::V1_TYPE );
 		// The comments table's name comes from WordPress, and wpdb::prepare() takes identifiers only since WordPress 6.2.
-		return "$wpdb->comments.comment_type NOT IN ('" . \implode( "', '", $lists_internal ? array( self::V1_TYPE ) : array( self::TYPE, self::V1_TYPE ) ) . "')";
+		return "$wpdb->comments.comment_type NOT IN ('" . \implode( "', '", $excluded ) . "')";
 	}
 
 	/**

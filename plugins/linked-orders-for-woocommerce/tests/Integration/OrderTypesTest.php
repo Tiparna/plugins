@@ -55,6 +55,7 @@ final class OrderTypesTest extends TestCase {
 			if ( $order->get_id() === $id ) {
 				++$loads;
 			}
+
 			return $classname;
 		};
 		add_filter( 'woocommerce_order_class', $count, 10, 3 );
@@ -65,7 +66,7 @@ final class OrderTypesTest extends TestCase {
 			remove_filter( 'woocommerce_order_class', $count );
 		}
 
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $node );
 		self::assertSame( 1, $loads );
 	}
 }

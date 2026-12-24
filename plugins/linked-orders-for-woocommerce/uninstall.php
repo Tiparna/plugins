@@ -30,6 +30,7 @@ try {
 	}
 
 	require_once __DIR__ . '/vendor/autoload.php';
+	// Read here, so a class whose file is missing keeps the data through this block's catch.
 	$tiparna_lowc_footprint  = Plugin::FOOTPRINT;
 	$tiparna_lowc_consent    = Options::DELETE_DATA;
 	$tiparna_lowc_meta_types = MetaTypes::DEFINITIONS;

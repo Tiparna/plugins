@@ -46,7 +46,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	 *
 	 * @var     string
 	 */
-	protected const string FORM = Plugin::PREFIX . '_user_profile';
+	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
 	/**
 	 * The Users screen's column of each user's locked payment methods.
@@ -183,7 +183,6 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 		return \in_array( $gateway_id, $this->get_granted_ids( $user_id ), true );
 	}
 
-
 	/**
 	 * {@inheritDoc}
 	 *
@@ -234,6 +233,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	public function add_users_column( array $columns ): array {
 		$position = \array_search( 'role', \array_keys( $columns ), true );
 		$position = false === $position ? \count( $columns ) : $position + 1;
+
 		return \array_slice( $columns, 0, $position, true ) + array( self::COLUMN => __( 'Unlocked for', 'locked-payment-methods-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
 	}
 
@@ -260,11 +260,11 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 				$state = __( 'locked', 'locked-payment-methods-for-woocommerce' );
 			} else {
 				$rule = $this->strategies->find( $id, $user_id, 0 )?->get_label();
-				/* translators: %s: the name of the rule that unlocks the payment method, such as User roles. */
+				/* translators: %s: The name of the rule that unlocks the payment method, such as User roles. */
 				$state = \is_null( $rule ) ? __( 'unlocked by another rule', 'locked-payment-methods-for-woocommerce' ) : \sprintf( __( 'unlocked by %s', 'locked-payment-methods-for-woocommerce' ), $rule );
 			}
 
-			/* translators: 1: payment method title, 2: the payment method's state for the user. */
+			/* translators: 1: The payment method's title. 2: The payment method's state for the user. */
 			$lines[] = esc_html( \sprintf( __( '%1$s: %2$s', 'locked-payment-methods-for-woocommerce' ), GrantChoices::get_payment_method_title( $id ), $state ) );
 		}
 
@@ -294,6 +294,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 		foreach ( $locked as $id ) {
 			\printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $id ), selected( $active, $id, false ), esc_html( GrantChoices::get_payment_method_title( $id ) ) );
 		}
+
 		echo '</select>';
 		submit_button( _x( 'Filter', 'users table', 'locked-payment-methods-for-woocommerce' ), '', $which, false, array( 'id' => "{$name}_submit" ) );
 		echo '</span>';
@@ -330,6 +331,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 				$clause,
 			);
 		}
+
 		return $args;
 	}
 

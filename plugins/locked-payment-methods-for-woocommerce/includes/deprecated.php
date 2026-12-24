@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Keeps v1's root getters, hook-tag builders, constants, access checks and setting readers, deprecated, for code written against v1.
+ * Keeps the names v1 gave its functions and constants, for code written against v1.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -10,11 +10,8 @@
 
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Safeguards;
-use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
-use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
-use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -132,12 +129,12 @@ function dws_lpmwc_version(): string {
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0
+ * @deprecated  2.0.0 Use TIPARNA_LPMWC_FILE.
  *
  * @return      string
  */
 function dws_lpmwc_path(): string {
-	_deprecated_function( __FUNCTION__, '2.0.0' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'TIPARNA_LPMWC_FILE' );
 	return DWS_LPMWC_PATH;
 }
 
@@ -183,11 +180,11 @@ function dws_lpmwc_min_wp(): string {
  * @deprecated  2.0.0
  *
  * @param       string               $name  The hook's name.
- * @param       string|array<string> $extra The name's further parts.
+ * @param       string|array<string> $extra Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_lpmwc_get_hook_tag( string $name, $extra = array() ): string {
+function dws_lpmwc_get_hook_tag( string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'locked_payment_methods_for_woocommerce', $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
 }
@@ -195,7 +192,7 @@ function dws_lpmwc_get_hook_tag( string $name, $extra = array() ): string {
 /**
  * Returns a hook name under one of v1's components, as v1 built it.
  *
- * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores, but for the unlock strategies, which v1 renamed.
+ * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores, but for two components v1 renamed.
  *
  * @api
  *
@@ -205,19 +202,16 @@ function dws_lpmwc_get_hook_tag( string $name, $extra = array() ): string {
  *
  * @param       string               $component_id The v1 component's id.
  * @param       string               $name         The hook's name.
- * @param       string|array<string> $extra        The name's further parts.
+ * @param       string|array<string> $extra        Optional. The name's further parts. Default is none.
  *
  * @return      string
  */
-function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, $extra = array() ): string {
+function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$root = match ( $component_id ) {
-		'user-meta-strategy'      => 'user_meta_unlock_strategy',
-		'user-role-strategy'      => 'user_role_unlock_strategy',
-		'order-meta-strategy'     => 'order_meta_unlock_strategy',
-		'groups-strategy'         => 'groups_unlock_strategy',
-		'wc-memberships-strategy' => 'wc_memberships_unlock_strategy',
-		default                   => str_replace( '-', '_', $component_id ),
+		'user-meta-strategy' => 'user_meta_unlock_strategy',
+		'user-role-strategy' => 'user_role_unlock_strategy',
+		default              => str_replace( '-', '_', $component_id ),
 	};
 
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'locked_payment_methods_for_woocommerce', $root, $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
@@ -253,45 +247,6 @@ function dws_lpmwc_check_payment_method_access_for_user( string $locked_method_i
 	 */
 	$lock = apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user', array( true, $locked_method_id, $user_id ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' );
 	return Safeguards::should_lock( false !== $lock, $locked_method_id, $user_id, 0 );
-}
-
-/**
- * Returns whether a payment method stays locked for paying an order, as the plugin's strategies judge it for the order and its customer, firing v1's customer and order filters first, and true until the plugin has booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $order_id         The order's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_for_wc_order( string $locked_method_id, int $order_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	$order    = OrderStrategy::get_order( $order_id );
-	$customer = $order instanceof WC_Order ? $order->get_customer_id() : 0;
-	$lock     = true;
-	if ( 0 < $customer ) {
-		/** This filter is documented in includes/deprecated.php */
-		$lock = apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user', array( true, $locked_method_id, $customer ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' );
-	}
-
-	/**
-	 * Filters whether a payment method stays locked for paying an order.
-	 *
-	 * @since       1.0.0
-	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use locked_payment_methods_for_woocommerce/payment_method/should_lock.
-	 *
-	 * @param       bool   $is_locked        Whether the payment method stays locked.
-	 * @param       string $locked_method_id The payment method's id.
-	 * @param       int    $order_id         The order's id.
-	 */
-	$lock = apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_wc_order', array( false !== $lock, $locked_method_id, $order_id ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' );
-	return Safeguards::should_lock( false !== $lock, $locked_method_id, $customer, $order_id );
 }
 
 /**
@@ -333,103 +288,49 @@ function dws_lpmwc_check_payment_method_access_via_user_roles( string $locked_me
 }
 
 /**
- * Returns whether the Groups strategy leaves a payment method locked for a user, true while the strategy is off or the plugin has not booted.
+ * Returns the stored value of a setting, or null for a setting that is not stored or a group v1 did not have.
  *
  * @api
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
+ * @deprecated  2.0.0 Use what the notice names.
  *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $user_id          The user's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_via_groups( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	return ! ( tiparna_lpmwc_get_unlock_strategy( GroupsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
-}
-
-/**
- * Returns whether the WooCommerce Memberships strategy leaves a payment method locked for a user, true while the strategy is off or the plugin has not booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $user_id          The user's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_via_wc_memberships( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	return ! ( tiparna_lpmwc_get_unlock_strategy( WooCommerceMembershipsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
-}
-
-/**
- * Returns whether the order strategy leaves a payment method locked for paying an order, true while the strategy is off or the plugin has not booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $order_id         The order's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_via_wc_order_meta( string $locked_method_id, int $order_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	return ! ( tiparna_lpmwc_get_unlock_strategy( OrderStrategy::ID )?->unlocks( $locked_method_id, 0, $order_id ) ?? false );
-}
-
-/**
- * Returns a setting's stored value, by v1's field id and group, or null for a group v1 did not have.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use what the deprecation notice names.
- *
- * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
- * @param       string|null $group    Optional. v1's id of the setting's group. Default null.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
  *
  * @return      mixed
  */
-function dws_lpmwc_get_raw_setting( string $field_id, ?string $group = null ) {
-	$setting = Options::find_v1_setting( $field_id, $group );
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $setting['key'] ?? null ) ) );
-	return is_null( $setting ) ? null : get_option( $setting['key'], null );
+function dws_lpmwc_get_raw_setting( string $field_id, ?string $group = null ): mixed {
+	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+
+	return is_null( $key ) ? null : get_option( $key, null );
 }
 
 /**
- * Returns a setting's value, of the setting's kind, by v1's field id and group, through v1's value filters, or null for a group v1 did not have.
+ * Returns the validated value of a setting, through v1's filters, or null for a group v1 did not have.
+ *
+ * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
  *
  * @api
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use what the deprecation notice names.
+ * @deprecated  2.0.0 Use what the notice names.
  *
- * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
- * @param       string|null $group    Optional. v1's id of the setting's group. Default null.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
  *
  * @return      mixed
  */
-function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = null ) {
+function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
 	return Options::read_setting( $field_id, $group );
 }
 
 /**
- * Returns a value as the setting's kind, by v1's field id and group: a boolean for a switch and a list of strings for a list, falling back to the setting's default.
+ * Returns a value validated as the plugin validates the given built-in setting, or the value itself for any other field.
  *
  * @api
  *
@@ -437,32 +338,33 @@ function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = nul
  * @version     2.0.0
  * @deprecated  2.0.0
  *
- * @param       mixed       $value    The value.
- * @param       string      $field_id v1's id of the setting, prefixed with its group and a slash when the group is null.
- * @param       string|null $group    Optional. v1's id of the setting's group. Default null.
+ * @param       mixed       $value    The value to validate.
+ * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+ * @param       string|null $group    Optional. The field's v1 group, with or without its '-settings' suffix. Default is null.
  *
  * @return      mixed
  */
-function dws_lpmwc_validate_setting( $value, string $field_id, ?string $group = null ) {
+function dws_lpmwc_validate_setting( mixed $value, string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$setting = Options::find_v1_setting( $field_id, $group );
-	return is_null( $setting ) ? null : Options::validate_setting( $value, $setting['key'] );
+
+	return is_null( $setting ) ? $value : Options::validate_setting( $value, $setting['key'] );
 }
 
 /**
- * Returns a General setting's value, of the setting's kind, by v1's field id, through v1's value filter.
+ * Returns the validated value of a General setting, through v1's filter for the group.
  *
  * @api
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use what the deprecation notice names.
+ * @deprecated  2.0.0 Use what the notice names.
  *
- * @param       string $field_id v1's id of the setting.
+ * @param       string $field_id The field's v1 id.
  *
  * @return      mixed
  */
-function dws_lpmwc_get_validated_general_setting( string $field_id ) {
+function dws_lpmwc_get_validated_general_setting( string $field_id ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, 'general' )['key'] ?? null ) ) );
 	return Options::read_setting( $field_id, 'general' );
 }

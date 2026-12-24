@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Safeguards;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\AbstractLogger as PsrAbstractLogger;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
@@ -20,37 +20,18 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 #[CoversClass( UnlockStrategies::class )]
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class UnlockStrategiesTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, Options::FULL_ACCESS_ROLES, 'wc_memberships_version' );
 
-	protected static array $users = array();
-
 	protected array $wrong = array();
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		foreach ( array( 'shop_manager', 'customer' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "lpm-strategies-$role",
-					'user_pass'  => 'password',
-					'user_email' => "lpm-strategies-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'lpm-strategies', 'shop_manager', 'customer' );
 	}
 
 	#[Before]
@@ -77,6 +58,7 @@ final class UnlockStrategiesTest extends TestCase {
 		foreach ( array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) as $switch ) {
 			update_option( $switch, 'yes' );
 		}
+
 		update_option( 'wc_memberships_version', '1.27.0' );
 		$list = 'echo wp_json_encode( array_map( static fn ( Tiparna_LPMWC_Unlock_Strategy $strategy ): string => $strategy->get_id(), tiparna_lpmwc_get_unlock_strategies() ) );';
 
@@ -97,6 +79,7 @@ final class UnlockStrategiesTest extends TestCase {
 		foreach ( array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) as $switch ) {
 			update_option( $switch, 'no' );
 		}
+
 		self::assertSame( '[]', self::request( $list )['last'] );
 	}
 

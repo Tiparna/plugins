@@ -67,14 +67,14 @@ final class Capabilities {
 	);
 
 	/**
-	 * The names v1 granted the capabilities under, each its present name with 'dws' in place of 'tiparna'.
+	 * The names v1 granted two of the capabilities under, each its present name with 'dws' in place of 'tiparna'.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     list<non-empty-string>
 	 */
-	public const array V1_NAMES = array( 'unlock_dws_lpm_via_user_profiles', 'unlock_dws_lpm_via_orders', 'unlock_dws_lpm_via_groups', 'unlock_dws_lpm_via_wc_memberships' );
+	public const array V1_NAMES = array( 'unlock_dws_lpm_via_user_profiles', 'unlock_dws_lpm_via_orders' );
 
 	// endregion
 

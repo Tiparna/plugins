@@ -142,13 +142,13 @@ final class SettingsTest extends TestCase {
 		self::assertCount( 1, get_settings_errors( Options::POST_TYPES ) );
 	}
 
-	// v1's group filter still sees v1's field ids, and the page's own fields filter is its replacement.
+	// v1's group filter still sees v1's field ids, each in its field too, as v1 passed them, and the page's own fields filter is its replacement.
 	#[DataProvider( 'setting_groups' )]
 	public function test_a_groups_fields_pass_its_v1_filter_keyed_by_v1s_ids_and_a_field_it_adds_takes_a_row_of_its_own( string $group, array $rows ): void {
 		$seen     = array();
 		$v1_hook  = "internal_comments/{$group}_settings/get_group_fields";
 		$v1_extra = static function ( array $fields ) use ( &$seen ): array {
-			$seen[] = \array_keys( $fields );
+			$seen[] = \array_map( static fn ( array $field ): ?string => $field['id'] ?? null, $fields );
 			return $fields + array(
 				'extra' => array(
 					'type'  => 'text',
@@ -164,7 +164,7 @@ final class SettingsTest extends TestCase {
 			remove_filter( $v1_hook, $v1_extra );
 		}
 
-		self::assertSame( array( \array_keys( $rows ) ), $seen );
+		self::assertSame( array( \array_combine( \array_keys( $rows ), \array_keys( $rows ) ) ), $seen );
 		self::assertSame( array( ...\array_values( $rows ), "tiparna_ic_{$group}_extra" ), \array_column( $fields, 'id' ) );
 		self::assertSame( array( array( $v1_hook, 'internal_comments/options_page/fields' ) ), $this->deprecated );
 	}
@@ -209,14 +209,18 @@ final class SettingsTest extends TestCase {
 		self::assertSame( 'tiparna_ic_general_listed', \array_last( \array_column( $fields, 'id' ) ) );
 	}
 
-	public function test_the_plugin_row_links_to_the_page_and_to_the_support_forum(): void {
+	public function test_the_plugin_row_links_to_the_page_and_to_the_support_forum_under_v1s_keys(): void {
 		$basename = plugin_basename( TIPARNA_IC_FILE );
 
 		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
 		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
 
-		self::assertStringContainsString( esc_url( admin_url( 'options-general.php?page=tiparna-internal-comments' ) ), (string) \reset( $links ) );
-		self::assertStringContainsString( 'https://wordpress.org/support/plugin/internal-comments/', \implode( '', $meta ) );
+		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );
+		self::assertStringContainsString( esc_url( admin_url( 'options-general.php?page=tiparna-internal-comments' ) ), $links['settings'] );
+		self::assertStringContainsString( 'aria-label="View settings"', $links['settings'] );
+		self::assertSame( array( 'support' ), \array_keys( $meta ) );
+		self::assertStringContainsString( 'https://wordpress.org/support/plugin/internal-comments/', $meta['support'] );
+		self::assertStringContainsString( 'aria-label="Visit community forums"', $meta['support'] );
 		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );
 	}
 
@@ -226,10 +230,11 @@ final class SettingsTest extends TestCase {
 		$_GET['tab']        = $tab;
 		\ob_start();
 		self::$page->render_page();
+
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 
-	// options.php registers the posted tab's settings, then saves each of its fields through update_option(), with null for one the form did not post; the page's filters go afterwards, so a later row saves without them.
+	// options.php registers the posted tab's settings, then saves each of its fields through update_option(), with null for one the form did not post. The page's filters go afterwards, so a later row saves without them.
 	protected function save( OptionsPage $page, string $tab, array $posted ): void {
 		$group                   = "tiparna-internal-comments_$tab";
 		$pagenow                 = $GLOBALS['pagenow'] ?? null;
@@ -246,6 +251,7 @@ final class SettingsTest extends TestCase {
 				remove_filter( "pre_update_option_$option", array( $page, 'sanitize_submission' ) );
 				unregister_setting( $group, $option );
 			}
+
 			remove_filter( "option_page_capability_$group", array( $page, 'get_capability' ) );
 			$GLOBALS['pagenow'] = $pagenow;
 			unset( $_REQUEST['option_page'] );

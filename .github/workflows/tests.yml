@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
-    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-version: '8.5'
@@ -49,7 +49,7 @@ jobs:
           - suite: Integration
             composer-script: 'test:integration:run'
             needs-wp-env: true
-    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-version: '8.6'
@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plugins.outputs.wordpress) }}
-    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-version: '8.5'
@@ -73,7 +73,7 @@ jobs:
       composer-script: 'test:integration:run'
       wp-env-config-file: '.wp-env.tests.json'
 
-  object-cache:
+  integration-object-cache:
     name: Integration (${{ matrix.plugin }}, ${{ matrix.cache }})
     needs: plugins
     strategy:
@@ -81,7 +81,7 @@ jobs:
       matrix:
         plugin: ${{ fromJSON(needs.plugins.outputs.plugins) }}
         cache: [redis, sqlite]
-    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       php-version: '8.5'
@@ -95,7 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plugins.outputs.wordpress) }}
-    uses: tiparna/configs/.github/workflows/reusable-playwright-e2e.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-playwright-e2e.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: plugins/${{ matrix.plugin }}
       artifact-slug: ${{ matrix.plugin }}-wp-${{ matrix.wp }}
@@ -104,10 +104,10 @@ jobs:
       wp-env-config-file: '.wp-env.tests.json'
 
   # CI installs only the root, so the shared environment's jobs install and build the plugins it maps.
-  shared-integration:
+  integration-shared:
     name: Integration (shared environment)
     needs: plugins
-    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: '.'
       php-version: '8.5'
@@ -115,10 +115,10 @@ jobs:
       composer-script: 'test:integration:ci'
       wp-env-config-file: '.wp-env.tests.json'
 
-  multisite-integration:
+  integration-multisite:
     name: Integration (multisite)
     needs: plugins
-    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-phpunit.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: '.'
       php-version: '8.5'
@@ -126,10 +126,10 @@ jobs:
       composer-script: 'test:integration:multisite:ci'
       wp-env-config-file: '.wp-env.multisite.json'
 
-  shared-e2e:
+  e2e-shared:
     name: E2E (shared environment)
     needs: plugins
-    uses: tiparna/configs/.github/workflows/reusable-playwright-e2e.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-playwright-e2e.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       project-path: '.'
       artifact-slug: shared-environment

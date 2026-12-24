@@ -10,7 +10,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 /**
  * Keeps internal comments under their own status through every way WordPress changes a comment, and records each change to an internal comment's content.
  *
- * The status is what keeps them out of WordPress's queries, counts, feeds and REST API, so a comment stored, approved, held, marked spam or restored from the trash under another status is put back under it. The safeguards leave their type out of every comment query and feed that names neither it nor the status as well, which holds the comments v1 stored approved until the migration moves them, and a comment whose move back failed.
+ * The status is what keeps them out of WordPress's queries, counts, feeds and REST API, so a comment stored, approved, held, marked spam or restored from the trash under another status is put back under it.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -105,13 +105,15 @@ final class Comments implements ComponentInterface {
 		add_action( 'wp_set_comment_status', array( $this, 'keep_internal' ), 1 );
 		// After every listener of WordPress's own announcement of the change the plugin undoes.
 		add_action( 'transition_comment_status', array( $this, 'announce_kept_internal' ), \PHP_INT_MAX, 3 );
-		// WooCommerce adjusts its cached comment counts for every comment of a type it does not exclude, but counts afresh with queries the safeguards leave internal comments out of, so its adjustments pass over them too. Where WooCommerce hooks them otherwise, its counts drift for internal comments rather than take an adjustment twice.
+		// WooCommerce counts afresh without internal comments, so its adjustments of its cached counts pass over them too.
 		if ( remove_action( 'wp_insert_comment', array( 'WC_Comments', 'increment_comments_count_cache_on_wp_insert_comment' ) ) ) {
 			add_action( 'wp_insert_comment', array( $this, 'count_inserted_for_woocommerce' ), 10, 2 );
 		}
+
 		if ( remove_action( 'transition_comment_status', array( 'WC_Comments', 'update_comments_count_cache_on_comment_status_change' ) ) ) {
 			add_action( 'transition_comment_status', array( $this, 'count_transition_for_woocommerce' ), 10, 3 );
 		}
+
 		add_action( 'untrash_comment', array( $this, 'prepare_restore' ) );
 		add_filter( 'get_comment_link', array( $this, 'link_to_edit_screen' ), \PHP_INT_MAX, 2 );
 		add_action( 'trashed_comment', array( $this, 'trash_replies' ) );
@@ -189,7 +191,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @return  list<int>|null
 	 */
-	public static function get_private_owners( $comment ): ?array {
+	public static function get_private_owners( mixed $comment ): ?array {
 		$comment = tiparna_ic_get_comment( $comment );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type ) {
 			return null;
@@ -198,7 +200,7 @@ final class Comments implements ComponentInterface {
 		$owners = array();
 		$node   = $comment;
 		while ( ! \is_null( $node ) ) {
-			if ( true === \filter_var( get_comment_meta( (int) $node->comment_ID, self::META_PRIVATE, true ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ) {
+			if ( self::is_marked_private( (int) $node->comment_ID ) ) {
 				$owners[] = (int) $node->user_id;
 			}
 
@@ -225,12 +227,26 @@ final class Comments implements ComponentInterface {
 		$thread = new \WP_Comment( (object) $fields );
 		$thread->populated_children( true );
 		foreach ( $comment->get_children() as $reply ) {
-			if ( $reply instanceof \WP_Comment && current_user_can( 'see_tiparna_internal_comment', (int) $reply->comment_ID ) ) {
+			if ( $reply instanceof \WP_Comment && current_user_can( Permissions::SEE_COMMENT, (int) $reply->comment_ID ) ) {
 				$thread->add_child( self::keep_visible_replies( $reply ) );
 			}
 		}
 
 		return $thread;
+	}
+
+	/**
+	 * Returns whether a comment is itself marked private, unlike tiparna_ic_is_private_comment(), which also counts the comments above it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int $comment_id The comment's id.
+	 *
+	 * @return  bool
+	 */
+	public static function is_marked_private( int $comment_id ): bool {
+		return \filter_var( get_comment_meta( $comment_id, self::META_PRIVATE, true ), \FILTER_VALIDATE_BOOL );
 	}
 
 	/**
@@ -256,15 +272,7 @@ final class Comments implements ComponentInterface {
 	 * @return  bool
 	 */
 	public static function has_replies( int $comment_id ): bool {
-		$replies = get_comments(
-			array(
-				'parent' => $comment_id,
-				'type'   => self::TYPE,
-				'status' => 'any',
-				'count'  => true,
-			)
-		);
-		return \is_int( $replies ) && 0 < $replies;
+		return array() !== self::get_reply_ids( $comment_id, 'any' );
 	}
 
 	/**
@@ -415,6 +423,7 @@ final class Comments implements ComponentInterface {
 
 		$post_id = (int) $comment->comment_post_ID;
 		$edit    = self::is_order( $post_id ) ? OrderUtil::get_order_admin_edit_url( $post_id ) : get_edit_post_link( $post_id, 'url' );
+
 		return \is_string( $edit ) && '' !== $edit ? $edit . '#' . ( 0 === (int) $comment->comment_parent ? 'comment-' : 'reply-' ) . $comment->comment_ID : $link;
 	}
 
@@ -430,7 +439,7 @@ final class Comments implements ComponentInterface {
 	 */
 	public function trash_replies( int|string $comment_id ): void {
 		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
-			foreach ( $this->get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
+			foreach ( self::get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
 				wp_trash_comment( $reply );
 			}
 		}
@@ -448,7 +457,7 @@ final class Comments implements ComponentInterface {
 	 */
 	public function restore_replies( int|string $comment_id ): void {
 		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
-			foreach ( $this->get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
+			foreach ( self::get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
 				wp_untrash_comment( $reply );
 			}
 		}
@@ -504,11 +513,7 @@ final class Comments implements ComponentInterface {
 			add_comment_meta( $comment_id, self::META_CHANGED_TIME . $change_id, \time() );
 		}
 
-		foreach ( array( 'comment_post_ID', 'comment_author', 'comment_author_email', 'comment_author_url', 'comment_author_IP', 'comment_date', 'comment_date_gmt', 'comment_karma', 'comment_approved', 'comment_agent', 'comment_type', 'comment_parent', 'user_id' ) as $field ) {
-			$data[ $field ] = wp_unslash( $comment[ $field ] ?? '' );
-		}
-
-		return $data;
+		return array( 'comment_content' => $data['comment_content'] ?? $previous ) + \array_map( 'wp_unslash', $comment );
 	}
 
 	/**
@@ -522,11 +527,11 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function keep_replies_private( int|string $comment_id ): void {
-		if ( true !== tiparna_ic_is_internal_comment( $comment_id ) || true !== \filter_var( get_comment_meta( (int) $comment_id, self::META_PRIVATE, true ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ) {
+		if ( true !== tiparna_ic_is_internal_comment( $comment_id ) || ! self::is_marked_private( (int) $comment_id ) ) {
 			return;
 		}
 
-		$replies = $this->get_reply_ids( (int) $comment_id, 'any' );
+		$replies = self::get_reply_ids( (int) $comment_id, 'any' );
 
 		// The plugin carries the privacy over, whoever deletes the comment.
 		remove_filter( 'update_comment_metadata', array( $this, 'guard_privacy' ) );
@@ -558,7 +563,7 @@ final class Comments implements ComponentInterface {
 		}
 
 		// A comment turns private only before anyone replies, since a reply's author would otherwise own the private thread once the comment above is deleted.
-		$turns_private = true === \filter_var( $meta_value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) && true !== \filter_var( get_comment_meta( $comment_id, self::META_PRIVATE, true ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE );
+		$turns_private = true === \filter_var( $meta_value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) && ! self::is_marked_private( $comment_id );
 		if ( $turns_private && self::has_replies( $comment_id ) ) {
 			return false;
 		}
@@ -604,6 +609,7 @@ final class Comments implements ComponentInterface {
 
 		clean_comment_cache( (int) $comment->comment_ID );
 		wp_update_comment_count( (int) $comment->comment_post_ID );
+
 		return $comment->comment_approved;
 	}
 
@@ -618,7 +624,7 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @return  list<int>
 	 */
-	protected function get_reply_ids( int $comment_id, string $status ): array {
+	protected static function get_reply_ids( int $comment_id, string $status ): array {
 		$replies = get_comments(
 			array(
 				'parent' => $comment_id,

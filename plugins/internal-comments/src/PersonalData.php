@@ -9,7 +9,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 /**
  * Adds internal comments to WordPress's personal data export and erasure, whose own comment exporter and eraser query only the public statuses.
  *
- * The eraser anonymizes each comment's author as WordPress's own eraser does, and the user each of their revisions names, and keeps the text, which the comment's thread still needs; the administrator decides each request by running it.
+ * The eraser anonymizes each comment's author as WordPress's own eraser does, and the user each of their revisions names, and keeps the text, which the comment's thread still needs. The administrator decides each request by running it.
  *
  * @since   2.0.0
  * @version 2.0.0

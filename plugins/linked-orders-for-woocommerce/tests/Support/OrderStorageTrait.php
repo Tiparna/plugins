@@ -34,6 +34,7 @@ trait OrderStorageTrait {
 		$order = wc_create_order( $args + array( 'status' => 'pending' ) );
 		self::assertInstanceOf( \WC_Order::class, $order );
 		$this->orders[] = $order->get_id();
+
 		return $order;
 	}
 
@@ -54,5 +55,17 @@ trait OrderStorageTrait {
 		}
 
 		$this->storage_filters = array();
+	}
+
+	// WooCommerce logs a save that throws and returns as if it had saved.
+	protected static function fail_saving( int $order_id ): \Closure {
+		$fail = static function ( \WC_Order $order ) use ( $order_id ): void {
+			if ( $order_id === $order->get_id() ) {
+				throw new \RuntimeException( 'The save failed.' );
+			}
+		};
+		add_action( 'woocommerce_before_order_object_save', $fail );
+
+		return $fail;
 	}
 }

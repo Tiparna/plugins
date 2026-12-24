@@ -7,14 +7,14 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Tests\Support\InsertsUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
 
 #[CoversClass( UserRoleStrategy::class )]
 final class UserRoleStrategyTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
@@ -22,28 +22,9 @@ final class UserRoleStrategyTest extends TestCase {
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::FULL_ACCESS_ROLES );
 
-	protected static array $users = array();
-
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		foreach ( array( 'shop_manager', 'customer' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "lpm-roles-$role",
-					'user_pass'  => 'password',
-					'user_email' => "lpm-roles-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'lpm-roles', 'shop_manager', 'customer' );
 	}
 
 	#[Before]

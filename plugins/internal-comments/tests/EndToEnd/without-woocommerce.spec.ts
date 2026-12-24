@@ -1,16 +1,16 @@
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
-import { cli } from './cli';
-import { openMetaBoxes } from './editor';
-import { storeSettings } from './settings';
+import { cli, keepOptions } from './cli';
+import { openMetaBox } from './editor';
 
 // Every feature but the order integration works without WooCommerce, so its screens run here with WooCommerce deactivated.
 test.describe( 'Without WooCommerce', () => {
 	let post = 0;
+	let restore = (): void => {};
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deactivatePlugin( 'woocommerce' );
-		storeSettings( { tiparna_ic_post_types: [ 'post' ] } );
+		restore = keepOptions( { tiparna_ic_post_types: [ 'post' ] } );
 		post = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -22,7 +22,7 @@ test.describe( 'Without WooCommerce', () => {
 
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
-		storeSettings( { tiparna_ic_post_types: [] } );
+		restore();
 		await requestUtils.activatePlugin( 'woocommerce' );
 	} );
 
@@ -46,14 +46,10 @@ test.describe( 'Without WooCommerce', () => {
 		admin,
 		page,
 	} ) => {
-		await admin.editPost( post );
-		await openMetaBoxes( page );
-		const box = page.locator( '#tiparna-internal-comments' );
+		const { box, status } = await openMetaBox( admin, page, post );
 		await box.getByLabel( 'New internal comment' ).fill( 'No store here' );
 		await box.getByRole( 'button', { name: 'Post comment' } ).click();
-		await expect(
-			box.locator( '.tiparna-internal-comments__status' )
-		).toHaveText( 'Internal comment posted.' );
+		await expect( status ).toHaveText( 'Internal comment posted.' );
 
 		await admin.visitAdminPage( 'edit.php' );
 		const row = page.locator( `#post-${ post }` );

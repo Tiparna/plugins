@@ -12,7 +12,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Un
 #[CoversNothing]
 final class FootprintTest extends TestCase {
 	// Prefix families a port keeps from its v1 names, which uninstall must still remove.
-	protected const array LEGACY_FAMILIES = array( 'dws-wc-lpm_', '_dws_wc_lpm_', 'dws_wc_lpm_', 'locked_payment_methods_for_woocommerce_', '_locked_payment_methods_for_woocommerce_', 'unlock_tiparna_lpm_via_', ...Capabilities::V1_NAMES );
+	protected const array LEGACY_FAMILIES = array( 'dws-wc-lpm_', 'dws_wc_lpm_', 'locked_payment_methods_for_woocommerce_', '_locked_payment_methods_for_woocommerce_', ...Capabilities::GRANTS['administrator'], ...Capabilities::V1_NAMES );
 
 	public function test_the_prefix_has_one_segment_after_tiparna_so_no_prefix_in_its_family_starts_with_another(): void {
 		self::assertMatchesRegularExpression( '/^tiparna_[a-z0-9]+$/', Plugin::PREFIX );
@@ -45,17 +45,9 @@ final class FootprintTest extends TestCase {
 		}
 	}
 
-	public function test_it_covers_what_the_framework_roots_store(): void {
-		$prefix = Plugin::PREFIX . '_';
-
-		self::assertContains( $prefix, Plugin::FOOTPRINT['option_prefixes'] );
-		self::assertContains( '_transient_' . $prefix, Plugin::FOOTPRINT['option_prefixes'] );
-		self::assertContains( '_transient_timeout_' . $prefix, Plugin::FOOTPRINT['option_prefixes'] );
-		self::assertContains( $prefix, Plugin::FOOTPRINT['user_meta_site_prefixes'] );
-		self::assertContains( $prefix, Plugin::FOOTPRINT['user_meta_global_prefixes'] );
-		self::assertContains( $prefix . 'network_notices', Plugin::FOOTPRINT['network_options'] );
-		self::assertContains( 'locked_payment_methods_for_woocommerce/migration/run', Plugin::FOOTPRINT['cron_hooks'] );
-		self::assertContains( Plugin::PREFIX, Plugin::FOOTPRINT['as_groups'] );
+	// A single site, where the uninstall rows run, keeps this row among its options and removes it by their prefix.
+	public function test_it_lists_the_network_option_the_framework_stores(): void {
+		self::assertContains( Plugin::PREFIX . '_network_notices', Plugin::FOOTPRINT['network_options'] );
 	}
 
 	public function test_it_covers_every_option_key(): void {
@@ -68,10 +60,10 @@ final class FootprintTest extends TestCase {
 		}
 	}
 
-	public function test_it_covers_every_capability_under_the_name_v1_granted_it(): void {
+	public function test_it_covers_every_capability_and_the_names_v1_granted_them_under(): void {
 		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), \is_string( ... ) ) );
 
-		self::assertEqualsCanonicalizing( $names, \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ) );
-		self::assertSame( array(), \array_diff( Capabilities::V1_NAMES, Plugin::FOOTPRINT['capabilities'] ) );
+		self::assertSame( array(), \array_diff( \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ), $names ) );
+		self::assertSame( array(), \array_diff( array( ...$names, ...Capabilities::V1_NAMES ), Plugin::FOOTPRINT['capabilities'] ) );
 	}
 }

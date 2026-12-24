@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Loads the plugin's safeguards, then the rest of the plugin once the site meets its floors, showing a notice where its build is incomplete.
+ * Loads the plugin's safeguards, registers its updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package or built script is missing.
  *
  * Plugin Name:          Internal Comments
  * Plugin URI:           https://github.com/tiparna/internal-comments
@@ -52,7 +52,7 @@ if ( ! is_readable( $tiparna_ic_bootstrap ) || ! is_readable( __DIR__ . '/assets
 }
 
 require_once $tiparna_ic_bootstrap;
-Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Before the floor gate, so a release that lowers the floors still reaches a site below them.
+Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Inert while the header names no Update URI, since wordpress.org delivers the plugin's updates.
 if ( ! Tiparna\InternalComments\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }

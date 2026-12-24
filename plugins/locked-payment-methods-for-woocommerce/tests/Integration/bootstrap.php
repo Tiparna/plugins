@@ -2,7 +2,7 @@
 
 // A row that breaks the plugin on disk repairs it in a finally block, which an aborted run never reaches, so the suite refuses to test what such a run left behind.
 $tiparna_lpmwc_leftovers = array();
-foreach ( array( 'includes/zz-*.php', 'includes/*_zz-*.php', 'blocks/build/*.hidden', 'assets/build/*.hidden', 'vendor-prefixed/tiparna/*/*.hidden', 'vendor-prefixed/tiparna/*/src/*.hidden' ) as $tiparna_lpmwc_pattern ) {
+foreach ( array( 'blocks/build/*.hidden', 'assets/build/*.hidden', 'vendor-prefixed/tiparna/*/*.hidden' ) as $tiparna_lpmwc_pattern ) {
 	$tiparna_lpmwc_found = glob( dirname( __DIR__, 2 ) . '/' . $tiparna_lpmwc_pattern );
 	if ( false === $tiparna_lpmwc_found ) {
 		throw new RuntimeException( "The plugin's $tiparna_lpmwc_pattern could not be listed." );
@@ -34,7 +34,7 @@ require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
 $tiparna_lpmwc_loaded = true;
 
-// Every row calls the plugin's functions, which an aborted run of UninstallTest's floor row keeps from loading by leaving the entry's Requires PHP header raised; PluginBootTest reports a boot that fails once they have loaded.
+// Every row calls the plugin's functions, which an aborted run of UninstallTest's floor row keeps from loading by leaving the entry's Requires PHP header raised. PluginBootTest reports a boot that fails once they have loaded.
 if ( ! function_exists( 'tiparna_lpmwc_plugin' ) ) {
 	fwrite( STDERR, "The plugin's functions did not load; activate it, restore the entry file's Requires headers and complete the build, then run the suite again.\n" );
 	exit( 1 );

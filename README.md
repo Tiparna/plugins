@@ -8,7 +8,7 @@ Plugins built on the framework packages are developed side by side here, so a ch
 | [Internal Comments](./plugins/internal-comments) | [`internal-comments`](https://github.com/tiparna/internal-comments) | wordpress.org |
 | [Locked Payment Methods for WooCommerce](./plugins/locked-payment-methods-for-woocommerce) | [`locked-payment-methods-for-woocommerce`](https://github.com/tiparna/locked-payment-methods-for-woocommerce) | wordpress.org |
 
-Each plugin under `plugins/<slug>/` is a complete plugin repository, started from [plugin-template](https://github.com/tiparna/plugin-template): its own Composer and npm manifests, prefixed framework, test environments, CI and release workflows. Every push to `trunk` splits it to its mirror, which runs the plugin's own CI and releases it.
+Each plugin under `plugins/<slug>/` is a complete plugin repository, started from [plugin-template](https://github.com/tiparna/plugin-template): its own Composer and npm manifests, prefixed framework, test environments, CI and release workflows. A change that reaches `trunk` is split to its mirror, which runs the plugin's own CI and releases it.
 
 ## Working on one plugin
 

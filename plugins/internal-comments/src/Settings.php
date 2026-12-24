@@ -98,15 +98,17 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	 */
 	#[\Override]
 	public function get_tab_fields( string $page_id, string $tab_slug ): array {
-		// Keyed by v1's field ids, which v1's group filter passes on.
+		// Keyed by v1's field ids and naming them too, since v1's group filter passed fields that name their id.
 		$group_fields = 'general' === $tab_slug ? array(
 			'post-types'              => array(
+				'id'      => 'post-types',
 				'type'    => 'checkboxes',
 				'title'   => __( 'Post types that support internal comments', 'internal-comments' ),
 				'options' => \array_map( static fn ( \WP_Post_Type $type ): string => (string) $type->label, get_post_types( array( 'show_ui' => true ), 'objects' ) ),
 				'default' => Options::DEFAULTS[ Options::POST_TYPES ],
 			),
 			'enable-private-comments' => array(
+				'id'      => 'enable-private-comments',
 				'type'    => 'checkbox',
 				'title'   => __( 'Private comments', 'internal-comments' ),
 				'desc'    => __( 'Allow internal comments that only their author and the users allowed to read private comments can see', 'internal-comments' ),
@@ -114,6 +116,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 			),
 		) : array(
 			'remove-data-uninstall' => array(
+				'id'      => 'remove-data-uninstall',
 				'type'    => 'checkbox',
 				'title'   => __( 'Remove all data on uninstallation', 'internal-comments' ),
 				'desc'    => __( 'Delete the plugin\'s settings and every internal comment when it is uninstalled, which cannot be undone', 'internal-comments' ),
@@ -134,10 +137,10 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 
 		$fields = array();
 		foreach ( $group_fields as $id => $field ) {
-			// v1 passed a list of fields, each naming its own id, so a field a v1 callback appends names the row v1's getters read.
+			// A field a v1 callback appends has its id in the field alone.
 			$setting = Options::find_v1_setting( \is_string( $field['id'] ?? null ) ? $field['id'] : (string) $id, $tab_slug );
 			if ( ! \is_null( $setting ) ) {
-				$fields[] = array( 'id' => $setting[2] ) + $field; // A field a v1 callback adds stores in a row of its own, which v1's getters read.
+				$fields[] = array( 'id' => $setting['key'] ) + $field; // A field a v1 callback adds stores in a row of its own, which v1's getters read.
 			}
 		}
 
@@ -149,34 +152,33 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	// region HOOKS
 
 	/**
-	 * Adds a link to the settings page in front of the plugin's links on the Plugins screen.
+	 * Adds the link to the plugin's page first in its row on the Plugins screen, under v1's settings key.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   array<array-key, string> $links The plugin's action links.
+	 * @param   string[] $links The row's action links.
 	 *
-	 * @return  array<array-key, string>
+	 * @return  string[]
 	 */
 	public function add_settings_link( array $links ): array {
-		\array_unshift( $links, \sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ), esc_html__( 'Settings', 'internal-comments' ) ) );
-		return $links;
+		return array( 'settings' => \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( admin_url( 'options-general.php?page=' . self::PAGE ) ), esc_attr__( 'View settings', 'internal-comments' ), esc_html__( 'Settings', 'internal-comments' ) ) ) + $links;
 	}
 
 	/**
-	 * Adds a link to the plugin's support forum to its row on the Plugins screen.
+	 * Adds the link to the plugin's support forum to its row on the Plugins screen, under v1's support key.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   array<array-key, string> $meta     The row's meta links.
-	 * @param   string                   $basename The basename of the plugin the row shows.
+	 * @param   string[] $meta     The row's meta links.
+	 * @param   string   $basename The basename of the row's plugin.
 	 *
-	 * @return  array<array-key, string>
+	 * @return  string[]
 	 */
 	public function add_support_link( array $meta, string $basename ): array {
 		if ( plugin_basename( TIPARNA_IC_FILE ) === $basename ) {
-			$meta[] = \sprintf( '<a href="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/internal-comments/' ), esc_html__( 'Community support', 'internal-comments' ) );
+			$meta['support'] = \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/internal-comments/' ), esc_attr__( 'Visit community forums', 'internal-comments' ), esc_html__( 'Community support', 'internal-comments' ) );
 		}
 
 		return $meta;

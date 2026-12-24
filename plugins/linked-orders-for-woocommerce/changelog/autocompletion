@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Autocompletion leaves trashed, cancelled and refunded orders as they are, rather than completing them and emailing their customers, unless linked_orders_for_woocommerce/autocompletion/should_autocomplete returns true for them.

@@ -17,8 +17,19 @@ final class PartialDeployTest extends TestCase {
 
 	protected const string NOTICE = 'Linked Orders for WooCommerce is missing some of its files, so its features stay off until the plugin is reinstalled.';
 
-	// Finds the notice the entry hooks for an incomplete build, and prints whether the plugin booted and what an administrator and a visitor see of the notice.
-	protected const string PROBE = '$notice = null; foreach ( isset( $GLOBALS["wp_filter"]["all_admin_notices"] ) ? $GLOBALS["wp_filter"]["all_admin_notices"]->callbacks : array() as $callbacks ) { foreach ( $callbacks as $callback ) { if ( $callback["function"] instanceof Closure && TIPARNA_LOWC_FILE === new ReflectionFunction( $callback["function"] )->getFileName() ) { $notice = $callback["function"]; } } } $seen = array(); foreach ( array( 1, 0 ) as $user ) { wp_set_current_user( $user ); ob_start(); if ( $notice instanceof Closure ) { $notice(); } $seen[] = trim( wp_strip_all_tags( (string) ob_get_clean() ) ); } echo wp_json_encode( array( did_action( "linked_orders_for_woocommerce/boot/succeeded" ), $seen ) );';
+	// Prints whether the plugin booted and what an administrator and a visitor see of the admin notices.
+	protected const string PROBE = <<<'PHP'
+		require_once ABSPATH . 'wp-admin/includes/plugin.php'; // The framework's notices read the plugin's header.
+		$seen = array( 'booted' => did_action( 'linked_orders_for_woocommerce/boot/succeeded' ) );
+		foreach ( array( 'administrator' => 1, 'visitor' => 0 ) as $viewer => $user_id ) {
+			wp_set_current_user( $user_id );
+			ob_start();
+			do_action( 'all_admin_notices' );
+			$seen[ $viewer ] = html_entity_decode( wp_strip_all_tags( (string) ob_get_clean() ) );
+		}
+
+		echo wp_json_encode( $seen );
+		PHP;
 
 	public static function missing_build_files(): array {
 		return array(
@@ -31,7 +42,10 @@ final class PartialDeployTest extends TestCase {
 		$request = self::request( self::PROBE );
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 1, array( '', '' ) ) ), $request['last'] );
+		$seen = \json_decode( $request['last'], true );
+		self::assertSame( 1, $seen['booted'] );
+		self::assertStringNotContainsString( self::NOTICE, $seen['administrator'] );
+		self::assertStringNotContainsString( self::NOTICE, $seen['visitor'] );
 	}
 
 	#[DataProvider( 'missing_build_files' )]
@@ -45,15 +59,18 @@ final class PartialDeployTest extends TestCase {
 		}
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( wp_json_encode( array( 0, array( self::NOTICE, '' ) ) ), $request['last'] );
+		$seen = \json_decode( $request['last'], true );
+		self::assertSame( 0, $seen['booted'] );
+		self::assertStringContainsString( self::NOTICE, $seen['administrator'] );
+		self::assertStringNotContainsString( self::NOTICE, $seen['visitor'] );
 	}
 
 	#[RunInSeparateProcess]
 	public function test_an_uninstall_whose_engine_is_missing_keeps_the_data_and_lets_the_web_delete_the_files(): void {
-		$stored = get_option( Options::DELETE_DATA );
+		$consent = get_option( Options::DELETE_DATA );
 		update_option( Options::DELETE_DATA, 'yes' );
-		$log = (string) \tempnam( \sys_get_temp_dir(), Plugin::PREFIX . '-uninstall-' );
-		\ini_set( 'error_log', $log );
+		$log = (string) \tempnam( \sys_get_temp_dir(), \str_replace( '_', '-', Plugin::PREFIX ) . '-uninstall-' );
+		\ini_set( 'error_log', $log ); // The child process's stderr would fail the test.
 		\spl_autoload_register(
 			static function ( string $class_name ): void {
 				if ( Uninstaller::class === $class_name ) {
@@ -70,7 +87,7 @@ final class PartialDeployTest extends TestCase {
 			self::assertStringContainsString( 'kept its data on uninstall', (string) \file_get_contents( $log ) );
 		} finally {
 			\unlink( $log );
-			false === $stored ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $stored );
+			false === $consent ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $consent );
 		}
 	}
 }

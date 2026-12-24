@@ -31,39 +31,35 @@ final class UnlockStrategySettings {
 	// region METHODS
 
 	/**
-	 * Returns the strategies' settings fields, each under the option it stores, an integration's switch only while its plugin is active.
+	 * Returns the strategies' settings fields, keyed by the option each stores, an integration's switch only while its plugin is active.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  list<Field>
+	 * @return  array<string, Field>
 	 */
-	public static function get_fields(): array {
+	public static function get_settings_fields(): array {
 		$fields = array(
-			array(
-				'id'      => Options::UNLOCK_VIA_USER_ROLES,
+			Options::UNLOCK_VIA_USER_ROLES    => array(
 				'title'   => __( 'Unlock via user roles', 'locked-payment-methods-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'desc'    => __( 'Give users with the roles below every locked payment method', 'locked-payment-methods-for-woocommerce' ),
 				'default' => Options::DEFAULTS[ Options::UNLOCK_VIA_USER_ROLES ],
 			),
-			array(
-				'id'      => Options::FULL_ACCESS_ROLES,
+			Options::FULL_ACCESS_ROLES        => array(
 				'title'   => __( 'User roles with full access to every locked payment method', 'locked-payment-methods-for-woocommerce' ),
 				'type'    => 'multiselect',
 				'class'   => 'wc-enhanced-select',
 				'options' => \array_map( 'translate_user_role', wp_roles()->get_names() ),
 				'default' => Options::DEFAULTS[ Options::FULL_ACCESS_ROLES ],
 			),
-			array(
-				'id'      => Options::UNLOCK_VIA_USER_PROFILES,
+			Options::UNLOCK_VIA_USER_PROFILES => array(
 				'title'   => __( 'Unlock via user profiles', 'locked-payment-methods-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'desc'    => __( 'Unlock payment methods for a user from their profile, for all their future orders and their unpaid orders', 'locked-payment-methods-for-woocommerce' ),
 				'default' => Options::DEFAULTS[ Options::UNLOCK_VIA_USER_PROFILES ],
 			),
-			array(
-				'id'      => Options::UNLOCK_VIA_ORDERS,
+			Options::UNLOCK_VIA_ORDERS        => array(
 				'title'   => __( 'Unlock via orders', 'locked-payment-methods-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'desc'    => __( 'Unlock payment methods for an unpaid order from its edit screen, for that order only', 'locked-payment-methods-for-woocommerce' ),
@@ -72,8 +68,7 @@ final class UnlockStrategySettings {
 		);
 
 		if ( GroupsStrategy::is_available() ) {
-			$fields[] = array(
-				'id'      => Options::UNLOCK_VIA_GROUPS,
+			$fields[ Options::UNLOCK_VIA_GROUPS ] = array(
 				'title'   => __( 'Unlock via Groups', 'locked-payment-methods-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'desc'    => __( 'Unlock payment methods for the members of a Groups group from the group\'s settings', 'locked-payment-methods-for-woocommerce' ),
@@ -82,8 +77,7 @@ final class UnlockStrategySettings {
 		}
 
 		if ( WooCommerceMembershipsStrategy::is_available() ) {
-			$fields[] = array(
-				'id'      => Options::UNLOCK_VIA_WC_MEMBERSHIPS,
+			$fields[ Options::UNLOCK_VIA_WC_MEMBERSHIPS ] = array(
 				'title'   => __( 'Unlock via WooCommerce Memberships', 'locked-payment-methods-for-woocommerce' ),
 				'type'    => 'checkbox',
 				'desc'    => __( 'Unlock payment methods for the active members of a membership plan from the plan\'s data', 'locked-payment-methods-for-woocommerce' ),

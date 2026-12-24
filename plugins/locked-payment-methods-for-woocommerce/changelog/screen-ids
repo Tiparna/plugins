@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The grants forms take new ids: the profile, order, Groups and plan forms post under tiparna_lpmwc_user_profile, tiparna_lpmwc_order, tiparna_lpmwc_group and tiparna_lpmwc_membership_plan, each with its list as tiparna_lpmwc_unlocked_payment_methods, and the plan tab is tiparna_lpmwc_membership_plan with the panel tiparna-lpmwc-membership-plan-data, where v1's were dws_locked_payment_methods and dws-locked-payment-methods-membership-plan-data. The Users column is tiparna_lpmwc_unlocked_for, where v1's was dws_lpm_unlocked_for, so a user who hid it sees it again.
+The profile, order, Groups and plan forms post under tiparna_lpmwc_user_profile, tiparna_lpmwc_order, tiparna_lpmwc_group and tiparna_lpmwc_membership_plan, each with its list as tiparna_lpmwc_unlocked_payment_methods, and the plan tab is tiparna_lpmwc_membership_plan with the panel tiparna-lpmwc-membership-plan-data, where v1's were dws_locked_payment_methods and dws-locked-payment-methods-membership-plan-data.

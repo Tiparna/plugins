@@ -1,13 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 
-import { storeSettings } from './settings';
+import { keepOptions } from './cli';
 
 test.describe( 'Posts list and Comments screen', () => {
 	let post = 0;
+	let restore = (): void => {};
 
 	test.beforeAll( async ( { requestUtils } ) => {
-		storeSettings( { tiparna_ic_post_types: [ 'post' ] } );
+		restore = keepOptions( { tiparna_ic_post_types: [ 'post' ] } );
 		post = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -24,7 +25,7 @@ test.describe( 'Posts list and Comments screen', () => {
 
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
-		storeSettings( { tiparna_ic_post_types: [] } );
+		restore();
 	} );
 
 	test( 'the quick view shows a post’s internal comments', async ( {
@@ -43,7 +44,7 @@ test.describe( 'Posts list and Comments screen', () => {
 		} );
 		await expect( popover ).toContainText( 'Seen in the list' );
 		const results = await new AxeBuilder( { page } )
-			.include( `#tiparna-ic-quick-view-${ post }` )
+			.include( `#tiparna-internal-comments-quick-view-${ post }` )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 

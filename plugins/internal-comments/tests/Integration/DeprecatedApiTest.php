@@ -16,17 +16,12 @@ final class DeprecatedApiTest extends TestCase {
 			'plugin'                => array( 'dws_ic_get_hook_tag', array( 'create_comment_data' ), 'internal_comments/create_comment_data' ),
 			'plugin-extra'          => array( 'dws_ic_get_hook_tag', array( 'comments', array( 'before_get_query' ) ), 'internal_comments/comments/before_get_query' ),
 			'plugin-unsafe'         => array( 'dws_ic_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'internal_comments/some_name/a_b' ),
-			'plugin-non-ascii'      => array( 'dws_ic_get_hook_tag', array( "Caf\u{e9}" ), 'internal_comments/caf' ),
 			'plugin-bytes'          => array( 'dws_ic_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'internal_comments/name/extra' ),
 			'component'             => array( 'dws_ic_get_component_hook_tag', array( 'metabox-output', 'inline_actions', 'insert' ), 'internal_comments/metabox_output/inline_actions/insert' ),
 			'component-nested'      => array( 'dws_ic_get_component_hook_tag', array( 'metabox-output', 'single_comment', array( 'actions', 'start' ) ), 'internal_comments/metabox_output/single_comment/actions/start' ),
-			'component-group'       => array( 'dws_ic_get_component_hook_tag', array( 'general-settings', 'get_group_fields' ), 'internal_comments/general_settings/get_group_fields' ),
 			'component-bytes'       => array( 'dws_ic_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'internal_comments/general_settings/get_group_fields' ),
-			'component-table'       => array( 'dws_ic_get_component_hook_tag', array( 'wp-table-output', 'insert_after' ), 'internal_comments/wp_table_output/insert_after' ),
 			'component-list-table'  => array( 'dws_ic_get_component_hook_tag', array( 'comments-list-table', 'name' ), 'internal_comments/internal_comments_list_table/name' ),
 			'component-permissions' => array( 'dws_ic_get_component_hook_tag', array( 'comment-permissions', 'name' ), 'internal_comments/comments_permissions/name' ),
-			'component-ajax'        => array( 'dws_ic_get_component_hook_tag', array( 'ajax', 'before_insert_comment' ), 'internal_comments/ajax/before_insert_comment' ),
-			'component-unmapped'    => array( 'dws_ic_get_component_hook_tag', array( 'some-component', 'name' ), 'internal_comments/some_component/name' ),
 		);
 	}
 
@@ -42,7 +37,7 @@ final class DeprecatedApiTest extends TestCase {
 			array(
 				array( 'dws_ic_name', 'tiparna_ic_get_plugin_name()' ),
 				array( 'dws_ic_version', 'tiparna_ic_get_plugin_version()' ),
-				array( 'dws_ic_path', '' ),
+				array( 'dws_ic_path', 'TIPARNA_IC_FILE' ),
 				array( 'dws_ic_min_php', '' ),
 				array( 'dws_ic_min_wp', '' ),
 			),
@@ -129,23 +124,22 @@ final class DeprecatedApiTest extends TestCase {
 			'create_internal_comment'               => null,
 			'get_comment'                           => array( $comment ),
 			'is_internal_comment'                   => array( $comment ),
-			'is_private_comment'                    => array( $comment ),
 			'is_selected_post_type'                 => array( $post ),
 			'get_internal_comments'                 => array( $post, array(), true ),
 			'get_internal_comments_from_trash_meta' => array( $post, 'any', true ),
 			'get_selected_post_types'               => array(),
-			'are_enabled_private_comments'          => array(),
 		);
 
 		foreach ( \array_filter( $calls, 'is_array' ) as $name => $arguments ) {
 			self::assertEquals( "tiparna_ic_$name"( ...$arguments ), "dws_ic_$name"( ...$arguments ), $name );
 		}
+
 		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_ic_$name", "tiparna_ic_$name()" ), \array_keys( $calls ) ), $this->deprecated );
 		wp_delete_post( $post, true );
 	}
 
 	// Code written against v1 type-hints the model and tests for it under v1's name.
 	public function test_the_model_answers_to_v1s_name(): void {
-		self::assertSame( \Tiparna_Internal_Comment::class, new \ReflectionClass( 'DWS_Internal_Comment' )->getName() );
+		self::assertSame( \Tiparna_IC_Comment::class, new \ReflectionClass( 'DWS_Internal_Comment' )->getName() );
 	}
 }

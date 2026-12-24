@@ -29,6 +29,7 @@ try {
 	}
 
 	require_once __DIR__ . '/vendor/autoload.php';
+	// Read here, so a class whose file is missing keeps the data through this block's catch.
 	$tiparna_ic_footprint = Plugin::FOOTPRINT;
 	$tiparna_ic_consent   = Options::DELETE_DATA;
 	if ( ! class_exists( Uninstaller::class ) ) {

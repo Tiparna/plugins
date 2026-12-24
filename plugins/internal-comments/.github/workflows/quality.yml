@@ -15,20 +15,20 @@ permissions:
 jobs:
   lint-php:
     name: Lint PHP
-    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       php-version: '8.5'
       scripts: '["lint:php:phpcs", "lint:php:phpcs:tests", "lint:php:phpstan", "changelog:validate"]'
 
   lint-scripts-styles:
     name: Lint scripts and styles
-    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       scripts: '["lint:scripts", "lint:styles", "lint:types"]'
 
   block-json:
     name: block.json schema
-    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
 
   slug:
     name: Plugin slug
@@ -54,7 +54,7 @@ jobs:
   php-syntax:
     name: PHP syntax
     needs: slug
-    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@34ae261ac683bcbeeda3e1f7735844eedae66e70 # v2.0.0
+    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       php-versions: '["7.4"]'
       paths: ${{ format('["{0}.php", "uninstall.php", "Safeguards.php"]', needs.slug.outputs.slug) }}

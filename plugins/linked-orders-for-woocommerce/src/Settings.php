@@ -45,11 +45,6 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		new SettingsSection( self::SECTION, 'advanced', $this )->register_hooks();
 		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_LOWC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
-		foreach ( \array_keys( Options::V1_SETTINGS ) as $group ) {
-			foreach ( array( 'start', 'end_end', 'end_after' ) as $place ) {
-				add_action( "woocommerce_settings_tiparna_lowc_{$group}_$place", array( $this, 'fire_v1_group_action' ), \PHP_INT_MIN );
-			}
-		}
 	}
 
 	/**
@@ -71,7 +66,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 */
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
-		// v1's group titles, and fields with checkboxes in place of its yes-or-no selects.
+		// v1's group titles.
 		$titles      = array(
 			'general' => __( 'General settings', 'linked-orders-for-woocommerce' ),
 			'plugin'  => __( 'Plugin settings', 'linked-orders-for-woocommerce' ),
@@ -92,13 +87,13 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 			Options::AUTOCOMPLETE => array(
 				'title'   => __( 'Autocomplete descendant orders', 'linked-orders-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'desc'    => __( 'Set every descendant order to completed when its parent order is completed', 'linked-orders-for-woocommerce' ),
+				'desc'    => __( 'Set every descendant of an order to completed when the order is completed, except trashed, cancelled and refunded ones', 'linked-orders-for-woocommerce' ),
 				'default' => Options::DEFAULTS[ Options::AUTOCOMPLETE ],
 			),
 			Options::DELETE_DATA  => array(
 				'title'   => __( 'Remove all data on uninstallation', 'linked-orders-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'desc'    => __( 'Delete the plugin\'s settings and the links between orders when the plugin is deleted. This cannot be undone.', 'linked-orders-for-woocommerce' ),
+				'desc'    => __( 'Delete the plugin\'s settings and the links between orders when it is uninstalled, which cannot be undone', 'linked-orders-for-woocommerce' ),
 				'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
 			),
 		);
@@ -118,15 +113,16 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 
 			$fields[] = array(
 				'type'  => 'title',
-				'id'    => "tiparna_lowc_{$group}_start",
+				'id'    => "tiparna_lowc_$group",
 				'title' => $titles[ $group ],
 			);
 			foreach ( $group_fields as $id => $field ) {
 				$fields[] = array( 'id' => $keys[ $id ] ?? "tiparna_lowc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
 			}
+
 			$fields[] = array(
 				'type' => 'sectionend',
-				'id'   => "tiparna_lowc_{$group}_end",
+				'id'   => "tiparna_lowc_$group",
 			);
 		}
 
@@ -168,27 +164,6 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		}
 
 		return $meta;
-	}
-
-	/**
-	 * Fires the action v1's settings page had where WooCommerce fires one around a group's fields, since WooCommerce names it after the group's id.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  void
-	 */
-	public function fire_v1_group_action(): void {
-		$place = \str_replace( 'woocommerce_settings_tiparna_lowc_', '', (string) current_action() );
-
-		/**
-		 * Fires before a group's fields, at their end or after them.
-		 *
-		 * @since       1.0.0
-		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use the action of the group's present id, such as woocommerce_settings_tiparna_lowc_general_start.
-		 */
-		do_action_deprecated( "woocommerce_settings_dws-lowc_$place", array(), '2.0.0', "woocommerce_settings_tiparna_lowc_$place" );
 	}
 
 	// endregion

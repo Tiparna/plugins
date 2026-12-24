@@ -10,14 +10,12 @@ use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
-	use RunsRequestsTrait;
 
 	protected const string SECTION = 'tiparna-locked-payment-methods';
 
@@ -55,7 +53,7 @@ final class SettingsTest extends TestCase {
 		self::assertSame( 'Locked Payment Methods', self::$advanced->get_sections()[ self::SECTION ] ?? null );
 	}
 
-	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first; an integration's field lists only while its plugin is active.
+	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first. An integration's field lists only while its plugin is active.
 	public function test_each_field_defaults_to_the_value_the_migrations_seed(): void {
 		$fields = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => \array_key_exists( $field['id'] ?? '', Options::DEFAULTS ) );
 
@@ -72,12 +70,13 @@ final class SettingsTest extends TestCase {
 
 		$form = $this->render();
 
-		self::assertSame( GroupsStrategy::is_available() ? array( 'General Settings', 'Integrations Settings', 'Plugin Settings' ) : array( 'General Settings', 'Plugin Settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $form->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( GroupsStrategy::is_available() ? array( 'General settings', 'Integrations settings', 'Plugin settings' ) : array( 'General settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $form->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertSame( array(), self::selected( $form, Options::LOCKED_METHODS ) );
 		self::assertSame( array( 'administrator', 'shop_manager' ), self::selected( $form, Options::FULL_ACCESS_ROLES ) );
 		foreach ( self::CHECKBOXES as $key ) {
 			self::assertSame( 'checkbox', $form->getElementById( $key )?->getAttribute( 'type' ), $key );
 		}
+
 		self::assertTrue( $form->getElementById( Options::UNLOCK_VIA_USER_ROLES )?->hasAttribute( 'checked' ) );
 		self::assertTrue( $form->getElementById( Options::UNLOCK_VIA_USER_PROFILES )?->hasAttribute( 'checked' ) );
 		self::assertFalse( $form->getElementById( Options::UNLOCK_VIA_ORDERS )?->hasAttribute( 'checked' ) );
@@ -111,14 +110,15 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( $disabled ), get_option( Options::LOCKED_METHODS ) );
 	}
 
-	// The section builds its choices once per request, so the row renders and saves in a request of its own, as the settings screen does.
 	public function test_a_locked_method_no_gateway_registers_is_offered_as_not_available_and_stays_locked_through_a_save(): void {
 		update_option( Options::LOCKED_METHODS, array( 'cod', 'acme_invoice' ) );
 
-		$request = self::request( 'require_once WC_ABSPATH . "includes/admin/class-wc-admin-settings.php"; foreach ( WC_Admin_Settings::get_settings_pages() as $page ) { if ( "advanced" === $page->get_id() ) { $fields = $page->get_settings_for_section( "' . self::SECTION . '" ); } } $locked = array_values( array_filter( $fields, static fn ( array $field ): bool => "' . Options::LOCKED_METHODS . '" === ( $field["id"] ?? null ) ) )[0]; WC_Admin_Settings::save_fields( $fields, array( "' . Options::LOCKED_METHODS . '" => array( "cod", "acme_invoice" ), "save" => "Save changes" ) ); echo wp_json_encode( $locked["options"]["acme_invoice"] ?? null );' );
-		wp_cache_flush();
+		$form = $this->render();
+		self::assertSame( 'acme_invoice (not available)', \trim( $form->querySelector( '[id="' . Options::LOCKED_METHODS . '"] option[value="acme_invoice"]' )?->textContent ?? '' ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( array( 'cod', 'acme_invoice' ), self::selected( $form, Options::LOCKED_METHODS ) );
 
-		self::assertSame( '"acme_invoice (not available)"', $request['last'], $request['output'] );
+		$this->save( array( Options::LOCKED_METHODS => array( 'cod', 'acme_invoice' ) ) );
+
 		self::assertSame( array( 'cod', 'acme_invoice' ), get_option( Options::LOCKED_METHODS ) );
 	}
 
@@ -173,18 +173,23 @@ final class SettingsTest extends TestCase {
 		foreach ( $v1_ids as $v1_id ) {
 			self::assertContains( Options::V1_SETTINGS[ $group ][ $v1_id ], $ids );
 		}
+
 		self::assertContains( "tiparna_lpmwc_{$group}_extra", $ids );
 		self::assertSame( array( array( $v1_hook, 'woocommerce_get_settings_advanced' ) ), $this->deprecated );
 	}
 
-	public function test_the_plugin_row_links_to_the_section_and_to_the_support_forum(): void {
+	public function test_the_plugin_row_links_to_the_section_and_to_the_support_forum_under_v1s_keys(): void {
 		$basename = plugin_basename( TIPARNA_LPMWC_FILE );
 
-		$links = apply_filters( "plugin_action_links_{$basename}", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
+		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
 		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
 
-		self::assertStringContainsString( esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION ) ), (string) \reset( $links ) );
-		self::assertStringContainsString( 'https://wordpress.org/support/plugin/locked-payment-methods-for-woocommerce/', \implode( '', $meta ) );
+		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );
+		self::assertStringContainsString( esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION ) ), $links['settings'] );
+		self::assertStringContainsString( 'aria-label="View settings"', $links['settings'] );
+		self::assertSame( array( 'support' ), \array_keys( $meta ) );
+		self::assertStringContainsString( 'https://wordpress.org/support/plugin/locked-payment-methods-for-woocommerce/', $meta['support'] );
+		self::assertStringContainsString( 'aria-label="Visit community forums"', $meta['support'] );
 		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );
 	}
 
@@ -200,6 +205,7 @@ final class SettingsTest extends TestCase {
 	protected function render(): \Dom\HTMLDocument {
 		\ob_start();
 		\WC_Admin_Settings::output_fields( self::$advanced->get_settings_for_section( self::SECTION ) );
+
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 

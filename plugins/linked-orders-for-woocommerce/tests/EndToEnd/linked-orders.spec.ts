@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
-import { cli } from './cli';
+import { keepOptions } from './cli';
 
-// The tests environment stores orders in WooCommerce's order tables; the Integration suite covers the posts storage.
+// The tests environment stores orders in WooCommerce's order tables. The Integration suite covers the posts storage.
 test.describe( 'Linked orders', () => {
 	const orders: number[] = [];
 
@@ -74,9 +74,7 @@ test.describe( 'Linked orders', () => {
 	test( 'the plugin row opens the section on the Advanced tab', async ( {
 		page,
 	} ) => {
-		const depth = 'tiparna_lowc_max_depth';
-		const stored = cli( 'option', 'get', depth );
-		cli( 'option', 'update', depth, '3' );
+		const restore = keepOptions( { tiparna_lowc_max_depth: '3' } );
 
 		try {
 			await page.goto( '/wp-admin/plugins.php' );
@@ -96,7 +94,7 @@ test.describe( 'Linked orders', () => {
 				.analyze();
 			expect( results.violations ).toEqual( [] );
 		} finally {
-			cli( 'option', 'update', depth, stored );
+			restore();
 		}
 	} );
 } );

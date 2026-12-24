@@ -56,7 +56,7 @@ final class SettingsApiTest extends TestCase {
 
 		self::assertSame( $stored, dws_lowc_get_raw_setting( $field_id, $group ) );
 		self::assertSame( $expected, dws_lowc_get_validated_setting( $field_id, $group ) );
-		self::assertSame( array( array( 'dws_lowc_get_raw_setting', "get_option() on {$key}" ), array( 'dws_lowc_get_validated_setting', "get_option() on {$key}" ) ), $this->deprecated );
+		self::assertSame( array( array( 'dws_lowc_get_raw_setting', "get_option() on $key" ), array( 'dws_lowc_get_validated_setting', "get_option() on $key" ) ), $this->deprecated );
 	}
 
 	public function test_missing_settings_read_as_v1_defaults(): void {
@@ -96,10 +96,11 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( 7, dws_lowc_validate_setting( '7', 'general/max-depth' ) );
 		self::assertTrue( dws_lowc_validate_setting( 'yes', 'autocomplete-descendants', 'general' ) );
 		self::assertFalse( dws_lowc_validate_setting( 'maybe', 'remove-data-uninstall', 'plugin' ) );
-		self::assertSame( \array_fill( 0, 4, array( 'dws_lowc_validate_setting', '' ) ), $this->deprecated );
+		self::assertSame( 'yes', dws_lowc_validate_setting( 'yes', 'autocomplete-descendants', 'unknown' ) );
+		self::assertSame( \array_fill( 0, 5, array( 'dws_lowc_validate_setting', '' ) ), $this->deprecated );
 	}
 
-	// v1 fired its section filter only for a read through the section, which names the group in the field id; the depth's filters give way to the child-creation decision.
+	// v1 fired its section filter only for a read through the section, which names the group in the field id. The depth's filters give way to the child-creation decision.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, int $filtered, array $deprecated ): void {
 		update_option( Options::MAX_DEPTH, '2' );
@@ -114,14 +115,9 @@ final class SettingsApiTest extends TestCase {
 				return 5;
 			},
 		);
-		$v2      = static function ( mixed $value, string $field_id, string $group ) use ( &$seen ): mixed {
-			$seen[] = array( 'v2', $value, $field_id, $group );
-			return 6;
-		};
 		foreach ( $filters as $hook => $filter ) {
 			add_filter( $hook, $filter, 10, 2 );
 		}
-		add_filter( 'linked_orders_for_woocommerce/settings/validated_value', $v2, 10, 3 );
 
 		try {
 			$value = dws_lowc_get_validated_setting( $field_id, $group );
@@ -129,7 +125,6 @@ final class SettingsApiTest extends TestCase {
 			foreach ( $filters as $hook => $filter ) {
 				remove_filter( $hook, $filter );
 			}
-			remove_filter( 'linked_orders_for_woocommerce/settings/validated_value', $v2 );
 		}
 
 		self::assertSame( $filtered, $value );
@@ -142,7 +137,7 @@ final class SettingsApiTest extends TestCase {
 		$seen    = array();
 		$section = static function ( mixed $value, string $field_id ) use ( &$seen ): mixed {
 			$seen[] = array( $value, $field_id );
-			return "extension:{$field_id}";
+			return "extension:$field_id";
 		};
 		add_filter( 'linked_orders_for_woocommerce/settings/get_validated_option_value', $section, 10, 2 );
 

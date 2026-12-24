@@ -1,4 +1,4 @@
 Significance: minor
 Type: added
 
-Tiparna_LPMWC_Unlock_Strategy, a way of unlocking payment methods that another plugin registers through tiparna_lpmwc_register_unlock_strategy() on locked_payment_methods_for_woocommerce/boot/succeeded, and tiparna_lpmwc_get_unlock_strategy() and tiparna_lpmwc_get_unlock_strategies(), which read the registered ones; the plugin's own register under user_role, user_profile, order, groups and wc_memberships while their checkbox is on, and the Users screen names the one that unlocks each method.
+Tiparna_LPMWC_Unlock_Strategy, a way of unlocking payment methods that another plugin registers through tiparna_lpmwc_register_unlock_strategy() on locked_payment_methods_for_woocommerce/boot/succeeded, and tiparna_lpmwc_get_unlock_strategy() and tiparna_lpmwc_get_unlock_strategies(), which read the registered ones; the plugin's own register under user_role, user_profile, order, groups and wc_memberships while their checkbox is on and, for the last two, a supported version of Groups or WooCommerce Memberships is active, and the Users screen names the one that unlocks each method.

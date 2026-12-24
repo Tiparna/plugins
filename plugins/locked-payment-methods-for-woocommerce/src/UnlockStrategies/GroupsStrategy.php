@@ -5,7 +5,6 @@ namespace Tiparna\LockedPaymentMethods\UnlockStrategies;
 use Tiparna\LockedPaymentMethods\Capabilities;
 use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
@@ -37,14 +36,14 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	public const string ID = 'groups';
 
 	/**
-	 * The plugin's entry of Groups' form.
+	 * The key the grants field posts under in Groups' group form.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string ENTRY = Plugin::PREFIX . '_group';
+	protected const string ENTRY = 'tiparna_lpmwc_group';
 
 	// endregion
 
@@ -147,7 +146,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	// region METHODS
 
 	/**
-	 * Returns whether Groups is active at the oldest version v1 supported.
+	 * Returns whether Groups is active at the oldest version v1 supported or later.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -184,7 +183,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 * @version 2.0.0
 	 *
 	 * @param   mixed $output   The markup Groups prints after its own fields, which an earlier callback that returns nothing leaves null.
-	 * @param   int   $group_id Optional. The edited group's id. Default 0, on the add form.
+	 * @param   int   $group_id Optional. The edited group's id. Default is 0, on the add form.
 	 *
 	 * @return  mixed
 	 */
@@ -223,10 +222,11 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 		if ( isset( $result['errors'][ Grants::FIELD ] ) ) {
 			// The notice shows on the screen after Groups' own, so it names the group.
 			$group = \Groups_Group::read( $group_id );
-			/* translators: 1: the field's title, 2: the Groups group's name. */
+			/* translators: 1: The field's title. 2: The Groups group's name. */
 			$title = \sprintf( __( '%1$s of the group %2$s', 'locked-payment-methods-for-woocommerce' ), $field['title'], \is_object( $group ) && isset( $group->name ) && \is_string( $group->name ) ? $group->name : (string) $group_id );
 			$this->notices->add( new Notice( 'rejection-' . Grants::FIELD, esc_html( Forms::get_rejection_message( $title, $result['errors'][ Grants::FIELD ] ) ) ) );
 		}
+
 		if ( ! isset( $result['values'][ Grants::FIELD ] ) ) {
 			return;
 		}

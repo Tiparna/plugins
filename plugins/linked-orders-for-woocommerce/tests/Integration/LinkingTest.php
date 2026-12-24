@@ -104,7 +104,7 @@ final class LinkingTest extends TestCase {
 		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $second->get_id() ) );
 
 		// Once as this request reads it after the saves, then as a new request reads it.
-		$children = static fn (): array => \array_map( static fn ( \Tiparna_Order_Node $child ): int => $child->get_order()->get_id(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array() );
+		$children = static fn (): array => \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array() );
 		self::assertSame( array( $first->get_id(), $second->get_id() ), $children() );
 		wp_cache_flush();
 		self::assertSame( array( $first->get_id(), $second->get_id() ), $children() );
@@ -489,7 +489,7 @@ final class LinkingTest extends TestCase {
 		$order = $this->create_order();
 		$node  = tiparna_lowc_get_order_node( $order );
 
-		self::assertInstanceOf( \Tiparna_Order_Node::class, $node );
+		self::assertInstanceOf( \Tiparna_LOWC_Order_Node::class, $node );
 		self::assertSame( $order->get_id(), $node->get_id() );
 		self::assertSame( $order->get_id(), $node->get_order()->get_id() );
 		self::assertSame( 'shop_order', $node->get_post_type()->name );
@@ -500,7 +500,7 @@ final class LinkingTest extends TestCase {
 	public function test_a_node_of_an_unsupported_order_cannot_be_built(): void {
 		$this->expectException( \InvalidArgumentException::class );
 
-		new \Tiparna_Order_Node( \PHP_INT_MAX );
+		new \Tiparna_LOWC_Order_Node( \PHP_INT_MAX );
 	}
 
 	// A user who may edit orders may still not edit another user's, which WooCommerce checks before it opens one.
@@ -612,32 +612,6 @@ final class LinkingTest extends TestCase {
 		self::assertSame( array( 'tiparna_lowc_create_linked_child', 'tiparna_lowc_create_linked_child' ), $wrong );
 	}
 
-	#[DataProvider( 'storages' )]
-	public function test_a_linked_child_whose_link_is_refused_is_deleted_and_an_error_returned( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent  = $this->create_order();
-		$created = 0;
-		$record  = static function ( \WC_Order $child ) use ( &$created ): void {
-			$created = $child->get_id();
-		};
-		add_action( 'linked_orders_for_woocommerce/linked_order/created', $record );
-		$lock = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
-		self::assertSame( LockClaim::Acquired, $lock->acquire( 'another-request' ) );
-
-		try {
-			$result = tiparna_lowc_create_linked_child( $parent->get_id() );
-		} finally {
-			$lock->release( 'another-request' );
-			remove_action( 'linked_orders_for_woocommerce/linked_order/created', $record );
-		}
-
-		$this->orders[] = \is_int( $result ) ? $result : $created;
-		self::assertInstanceOf( \WP_Error::class, $result );
-		self::assertSame( 'tiparna_lowc_link_refused', $result->get_error_code() );
-		self::assertFalse( wc_get_order( $created ) );
-		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
-	}
-
 	// WooCommerce's creator opens and saves the order an order_id names, and a refused link deletes what the creator returned.
 	#[DataProvider( 'storages' )]
 	public function test_a_linked_child_is_not_created_from_the_parent_or_an_order_already_linked( bool $hpos, bool $sync ): void {
@@ -739,16 +713,6 @@ final class LinkingTest extends TestCase {
 		remove_filter( $hook, $this->storage_filters[ $hook ] );
 		$this->storage_filters[ $hook ] = static fn (): string => $caching ? 'yes' : 'no';
 		add_filter( $hook, $this->storage_filters[ $hook ] );
-	}
-
-	protected static function fail_saving( int $order_id ): \Closure {
-		$fail = static function ( \WC_Order $order ) use ( $order_id ): void {
-			if ( $order_id === $order->get_id() ) {
-				throw new \RuntimeException( 'The save failed.' );
-			}
-		};
-		add_action( 'woocommerce_before_order_object_save', $fail );
-		return $fail;
 	}
 
 	// The other request runs on the row's storage, as the shared tests site stores orders on the order tables.

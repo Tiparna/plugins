@@ -10,21 +10,21 @@ use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\RestRoutes;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( RestRoutes::class )]
 final class RestRoutesTest extends TestCase {
-	use InsertsUsersTrait;
+	use CreatesUsersTrait;
 	use RecordsDeprecationsTrait;
+	use RestoresOptionsTrait;
 
-	protected static array $users = array();
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	protected int $post;
 
 	protected int $page;
-
-	protected array $stored = array();
 
 	protected array $seen = array();
 
@@ -38,31 +38,11 @@ final class RestRoutesTest extends TestCase {
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		foreach ( array( 'administrator', 'editor', 'author', 'subscriber' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-rest-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-rest-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-rest', 'administrator', 'editor', 'author', 'subscriber' );
 	}
 
 	#[Before]
 	protected function create_posts(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'post' ) );
 		update_option( Options::PRIVATE_COMMENTS, 'yes' );
 		foreach ( array( 'post', 'page' ) as $type ) {
@@ -75,6 +55,7 @@ final class RestRoutesTest extends TestCase {
 				)
 			);
 		}
+
 		$this->listen_on( ...self::V1_HOOKS );
 	}
 
@@ -82,9 +63,6 @@ final class RestRoutesTest extends TestCase {
 	protected function delete_posts(): void {
 		wp_delete_post( $this->post, true );
 		wp_delete_post( $this->page, true );
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
 	}
 
@@ -134,6 +112,7 @@ final class RestRoutesTest extends TestCase {
 		foreach ( $this->stored_comments() as $comment ) {
 			$private[ $comment->comment_content ] = tiparna_ic_is_private_comment( $comment->comment_ID );
 		}
+
 		self::assertSame( 201, $allowed->get_status() );
 		self::assertSame( 403, $refused->get_status() );
 		self::assertSame( 'tiparna_ic_cannot_be_private', $refused->get_data()['code'] ?? null );
@@ -217,10 +196,10 @@ final class RestRoutesTest extends TestCase {
 		$private = $this->comment( 'Admin secret', array( Comments::META_PRIVATE => 'yes' ) );
 		$list    = fn (): \WP_REST_Response => $this->request( 'editor', 'GET', "/internal-comments/v1/posts/$this->post/comments" );
 
-		$unseen    = $this->without( array( Capabilities::SEE ), $list );
-		$unlisted  = $this->without( array( Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN ), $list );
-		$unposted  = $this->without( array( Capabilities::INSERT ), fn (): \WP_REST_Response => $this->create( 'editor', $this->post, array( 'content' => 'Posted' ) ) );
-		$unprivate = $this->without( array( Capabilities::INSERT_PRIVATE ), fn (): \WP_REST_Response => $this->create( 'editor', $this->post, $this->private_request( 'Private', true ) ) );
+		$unseen    = self::without( array( Capabilities::SEE ), $list );
+		$unlisted  = self::without( array( Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN ), $list );
+		$unposted  = self::without( array( Capabilities::INSERT ), fn (): \WP_REST_Response => $this->create( 'editor', $this->post, array( 'content' => 'Posted' ) ) );
+		$unprivate = self::without( array( Capabilities::INSERT_PRIVATE ), fn (): \WP_REST_Response => $this->create( 'editor', $this->post, $this->private_request( 'Private', true ) ) );
 
 		self::assertSame( 200, $unseen->get_status() );
 		self::assertStringNotContainsString( 'Admin note', $unseen->get_data()['html'] ?? '' );
@@ -246,7 +225,7 @@ final class RestRoutesTest extends TestCase {
 		self::assertSame( 'tiparna_ic_too_long', $updated->as_error()?->get_error_code() );
 		self::assertCount( 1, $this->stored_comments() );
 		self::assertSame( 'Short', get_comment( $comment )?->comment_content );
-		self::assertSame( array(), new \Tiparna_Internal_Comment( $comment )->get_revisions() );
+		self::assertSame( array(), new \Tiparna_IC_Comment( $comment )->get_revisions() );
 	}
 
 	public function test_trashing_moves_a_comment_the_user_can_trash_to_the_trash(): void {
@@ -272,25 +251,6 @@ final class RestRoutesTest extends TestCase {
 			),
 			get_user_by( 'id', self::$users['administrator'] ) ?: null
 		);
-	}
-
-	// The editor keeps access to the post, so only the withheld capability can refuse it.
-	protected function without( array $capabilities, callable $request ): mixed {
-		$role = get_role( 'editor' );
-		foreach ( $capabilities as $capability ) {
-			$role?->remove_cap( $capability );
-		}
-		wp_set_current_user( self::$users['editor'] );
-		wp_get_current_user()->get_role_caps();
-
-		try {
-			return $request();
-		} finally {
-			foreach ( $capabilities as $capability ) {
-				$role?->add_cap( $capability );
-			}
-			wp_get_current_user()->get_role_caps();
-		}
 	}
 
 	protected function private_request( string $content, bool $is_private ): array {

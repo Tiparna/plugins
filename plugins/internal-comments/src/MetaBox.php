@@ -100,6 +100,7 @@ final class MetaBox implements ComponentInterface {
 		if ( $this->assets->register_script( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.js', array( 'strategy' => 'defer' ) ) ) {
 			wp_enqueue_script( Plugin::SLUG . '-meta-box' );
 		}
+
 		if ( $this->assets->register_style( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.css' ) ) {
 			wp_enqueue_style( Plugin::SLUG . '-meta-box' );
 		}
@@ -129,11 +130,11 @@ final class MetaBox implements ComponentInterface {
 			<p class="tiparna-internal-comments__status"></p>
 			<?php if ( $can_post ) : ?>
 				<?php CommentsList::render_form( 'new', $can_private ); ?>
-				<template id="tiparna-ic-reply-form">
+				<template id="tiparna-internal-comments-reply-form">
 					<?php CommentsList::render_form( 'reply' ); ?>
 				</template>
 			<?php endif; ?>
-			<template id="tiparna-ic-edit-form">
+			<template id="tiparna-internal-comments-edit-form">
 				<?php CommentsList::render_form( 'edit' ); ?>
 			</template>
 		</div>

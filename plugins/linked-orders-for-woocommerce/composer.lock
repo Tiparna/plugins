@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "83dd5c115126077bd279bb5f2250f1e5",
+    "content-hash": "3f34917c5a2e228915201436efb2dae1",
     "packages": [],
     "packages-dev": [
         {
@@ -6980,16 +6980,16 @@
         },
         {
             "name": "tiparna/configs",
-            "version": "v2.0.0",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/configs.git",
-                "reference": "34ae261ac683bcbeeda3e1f7735844eedae66e70"
+                "reference": "84fdbd5e675db208a9a7da9668430bc9eb5f5dac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/configs/zipball/34ae261ac683bcbeeda3e1f7735844eedae66e70",
-                "reference": "34ae261ac683bcbeeda3e1f7735844eedae66e70",
+                "url": "https://api.github.com/repos/Tiparna/configs/zipball/84fdbd5e675db208a9a7da9668430bc9eb5f5dac",
+                "reference": "84fdbd5e675db208a9a7da9668430bc9eb5f5dac",
                 "shasum": ""
             },
             "require": {
@@ -7028,15 +7028,15 @@
                 "symfony/yaml": "^8.1"
             },
             "suggest": {
-                "humbug/php-scoper": "Required for the dependency-scoping pipeline (ScopePhpDependencies + the scoper-base config).",
+                "humbug/php-scoper": "Required for the dependency-scoping pipeline (ScopePhpDependencies and the scoper-base config).",
                 "jetbrains/phpstorm-stubs": "The dependency-scoping pipeline reads PHP's own symbols from it, and humbug/php-scoper installs it."
             },
             "type": "library",
             "autoload": {
-                "classmap": [
-                    "php/composer",
-                    "php/phpstan"
-                ]
+                "psr-4": {
+                    "Tiparna\\Config\\PHPStan\\": "php/phpstan/",
+                    "Tiparna\\Config\\Composer\\": "php/composer/"
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -7049,12 +7049,13 @@
                 }
             ],
             "description": "Shared tooling that lets WordPress projects be checked, scoped and released the same way.",
+            "homepage": "https://github.com/tiparna/configs",
             "support": {
                 "issues": "https://github.com/Tiparna/configs/issues",
-                "source": "https://github.com/Tiparna/configs/tree/v2.0.0"
+                "source": "https://github.com/Tiparna/configs/tree/v2.1.0"
             },
-            "time": "2026-12-22T11:23:23+00:00",
-            "published-time": "2026-12-22T11:32:27+00:00"
+            "time": "2026-12-23T13:51:39+00:00",
+            "published-time": "2026-12-23T13:55:59+00:00"
         },
         {
             "name": "tiparna/framework-bootstrap",
@@ -7062,12 +7063,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-bootstrap.git",
-                "reference": "1d5eff8ef46caf28793fc674e40abe3f08938d6b"
+                "reference": "6e36faf62992fe321b6868ae77c7c53be337c41e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/1d5eff8ef46caf28793fc674e40abe3f08938d6b",
-                "reference": "1d5eff8ef46caf28793fc674e40abe3f08938d6b",
+                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/6e36faf62992fe321b6868ae77c7c53be337c41e",
+                "reference": "6e36faf62992fe321b6868ae77c7c53be337c41e",
                 "shasum": ""
             },
             "require": {
@@ -7089,7 +7090,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-bootstrap/tree/trunk"
             },
-            "time": "2026-12-22T12:28:25+00:00"
+            "time": "2026-12-23T15:31:44+00:00"
         },
         {
             "name": "tiparna/framework-core",
@@ -7097,12 +7098,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-core.git",
-                "reference": "5c71188e8b5a108106112b7dd298fb8cba1c4559"
+                "reference": "8e4fb5a2659fe68698e4d6e4981586d7fc5d1ea3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/5c71188e8b5a108106112b7dd298fb8cba1c4559",
-                "reference": "5c71188e8b5a108106112b7dd298fb8cba1c4559",
+                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/8e4fb5a2659fe68698e4d6e4981586d7fc5d1ea3",
+                "reference": "8e4fb5a2659fe68698e4d6e4981586d7fc5d1ea3",
                 "shasum": ""
             },
             "require": {
@@ -7137,7 +7138,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-core/tree/trunk"
             },
-            "time": "2026-12-22T12:34:25+00:00"
+            "time": "2026-12-23T16:09:14+00:00"
         },
         {
             "name": "tiparna/framework-settings",
@@ -7145,12 +7146,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-settings.git",
-                "reference": "e63366fdf3a9acf28aa415631c7c1bf695791c7f"
+                "reference": "d71be95f8f1e9b8e037d20ed59dafdb5cb03fcd8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/e63366fdf3a9acf28aa415631c7c1bf695791c7f",
-                "reference": "e63366fdf3a9acf28aa415631c7c1bf695791c7f",
+                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/d71be95f8f1e9b8e037d20ed59dafdb5cb03fcd8",
+                "reference": "d71be95f8f1e9b8e037d20ed59dafdb5cb03fcd8",
                 "shasum": ""
             },
             "require": {
@@ -7179,7 +7180,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-settings/tree/trunk"
             },
-            "time": "2026-12-22T12:34:25+00:00"
+            "time": "2026-12-23T15:31:44+00:00"
         },
         {
             "name": "tiparna/framework-shared",
@@ -7187,12 +7188,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-shared.git",
-                "reference": "f208b21a10ed9e72a1bcbf78cbbe39aa328f86a5"
+                "reference": "97b69501a923e88eff4e2c9f7e4aa07ff41d5b38"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-shared/zipball/f208b21a10ed9e72a1bcbf78cbbe39aa328f86a5",
-                "reference": "f208b21a10ed9e72a1bcbf78cbbe39aa328f86a5",
+                "url": "https://api.github.com/repos/Tiparna/framework-shared/zipball/97b69501a923e88eff4e2c9f7e4aa07ff41d5b38",
+                "reference": "97b69501a923e88eff4e2c9f7e4aa07ff41d5b38",
                 "shasum": ""
             },
             "require": {
@@ -7218,7 +7219,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-shared/tree/trunk"
             },
-            "time": "2026-12-22T12:28:25+00:00"
+            "time": "2026-12-23T15:31:44+00:00"
         },
         {
             "name": "tiparna/framework-woocommerce",
@@ -7226,12 +7227,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-woocommerce.git",
-                "reference": "2bc67632ce8fcfff65a1db0ef3991dfb3b75cbec"
+                "reference": "735ff15e86681e71cd69ed43a122cd0c79f55d01"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-woocommerce/zipball/2bc67632ce8fcfff65a1db0ef3991dfb3b75cbec",
-                "reference": "2bc67632ce8fcfff65a1db0ef3991dfb3b75cbec",
+                "url": "https://api.github.com/repos/Tiparna/framework-woocommerce/zipball/735ff15e86681e71cd69ed43a122cd0c79f55d01",
+                "reference": "735ff15e86681e71cd69ed43a122cd0c79f55d01",
                 "shasum": ""
             },
             "require": {
@@ -7267,7 +7268,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-woocommerce/tree/trunk"
             },
-            "time": "2026-12-22T12:35:15+00:00"
+            "time": "2026-12-23T15:31:44+00:00"
         },
         {
             "name": "webmozart/assert",

@@ -3,7 +3,7 @@
 	<!-- Extend the shared ruleset from configs. -->
 	<rule ref="./vendor/tiparna/configs/php/quality-assurance/phpcs.dist.xml"/>
 
-	<!-- wp-scripts generates the build trees. -->
+	<!-- wp-scripts generates the build tree. -->
 	<exclude-pattern>*/assets/build/*</exclude-pattern>
 
 	<!-- The plugin maps these meta capabilities to the capabilities it grants. -->
@@ -35,11 +35,6 @@
 				<element value="Tiparna\InternalComments"/>
 			</property>
 		</properties>
-	</rule>
-
-	<!-- The model class takes the organization's prefix, in the shape of the name v1 gave it. -->
-	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound">
-		<exclude-pattern>*/models/Tiparna_Internal_Comment\.php</exclude-pattern>
 	</rule>
 
 	<!-- v1 named these constants, which the plugin keeps as deprecated API. -->

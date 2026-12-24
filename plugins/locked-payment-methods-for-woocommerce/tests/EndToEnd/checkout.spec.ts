@@ -22,6 +22,7 @@ const logIn = async (
 	await page.getByLabel( 'Password', { exact: true } ).fill( 'password' );
 	await page.getByRole( 'button', { name: 'Log In' } ).click();
 	await page.waitForLoadState();
+
 	return { context, page };
 };
 
@@ -58,6 +59,7 @@ test.describe( 'Checkout', () => {
 				'--user=1'
 			);
 		}
+
 		product = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -122,6 +124,7 @@ test.describe( 'Checkout', () => {
 				'--user=1'
 			);
 		}
+
 		restoreOptions();
 	} );
 

@@ -15,6 +15,20 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @version 2.0.0
  */
 final class ListTable implements ComponentInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The id of the orders list's column of each order's depth.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const string COLUMN = 'tiparna_lowc_depth';
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -111,7 +125,8 @@ final class ListTable implements ComponentInterface {
 		$preceding = apply_filters( 'linked_orders_for_woocommerce/list_table/preceding_column', $preceding, $type, $columns );
 		$position  = \array_search( $preceding, \array_keys( $columns ), true );
 		$position  = false === $position ? \count( $columns ) : $position + 1;
-		return \array_slice( $columns, 0, $position, true ) + array( 'tiparna_lowc_depth' => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
+
+		return \array_slice( $columns, 0, $position, true ) + array( self::COLUMN => _x( 'Depth', 'list table heading', 'linked-orders-for-woocommerce' ) ) + \array_slice( $columns, $position, null, true );
 	}
 
 	/**
@@ -126,7 +141,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_depth_cell( string $column, mixed $post_or_order ): void {
-		$node = 'tiparna_lowc_depth' === $column ? tiparna_lowc_get_order_node( $post_or_order ) : null;
+		$node = self::COLUMN === $column ? tiparna_lowc_get_order_node( $post_or_order ) : null;
 		if ( \is_null( $node ) ) {
 			return;
 		}
@@ -145,8 +160,8 @@ final class ListTable implements ComponentInterface {
 		 * @version     2.0.0
 		 * @deprecated  2.0.0 Use linked_orders_for_woocommerce/list_table/column_content.
 		 *
-		 * @param       string          $label The label.
-		 * @param       \Tiparna_Order_Node $node  The order's node.
+		 * @param       string                   $label The label.
+		 * @param       \Tiparna_LOWC_Order_Node $node  The order's node.
 		 */
 		$label = apply_filters_deprecated( 'linked_orders_for_woocommerce/list_table_output/column/content', array( $label, $node ), '2.0.0', 'linked_orders_for_woocommerce/list_table/column_content' );
 
@@ -156,8 +171,8 @@ final class ListTable implements ComponentInterface {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   string          $label The label.
-		 * @param   \Tiparna_Order_Node $node  The order's node.
+		 * @param   string                   $label The label.
+		 * @param   \Tiparna_LOWC_Order_Node $node  The order's node.
 		 */
 		echo esc_html( apply_filters( 'linked_orders_for_woocommerce/list_table/column_content', $label, $node ) );
 	}
@@ -179,7 +194,7 @@ final class ListTable implements ComponentInterface {
 		}
 
 		// The Trash view lists trashed orders, and another plugin's order type may register its statuses only as post statuses, so the deepest stored order is read in every status.
-		$deepest  = wc_get_orders(
+		$ids      = wc_get_orders(
 			Linking::get_meta_key_args( Linking::META_DEPTH ) + array(
 				'type'    => $type,
 				'status'  => \array_values( get_post_stati() ),
@@ -189,7 +204,8 @@ final class ListTable implements ComponentInterface {
 				'order'   => 'DESC',
 			)
 		);
-		$deepest  = \max( Linking::get_max_depth(), ( \is_array( $deepest ) && array() !== $deepest ? tiparna_lowc_get_order_node( \reset( $deepest ) )?->get_depth() : null ) ?? 0 );
+		$stored   = \is_array( $ids ) && array() !== $ids ? tiparna_lowc_get_order_node( \reset( $ids ) )?->get_depth() : null;
+		$deepest  = \max( Linking::get_max_depth(), $stored ?? 0 );
 		$selected = $this->get_depth_filter();
 		$email    = $this->get_guest_email();
 		$pivot    = $this->get_tree_pivot();
@@ -261,6 +277,7 @@ final class ListTable implements ComponentInterface {
 		if ( array() !== $clauses ) {
 			$query_vars['meta_query'] = $this->add_meta_clauses( $query_vars['meta_query'] ?? null, $clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
 		}
+
 		$tree = $this->get_tree_filter( $query_vars['post__in'] ?? null );
 		if ( ! \is_null( $tree ) ) {
 			$query_vars['post__in'] = $tree;
@@ -294,6 +311,7 @@ final class ListTable implements ComponentInterface {
 		if ( array() !== $clauses ) {
 			$args['meta_query'] = $this->add_meta_clauses( $args['meta_query'] ?? null, $clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
 		}
+
 		$tree = $this->get_tree_filter( $args['id'] ?? null );
 		if ( ! \is_null( $tree ) ) {
 			$args['id'] = $tree;
@@ -333,7 +351,7 @@ final class ListTable implements ComponentInterface {
 			$added['view_all_customer_orders'] = array(
 				'url'    => add_query_arg( $customer_key, $customer_value, $list ),
 				'name'   => $name,
-				'title'  => "{$name} {$new_tab}",
+				'title'  => "$name $new_tab",
 				'action' => 'view-all-customer-orders',
 			);
 		}
@@ -345,7 +363,7 @@ final class ListTable implements ComponentInterface {
 			$added['view_all_linked_orders'] = array(
 				'url'    => add_query_arg( '_tiparna_linked_order_id', $order->get_id(), $list ),
 				'name'   => $name,
-				'title'  => "{$name} {$new_tab}",
+				'title'  => "$name $new_tab",
 				'action' => 'view-all-linked-orders',
 			);
 		}
@@ -396,7 +414,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  bool
 	 */
 	protected function can_see(): bool {
-		return current_user_can( Capabilities::SEE_ORDER_LINKS ) && current_user_can( Capabilities::SEE_TABLE_COLUMN );
+		return current_user_can( Capabilities::SEE_ORDER_LINKS ) && current_user_can( Capabilities::SEE_COLUMN );
 	}
 
 	/**

@@ -51,7 +51,7 @@ final class Capabilities {
 	 *
 	 * @var     string
 	 */
-	public const string SEE_TABLE_COLUMN = 'see_tiparna_linked_orders_column';
+	public const string SEE_COLUMN = 'see_tiparna_linked_orders_column';
 
 	/**
 	 * The capabilities each role receives, as v1 granted them.
@@ -62,8 +62,8 @@ final class Capabilities {
 	 * @var     array<string, list<string>>
 	 */
 	public const array GRANTS = array(
-		'administrator' => array( self::CREATE_LINKED_CHILDREN, self::SEE_ORDER_LINKS, self::SEE_METABOX, self::SEE_TABLE_COLUMN ),
-		'shop_manager'  => array( self::CREATE_LINKED_CHILDREN, self::SEE_ORDER_LINKS, self::SEE_METABOX, self::SEE_TABLE_COLUMN ),
+		'administrator' => array( self::CREATE_LINKED_CHILDREN, self::SEE_ORDER_LINKS, self::SEE_METABOX, self::SEE_COLUMN ),
+		'shop_manager'  => array( self::CREATE_LINKED_CHILDREN, self::SEE_ORDER_LINKS, self::SEE_METABOX, self::SEE_COLUMN ),
 	);
 
 	/**

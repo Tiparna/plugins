@@ -6,7 +6,6 @@ use Tiparna\LockedPaymentMethods\Capabilities;
 use Tiparna\LockedPaymentMethods\EditScreen\Stores\GrantsStore;
 use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
@@ -45,7 +44,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 *
 	 * @var     string
 	 */
-	protected const string FORM = Plugin::PREFIX . '_order';
+	protected const string FORM = 'tiparna_lpmwc_order';
 
 	// endregion
 
@@ -165,7 +164,6 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 		return \in_array( $gateway_id, $this->get_granted_ids( $order_id ), true );
 	}
 
-
 	/**
 	 * {@inheritDoc}
 	 *
@@ -204,9 +202,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	// region METHODS
 
 	/**
-	 * Returns an order, or null for none or until the plugin has booted.
-	 *
-	 * The plugin's v1 order functions stay defined where WooCommerce is inactive, so they read orders only through here, once the boot has checked WooCommerce.
+	 * Returns an order, or null for none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -216,11 +212,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 * @return  \WC_Order|null
 	 */
 	public static function get_order( int $order_id ): ?\WC_Order {
-		if ( 0 === $order_id || 0 === did_action( 'locked_payment_methods_for_woocommerce/boot/succeeded' ) ) {
-			return null;
-		}
-
-		$order = wc_get_order( $order_id );
+		$order = 0 === $order_id ? null : wc_get_order( $order_id );
 		return $order instanceof \WC_Order ? $order : null;
 	}
 

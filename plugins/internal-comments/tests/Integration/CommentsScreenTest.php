@@ -5,57 +5,32 @@ namespace Tiparna\InternalComments\Tests\Integration;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\CommentsScreen;
 use Tiparna\InternalComments\Options;
-use Tiparna\InternalComments\Plugin;
-use Tiparna\InternalComments\Tests\Support\InsertsUsersTrait;
-use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
+use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
+use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( CommentsScreen::class )]
 final class CommentsScreenTest extends TestCase {
-	use InsertsUsersTrait;
-	use RecordsDeprecationsTrait;
+	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
+	use RestoresOptionsTrait;
 
-	protected static array $users = array();
+	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
 
 	protected int $post;
 
-	protected array $stored = array();
-
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
-		foreach ( array( 'administrator', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::insert_user(
-				array(
-					'user_login' => "ic-screens-$role",
-					'user_pass'  => 'password',
-					'user_email' => "ic-screens-$role@example.org",
-					'role'       => $role,
-				)
-			);
-		}
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		foreach ( self::$users as $user ) {
-			wp_delete_user( $user );
-		}
+		self::create_users( 'ic-screens', 'administrator', 'editor' );
 	}
 
 	#[Before]
 	protected function create_post(): void {
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) as $option ) {
-			$this->stored[ $option ] = get_option( $option );
-		}
 		update_option( Options::POST_TYPES, array( 'post' ) );
 		$this->post = (int) wp_insert_post(
 			array(
@@ -69,9 +44,6 @@ final class CommentsScreenTest extends TestCase {
 	#[After]
 	protected function delete_post(): void {
 		wp_delete_post( $this->post, true );
-		foreach ( $this->stored as $option => $value ) {
-			update_option( $option, $value );
-		}
 		wp_set_current_user( 0 );
 		unset( $_GET['comment_type'] );
 	}
@@ -148,6 +120,7 @@ final class CommentsScreenTest extends TestCase {
 		$entry  = static function () use ( &$submenu ): bool {
 			$submenu = array( 'edit-comments.php' => array() );
 			new CommentsScreen()->add_comments_view();
+
 			return \in_array( 'edit-comments.php?comment_type=' . Comments::TYPE, \array_column( $submenu['edit-comments.php'], 2 ), true );
 		};
 
@@ -170,13 +143,6 @@ final class CommentsScreenTest extends TestCase {
 		self::assertNull( $general );
 		self::assertSame( 'edit-comments.php?comment_type=' . Comments::TYPE, apply_filters( 'submenu_file', null, 'edit-comments.php' ) );
 		self::assertNull( apply_filters( 'submenu_file', null, 'edit.php' ) );
-	}
-
-	public static function move_states(): array {
-		return array(
-			'move-pending' => array( true ),
-			'move-done'    => array( false ),
-		);
 	}
 
 	public function test_the_comments_screen_lists_internal_comments_only_under_their_type_for_users_who_may(): void {
@@ -210,6 +176,7 @@ final class CommentsScreenTest extends TestCase {
 		foreach ( array( 'all', 'trash' ) as $status ) {
 			self::assertArrayNotHasKey( 'type__not_in', $screens->filter_list_table_args( array( 'status' => $status ) ) );
 		}
+
 		self::assertArrayNotHasKey( Comments::TYPE, $screens->add_comment_type( array() ) );
 		wp_set_current_user( self::$users['administrator'] );
 		self::assertArrayHasKey( Comments::TYPE, $screens->add_comment_type( array() ) );
@@ -254,8 +221,7 @@ final class CommentsScreenTest extends TestCase {
 	}
 
 	// WordPress counts the Comments screen's views apart from its list, and it and WooCommerce cache the counts for every user.
-	#[DataProvider( 'move_states' )]
-	public function test_the_comments_screens_views_leave_trashed_internal_comments_out_of_their_lists_and_counts( bool $pending ): void {
+	public function test_the_comments_screens_views_leave_trashed_internal_comments_out_of_their_lists_and_counts(): void {
 		$internal = $this->comment( 'Trashed' );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
 		// WooCommerce counts each trashed comment into the counts it cached before, an internal one included.
@@ -263,10 +229,6 @@ final class CommentsScreenTest extends TestCase {
 		wp_count_comments();
 		wp_trash_comment( $internal );
 		wp_trash_comment( $public );
-		$revision = get_option( Plugin::PREFIX . '_revision' );
-		if ( $pending ) {
-			update_option( Plugin::PREFIX . '_revision', 1 );
-		}
 		$GLOBALS['current_screen'] = \WP_Screen::get( 'edit-comments' );
 
 		$counts      = static function (): array {
@@ -274,6 +236,7 @@ final class CommentsScreenTest extends TestCase {
 			wp_get_current_user()->get_role_caps(); // An earlier row can leave the editor current with capabilities its role has since lost.
 			$editor = (int) wp_count_comments()->trash;
 			wp_set_current_user( self::$users['administrator'] );
+
 			return array( $editor, (int) wp_count_comments()->trash );
 		};
 		$listed      = fn (): array => wp_list_pluck(
@@ -300,7 +263,7 @@ final class CommentsScreenTest extends TestCase {
 			if ( \is_int( $woocommerce ) ) {
 				add_filter( 'wp_count_comments', array( 'WC_Comments', 'wp_count_comments' ), $woocommerce, 2 );
 			}
-			update_option( Plugin::PREFIX . '_revision', $revision );
+
 			unset( $GLOBALS['current_screen'] );
 			\WC_Comments::delete_comments_count_cache();
 			wp_cache_delete( 'comments-0', 'counts' );

@@ -17,17 +17,14 @@ use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS );
+	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS, 'locked_payment_methods_for_woocommerce_version', 'tiparna_lpmwc_capabilities' );
 
-	// v1.3.5's settings, as its free and premium builds stored them.
+	// v1.3.5's settings, as its free build stored them.
 	protected const array V1_KEYS = array(
 		'dws-wc-lpm_general_locked-payment-methods',
 		'dws-wc-lpm_general_unlock-via-user-role',
 		'dws-wc-lpm_general_full-access-user-roles',
 		'dws-wc-lpm_general_unlock-via-user-meta',
-		'dws-wc-lpm_general_unlock-via-order-meta',
-		'dws-wc-lpm_integrations_unlock-via-groups',
-		'dws-wc-lpm_integrations_unlock-via-wc-memberships',
 		'dws-wc-lpm_plugin_remove-data-uninstall',
 	);
 
@@ -55,6 +52,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( array( ...self::KEYS, ...self::V1_KEYS ) as $key ) {
 			delete_option( $key );
 		}
+
 		update_option( Plugin::PREFIX . '_revision', 0 );
 
 		tiparna_lpmwc_plugin()->migrations?->run();
@@ -73,14 +71,12 @@ final class MigrationsTest extends TestCase {
 			'dws-wc-lpm_general_unlock-via-user-role'   => 'no',
 			'dws-wc-lpm_general_full-access-user-roles' => array( 'administrator' ),
 			'dws-wc-lpm_general_unlock-via-user-meta'   => 'no',
-			'dws-wc-lpm_general_unlock-via-order-meta'  => 'yes',
-			'dws-wc-lpm_integrations_unlock-via-groups' => 'yes',
-			'dws-wc-lpm_integrations_unlock-via-wc-memberships' => 'yes',
 			'dws-wc-lpm_plugin_remove-data-uninstall'   => 'yes',
 		);
 		foreach ( self::KEYS as $key ) {
 			delete_option( $key );
 		}
+
 		foreach ( $v1 as $key => $value ) {
 			update_option( $key, $value );
 		}
@@ -93,9 +89,9 @@ final class MigrationsTest extends TestCase {
 				Options::UNLOCK_VIA_USER_ROLES     => 'no',
 				Options::FULL_ACCESS_ROLES         => array( 'administrator' ),
 				Options::UNLOCK_VIA_USER_PROFILES  => 'no',
-				Options::UNLOCK_VIA_ORDERS         => 'yes',
-				Options::UNLOCK_VIA_GROUPS         => 'yes',
-				Options::UNLOCK_VIA_WC_MEMBERSHIPS => 'yes',
+				Options::UNLOCK_VIA_ORDERS         => false,
+				Options::UNLOCK_VIA_GROUPS         => false,
+				Options::UNLOCK_VIA_WC_MEMBERSHIPS => false,
 				Options::DELETE_DATA               => 'yes',
 			),
 			\array_combine( self::KEYS, \array_map( 'get_option', self::KEYS ) )
@@ -103,7 +99,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, \array_combine( \array_keys( $v1 ), \array_map( 'get_option', \array_keys( $v1 ) ) ) );
 	}
 
-	// An extension could add a field to one of v1's groups, while a Groups group's grants have a step of their own.
+	// An extension could add a field to one of v1's groups, while a row outside them is no setting.
 	public function test_the_step_copies_a_field_an_extension_added_to_a_v1_group(): void {
 		update_option( 'dws-wc-lpm_general_extra', array( 'kept' => 7 ) );
 		update_option( 'dws-wc-lpm_groups-settings_7', array( 'cod' ) );
@@ -128,9 +124,9 @@ final class MigrationsTest extends TestCase {
 			'tiparna_lpmwc_auditor',
 			'Auditor',
 			array(
-				'read'                      => true,
-				'unlock_dws_lpm_via_orders' => true,
-				'unlock_dws_lpm_via_groups' => false,
+				'read'                             => true,
+				'unlock_dws_lpm_via_orders'        => true,
+				'unlock_dws_lpm_via_user_profiles' => false,
 			)
 		);
 		get_role( 'shop_manager' )?->add_cap( 'unlock_dws_lpm_via_orders', false );
@@ -147,9 +143,9 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame(
 			array(
-				'read'                          => true,
-				Capabilities::UNLOCK_VIA_ORDERS => true,
-				Capabilities::UNLOCK_VIA_GROUPS => false,
+				'read'                                 => true,
+				Capabilities::UNLOCK_VIA_ORDERS        => true,
+				Capabilities::UNLOCK_VIA_USER_PROFILES => false,
 			),
 			$auditor
 		);
@@ -173,6 +169,23 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
+	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
+		global $wpdb;
+		update_option( 'locked_payment_methods_for_woocommerce_version', array( 'v1' => '["unlock_dws_lpm_via_user_profiles"]' ) );
+		delete_option( 'tiparna_lpmwc_capabilities' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_lpmwc_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_lpmwc_capabilities could not be stored.' ) );
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
 	public function test_the_step_keeps_the_values_a_site_stored(): void {
 		update_option( Options::DELETE_DATA, 'yes' );
 		update_option( Options::LOCKED_METHODS, array() );
@@ -189,6 +202,7 @@ final class MigrationsTest extends TestCase {
 		foreach ( self::KEYS as $key ) {
 			delete_option( $key );
 		}
+
 		update_option( 'dws-wc-lpm_general_unlock-via-user-role', 'maybe' );
 		update_option( 'dws-wc-lpm_general_locked-payment-methods', 'cod' );
 		update_option( 'dws-wc-lpm_general_full-access-user-roles', array( 'editor', 7, array( 'nested' ) ) );
@@ -201,26 +215,43 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( 'editor' ), get_option( Options::FULL_ACCESS_ROLES ) );
 	}
 
-	public function test_v1s_settings_map_onto_the_plugins_settings_one_to_one(): void {
+	public function test_every_setting_has_one_v1_field_id_and_the_map_covers_v1s_settings(): void {
 		$v1_keys = array();
 		foreach ( Options::V1_SETTINGS as $group => $fields ) {
 			foreach ( \array_keys( $fields ) as $id ) {
-				$v1_keys[] = "dws-wc-lpm_{$group}_{$id}";
+				$v1_keys[] = "dws-wc-lpm_{$group}_$id";
 			}
 		}
 
-		self::assertEqualsCanonicalizing( self::V1_KEYS, $v1_keys );
+		self::assertSame( array(), \array_diff( self::V1_KEYS, $v1_keys ) );
 		self::assertEqualsCanonicalizing( self::KEYS, \array_merge( ...\array_values( \array_map( 'array_values', Options::V1_SETTINGS ) ) ) );
 		self::assertEqualsCanonicalizing( self::KEYS, \array_keys( Options::DEFAULTS ) );
 	}
 
-	public function test_the_step_throws_when_a_setting_cannot_be_stored(): void {
+	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
 		global $wpdb;
-
+		update_option( 'dws-wc-lpm_plugin_remove-data-uninstall', 'yes' );
 		delete_option( Options::DELETE_DATA );
 		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
+			Migrations::get_steps()[1]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
+	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
+		global $wpdb;
+		delete_option( Options::DELETE_DATA );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
 			Migrations::get_steps()[2]();

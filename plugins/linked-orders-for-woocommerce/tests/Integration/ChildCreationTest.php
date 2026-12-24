@@ -39,6 +39,7 @@ final class ChildCreationTest extends TestCase {
 		foreach ( $this->notices->get_notices( NoticeScope::User, 1 ) as $notice ) {
 			$this->notices->remove( $notice->id, NoticeScope::User, 1 );
 		}
+
 		remove_filter( 'wp_redirect', array( $this, 'stop_at_redirect' ) );
 		remove_filter( 'wp_die_handler', array( $this, 'get_die_handler' ) );
 		unset( $_GET['parent_id'], $_REQUEST['parent_id'], $_REQUEST['_wpnonce'], $_SERVER['HTTP_REFERER'] );
@@ -195,6 +196,7 @@ final class ChildCreationTest extends TestCase {
 		foreach ( $children as $child ) {
 			$this->orders[] = $child->get_order()->get_id();
 		}
+
 		self::assertSame( array(), $children );
 		self::assertSame( array( 'There is no order 0 to create a linked child for.' ), $this->get_messages() );
 	}
