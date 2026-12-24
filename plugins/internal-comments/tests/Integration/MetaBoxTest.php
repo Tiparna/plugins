@@ -155,6 +155,26 @@ final class MetaBoxTest extends TestCase {
 		self::assertCount( 1, $document->querySelectorAll( '.tiparna-internal-comments__list > li' ) );
 	}
 
+	public function test_the_newest_comment_comes_first(): void {
+		$old = $this->comment( 'Old' );
+		$new = $this->comment( 'New' );
+		$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->comments, array( 'comment_date_gmt' => '2001-01-01 00:00:00' ), array( 'comment_ID' => $old ) );
+		clean_comment_cache( $old );
+
+		$items = \iterator_to_array( $this->render( 'administrator' )->querySelectorAll( '.tiparna-internal-comments__list > li' ) );
+
+		self::assertSame( array( "comment-$new", "comment-$old" ), \array_map( static fn ( \Dom\Element $item ): string => (string) $item->getAttribute( 'id' ), $items ) );
+	}
+
+	public function test_a_comments_lines_and_paragraphs_show_as_typed(): void {
+		$comment = $this->comment( "First line\nSecond line\n\nSecond paragraph" );
+
+		$content = $this->render( 'administrator' )->querySelector( "#comment-$comment .tiparna-internal-comment__content" );
+
+		self::assertCount( 2, $content?->querySelectorAll( 'p' ) ?? array() );
+		self::assertCount( 1, $content?->querySelectorAll( 'p:first-of-type br' ) ?? array() );
+	}
+
 	public function test_a_post_without_comments_says_so_in_one_sentence(): void {
 		self::assertSame( 'No internal comments yet.', \trim( (string) $this->render( 'administrator' )->querySelector( '.tiparna-internal-comments__empty' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
