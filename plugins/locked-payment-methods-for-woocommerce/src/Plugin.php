@@ -225,9 +225,9 @@ final class Plugin {
 
 		$this->kernel = new PluginKernel( new Container( $this->get_definitions() ) );
 
-		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name and a removal, so where v1 ran they wait until the first migration step has carried its capabilities and grants over.
-		$renamed = false !== get_option( self::PREFIX . '_revision' ) || false === get_option( 'locked_payment_methods_for_woocommerce_version' );
-		$this->kernel->boot( $renamed ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class ) ) ) );
+		// The grants give a role each capability it does not hold, which would undo a denial still stored under v1's name and a removal, and the two strategies that are on by default would unlock where v1 had them off or listed other roles, so where v1 ran they wait until the first two migration steps have carried its capabilities, grants and settings over. v1 recorded its version only where its installer ran, which a network activation does on one site alone, so its stored list counts too.
+		$copied = 1 < MigrationRunner::get_revision( self::PREFIX . '_revision' ) || ( false === get_option( 'locked_payment_methods_for_woocommerce_version' ) && false === get_option( 'dws-wc-lpm_general_locked-payment-methods' ) );
+		$this->kernel->boot( $copied ? self::COMPONENTS : \array_values( \array_diff( self::COMPONENTS, array( CapabilityGrants::class, UserRoleStrategy::class, UserProfileStrategy::class ) ) ) );
 
 		return true;
 	}
