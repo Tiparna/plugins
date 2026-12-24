@@ -26,12 +26,15 @@ final class ChildCreationTest extends TestCase {
 
 	protected AdminNotices $notices;
 
+	protected array $logged = array();
+
 	#[Before]
 	protected function prepare_request(): void {
 		wp_set_current_user( 1 );
 		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		add_filter( 'wp_redirect', array( $this, 'stop_at_redirect' ) );
 		add_filter( 'wp_die_handler', array( $this, 'get_die_handler' ) );
+		add_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ), 10, 3 );
 	}
 
 	#[After]
@@ -42,6 +45,7 @@ final class ChildCreationTest extends TestCase {
 
 		remove_filter( 'wp_redirect', array( $this, 'stop_at_redirect' ) );
 		remove_filter( 'wp_die_handler', array( $this, 'get_die_handler' ) );
+		remove_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ) );
 		unset( $_GET['parent_id'], $_REQUEST['parent_id'], $_REQUEST['_wpnonce'], $_SERVER['HTTP_REFERER'] );
 		wp_set_current_user( 0 );
 	}
@@ -58,6 +62,16 @@ final class ChildCreationTest extends TestCase {
 		};
 	}
 
+	// Keyed by message, since WooCommerce filters a message once for each of its log handlers. A message returned as null is not written.
+	public function record_message( mixed $message, string $level, array $context ): mixed {
+		if ( Plugin::SLUG !== ( $context['source'] ?? null ) ) {
+			return $message;
+		}
+
+		$this->logged[ $message ] = $level;
+		return null;
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_created_child_opens_in_its_editor( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -70,6 +84,7 @@ final class ChildCreationTest extends TestCase {
 		$this->orders[] = $children[0]->get_order()->get_id();
 		self::assertSame( $children[0]->get_order()->get_edit_order_url(), $location );
 		self::assertSame( array(), $this->notices->get_notices( NoticeScope::User, 1 ) );
+		self::assertSame( array(), $this->logged );
 	}
 
 	// Other plugins link to the URL a node gives, so the URL alone carries the action, the parent and the nonce.
@@ -153,6 +168,7 @@ final class ChildCreationTest extends TestCase {
 
 		self::assertSame( $parent->get_edit_order_url(), $location );
 		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' could not get a linked child: The &lt;b&gt;store&lt;/b&gt; is closed.' ), $this->get_messages() );
+		self::assertSame( array( "No linked child of order {$parent->get_id()} was created: The <b>store</b> is closed." => 'error' ), $this->logged );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -183,6 +199,7 @@ final class ChildCreationTest extends TestCase {
 		}
 
 		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' could not get a linked child: Its creator returned no order.' ), $this->get_messages() );
+		self::assertSame( array( "No linked child of order {$parent->get_id()} was created: Its creator returned no order." => 'error' ), $this->logged );
 	}
 
 	public function test_a_parent_id_that_is_not_a_whole_number_names_no_order(): void {

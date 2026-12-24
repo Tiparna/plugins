@@ -2,6 +2,7 @@
 
 namespace Tiparna\LinkedOrders;
 
+use Tiparna\LinkedOrders\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
@@ -47,9 +48,13 @@ final class ChildCreation implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   AdminNotices $notices The notices that report a child that could not be created.
+	 * @param   AdminNotices       $notices The notices that report a child that could not be created.
+	 * @param   PsrLoggerInterface $logger  The plugin's logger, which records a child that could not be created.
 	 */
-	public function __construct( protected AdminNotices $notices ) {}
+	public function __construct(
+		protected AdminNotices $notices,
+		protected PsrLoggerInterface $logger
+	) {}
 
 	// endregion
 
@@ -155,6 +160,13 @@ final class ChildCreation implements ComponentInterface {
 			}
 
 			$reason = is_wp_error( $child ) ? $child->get_error_message() : __( 'Its creator returned no order.', 'linked-orders-for-woocommerce' );
+			$this->logger->error(
+				'No linked child of order {parent} was created: {reason}',
+				array(
+					'parent' => $parent_id,
+					'reason' => $reason,
+				)
+			);
 			$this->notices->add( new Notice( 'linked-child-failed', esc_html( \sprintf( /* translators: 1: The order type's singular name. 2: The parent order's number. 3: Why the child could not be created. */ __( '%1$s #%2$s could not get a linked child: %3$s', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $node->get_order()->get_order_number(), $reason ) ) ) );
 		}
 

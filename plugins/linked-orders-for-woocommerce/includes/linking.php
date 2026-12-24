@@ -141,29 +141,18 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 	 */
 	$args = apply_filters( 'linked_orders_for_woocommerce/linked_order/creation_args', $args, $parent );
 	if ( ! is_callable( $args['create_function'] ?? null ) ) {
-		tiparna_lowc_plugin()->logger->error( 'No linked child of order {parent} was created: the create_function argument is not callable.', array( 'parent' => $parent_id ) );
 		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function argument is not callable.', 'linked-orders-for-woocommerce' ), '1.0.0' );
-
 		return null;
 	}
 
 	$child = call_user_func( $args['create_function'], $args );
 	if ( is_wp_error( $child ) ) {
-		tiparna_lowc_plugin()->logger->error(
-			'No linked child of order {parent} was created: {message}',
-			array(
-				'parent'  => $parent_id,
-				'message' => $child->get_error_message(),
-			)
-		);
 		return $child;
 	}
 
 	$node = $child instanceof WC_Order ? tiparna_lowc_get_order_node( $child ) : null;
 	if ( ! $child instanceof WC_Order || is_null( $node ) || $parent_id === $child->get_id() || $node->has_parent() || $node->has_children() ) {
-		tiparna_lowc_plugin()->logger->error( 'No linked child of order {parent} was created: the create_function argument returned no new order of a supported type.', array( 'parent' => $parent_id ) );
 		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' ), '1.0.0' );
-
 		return null;
 	}
 

@@ -31,8 +31,6 @@ final class LinkingTest extends TestCase {
 
 	protected array $events = array();
 
-	protected ?\Closure $record = null;
-
 	// WooCommerce's order-tables data caching, off by default, keeps each order's meta for the request.
 	public static function storages_and_data_caching(): array {
 		return self::storages() + array( 'hpos-with-data-caching' => array( true, false, true ) );
@@ -59,13 +57,6 @@ final class LinkingTest extends TestCase {
 		remove_action( 'linked_orders_for_woocommerce/link/created', array( $this, 'record_link_event' ) );
 		remove_action( 'linked_orders_for_woocommerce/link/removed', array( $this, 'record_link_event' ) );
 		$this->events = array();
-	}
-
-	#[After]
-	protected function stop_recording_the_log(): void {
-		if ( ! \is_null( $this->record ) ) {
-			remove_filter( 'woocommerce_logger_log_message', $this->record );
-		}
 	}
 
 	// A listener that links or unlinks in turn needs the linking lock, so the record notes whether it was free.
@@ -608,26 +599,17 @@ final class LinkingTest extends TestCase {
 			$wrong[] = $function_name;
 		};
 		add_action( 'doing_it_wrong_run', $record );
-		$parent = $this->create_order()->get_id();
-		$logged = $this->record_the_log();
 
 		try {
 			self::assertNull( tiparna_lowc_create_linked_child( \PHP_INT_MAX ) );
-			self::assertNull( tiparna_lowc_create_linked_child( $parent, array( 'create_function' => 'tiparna_lowc_no_such_function' ) ) );
-			self::assertNull( tiparna_lowc_create_linked_child( $parent, array( 'create_function' => static fn (): string => 'not an order' ) ) );
+			self::assertNull( tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => 'tiparna_lowc_no_such_function' ) ) );
+			self::assertNull( tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => static fn (): string => 'not an order' ) ) );
 		} finally {
 			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 			remove_action( 'doing_it_wrong_run', $record );
 		}
 
 		self::assertSame( array( 'tiparna_lowc_create_linked_child', 'tiparna_lowc_create_linked_child' ), $wrong );
-		self::assertSame(
-			array(
-				"No linked child of order $parent was created: the create_function argument is not callable." => 'error',
-				"No linked child of order $parent was created: the create_function argument returned no new order of a supported type." => 'error',
-			),
-			$logged->getArrayCopy()
-		);
 	}
 
 	// WooCommerce's creator opens and saves the order an order_id names, and a refused link deletes what the creator returned.
@@ -717,30 +699,11 @@ final class LinkingTest extends TestCase {
 	}
 
 	#[DataProvider( 'storages' )]
-	public function test_a_creator_error_is_returned_and_logged( bool $hpos, bool $sync ): void {
+	public function test_a_creator_error_is_returned( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$error  = new \WP_Error( 'failed', 'Failed.' );
-		$parent = $this->create_order()->get_id();
-		$logged = $this->record_the_log();
+		$error = new \WP_Error( 'failed', 'Failed.' );
 
-		self::assertSame( $error, tiparna_lowc_create_linked_child( $parent, array( 'create_function' => static fn (): \WP_Error => $error ) ) );
-		self::assertSame( array( "No linked child of order $parent was created: Failed." => 'error' ), $logged->getArrayCopy() );
-	}
-
-	// Records each message with its level, once however many log handlers WooCommerce filters it for, and writes none, as WooCommerce skips a message its filter returns as null.
-	protected function record_the_log(): \ArrayObject {
-		$logged       = new \ArrayObject();
-		$this->record = static function ( mixed $message, string $level, array $context ) use ( $logged ): mixed {
-			if ( Plugin::SLUG !== ( $context['source'] ?? null ) ) {
-				return $message;
-			}
-
-			$logged[ $message ] = $level;
-			return null;
-		};
-		add_filter( 'woocommerce_logger_log_message', $this->record, 10, 3 );
-
-		return $logged;
+		self::assertSame( $error, tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => static fn (): \WP_Error => $error ) ) );
 	}
 
 	// The trait keeps the order tables' data caching off, which these rows also need on.
