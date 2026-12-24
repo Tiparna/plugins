@@ -55,7 +55,7 @@ final class GrantsStore implements ObjectStoreInterface {
 	 * @version 2.0.0
 	 */
 	#[\Override]
-	public function update_values( int $object_id, array $values ): void {
+	public function update_values( int $object_id, array $values ): true|\WP_Error {
 		$others = \array_diff_key( $values, array( Grants::FIELD => true ) );
 
 		// The host's store throws on a value it cannot store before it writes any, so it runs first and a refused save leaves the grants as they were.
@@ -67,6 +67,8 @@ final class GrantsStore implements ObjectStoreInterface {
 			// The form reports no failed write, as the framework's own stores report none.
 			Grants::update( $this->strategy_id, $object_id, \is_array( $values[ Grants::FIELD ] ) ? $values[ Grants::FIELD ] : array() );
 		}
+
+		return true;
 	}
 
 	// endregion
