@@ -4,6 +4,7 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Capabilities;
@@ -11,10 +12,12 @@ use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
+	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS, 'locked_payment_methods_for_woocommerce_version', 'tiparna_lpmwc_capabilities' );
@@ -154,14 +157,41 @@ final class MigrationsTest extends TestCase {
 		self::assertArrayNotHasKey( 'unlock_dws_lpm_via_orders', $manager );
 	}
 
-	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+	public function test_the_capabilities_step_renames_what_a_user_was_given_or_denied_directly(): void {
+		self::create_users( 'lpm-migrations', 'shop_manager' );
+		$user = get_userdata( self::$users['shop_manager'] );
+		$user->add_cap( 'unlock_dws_lpm_via_orders' );
+		$user->add_cap( 'unlock_dws_lpm_via_user_profiles', false );
+
+		Migrations::get_steps()[0]();
+
+		self::assertSame(
+			array(
+				'shop_manager'                         => true,
+				Capabilities::UNLOCK_VIA_ORDERS        => true,
+				Capabilities::UNLOCK_VIA_USER_PROFILES => false,
+			),
+			get_userdata( $user->ID )->caps
+		);
+	}
+
+	public static function failing_capability_queries(): array {
+		return array(
+			'roles'      => array( 'SET option_value = REPLACE(', 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ),
+			'users-read' => array( 'SELECT user_id FROM', "The users' own capability unlock_dws_lpm_via_user_profiles could not be renamed." ),
+			'users'      => array( 'SET meta_value = REPLACE(', "The users' own capability unlock_dws_lpm_via_user_profiles could not be renamed." ),
+		);
+	}
+
+	#[DataProvider( 'failing_capability_queries' )]
+	public function test_the_capabilities_step_throws_when_a_query_fails( string $part, string $message ): void {
 		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
+		$fail     = static fn ( string $query ): string => \str_contains( $query, $part ) ? 'broken' : $query;
 		add_filter( 'query', $fail );
 		$suppress = $wpdb->suppress_errors();
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ) );
+			$this->expectExceptionObject( new \RuntimeException( $message ) );
 			Migrations::get_steps()[0]();
 		} finally {
 			$wpdb->suppress_errors( $suppress );
