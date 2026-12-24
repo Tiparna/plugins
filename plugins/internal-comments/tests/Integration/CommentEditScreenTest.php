@@ -9,12 +9,14 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\CommentEditScreen;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Tests\Support\CreatesCommentsTrait;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( CommentEditScreen::class )]
 final class CommentEditScreenTest extends TestCase {
+	use CreatesCommentsTrait;
 	use CreatesUsersTrait;
 	use LoadsAdminScreensTrait;
 	use RestoresOptionsTrait;
@@ -114,16 +116,5 @@ final class CommentEditScreenTest extends TestCase {
 		}
 
 		self::assertSame( '', $styles( (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) ) ) );
-	}
-
-	protected function comment( string $content, array $meta = array() ): int {
-		return (int) tiparna_ic_create_internal_comment(
-			array(
-				'comment_post_ID' => $this->post,
-				'comment_content' => $content,
-				'comment_meta'    => $meta,
-			),
-			get_user_by( 'id', self::$users['administrator'] ) ?: null
-		);
 	}
 }

@@ -51,7 +51,7 @@ final class FootprintTest extends TestCase {
 	}
 
 	public function test_it_covers_every_option_key(): void {
-		$keys = \array_filter( new \ReflectionClass( Options::class )->getConstants(), \is_string( ... ) );
+		$keys = \array_filter( new \ReflectionClass( Options::class )->getConstants(), 'is_string' );
 
 		self::assertNotSame( array(), $keys );
 		foreach ( $keys as $key ) {
@@ -61,7 +61,7 @@ final class FootprintTest extends TestCase {
 	}
 
 	public function test_it_covers_every_capability_and_the_names_v1_granted_them_under(): void {
-		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), \is_string( ... ) ) );
+		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), 'is_string' ) );
 
 		self::assertSame( array(), \array_diff( \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ), $names ) );
 		self::assertSame( array(), \array_diff( array( ...$names, ...Capabilities::V1_NAMES ), Plugin::FOOTPRINT['capabilities'] ) );

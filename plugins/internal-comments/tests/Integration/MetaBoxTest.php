@@ -13,6 +13,7 @@ use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Tests\Support\CreatesCommentsTrait;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
@@ -20,6 +21,7 @@ use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( MetaBox::class )]
 final class MetaBoxTest extends TestCase {
+	use CreatesCommentsTrait;
 	use CreatesUsersTrait;
 	use LoadsAdminScreensTrait;
 	use RecordsDeprecationsTrait;
@@ -108,7 +110,7 @@ final class MetaBoxTest extends TestCase {
 		self::assertNotNull( $admin->querySelector( 'template#tiparna-internal-comments-edit-form' ) );
 		self::assertNotNull( $admin->querySelector( 'template#tiparna-internal-comments-reply-form' ) );
 		self::assertNotNull( $admin->querySelector( '.tiparna-internal-comments__status' ) );
-		// The edit screen submits every named field inside the post's form, and WordPress saves `content` as the post's body.
+		// The edit screen submits every named field inside the post's form, and WordPress saves the one named content as the post's body.
 		self::assertNull( $admin->querySelector( '.tiparna-internal-comments [name]' ) );
 		self::assertSame( '-1', $admin->querySelector( '.tiparna-internal-comments' )?->getAttribute( 'tabindex' ) );
 		self::assertSame( array( 'edit', 'reply', 'trash' ), $this->actions( $admin, $comment ) );
@@ -276,18 +278,6 @@ final class MetaBoxTest extends TestCase {
 
 	protected function actions( \Dom\HTMLDocument $document, int $comment ): array {
 		return \array_map( static fn ( \Dom\Element $button ): string => $button->getAttribute( 'data-action' ), \iterator_to_array( $document->querySelectorAll( "#comment-$comment button[data-action]" ) ) );
-	}
-
-	protected function comment( string $content, array $meta = array(), int $parent_id = 0 ): int {
-		return (int) tiparna_ic_create_internal_comment(
-			array(
-				'comment_post_ID' => $this->post,
-				'comment_content' => $content,
-				'comment_parent'  => $parent_id,
-				'comment_meta'    => $meta,
-			),
-			get_user_by( 'id', self::$users['administrator'] ) ?: null
-		);
 	}
 
 	protected static function make_assets(): Assets {

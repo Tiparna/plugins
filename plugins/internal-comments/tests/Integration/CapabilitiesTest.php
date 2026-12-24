@@ -70,7 +70,7 @@ final class CapabilitiesTest extends TestCase {
 		wp_cache_flush(); // The uninstall tests change the roles in processes of their own, and this test stores back the copy it reads.
 		wp_roles()->for_site();
 		$options = array( wp_roles()->role_key, 'tiparna_ic_revision', 'tiparna_ic_capabilities' );
-		$stored  = \array_combine( $options, \array_map( get_option( ... ), $options ) );
+		$stored  = \array_combine( $options, \array_map( 'get_option', $options ) );
 		get_role( 'editor' )?->remove_cap( 'insert_tiparna_internal_comments' );
 		foreach ( $held_in_v1 as $capability => $granted ) {
 			get_role( 'editor' )?->add_cap( $capability, $granted );

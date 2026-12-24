@@ -126,16 +126,15 @@ final class PermissionsTest extends TestCase {
 
 	// Core reads an empty id as the comment of the current loop, so the plugin maps that comment too.
 	public function test_an_empty_id_maps_the_internal_comment_of_the_current_loop(): void {
-		$comment  = $this->comment( $this->post( 'administrator' ), 'administrator' );
-		$previous = $GLOBALS['comment'] ?? null;
-		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Stands in for the comment loop.
+		$comment            = $this->comment( $this->post( 'administrator' ), 'administrator' );
+		$previous           = $GLOBALS['comment'] ?? null;
 		$GLOBALS['comment'] = get_comment( $comment );
 
 		try {
 			$editor        = \array_map( static fn ( mixed $id ): bool => user_can( self::$users['editor'], 'edit_comment', $id ), array( 0, '', false, array() ) );
 			$administrator = user_can( self::$users['administrator'], 'edit_comment', 0 );
 		} finally {
-			$GLOBALS['comment'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores the loop.
+			$GLOBALS['comment'] = $previous;
 		}
 
 		self::assertSame( array( false, false, false, false ), $editor );
