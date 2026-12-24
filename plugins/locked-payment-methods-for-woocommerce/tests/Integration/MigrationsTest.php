@@ -105,7 +105,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, \array_combine( \array_keys( $v1 ), \array_map( 'get_option', \array_keys( $v1 ) ) ) );
 	}
 
-	// An extension could add a field to one of v1's groups, while a Groups group's grants have a step of their own.
+	// An extension could add a field to one of v1's groups, and a Groups group's grants share the prefix without being a setting.
 	public function test_the_step_copies_a_field_an_extension_added_to_a_v1_group(): void {
 		update_option( 'dws-wc-lpm_general_extra', array( 'kept' => 7 ) );
 		update_option( 'dws-wc-lpm_groups-settings_7', array( 'cod' ) );

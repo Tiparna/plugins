@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
@@ -202,33 +201,5 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$this->plan" );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
 		self::assertSame( array(), self::$strategy->get_granted_ids( $this->plan ) );
-	}
-
-	public function test_the_grants_step_moves_v1s_plan_meta_to_the_plugins_key(): void {
-		update_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', array( 'cod', 7 ) );
-		update_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cheque' ) );
-
-		Migrations::get_steps()[6]();
-		Migrations::get_steps()[6]();
-
-		self::assertSame( array( 'cheque', 'cod' ), self::$strategy->get_granted_ids( $this->plan ) );
-		self::assertSame( '', get_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', true ) );
-	}
-
-	public function test_the_grants_step_keeps_v1s_plan_meta_when_the_plugins_key_cannot_be_stored(): void {
-		update_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', array( 'cod' ) );
-		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => '_tiparna_lpmwc_unlocked_payment_methods' === $key ? false : $check;
-		add_filter( 'add_post_metadata', $refuse, 10, 3 );
-
-		try {
-			Migrations::get_steps()[6]();
-			self::fail( 'The step stored nothing and still went on.' );
-		} catch ( \RuntimeException ) {
-			self::assertSame( '', get_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', true ) );
-		} finally {
-			remove_filter( 'add_post_metadata', $refuse );
-		}
-
-		self::assertSame( array( 'cod' ), get_post_meta( $this->plan, '_dws_wc_lpm_unlocked_payment_methods', true ) );
 	}
 }

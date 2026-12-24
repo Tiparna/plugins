@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Capabilities;
-use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
@@ -270,41 +269,6 @@ final class GroupsStrategyTest extends TestCase {
 		self::assertSame( array( array( 'groups', $deleted, array(), array( 'bacs' ) ) ), $this->updates );
 	}
 
-	public function test_the_grants_step_moves_each_v1_group_option_to_the_groups_own_option(): void {
-		$moved  = $this->create_group( 'LPM moved' );
-		$merged = $this->create_group( 'LPM merged' );
-		update_option( "dws-wc-lpm_groups-settings_$moved", array( 'cod' ) );
-		update_option( "dws-wc-lpm_groups-settings_$merged", array( 'cod', 7 ) );
-		update_option( self::key( $merged ), array( 'cheque' ) );
-
-		Migrations::get_steps()[5]();
-		Migrations::get_steps()[5]();
-
-		self::assertSame( array( 'cod' ), get_option( self::key( $moved ) ) );
-		self::assertSame( array( 'cheque', 'cod' ), get_option( self::key( $merged ) ) );
-		self::assertFalse( get_option( "dws-wc-lpm_groups-settings_$moved" ) );
-		self::assertFalse( get_option( "dws-wc-lpm_groups-settings_$merged" ) );
-	}
-
-	public function test_the_grants_step_keeps_v1s_group_option_when_the_groups_own_option_cannot_be_stored(): void {
-		$group = $this->create_group( 'LPM refused' );
-		update_option( "dws-wc-lpm_groups-settings_$group", array( 'cod' ) );
-		$refuse = static fn ( mixed $value, mixed $old ): mixed => $old;
-		add_filter( 'pre_update_option_' . self::key( $group ), $refuse, 10, 2 );
-
-		try {
-			Migrations::get_steps()[5]();
-			self::fail( 'The step stored nothing and still went on.' );
-		} catch ( \RuntimeException ) {
-			self::assertFalse( get_option( self::key( $group ) ) );
-		} finally {
-			remove_filter( 'pre_update_option_' . self::key( $group ), $refuse );
-		}
-
-		self::assertSame( array( 'cod' ), get_option( "dws-wc-lpm_groups-settings_$group" ) );
-		delete_option( "dws-wc-lpm_groups-settings_$group" );
-	}
-
 	protected function create_group( string $name, int $parent_id = 0 ): int {
 		$group          = (int) \Groups_Group::create(
 			array(
@@ -320,8 +284,6 @@ final class GroupsStrategyTest extends TestCase {
 	protected static function key( int $group_id ): string {
 		return "tiparna_lpmwc_group_{$group_id}_unlocked_payment_methods";
 	}
-
-
 
 	protected static function choices( \Dom\HTMLDocument $form ): array {
 		$choices = array();

@@ -2,7 +2,7 @@
 
 Locked Payment Methods for WooCommerce, the v2 port of the wordpress.org plugin of that name, built on the five framework packages (`tiparna/framework-{bootstrap,shared,core,settings,woocommerce}`) from the plugin template. It ships its own copy of the framework, PHP-DI and their dependencies, prefixed under `Tiparna\LockedPaymentMethods\Scoped` by php-scoper through configs into `vendor-prefixed/` on every development install. Its architecture follows the framework's conventions 1–10 in [the framework's AGENTS.md](https://github.com/tiparna/framework/blob/trunk/AGENTS.md); this file covers what is particular to the plugin. `docs/ARCHITECTURE.md` describes the boot and the data, `tests/README.md` the suites, and the template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) the common changes, under the template's `tiparna_tpl` prefix.
 
-v1 sites upgrade in place: migration steps move v1's grants and capabilities to the plugin's names and copy its settings, v1's helper API keeps answering to v1's names, and each v1 hook whose name changed still fires, deprecated. v1's premium build's strategies are part of the plugin.
+v1 sites upgrade in place: migration steps move v1's user grants and capabilities to the plugin's names and copy its settings, v1's helper API keeps answering to v1's names, and each v1 hook whose name changed still fires, deprecated. v1's premium build's strategies are part of the plugin.
 
 ## Layout
 
@@ -18,7 +18,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Plugin.php               SLUG, PREFIX (tiparna_lpmwc), COMPONENTS, FOOTPRINT, the identity, the logger, the scheduler, the migration runner and the kernel
 ├── Options.php              the settings' keys, defaults in stored form and typed readers, v1's settings map and its lookup, and v1's setting reader, which only v1's deprecated API calls
 ├── Capabilities.php         the four capabilities, the roles CapabilityGrants gives them and v1's names for them
-├── Migrations.php           get_steps() over the protected steps, append-only: v1's capabilities and settings, the defaults, then each kind of v1 grant
+├── Migrations.php           get_steps() over the protected steps, append-only: v1's capabilities and settings, the defaults, then v1's user grants
 ├── Settings.php             the tiparna-locked-payment-methods section on WooCommerce's Advanced tab, v1's three groups from Options' map, and the plugin row's links
 ├── UnlockStrategies.php     the registered strategies and the one should_lock callback that asks them
 ├── Grants.php               the four grant storages, read and written in one place, and grants/updated after each change
