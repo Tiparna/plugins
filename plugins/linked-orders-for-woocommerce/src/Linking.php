@@ -292,7 +292,7 @@ final class Linking {
 	 * @return  array<string, mixed>
 	 */
 	public static function get_meta_key_args( string $key ): array {
-		return OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => $key ) ) ) : array( 'meta_key' => $key ); // phpcs:ignore WordPress.DB.SlowDBQuery -- Callers read one row or walk the linked orders once.
+		return OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => $key ) ) ) : array( 'meta_key' => $key ); // phpcs:ignore WordPress.DB.SlowDBQuery -- The caller reads one row.
 	}
 
 	/**

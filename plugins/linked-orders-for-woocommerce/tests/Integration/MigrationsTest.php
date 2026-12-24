@@ -13,7 +13,10 @@ use Tiparna\LinkedOrders\Migrations;
 use Tiparna\LinkedOrders\Migrations\LinkRepair;
 use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
@@ -31,7 +34,6 @@ final class MigrationsTest extends TestCase {
 	#[After]
 	protected function restore_the_migrations(): void {
 		update_option( Plugin::PREFIX . '_revision', \count( Migrations::get_steps() ) );
-		delete_option( 'tiparna_lowc_link_repair_page' );
 	}
 
 	// The runner's time budget lasts for its request, and this process's bootstrap spends it when it migrates a new site, so the row runs as a request of its own.
@@ -262,10 +264,7 @@ final class MigrationsTest extends TestCase {
 		$deleted->delete( true );
 
 		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[4] ?? null );
-		$batches = 0;
-		while ( ! \is_null( new LinkRepair()->process_batch( 0 ) ) ) {
-			self::assertLessThan( 10000, ++$batches );
-		}
+		self::repair_links_after( 0 );
 
 		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( '', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
@@ -273,28 +272,89 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( $listed->get_id(), $unlisted->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( '1', wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( (string) $parent->get_id(), wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
-		self::assertFalse( get_option( 'tiparna_lowc_link_repair_page' ) );
 	}
 
-	// A batch holds 50 orders, so the orphan after 50 roots waits on the second page.
+	// A batch holds 50 orders, so the orphan after 50 roots waits for the second one, which starts after the last root even once an order before it is gone.
 	#[DataProvider( 'storages' )]
-	public function test_the_link_repair_walks_past_its_first_page( bool $hpos, bool $sync ): void {
+	public function test_the_link_repair_skips_no_order_when_one_is_deleted_between_two_batches( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
+		$deleted = $this->create_order();
+		$roots   = array();
 		for ( $i = 0; $i < 50; $i++ ) {
-			self::store_links( $this->create_order(), 0, 0, array() );
+			$root = $this->create_order();
+			self::store_links( $root, 0, 0, array() );
+			$roots[] = $root;
 		}
 
-		$deleted = $this->create_order();
-		$orphan  = $this->create_order();
+		$orphan = $this->create_order();
 		self::store_links( $orphan, 1, $deleted->get_id(), array() );
 		$deleted->delete( true );
 
-		$batches = 0;
-		while ( ! \is_null( new LinkRepair()->process_batch( 0 ) ) ) {
-			self::assertLessThan( 5, ++$batches );
-		}
+		$last_id = new LinkRepair()->process_batch( $deleted->get_id() );
+		self::assertSame( $roots[49]->get_id(), $last_id );
+		$roots[0]->delete( true );
+		self::repair_links_after( $last_id );
 
 		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+	}
+
+	// The walk has passed the descendants with lower ids by the time it reaches the top of their tree, so a run that stops inside the tree must leave the top for the next run to find.
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_finishes_a_tree_a_stopped_run_left_half_stored( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$grandchild = $this->create_order();
+		$child      = $this->create_order();
+		$orphan     = $this->create_order();
+		$deleted    = $this->create_order();
+		self::store_links( $grandchild, 3, $child->get_id(), array() );
+		self::store_links( $child, 2, $orphan->get_id(), array( $grandchild->get_id() ) );
+		self::store_links( $orphan, 1, $deleted->get_id(), array( $child->get_id() ) );
+		$deleted->delete( true );
+		$fail = self::fail_saving( $child->get_id() );
+
+		try {
+			$message = null;
+			new LinkRepair()->process_batch( $child->get_id() );
+		} catch ( \RuntimeException $exception ) {
+			$message = $exception->getMessage();
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+
+		self::assertSame( "The order {$child->get_id()} could not be stored at depth 1.", $message );
+
+		self::repair_links_after( $child->get_id() );
+
+		self::assertSame( array( '0', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $child, $grandchild ) ) );
+	}
+
+	public function test_the_link_repair_runs_again_from_the_same_order_while_another_request_links_orders(): void {
+		$lock = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
+		self::assertSame( LockClaim::Acquired, $lock->acquire( 'another-request' ) );
+
+		try {
+			self::assertSame( 7, new LinkRepair()->process_batch( 7 ) );
+		} finally {
+			$lock->release( 'another-request' );
+		}
+	}
+
+	// A failed read finds no order, as the end of the walk does.
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_throws_when_the_linked_orders_cannot_be_read( bool $hpos, bool $sync ): void {
+		global $wpdb;
+		$this->use_storage( $hpos, $sync );
+		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'SELECT' ) && \str_contains( $query, "'_tiparna_lowc_parent'" ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( 'The linked orders could not be read.' ) );
+			new LinkRepair()->process_batch( 0 );
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
 	}
 
 	// v1 could lose a child from the children of an order it later orphaned, and a request killed while it rewrites a tree's depths leaves some unwritten.
@@ -314,10 +374,7 @@ final class MigrationsTest extends TestCase {
 		self::store_links( $grandchild, 4, $stale->get_id(), array() );
 		$deleted->delete( true );
 
-		$batches = 0;
-		while ( ! \is_null( new LinkRepair()->process_batch( 0 ) ) ) {
-			self::assertLessThan( 10000, ++$batches );
-		}
+		self::repair_links_after( 0 );
 
 		self::assertSame( array( $lost->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
@@ -349,6 +406,15 @@ final class MigrationsTest extends TestCase {
 			new LinkRepair()->process_batch( 0 );
 		} finally {
 			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+	}
+
+	protected static function repair_links_after( int $last_id ): void {
+		$next_id = new LinkRepair()->process_batch( $last_id );
+		while ( ! \is_null( $next_id ) ) {
+			self::assertGreaterThan( $last_id, $next_id );
+			$last_id = $next_id;
+			$next_id = new LinkRepair()->process_batch( $last_id );
 		}
 	}
 }
