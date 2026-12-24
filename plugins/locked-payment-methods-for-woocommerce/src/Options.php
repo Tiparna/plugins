@@ -280,7 +280,6 @@ final class Options {
 			return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
 		}
 
-		$value = self::LOCKED_METHODS === $key && \is_string( $value ) && '' !== $value ? array( $value ) : $value; // v1 read a locked list stored as one string as that one id.
 		return \is_array( $value ) ? \array_values( \array_filter( $value, 'is_string' ) ) : $default;
 	}
 

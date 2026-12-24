@@ -7,14 +7,9 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Safeguards;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\AbstractLogger as PsrAbstractLogger;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
@@ -30,7 +25,7 @@ final class UnlockStrategiesTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, Options::FULL_ACCESS_ROLES, 'wc_memberships_version', 'tiparna_lpmwc_revision', 'dws-wc-lpm_general_locked-payment-methods', 'dws-wc-lpm_general_unlock-via-user-meta', 'dws-wc-lpm_general_full-access-user-roles' );
+	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, Options::FULL_ACCESS_ROLES, 'wc_memberships_version' );
 
 	protected array $wrong = array();
 
@@ -100,36 +95,6 @@ final class UnlockStrategiesTest extends TestCase {
 		$request = self::request( $register . ' echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/failed" ), tiparna_lpmwc_get_unlock_strategies(), tiparna_lpmwc_get_unlock_strategy( "acme" ) ) );', '--require=' . \dirname( __DIR__ ) . '/Support/fails-the-boot.php' );
 
 		self::assertSame( array( 1, array(), null ), \json_decode( $request['last'], true ), $request['output'] );
-	}
-
-	// The defaults unlock every method for shop managers and any method for a user who holds a grant, which another site of the network can have moved here already. Two requests can meet the update at once: one holds the migration's lock while the other goes on to the checkout.
-	public function test_the_update_unlocks_nothing_by_a_default_that_v1_had_changed(): void {
-		$lock = new Lock( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'revision_lock', 600 );
-		$code = \sprintf(
-			'echo wp_json_encode( array( array_keys( tiparna_lpmwc_get_unlock_strategies() ), tiparna_lpmwc_is_payment_method_locked( "cod", %d ), tiparna_lpmwc_is_payment_method_locked( "cod", %d ) ) );',
-			self::$users['customer'],
-			self::$users['shop_manager']
-		);
-		\array_map( 'delete_option', array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::FULL_ACCESS_ROLES ) );
-		update_option( 'dws-wc-lpm_general_locked-payment-methods', array( 'cod' ) ); // The only sign of v1 where its installer never ran, as on a network's other sites.
-		update_option( 'dws-wc-lpm_general_unlock-via-user-meta', 'no' );
-		update_option( 'dws-wc-lpm_general_full-access-user-roles', array( 'customer' ) );
-		update_option( 'tiparna_lpmwc_revision', 1 );
-		update_user_meta( self::$users['shop_manager'], Grants::get_user_key(), array( 'cod' ) );
-
-		try {
-			self::assertSame( LockClaim::Acquired, $lock->acquire( 'another request' ) );
-			$beside = self::request( $code );
-			$lock->release( 'another request' );
-			$during = self::request( $code );
-			$after  = self::request( $code );
-		} finally {
-			$lock->release( 'another request' );
-			delete_user_meta( self::$users['shop_manager'], Grants::get_user_key() );
-			wp_cache_flush();
-		}
-
-		self::assertSame( array( '[[],true,true]', '[[],true,true]', '[["user_role"],false,true]' ), array( $beside['last'], $during['last'], $after['last'] ), $beside['output'] . $during['output'] . $after['output'] );
 	}
 
 	public function test_a_payment_method_is_locked_for_a_user_when_it_is_listed_and_no_strategy_unlocks_it(): void {

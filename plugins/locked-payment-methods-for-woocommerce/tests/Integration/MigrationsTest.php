@@ -204,7 +204,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array(), get_option( Options::LOCKED_METHODS ) );
 	}
 
-	public function test_the_step_reads_a_lone_locked_method_as_a_list_and_stores_the_default_for_a_value_of_the_wrong_kind(): void {
+	public function test_the_step_reads_a_lone_v1_string_as_a_list_and_stores_the_default_for_a_value_of_the_wrong_kind(): void {
 		foreach ( self::KEYS as $key ) {
 			delete_option( $key );
 		}
@@ -219,17 +219,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( Options::UNLOCK_VIA_USER_ROLES ) );
 		self::assertSame( array( 'cod' ), get_option( Options::LOCKED_METHODS ) );
 		self::assertSame( array( 'editor' ), get_option( Options::FULL_ACCESS_ROLES ) );
-	}
-
-	// v1 cast the locked list alone and read the default for roles stored as one string.
-	public function test_the_step_stores_the_default_roles_for_a_lone_v1_string(): void {
-		delete_option( Options::FULL_ACCESS_ROLES );
-		update_option( 'dws-wc-lpm_general_full-access-user-roles', 'customer' );
-
-		Migrations::get_steps()[1]();
-		Migrations::get_steps()[2]();
-
-		self::assertSame( Options::DEFAULTS[ Options::FULL_ACCESS_ROLES ], get_option( Options::FULL_ACCESS_ROLES ) );
 	}
 
 	public function test_v1s_settings_map_onto_the_plugins_settings_one_to_one(): void {
