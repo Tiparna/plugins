@@ -24,6 +24,26 @@ final class Options {
 	public const string MAX_DEPTH = 'tiparna_lowc_max_depth';
 
 	/**
+	 * The lowest maximum depth the setting takes, which a lower stored number reads as.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     int
+	 */
+	public const int MAX_DEPTH_LOWEST = 1;
+
+	/**
+	 * The highest maximum depth the setting takes, which a higher stored number reads as.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     int
+	 */
+	public const int MAX_DEPTH_HIGHEST = 99;
+
+	/**
 	 * The option that holds 'yes' where completing an order completes its descendants.
 	 *
 	 * @since   2.0.0
@@ -217,7 +237,7 @@ final class Options {
 	 */
 	public static function validate_setting( mixed $value, string $key ): mixed {
 		return match ( $key ) {
-			self::MAX_DEPTH                       => \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) self::DEFAULTS[ $key ], 1 ),
+			self::MAX_DEPTH                       => \min( \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) self::DEFAULTS[ $key ], self::MAX_DEPTH_LOWEST ), self::MAX_DEPTH_HIGHEST ),
 			self::AUTOCOMPLETE, self::DELETE_DATA => \filter_var( $value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ], \FILTER_VALIDATE_BOOL ),
 			default                               => $value,
 		};

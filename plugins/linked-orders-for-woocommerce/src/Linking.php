@@ -358,7 +358,7 @@ final class Linking {
 	/**
 	 * Returns the deepest level a linked order can be created at.
 	 *
-	 * It reads the setting through v1's validation, which holds it at least 1, and v1's filter.
+	 * It reads the stored number inside the settings field's limits, then through v1's filter, which can go below them to stop new children.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

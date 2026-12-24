@@ -76,8 +76,8 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 				'title'             => __( 'Maximum linked orders depth', 'linked-orders-for-woocommerce' ),
 				'type'              => 'number',
 				'custom_attributes' => array(
-					'min'  => '1',
-					'max'  => '99',
+					'min'  => (string) Options::MAX_DEPTH_LOWEST,
+					'max'  => (string) Options::MAX_DEPTH_HIGHEST,
 					'step' => '1',
 				),
 				'default'           => Options::DEFAULTS[ Options::MAX_DEPTH ],
