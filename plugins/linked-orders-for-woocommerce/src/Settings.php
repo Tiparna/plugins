@@ -87,7 +87,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 			Options::AUTOCOMPLETE => array(
 				'title'   => __( 'Autocomplete descendant orders', 'linked-orders-for-woocommerce' ),
 				'type'    => 'checkbox',
-				'desc'    => __( 'Set every descendant order to completed when its parent order is completed', 'linked-orders-for-woocommerce' ),
+				'desc'    => __( 'Set every descendant of an order to completed when the order is completed, except trashed, cancelled and refunded ones', 'linked-orders-for-woocommerce' ),
 				'default' => Options::DEFAULTS[ Options::AUTOCOMPLETE ],
 			),
 			Options::DELETE_DATA  => array(
