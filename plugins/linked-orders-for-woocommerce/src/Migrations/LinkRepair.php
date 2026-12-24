@@ -28,7 +28,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @throws  \RuntimeException Thrown when a repair does not read back or the walk's position could not be stored.
 	 */
 	#[\Override]
-	public function process_batch(): bool {
+	public function process_batch( int $last_id ): ?int {
 		$page = \filter_var( get_option( 'tiparna_lowc_link_repair_page', 1 ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1;
 
 		$ids = wc_get_orders(
@@ -47,7 +47,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 		$owner = wp_generate_uuid4();
 		$lock  = Linking::acquire_lock( $owner );
 		if ( \is_null( $lock ) ) { // Another request held the lock for the whole wait, so the same page runs again later.
-			return true;
+			return $last_id;
 		}
 
 		try {
@@ -70,7 +70,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 						$this->save( $parent, $this->get_depth( $parent ), array( ...$children, $order ) );
 						Linking::refresh_links( $parent );
 						if ( ! \in_array( $order_id, $this->get_ids( $this->get_children( $parent ) ), true ) ) {
-							throw new \RuntimeException( "The order $order_id could not be listed among its parent's children." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+							throw new \RuntimeException( "The order $order_id could not be listed among its parent's children." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 						}
 					}
 				}
@@ -80,7 +80,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 					$this->store_depths( $order_id, $depth );
 					Linking::refresh_links( $order );
 					if ( $this->get_depth( $order ) !== $depth ) {
-						throw new \RuntimeException( "The order $order_id could not be stored at depth $depth." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+						throw new \RuntimeException( "The order $order_id could not be stored at depth $depth." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 					}
 				}
 			}
@@ -90,15 +90,15 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 
 		if ( \count( $ids ) < 50 ) {
 			delete_option( 'tiparna_lowc_link_repair_page' );
-			return false;
+			return null;
 		}
 
 		// A repair takes no order off its page, so the walk passes over none.
 		if ( ! update_option( 'tiparna_lowc_link_repair_page', $page + 1, false ) ) {
-			throw new \RuntimeException( "The repair of the links could not store its position after page $page." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+			throw new \RuntimeException( "The repair of the links could not store its position after page $page." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 		}
 
-		return true;
+		return $last_id;
 	}
 
 	// endregion

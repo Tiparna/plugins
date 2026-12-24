@@ -392,7 +392,7 @@ final class ListTable implements ComponentInterface {
 			return;
 		}
 
-		if ( $this->assets->register_script( Plugin::SLUG . '-orders-list-table', 'assets/build/orders-list-table.js', array( 'strategy' => 'defer' ) ) ) {
+		if ( $this->assets->register_script( Plugin::SLUG . '-orders-list-table', 'assets/build/orders-list-table.js', array(), array( 'strategy' => 'defer' ) ) ) {
 			wp_enqueue_script( Plugin::SLUG . '-orders-list-table' );
 		}
 

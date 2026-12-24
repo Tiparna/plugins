@@ -6,12 +6,12 @@ use Tiparna\LinkedOrders\Scoped\DI\Container;
 use Tiparna\LinkedOrders\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\Scheduler;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\SchedulerInterface;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginBoot;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginKernel;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Scheduling\Scheduler;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Scheduling\SchedulerInterface;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommerceLogger;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\WooCommerceRequirement;
 
@@ -75,7 +75,7 @@ final class Plugin {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, network_options: list<non-empty-string>, capabilities: list<non-empty-string>, cron_hooks: list<non-empty-string>, as_groups: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, network_options: list<non-empty-string>, capabilities: list<non-empty-string>, scheduled_hooks: list<non-empty-string>, as_groups: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-lowc_' ),
@@ -86,7 +86,7 @@ final class Plugin {
 		'user_meta_global'          => array( '_linked_orders_for_woocommerce_admin_notices' ),
 		'network_options'           => array( 'tiparna_lowc_network_notices' ),
 		'capabilities'              => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, ...Capabilities::V1_NAMES ),
-		'cron_hooks'                => array( 'linked_orders_for_woocommerce/migration/run' ),
+		'scheduled_hooks'           => array( 'linked_orders_for_woocommerce/migration/run' ),
 		'as_groups'                 => array( self::PREFIX ),
 	);
 
@@ -121,7 +121,7 @@ final class Plugin {
 	protected(set) ?MigrationRunner $migrations = null;
 
 	/**
-	 * The kernel, once the composition built it, which tells which components loaded and which were gated off.
+	 * The kernel, once the composition built it, which names the components that were gated off.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

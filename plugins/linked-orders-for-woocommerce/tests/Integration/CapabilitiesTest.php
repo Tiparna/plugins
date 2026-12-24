@@ -6,9 +6,9 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]

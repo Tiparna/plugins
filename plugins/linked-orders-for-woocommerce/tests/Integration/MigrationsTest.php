@@ -263,7 +263,7 @@ final class MigrationsTest extends TestCase {
 
 		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[4] ?? null );
 		$batches = 0;
-		while ( new LinkRepair()->process_batch() ) {
+		while ( ! \is_null( new LinkRepair()->process_batch( 0 ) ) ) {
 			self::assertLessThan( 10000, ++$batches );
 		}
 
@@ -290,7 +290,7 @@ final class MigrationsTest extends TestCase {
 		$deleted->delete( true );
 
 		$batches = 0;
-		while ( new LinkRepair()->process_batch() ) {
+		while ( ! \is_null( new LinkRepair()->process_batch( 0 ) ) ) {
 			self::assertLessThan( 5, ++$batches );
 		}
 
@@ -315,7 +315,7 @@ final class MigrationsTest extends TestCase {
 		$deleted->delete( true );
 
 		$batches = 0;
-		while ( new LinkRepair()->process_batch() ) {
+		while ( ! \is_null( new LinkRepair()->process_batch( 0 ) ) ) {
 			self::assertLessThan( 10000, ++$batches );
 		}
 
@@ -333,7 +333,7 @@ final class MigrationsTest extends TestCase {
 
 		try {
 			$message = null;
-			new LinkRepair()->process_batch();
+			new LinkRepair()->process_batch( 0 );
 		} catch ( \RuntimeException $exception ) {
 			$message = $exception->getMessage();
 		} finally {
@@ -346,7 +346,7 @@ final class MigrationsTest extends TestCase {
 		$fail = self::fail_saving( $child->get_id() );
 		try {
 			$this->expectExceptionObject( new \RuntimeException( "The order {$child->get_id()} could not be stored at depth 0." ) );
-			new LinkRepair()->process_batch();
+			new LinkRepair()->process_batch( 0 );
 		} finally {
 			remove_action( 'woocommerce_before_order_object_save', $fail );
 		}

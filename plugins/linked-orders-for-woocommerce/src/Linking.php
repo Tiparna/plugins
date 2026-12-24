@@ -3,9 +3,9 @@
 namespace Tiparna\LinkedOrders;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 
 \defined( 'ABSPATH' ) || exit;
 
