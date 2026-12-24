@@ -7,7 +7,7 @@ v1 sites upgrade in place: migration steps move v1's user grants and capabilitie
 ## Layout
 
 ```
-locked-payment-methods-for-woocommerce.php   the entry: the @api TIPARNA_LPMWC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
+locked-payment-methods-for-woocommerce.php   the entry: the @api TIPARNA_LPMWC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php is missing, then load.php, the floor check, the autoloader and functions.php
 Safeguards.php               the lock and v1's list filter, as static closures, with the locked ids and the lock decision, which fires v1's two lock filters; the entry requires it before the floor check
 functions.php                the @api tiparna_lpmwc_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration once FeaturesUtil exists, v1's boot hooks, the lock's notice on a blocked or failed boot and deactivation, as static closures
 models/                      the @api global interfaces, loaded through Composer's classmap
@@ -124,4 +124,3 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - The Memberships rows run against a double of its loader, its one function and its three hooks, since Memberships is a paid plugin absent from WP Packages.
 - Two writes to one subject's grants at the same moment can lose one, since each rewrites the whole list.
 - The `multisite` group seeds no v1 user grants, so their copy into every site's list is exercised only on a single site.
-- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.
