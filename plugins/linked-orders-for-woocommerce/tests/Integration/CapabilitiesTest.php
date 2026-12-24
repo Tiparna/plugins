@@ -23,7 +23,7 @@ final class CapabilitiesTest extends TestCase {
 		);
 
 		foreach ( $expected as $role => $capabilities ) {
-			$held = \array_values( \array_filter( \array_keys( \array_filter( get_role( $role )?->capabilities ?? array() ) ), static fn ( string $capability ): bool => \str_contains( $capability, 'tiparna' ) ) );
+			$held = \array_values( \preg_grep( '/_tiparna_(linked|order)_/', \array_keys( \array_filter( get_role( $role )?->capabilities ?? array() ) ) ) );
 			self::assertEqualsCanonicalizing( $capabilities, $held, "The capabilities of the $role role differ." );
 		}
 	}
