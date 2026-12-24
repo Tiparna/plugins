@@ -1,13 +1,13 @@
 # linked-orders-for-woocommerce
 
-Linked Orders for WooCommerce, the v2 port of the wordpress.org plugin of that name, built on the four framework packages (`tiparna/framework-{bootstrap,core,settings,woocommerce}`) from the plugin template. It ships its own copy of the framework, PHP-DI and their dependencies, prefixed under `Tiparna\LinkedOrders\Scoped` by php-scoper through configs into `vendor-prefixed/` on every development install. Its architecture follows the framework's conventions 1–10 in [the framework's AGENTS.md](https://github.com/tiparna/framework/blob/trunk/AGENTS.md); this file covers what is particular to the plugin. `docs/ARCHITECTURE.md` describes the boot and the data, `tests/README.md` the suites, and the template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) the common changes, under the template's `tiparna_tpl` prefix.
+Linked Orders for WooCommerce, the v2 port of the wordpress.org plugin of that name, built on the four framework packages (`tiparna/framework-{bootstrap,core,settings,woocommerce}`) from the plugin template. It ships its own copy of the framework, PHP-DI and their dependencies, prefixed under `Tiparna\LinkedOrders\Scoped` by php-scoper through configs into `vendor-prefixed/` on every development install, and leaves out the framework's GitHub updater, because wordpress.org delivers its updates. Its architecture follows the framework's conventions 1–10 in [the framework's AGENTS.md](https://github.com/tiparna/framework/blob/trunk/AGENTS.md); this file covers what is particular to the plugin. `docs/ARCHITECTURE.md` describes the boot and the data, `tests/README.md` the suites, and the template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) the common changes, under the template's `tiparna_tpl` prefix.
 
 v1 sites upgrade in place: migration steps move v1's order links and capabilities to the plugin's names and copy its settings, v1's helper API and model class keep answering to v1's names, and each v1 hook whose name changed fires, deprecated, before its v2 name.
 
 ## Layout
 
 ```
-linked-orders-for-woocommerce.php      the entry: the @api TIPARNA_LOWC_FILE, the build gate, whose notice shows where bootstrap load.php or the built script is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
+linked-orders-for-woocommerce.php      the entry: the @api TIPARNA_LOWC_FILE, the build gate, whose notice shows where bootstrap load.php or the built script is missing, then load.php, the floor check, the autoloader and functions.php
 functions.php                the @api tiparna_lowc_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration, v1's boot hooks and deactivation, as static closures
 uninstall.php                the framework's uninstall engine over Plugin::FOOTPRINT, with Options::DELETE_DATA's consent
 src/                         the plugin's classes, each named for its concept
@@ -116,4 +116,3 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 
 - Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The end-to-end suite runs on the order tables only, as the tests site stores orders; the Integration rows cover the posts storage.
-- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.
