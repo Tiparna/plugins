@@ -2,7 +2,6 @@
 
 namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\BeforeClass;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -13,8 +12,6 @@ use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
 final class DeprecatedApiTest extends TestCase {
 	use OrderStorageTrait;
 	use RecordsDeprecationsTrait;
-
-	protected static array $header = array();
 
 	public static function hook_tags(): array {
 		return array(
@@ -27,24 +24,14 @@ final class DeprecatedApiTest extends TestCase {
 		);
 	}
 
-	#[BeforeClass]
-	public static function read_the_header(): void {
-		self::$header = get_file_data(
-			TIPARNA_LOWC_FILE,
-			array(
-				'Version'     => 'Version',
-				'RequiresWP'  => 'Requires at least',
-				'RequiresPHP' => 'Requires PHP',
-			)
-		);
-	}
-
 	public function test_the_v1_getters_answer_from_the_plugin_header(): void {
+		$header = self::read_header();
+
 		self::assertSame( tiparna_lowc_get_plugin_name(), dws_lowc_name() );
-		self::assertSame( self::$header['Version'], dws_lowc_version() );
+		self::assertSame( $header['Version'], dws_lowc_version() );
 		self::assertSame( TIPARNA_LOWC_FILE, dws_lowc_path() );
-		self::assertSame( self::$header['RequiresPHP'], dws_lowc_min_php() );
-		self::assertSame( self::$header['RequiresWP'], dws_lowc_min_wp() );
+		self::assertSame( $header['RequiresPHP'], dws_lowc_min_php() );
+		self::assertSame( $header['RequiresWP'], dws_lowc_min_wp() );
 		self::assertSame(
 			array(
 				array( 'dws_lowc_name', 'tiparna_lowc_get_plugin_name()' ),
@@ -58,11 +45,13 @@ final class DeprecatedApiTest extends TestCase {
 	}
 
 	public function test_the_v1_constants_hold_the_plugin_header(): void {
+		$header = self::read_header();
+
 		self::assertSame( 'Linked Orders for WooCommerce', DWS_LOWC_NAME );
-		self::assertSame( self::$header['Version'], DWS_LOWC_VERSION );
+		self::assertSame( $header['Version'], DWS_LOWC_VERSION );
 		self::assertSame( TIPARNA_LOWC_FILE, DWS_LOWC_PATH );
-		self::assertSame( self::$header['RequiresPHP'], DWS_LOWC_MIN_PHP );
-		self::assertSame( self::$header['RequiresWP'], DWS_LOWC_MIN_WP );
+		self::assertSame( $header['RequiresPHP'], DWS_LOWC_MIN_PHP );
+		self::assertSame( $header['RequiresWP'], DWS_LOWC_MIN_WP );
 	}
 
 	// The shims build each name as v1 built it, so a name v1 normalized still matches the hook the plugin fires.
@@ -193,5 +182,16 @@ final class DeprecatedApiTest extends TestCase {
 	// Code written against v1 type-hints the model and tests for it under v1's name.
 	public function test_the_model_answers_to_v1s_name(): void {
 		self::assertSame( \Tiparna_LOWC_Order_Node::class, new \ReflectionClass( 'DWS_Order_Node' )->getName() );
+	}
+
+	protected static function read_header(): array {
+		return get_file_data(
+			TIPARNA_LOWC_FILE,
+			array(
+				'Version'     => 'Version',
+				'RequiresWP'  => 'Requires at least',
+				'RequiresPHP' => 'Requires PHP',
+			)
+		);
 	}
 }

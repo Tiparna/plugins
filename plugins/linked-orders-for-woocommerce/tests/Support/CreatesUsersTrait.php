@@ -4,23 +4,8 @@ namespace Tiparna\LinkedOrders\Tests\Support;
 
 use PHPUnit\Framework\Attributes\After;
 
-// A failed insert returns an error rather than an id, so the row stops before its cleanup could delete a user the site already had.
 trait CreatesUsersTrait {
 	protected array $users = array();
-
-	protected function create_user( string $login, string $role ): int {
-		$user = wp_insert_user(
-			array(
-				'user_login' => $login,
-				'user_pass'  => wp_generate_password(),
-				'role'       => $role,
-			)
-		);
-		self::assertIsInt( $user );
-		$this->users[] = $user;
-
-		return $user;
-	}
 
 	#[After]
 	protected function delete_users(): void {
@@ -30,5 +15,21 @@ trait CreatesUsersTrait {
 		}
 
 		$this->users = array();
+	}
+
+	// An insert an aborted run left a login for answers a WP_Error, whose cast to an id is 1, so a cleanup would delete the site's administrator.
+	protected function create_user( string $login, string $role ): int {
+		$user = wp_insert_user(
+			array(
+				'user_login' => $login,
+				'user_pass'  => 'password',
+				'user_email' => "$login@example.org",
+				'role'       => $role,
+			)
+		);
+		self::assertIsInt( $user, is_wp_error( $user ) ? $user->get_error_message() : '' );
+		$this->users[] = $user;
+
+		return $user;
 	}
 }

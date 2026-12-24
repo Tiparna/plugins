@@ -16,6 +16,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Admin
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\OrderStorageTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
@@ -26,6 +27,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 final class OrderStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
 	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use OrderStorageTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
@@ -42,10 +44,6 @@ final class OrderStrategyTest extends TestCase {
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php'; // WordPress and WooCommerce load their meta box and screen APIs only in admin requests.
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
-		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
 		$identity       = new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
 		self::$strategy = new OrderStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();

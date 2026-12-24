@@ -135,21 +135,21 @@ final class DataGuardsTest extends TestCase {
 		);
 	}
 
-	// A comment v1 stored approved, or one whose move back failed, is approved, so only its type keeps it out of the queries that name neither it nor the internal status.
+	// A comment whose move back under the internal status failed is approved, so only its type keeps it out of the queries that name neither it nor the internal status.
 	public function test_comment_queries_and_feeds_that_name_neither_type_nor_status_leave_internal_comments_out(): void {
 		global $wpdb;
-		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for v1, which ran without the plugin's guards.
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Stands in for a move back that failed.
 			$wpdb->comments,
 			array(
 				'comment_post_ID'  => $this->post,
 				'comment_type'     => Comments::TYPE,
 				'comment_approved' => '1',
-				'comment_content'  => 'v1',
+				'comment_content'  => 'approved',
 				'comment_date'     => current_time( 'mysql' ),
 				'comment_date_gmt' => current_time( 'mysql', true ),
 			)
 		);
-		$v1       = (int) $wpdb->insert_id;
+		$approved = (int) $wpdb->insert_id;
 		$internal = $this->comment();
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
 		$ids      = fn ( array $args ): mixed => get_comments(
@@ -175,9 +175,9 @@ final class DataGuardsTest extends TestCase {
 
 		self::assertSame( array( $public ), $listed );
 		self::assertSame( array( $public ), $any );
-		self::assertSame( array( $v1, $internal ), $typed );
+		self::assertSame( array( $approved, $internal ), $typed );
 		self::assertSame( array( $internal ), $status );
-		self::assertSame( array( $v1, $internal, $public ), $comma );
+		self::assertSame( array( $approved, $internal, $public ), $comma );
 		self::assertStringContainsString( Comments::TYPE, $feed );
 	}
 

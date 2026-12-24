@@ -323,7 +323,9 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
 	}
 
-	public function test_the_link_repair_throws_when_a_parent_or_an_orphan_is_not_saved(): void {
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_throws_when_a_parent_or_an_orphan_is_not_saved( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
 		$child  = $this->create_order();
 		self::store_links( $child, 1, $parent->get_id(), array() );

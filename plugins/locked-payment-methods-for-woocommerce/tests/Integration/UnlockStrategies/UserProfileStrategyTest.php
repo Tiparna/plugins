@@ -10,6 +10,7 @@ use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
@@ -18,6 +19,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
 final class UserProfileStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
 	use CreatesUsersTrait;
+	use LoadsAdminScreensTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
@@ -28,9 +30,6 @@ final class UserProfileStrategyTest extends TestCase {
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		require_once ABSPATH . 'wp-admin/includes/template.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
-		require_once ABSPATH . 'wp-admin/includes/screen.php';
 		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
 			self::$users[ $role ] = self::create_user( \uniqid( "lpm-profiles-$role-" ), $role );
 		}

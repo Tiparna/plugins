@@ -186,7 +186,11 @@ final class UninstallTest extends TestCase {
 			foreach ( $orders as $id => $hpos ) {
 				$storage = static fn (): string => $hpos;
 				add_filter( 'pre_option_woocommerce_custom_orders_table_enabled', $storage );
-				wc_get_order( $id )?->delete( true );
+				$order   = wc_get_order( $id );
+				if ( $order instanceof \WC_Order ) {
+					$order->delete( true );
+				}
+
 				remove_filter( 'pre_option_woocommerce_custom_orders_table_enabled', $storage );
 			}
 
