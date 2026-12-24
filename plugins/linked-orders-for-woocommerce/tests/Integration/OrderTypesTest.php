@@ -13,7 +13,7 @@ final class OrderTypesTest extends TestCase {
 	use OrderStorageTrait;
 	use RunsRequestsTrait;
 
-	public function test_the_order_functions_answer_nothing_until_the_plugin_has_booted(): void {
+	public function test_the_order_functions_find_no_order_until_the_plugin_has_booted(): void {
 		global $wp_actions;
 
 		$parent = $this->create_order();
@@ -26,23 +26,24 @@ final class OrderTypesTest extends TestCase {
 		try {
 			self::assertNull( tiparna_lowc_get_order_node( $parent->get_id() ) );
 			self::assertNull( tiparna_lowc_is_root_order( $parent->get_id() ) );
-			self::assertNull( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
-			self::assertNull( tiparna_lowc_unlink_order( $child->get_id() ) );
 			self::assertNull( tiparna_lowc_get_root_order( $parent->get_id() ) );
 			self::assertNull( tiparna_lowc_get_orders_tree( $parent->get_id() ) );
 			self::assertNull( tiparna_lowc_is_supported_order( $parent->get_id() ) );
 			self::assertSame( array(), tiparna_lowc_get_valid_statuses_for_new_child() );
-			self::assertNull( tiparna_lowc_create_linked_child( $parent->get_id() ) );
+			foreach ( array( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ), tiparna_lowc_unlink_order( $child->get_id() ), tiparna_lowc_create_linked_child( $parent->get_id() ) ) as $error ) {
+				self::assertInstanceOf( \WP_Error::class, $error );
+				self::assertSame( 'tiparna_lowc_missing_order', $error->get_error_code() );
+			}
 		} finally {
 			$wp_actions['linked_orders_for_woocommerce/boot/succeeded'] = $fired;
 		}
 	}
 
-	public function test_with_woocommerce_inactive_the_order_functions_answer_nothing(): void {
-		$request = self::request( 'echo wp_json_encode( array( tiparna_lowc_get_order_node( 1 ), tiparna_lowc_is_root_order( 1 ), tiparna_lowc_link_orders( 1, 2 ), tiparna_lowc_unlink_order( 2 ), tiparna_lowc_get_root_order( 1 ), tiparna_lowc_get_orders_tree( 1 ), tiparna_lowc_is_supported_order( 1 ), tiparna_lowc_get_valid_statuses_for_new_child(), tiparna_lowc_create_linked_child( 1 ) ) );', '--skip-plugins=woocommerce' );
+	public function test_with_woocommerce_inactive_the_order_functions_find_no_order(): void {
+		$request = self::request( 'echo wp_json_encode( array_map( fn ( $answer ) => is_wp_error( $answer ) ? $answer->get_error_code() : $answer, array( tiparna_lowc_get_order_node( 1 ), tiparna_lowc_is_root_order( 1 ), tiparna_lowc_link_orders( 1, 2 ), tiparna_lowc_unlink_order( 2 ), tiparna_lowc_get_root_order( 1 ), tiparna_lowc_get_orders_tree( 1 ), tiparna_lowc_is_supported_order( 1 ), tiparna_lowc_get_valid_statuses_for_new_child(), tiparna_lowc_create_linked_child( 1 ) ) ) );', '--skip-plugins=woocommerce' );
 
 		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( '[null,null,null,null,null,null,null,[],null]', $request['last'], $request['output'] );
+		self::assertSame( '[null,null,"tiparna_lowc_missing_order","tiparna_lowc_missing_order",null,null,null,[],"tiparna_lowc_missing_order"]', $request['last'], $request['output'] );
 	}
 
 	// wc_get_order() rebuilds an order it is handed, which only the posts-table rows show, since WooCommerce's OrderCache, on whenever the order tables are authoritative, answers a second load there.

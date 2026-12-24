@@ -198,8 +198,8 @@ final class ChildCreationTest extends TestCase {
 			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 		}
 
-		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' could not get a linked child: Its creator returned no order.' ), $this->get_messages() );
-		self::assertSame( array( "No linked child of order {$parent->get_id()} was created: Its creator returned no order." => 'error' ), $this->logged );
+		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' could not get a linked child: The linked child&#039;s create_function returned no new order of a supported type.' ), $this->get_messages() );
+		self::assertSame( array( "No linked child of order {$parent->get_id()} was created: The linked child's create_function returned no new order of a supported type." => 'error' ), $this->logged );
 	}
 
 	public function test_a_parent_id_that_is_not_a_whole_number_names_no_order(): void {

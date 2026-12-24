@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+tiparna_lowc_link_orders() returns true or a WP_Error, and tiparna_lowc_create_linked_child() an id or a WP_Error, whose code and text name the reason, such as a missing order, a child that has a parent, another link being saved or a failed save. An error is truthy, so compare the answer with true. dws_lowc_link_orders() still answers false or null, and dws_lowc_create_linked_child() null where v1's did.

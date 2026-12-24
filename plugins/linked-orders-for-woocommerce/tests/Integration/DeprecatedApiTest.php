@@ -179,6 +179,27 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_lowc_$name", "tiparna_lowc_$name()" ), \array_keys( $calls ) ), $this->deprecated );
 	}
 
+	// v1's functions told a failure by false or null, which code written against v1 compares with.
+	public function test_v1s_link_functions_answer_a_failure_as_v1_did(): void {
+		$parent = $this->create_order();
+		$linked = $this->create_order();
+		$lone   = $this->create_order();
+		$error  = new \WP_Error( 'failed', 'Failed.' );
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $linked->get_id() ) );
+		add_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+
+		try {
+			self::assertFalse( dws_lowc_link_orders( $lone->get_id(), $linked->get_id() ) );
+			self::assertNull( dws_lowc_link_orders( $lone->get_id(), \PHP_INT_MAX ) );
+			self::assertNull( dws_lowc_create_linked_child( \PHP_INT_MAX ) );
+			self::assertNull( dws_lowc_create_linked_child( $lone->get_id(), array( 'create_function' => 'tiparna_lowc_no_such_function' ) ) );
+			self::assertNull( dws_lowc_create_linked_child( $lone->get_id(), array( 'create_function' => '__return_zero' ) ) );
+			self::assertSame( $error, dws_lowc_create_linked_child( $lone->get_id(), array( 'create_function' => static fn (): \WP_Error => $error ) ) );
+		} finally {
+			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+		}
+	}
+
 	// Code written against v1 type-hints the model and tests for it under v1's name.
 	public function test_the_model_answers_to_v1s_name(): void {
 		self::assertSame( \Tiparna_LOWC_Order_Node::class, new \ReflectionClass( 'DWS_Order_Node' )->getName() );
