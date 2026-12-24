@@ -109,9 +109,9 @@ final class Migrations {
 	}
 
 	/**
-	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
+	 * Gives each role, a site's own roles included, and each user with capabilities of their own the present name of every v1 capability they hold or are denied, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
 	 *
-	 * It renames each capability inside the stored roles in one statement, since another plugin's migration can write the same row at the same moment.
+	 * It renames each capability inside the stored rows in one statement, since another plugin's migration can write the same rows at the same moment.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -136,6 +136,23 @@ final class Migrations {
 
 		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
 		wp_roles()->for_site();
+
+		$key = $wpdb->get_blog_prefix() . 'capabilities';
+		$wpdb->flush();
+		// The pattern matches the present names too, so a run after an interrupted one still cleans the caches of the users it had renamed.
+		$users = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $key, '%' . $wpdb->esc_like( '_internal_comments' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query by capability also finds the users whose role holds it.
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( "The users with a capability of v1's of their own could not be read." );
+		}
+
+		foreach ( array() === $users ? array() : Capabilities::V1_NAMES as $v1_name ) {
+			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
+			if ( false === $renamed ) {
+				throw new \RuntimeException( "The capability $v1_name of single users could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
+
+		\array_map( 'clean_user_cache', wp_parse_id_list( $users ) );
 
 		$contributing = array( 'insert_dws_internal_comments', 'see_dws_internal_comments', 'see_dws_internal_comments_metabox', 'see_dws_internal_comments_column', 'insert_private_dws_internal_comments' );
 		$granted      = array(

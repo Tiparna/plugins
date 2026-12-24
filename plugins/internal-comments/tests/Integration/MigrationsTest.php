@@ -14,10 +14,12 @@ use Tiparna\InternalComments\Migrations\CommentMove;
 use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
+	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra', 'internal_comments_version', 'tiparna_ic_capabilities' );
@@ -228,18 +230,50 @@ final class MigrationsTest extends TestCase {
 		self::assertArrayNotHasKey( 'insert_dws_internal_comments', $editor );
 	}
 
-	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+	// WordPress keeps the capabilities a single user was given or denied with the user, where a denial overrides the user's role.
+	public function test_the_capabilities_step_renames_the_v1_capabilities_a_single_user_holds_or_is_denied(): void {
+		self::create_users( 'ic-migrated', 'editor' );
+		$user = get_user_by( 'id', self::$users['editor'] );
+		$user->add_cap( 'see_private_dws_internal_comments' );
+		$user->add_cap( 'insert_dws_internal_comments', false );
+		$user->add_cap( 'edit_reports' );
+
+		Migrations::get_steps()[0]();
+
+		self::assertSame(
+			array(
+				'editor'                  => true,
+				Capabilities::SEE_PRIVATE => true,
+				Capabilities::INSERT      => false,
+				'edit_reports'            => true,
+			),
+			get_user_by( 'id', $user->ID )->caps
+		);
+	}
+
+	public static function capability_queries(): array {
+		return array(
+			'roles'             => array( 'SET option_value = REPLACE(', 'The capability insert_dws_internal_comments could not be renamed.' ),
+			'users'             => array( 'SET meta_value = REPLACE(', 'The capability insert_dws_internal_comments of single users could not be renamed.' ),
+			'read-of-the-users' => array( 'SELECT user_id', 'The users with a capability of v1\'s of their own could not be read.' ),
+		);
+	}
+
+	#[DataProvider( 'capability_queries' )]
+	public function test_the_capabilities_step_throws_when_a_query_fails( string $failing, string $message ): void {
 		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
-		add_filter( 'query', $fail );
+		self::$users[ $this->dataName() ] = self::create_user( 'ic-' . $this->dataName(), 'subscriber' );
+		get_user_by( 'id', self::$users[ $this->dataName() ] )->add_cap( 'see_dws_internal_comments' );
+		$fail     = static fn ( string $query ): string => \str_contains( $query, $failing ) ? 'broken' : $query;
 		$suppress = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability insert_dws_internal_comments could not be renamed.' ) );
+			$this->expectExceptionObject( new \RuntimeException( $message ) );
 			Migrations::get_steps()[0]();
 		} finally {
-			$wpdb->suppress_errors( $suppress );
 			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppress );
 		}
 	}
 
