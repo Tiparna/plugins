@@ -35,12 +35,12 @@ final class DeprecatedHooksTest extends TestCase {
 
 	public static function shared_hooks(): array {
 		return array(
-			'supported-order-types'        => array( 'post_type/supported_order_types', 'read_supported_order_types' ),
-			'valid-statuses-for-new-child' => array( 'post_type/valid_statuses_for_new_child', 'read_valid_statuses' ),
-			'status-name'                  => array( 'node/status_name', 'format_node_name' ),
-			'can-create-child'             => array( 'node/can_create_child', 'check_child_creation' ),
-			'should-autocomplete'          => array( 'autocompletion/should_autocomplete', 'complete_order' ),
-			'completed-status'             => array( 'autocompletion/completed_status', 'complete_order' ),
+			'supported-order-types'        => array( 'post_type/supported_order_types', 'read_supported_order_types', array( 'array' ) ),
+			'valid-statuses-for-new-child' => array( 'post_type/valid_statuses_for_new_child', 'check_child_creation', array( 'array', 'string', \WC_Order::class ) ),
+			'status-name'                  => array( 'node/status_name', 'format_node_name', array( 'string', \WP_Post_Type::class, \WC_Order::class, \Tiparna_LOWC_Order_Node::class ) ),
+			'can-create-child'             => array( 'node/can_create_child', 'check_child_creation', array( 'bool', 'null', \WC_Order::class, \Tiparna_LOWC_Order_Node::class ) ),
+			'should-autocomplete'          => array( 'autocompletion/should_autocomplete', 'complete_order', array( 'bool', 'int' ) ),
+			'completed-status'             => array( 'autocompletion/completed_status', 'complete_order', array( 'string', \WC_Order::class ) ),
 		);
 	}
 
@@ -89,16 +89,16 @@ final class DeprecatedHooksTest extends TestCase {
 		self::assertSame( array( array( $v1, $v2 ) ), $this->deprecated );
 	}
 
-	// Under the slug root these names equal v1's, so each fires once, as v1 fired it, with no deprecated twin.
+	// Under the slug root these names equal v1's, so each fires once, as v1 fired it and with v1's arguments, with no deprecated twin.
 	#[DataProvider( 'shared_hooks' )]
-	public function test_a_hook_that_keeps_its_v1_name_fires_once_without_a_deprecation( string $leaf, string $trigger ): void {
+	public function test_a_hook_that_keeps_its_v1_name_fires_once_without_a_deprecation( string $leaf, string $trigger, array $types ): void {
 		$name  = "linked_orders_for_woocommerce/$leaf";
-		$fired = 0;
-		$spy   = static function ( mixed $value ) use ( &$fired ): mixed {
-			++$fired;
-			return $value;
+		$fired = array();
+		$spy   = static function ( mixed ...$arguments ) use ( &$fired ): mixed {
+			$fired[] = \array_map( static fn ( mixed $argument ): string => $argument instanceof \WC_Order ? \WC_Order::class : \get_debug_type( $argument ), $arguments );
+			return $arguments[0];
 		};
-		add_filter( $name, $spy );
+		add_filter( $name, $spy, 10, 9 );
 
 		try {
 			$this->{$trigger}();
@@ -106,16 +106,12 @@ final class DeprecatedHooksTest extends TestCase {
 			remove_filter( $name, $spy );
 		}
 
-		self::assertSame( 1, $fired );
+		self::assertSame( array( $types ), $fired );
 		self::assertNotContains( $name, \array_column( $this->deprecated, 0 ) );
 	}
 
 	protected function read_supported_order_types(): void {
 		tiparna_lowc_get_supported_order_types();
-	}
-
-	protected function read_valid_statuses(): void {
-		tiparna_lowc_get_valid_statuses_for_new_child();
 	}
 
 	protected function create_linked_child(): void {

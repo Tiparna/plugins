@@ -190,6 +190,38 @@ final class RestRoutesTest extends TestCase {
 		self::assertSame( 'An internal comment cannot be empty.', $empty->as_error()?->get_error_message() );
 	}
 
+	public function test_v1s_names_receive_the_comment_and_the_fields_v1_passed_and_add_fields(): void {
+		$comment = $this->comment( 'Before' );
+		$passed  = array();
+		$record  = static function ( array ...$arguments ) use ( &$passed ): array {
+			$passed[ current_filter() ] = $arguments;
+			return array( 'comment_meta' => array( 'tiparna_ic_test' => 'from v1' ) );
+		};
+		$hooks   = \array_slice( self::V1_HOOKS, 1 );
+		foreach ( $hooks as $hook ) {
+			add_filter( $hook, $record, 10, 2 );
+		}
+
+		try {
+			$this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'After' ) );
+			$this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$comment" );
+		} finally {
+			foreach ( $hooks as $hook ) {
+				remove_filter( $hook, $record );
+			}
+		}
+
+		$data = array(
+			'comment_ID'      => $comment,
+			'comment_content' => 'After',
+		);
+		self::assertSame( array( array(), $data ), $passed['internal_comments/ajax/update_internal_comment_data'] ?? null );
+		self::assertSame( 'Before', $passed['internal_comments/ajax/before_update_comment'][0]['comment_content'] ?? null );
+		self::assertSame( $data + array( 'comment_meta' => array( 'tiparna_ic_test' => 'from v1' ) ), $passed['internal_comments/ajax/before_update_comment'][1] ?? null );
+		self::assertSame( (string) $comment, $passed['internal_comments/ajax/before_trash_comment'][0]['comment_ID'] ?? null );
+		self::assertSame( 'from v1', get_comment_meta( $comment, 'tiparna_ic_test', true ) );
+	}
+
 	// Sites hide internal comments from a role by taking one of v1's capabilities from it, so each refuses on its own.
 	public function test_each_capability_the_routes_ask_for_refuses_a_role_that_keeps_the_rest(): void {
 		$comment = $this->comment( 'Admin note' );

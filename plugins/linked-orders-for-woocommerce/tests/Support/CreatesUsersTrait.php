@@ -32,4 +32,13 @@ trait CreatesUsersTrait {
 
 		return $user;
 	}
+
+	protected function create_holder( string $login, string ...$capabilities ): int {
+		$user = $this->create_user( \uniqid( "$login-" ), 'subscriber' );
+		foreach ( $capabilities as $capability ) {
+			get_userdata( $user )?->add_cap( $capability );
+		}
+
+		return $user;
+	}
 }

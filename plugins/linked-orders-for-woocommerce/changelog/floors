@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4, which the v2 framework needs.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4, which the v2 framework needs, and names WooCommerce as a required plugin, so WordPress refuses to activate the plugin without WooCommerce, and to deactivate WooCommerce from the Plugins screen while the plugin is active.

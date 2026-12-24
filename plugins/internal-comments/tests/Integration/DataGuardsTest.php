@@ -260,6 +260,51 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( array(), get_comment_meta( $public, '_tiparna_ic_change_id', false ) );
 	}
 
+	public static function reply_routes(): array {
+		return array(
+			'wp-new-comment' => array( 'reply_through_wp_new_comment' ),
+			'rest'           => array( 'reply_through_rest' ),
+		);
+	}
+
+	// WordPress knows neither the type nor the status of the parent, so on its own it stores the reply as a comment anyone can read, and wp_new_comment(), which XML-RPC calls, drops the parent.
+	#[DataProvider( 'reply_routes' )]
+	public function test_a_reply_wordpress_stores_under_an_internal_comment_stays_internal_in_its_thread( string $route ): void {
+		$private = $this->comment( 'Private', array( Comments::META_PRIVATE => 'yes' ) );
+		$public  = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
+
+		$reply    = $this->{$route}( $private, $this->post );
+		$ordinary = $this->{$route}( $public, $this->post );
+
+		self::assertSame( Comments::TYPE, get_comment( $reply )?->comment_type );
+		self::assertSame( Comments::STATUS, get_comment( $reply )?->comment_approved );
+		self::assertSame( (string) $private, get_comment( $reply )?->comment_parent );
+		self::assertTrue( tiparna_ic_is_private_comment( $reply ) );
+		self::assertSame( 'comment', get_comment( $ordinary )?->comment_type );
+		self::assertSame( (string) $public, get_comment( $ordinary )?->comment_parent );
+	}
+
+	#[DataProvider( 'reply_routes' )]
+	public function test_a_reply_from_another_post_to_an_internal_comment_stays_internal_without_a_parent( string $route ): void {
+		$comment = $this->comment();
+		$other   = (int) wp_insert_post(
+			array(
+				'post_title'  => 'Other',
+				'post_status' => 'publish',
+			)
+		);
+
+		try {
+			$reply = get_comment( $this->{$route}( $comment, $other ) );
+		} finally {
+			wp_delete_post( $other, true );
+		}
+
+		self::assertSame( Comments::TYPE, $reply?->comment_type );
+		self::assertSame( Comments::STATUS, $reply?->comment_approved );
+		self::assertSame( '0', $reply?->comment_parent );
+	}
+
 	public function test_an_internal_comment_stored_with_another_status_is_stored_internal(): void {
 		$imported = (int) wp_insert_comment(
 			array(
@@ -460,6 +505,41 @@ final class DataGuardsTest extends TestCase {
 
 		self::assertSame( 0, $request['status'], $request['output'] );
 		self::assertSame( wp_json_encode( array( array( $public ), array( $public ), 1, 1, 401, array( $public ) ) ), $request['last'], $request['output'] );
+	}
+
+	protected function reply_through_wp_new_comment( int $parent_id, int $post_id ): int {
+		$reply = wp_new_comment(
+			array(
+				'comment_post_ID'      => $post_id,
+				'comment_parent'       => $parent_id,
+				'comment_content'      => "Reply to $parent_id",
+				'comment_author'       => 'Guard',
+				'comment_author_email' => 'guard@example.org',
+				'comment_author_url'   => '',
+				'comment_author_IP'    => '127.0.0.1',
+				'comment_agent'        => '',
+				'user_id'              => $this->admin,
+			),
+			true
+		);
+		self::assertIsInt( $reply );
+
+		return $reply;
+	}
+
+	protected function reply_through_rest( int $parent_id, int $post_id ): int {
+		$request = new \WP_REST_Request( 'POST', '/wp/v2/comments' );
+		$request->set_body_params(
+			array(
+				'post'    => $post_id,
+				'parent'  => $parent_id,
+				'content' => "Reply to $parent_id",
+			)
+		);
+		$response = rest_do_request( $request );
+		self::assertSame( 201, $response->get_status() );
+
+		return (int) $response->get_data()['id'];
 	}
 
 	protected function comment( string $content = 'Internal', array $meta = array() ): int {

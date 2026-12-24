@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\ListTable;
 use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Plugin;
@@ -85,6 +86,23 @@ final class ListTableTest extends TestCase {
 		self::assertSame( self::COLUMNS, apply_filters( "manage_{$screen}_columns", self::COLUMNS ) );
 		self::assertSame( array(), apply_filters( 'woocommerce_admin_order_actions', array(), $order ) );
 		self::assertSame( '', $this->render_filters() );
+	}
+
+	// Sites hide the links or the column from a role by taking one of the two capabilities from it, so each refuses on its own.
+	public function test_the_list_needs_both_of_its_capabilities(): void {
+		$both  = array( Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_COLUMN );
+		$shows = function ( string ...$capabilities ): bool {
+			wp_set_current_user( $this->create_holder( 'tiparna-lowc-list-table', ...$capabilities ) );
+			$screen = $this->open_list();
+
+			return \array_key_exists( 'tiparna_lowc_depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS ) );
+		};
+
+		foreach ( $both as $capability ) {
+			self::assertFalse( $shows( $capability ) );
+		}
+
+		self::assertTrue( $shows( ...$both ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -279,7 +297,11 @@ final class ListTableTest extends TestCase {
 		self::assertSame( 'View all linked (opens in a new tab)', $actions['view_all_linked_orders']['title'] ?? null );
 		self::assertArrayNotHasKey( 'title', $actions['create_empty_linked_child'] );
 		self::assertSame( 'Add new child order', $actions['create_empty_linked_child']['name'] );
-		self::assertSame( 'create-empty-linked-child', $actions['create_empty_linked_child']['action'] );
+		self::assertSame( array( 'view-all-customer-orders', 'view-all-linked-orders', 'create-empty-linked-child', 'complete' ), \array_column( $actions, 'action' ) );
+
+		$_GET['_customer_user']           = '1';
+		$_GET['_tiparna_linked_order_id'] = (string) $root->get_id();
+		self::assertSame( array( 'create_empty_linked_child' ), \array_keys( apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $root->get_id() ) ) ) );
 	}
 
 	// A list page builds every row, so a row reads only its own order's stored links, and offers its tree even where a related order was deleted.

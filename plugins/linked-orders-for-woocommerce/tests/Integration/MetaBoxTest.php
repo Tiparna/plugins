@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\MetaBox;
 use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
@@ -64,6 +65,18 @@ final class MetaBoxTest extends TestCase {
 		} finally {
 			wp_delete_post( $post->ID, true );
 		}
+	}
+
+	// Sites hide the links or the box from a role by taking one of the two capabilities from it, so each refuses on its own.
+	public function test_the_box_needs_both_of_its_capabilities(): void {
+		$order = $this->create_order();
+		$both  = array( Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX );
+
+		foreach ( $both as $capability ) {
+			self::assertNull( $this->register_as_holder_of( $order, $capability ) );
+		}
+
+		self::assertNotNull( $this->register_as_holder_of( $order, ...$both ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -129,6 +142,12 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $root->get_id(), $list ), $box->querySelector( 'a.tiparna-linked-orders__tree' )?->getAttribute( 'href' ) );
 		self::assertStringStartsWith( 'Test order #' . $child->get_order_number(), \trim( (string) $box->querySelector( '#linked-order-' . $child->get_id() . ' a' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertSame( 'Add new child test order', \trim( (string) $box->querySelector( 'a.button' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+	}
+
+	protected function register_as_holder_of( \WC_Order $order, string ...$capabilities ): ?array {
+		wp_set_current_user( $this->create_holder( 'tiparna-lowc-meta-box', ...$capabilities ) );
+
+		return $this->register( $order );
 	}
 
 	// The posts editor passes its post to the box and the order-tables editor its order, so a row passes what its storage's editor does.

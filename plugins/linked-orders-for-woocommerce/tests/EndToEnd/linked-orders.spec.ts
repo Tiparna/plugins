@@ -23,7 +23,10 @@ test.describe( 'Linked orders', () => {
 		const parent = await requestUtils.rest< { id: number } >( {
 			method: 'POST',
 			path: '/wc/v3/orders',
-			data: { status: 'pending' },
+			data: {
+				status: 'pending',
+				billing: { email: 'guest@example.com' },
+			},
 		} );
 		orders.push( parent.id );
 
@@ -65,6 +68,15 @@ test.describe( 'Linked orders', () => {
 		await expect(
 			page.locator( `#order-${ parent.id } td.column-tiparna_lowc_depth` )
 		).toHaveText( 'Root' );
+		// The Actions column is hidden until a user shows it, so its links are checked in place.
+		for ( const action of [
+			'view-all-customer-orders',
+			'view-all-linked-orders',
+		] ) {
+			await expect(
+				page.locator( `#order-${ parent.id } a.${ action }` )
+			).toHaveAttribute( 'target', '_blank' );
+		}
 		const listResults = await new AxeBuilder( { page } )
 			.include( '#tiparna_lowc_depth_filter_dropdown' )
 			.analyze();

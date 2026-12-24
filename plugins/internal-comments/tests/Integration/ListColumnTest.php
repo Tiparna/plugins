@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\CommentsList;
 use Tiparna\InternalComments\ListColumn;
 use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
@@ -126,6 +127,19 @@ final class ListColumnTest extends TestCase {
 		self::assertStringContainsString( 'no-link', (string) $popover?->getAttribute( 'class' ) ); // WooCommerce opens the order on a click anywhere in its row but inside this class.
 		self::assertSame( '1', \trim( (string) $editor->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertNull( $editor->querySelector( 'a.post-com-count' ) );
+	}
+
+	// WordPress moves a trashed post's comments out of their status, and the Comments screen lists none of them, so the count links nowhere.
+	public function test_a_trashed_post_keeps_its_count_and_its_quick_view(): void {
+		$comment = $this->comment( 'Before the trash' );
+
+		wp_trash_post( $this->post );
+
+		$cell = $this->cell();
+		self::assertSame( '1', \trim( (string) $cell->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertNull( $cell->querySelector( 'a.post-com-count' ) );
+		self::assertNotNull( $cell->querySelector( 'button[popovertarget]' ) );
+		self::assertStringContainsString( "comment-$comment", CommentsList::get_html( $this->post ) );
 	}
 
 	public function test_a_post_without_comments_shows_a_dash(): void {
