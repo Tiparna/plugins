@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The settings move from v1's dws-wc-lpm_{group}_{field} options to tiparna_lpmwc_locked_payment_methods, tiparna_lpmwc_unlock_via_user_roles, tiparna_lpmwc_full_access_user_roles, tiparna_lpmwc_unlock_via_user_profiles, tiparna_lpmwc_unlock_via_orders, tiparna_lpmwc_unlock_via_groups, tiparna_lpmwc_unlock_via_wc_memberships and tiparna_lpmwc_delete_data, while v1's options stay as they were at the update until uninstall.
+The settings move from v1's dws-wc-lpm_{group}_{field} options to tiparna_lpmwc_locked_payment_methods, tiparna_lpmwc_unlock_via_user_roles, tiparna_lpmwc_full_access_user_roles, tiparna_lpmwc_unlock_via_user_profiles and tiparna_lpmwc_delete_data, while v1's options stay as they were at the update until uninstall.

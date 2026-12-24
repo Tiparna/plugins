@@ -68,9 +68,6 @@ final class Migrations {
 			'dws-wc-lpm_general_unlock-via-user-role'   => array( 'tiparna_lpmwc_unlock_via_user_roles', 'bool' ),
 			'dws-wc-lpm_general_full-access-user-roles' => array( 'tiparna_lpmwc_full_access_user_roles', 'list' ),
 			'dws-wc-lpm_general_unlock-via-user-meta'   => array( 'tiparna_lpmwc_unlock_via_user_profiles', 'bool' ),
-			'dws-wc-lpm_general_unlock-via-order-meta'  => array( 'tiparna_lpmwc_unlock_via_orders', 'bool' ),
-			'dws-wc-lpm_integrations_unlock-via-groups' => array( 'tiparna_lpmwc_unlock_via_groups', 'bool' ),
-			'dws-wc-lpm_integrations_unlock-via-wc-memberships' => array( 'tiparna_lpmwc_unlock_via_wc_memberships', 'bool' ),
 			'dws-wc-lpm_plugin_remove-data-uninstall'   => array( 'tiparna_lpmwc_delete_data', 'bool' ),
 		);
 		foreach ( $settings as $v1_key => list( $key, $kind ) ) {
@@ -99,7 +96,7 @@ final class Migrations {
 		}
 
 		foreach ( $names as $name ) {
-			if ( ! \is_string( $name ) || isset( $settings[ $name ] ) || 1 !== \preg_match( '/^dws-wc-lpm_((?:general|integrations|plugin)_.+)$/', $name, $parts ) ) {
+			if ( ! \is_string( $name ) || isset( $settings[ $name ] ) || 1 !== \preg_match( '/^dws-wc-lpm_((?:general|plugin)_.+)$/', $name, $parts ) ) {
 				continue;
 			}
 
@@ -231,9 +228,9 @@ final class Migrations {
 
 		$granted  = array(
 			'administrator' => Capabilities::V1_NAMES,
-			'shop_manager'  => array( 'unlock_dws_lpm_via_user_profiles', 'unlock_dws_lpm_via_orders' ),
+			'shop_manager'  => Capabilities::V1_NAMES,
 		);
-		$recorded = \implode( '', \array_filter( (array) get_option( 'locked_payment_methods_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON, where a premium capability is absent on a free site.
+		$recorded = \implode( '', \array_filter( (array) get_option( 'locked_payment_methods_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON.
 		$grants   = array();
 		foreach ( $granted as $role => $v1_names ) {
 			foreach ( $v1_names as $v1_name ) {

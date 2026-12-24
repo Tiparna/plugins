@@ -19,21 +19,18 @@ final class DeprecatedApiTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::FULL_ACCESS_ROLES, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_ORDERS );
+	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::FULL_ACCESS_ROLES, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES );
 
 	public static function hook_tags(): array {
 		return array(
-			'plugin'                   => array( 'dws_lpmwc_get_hook_tag', array( 'check_payment_method_access_for_user' ), 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user' ),
-			'plugin-unsafe'            => array( 'dws_lpmwc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'locked_payment_methods_for_woocommerce/some_name/a_b' ),
-			'plugin-bytes'             => array( 'dws_lpmwc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'locked_payment_methods_for_woocommerce/name/extra' ),
-			'component'                => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', array( 'cod' ) ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/cod' ),
-			'component-gateway'        => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', 'My_Gateway' ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/my_gateway' ),
-			'component-bytes'          => array( 'dws_lpmwc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'locked_payment_methods_for_woocommerce/general_settings/get_group_fields' ),
-			'component-user-meta'      => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-meta-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_meta_unlock_strategy/name' ),
-			'component-user-role'      => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-role-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_role_unlock_strategy/name' ),
-			'component-order-meta'     => array( 'dws_lpmwc_get_component_hook_tag', array( 'order-meta-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/order_meta_unlock_strategy/name' ),
-			'component-groups'         => array( 'dws_lpmwc_get_component_hook_tag', array( 'groups-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/groups_unlock_strategy/name' ),
-			'component-wc-memberships' => array( 'dws_lpmwc_get_component_hook_tag', array( 'wc-memberships-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/wc_memberships_unlock_strategy/name' ),
+			'plugin'              => array( 'dws_lpmwc_get_hook_tag', array( 'check_payment_method_access_for_user' ), 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user' ),
+			'plugin-unsafe'       => array( 'dws_lpmwc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'locked_payment_methods_for_woocommerce/some_name/a_b' ),
+			'plugin-bytes'        => array( 'dws_lpmwc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'locked_payment_methods_for_woocommerce/name/extra' ),
+			'component'           => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', array( 'cod' ) ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/cod' ),
+			'component-gateway'   => array( 'dws_lpmwc_get_component_hook_tag', array( 'lock-manager', 'is_locked_payment_method', 'My_Gateway' ), 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/my_gateway' ),
+			'component-bytes'     => array( 'dws_lpmwc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'locked_payment_methods_for_woocommerce/general_settings/get_group_fields' ),
+			'component-user-meta' => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-meta-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_meta_unlock_strategy/name' ),
+			'component-user-role' => array( 'dws_lpmwc_get_component_hook_tag', array( 'user-role-strategy', 'name' ), 'locked_payment_methods_for_woocommerce/user_role_unlock_strategy/name' ),
 		);
 	}
 
@@ -149,58 +146,6 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertContains( array( $v1, 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
 	}
 
-	public function test_v1s_order_access_check_judges_the_order_and_its_customer_after_v1s_customer_and_order_filters(): void {
-		$order    = wc_create_order( array( 'customer_id' => self::$users['shop_manager'] ) );
-		$order_id = $order->get_id();
-		$v1       = 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_wc_order';
-		$v1_user  = 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user';
-		$seen     = array();
-		$spy      = static function ( mixed ...$args ) use ( &$seen ): mixed {
-			$seen[] = $args;
-			return $args[0];
-		};
-		$guest    = wc_create_order();
-		$guest_id = $guest->get_id();
-		add_filter( $v1, $spy, 10, 3 );
-		add_filter( $v1_user, $spy, 10, 3 );
-
-		try {
-			self::assertFalse( dws_lpmwc_check_payment_method_access_for_wc_order( 'cod', $order_id ) );
-			self::assertTrue( dws_lpmwc_check_payment_method_access_for_wc_order( 'cod', $guest_id ) );
-		} finally {
-			remove_filter( $v1_user, $spy );
-			remove_filter( $v1, $spy );
-			$order->delete( true );
-			$guest->delete( true );
-		}
-
-		self::assertSame( array( array( true, 'cod', self::$users['shop_manager'] ), array( true, 'cod', $order_id ), array( true, 'cod', $guest_id ) ), $seen );
-		self::assertContains( array( $v1, 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
-	}
-
-	public function test_v1s_order_checks_answer_locked_until_the_plugin_has_booted(): void {
-		update_option( Options::UNLOCK_VIA_ORDERS, 'yes' );
-		$order = wc_create_order( array( 'customer_id' => self::$users['shop_manager'] ) );
-		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
-		$order->save();
-		$checks = 'array( dws_lpmwc_check_payment_method_access_via_wc_order_meta( "cod", ' . $order->get_id() . ' ), dws_lpmwc_check_payment_method_access_for_wc_order( "cod", ' . $order->get_id() . ' ) )';
-
-		try {
-			$request = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); $booted = ' . $checks . '; unset( $GLOBALS["wp_actions"]["locked_payment_methods_for_woocommerce/boot/succeeded"] ); echo wp_json_encode( array( $booted, ' . $checks . ' ) );' );
-		} finally {
-			$order->delete( true );
-		}
-
-		self::assertSame( array( array( false, false ), array( true, true ) ), \json_decode( $request['last'], true ), $request['output'] );
-	}
-
-	public function test_with_woocommerce_inactive_v1s_order_checks_answer_locked(): void {
-		$request = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); add_filter( "pre_option_' . Options::UNLOCK_VIA_ORDERS . '", static fn (): string => "yes" ); echo wp_json_encode( array( dws_lpmwc_check_payment_method_access_for_wc_order( "cod", 1 ), dws_lpmwc_check_payment_method_access_via_wc_order_meta( "cod", 1 ) ) );', '--skip-plugins=woocommerce' );
-
-		self::assertSame( 0, $request['status'], $request['output'] );
-		self::assertSame( '[true,true]', $request['last'], $request['output'] );
-	}
-
 	public function test_with_woocommerce_inactive_v1s_role_check_answers_locked_for_a_full_access_user(): void {
 		$request = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); add_filter( "pre_option_' . Options::UNLOCK_VIA_USER_ROLES . '", static fn (): string => "yes" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ) );', '--skip-plugins=woocommerce' );
 
@@ -209,23 +154,21 @@ final class DeprecatedApiTest extends TestCase {
 	}
 
 	public function test_v1s_per_strategy_checks_answer_from_their_strategy_alone_and_true_while_it_is_off(): void {
-		$order = wc_create_order();
-		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
-		$order->save();
-		$checks = 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['customer'] . ' ), dws_lpmwc_check_payment_method_access_via_user_meta( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_wc_order_meta( "cod", ' . $order->get_id() . ' ) ) );';
+		update_user_option( self::$users['customer'], 'tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
+		$checks = 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['customer'] . ' ), dws_lpmwc_check_payment_method_access_via_user_meta( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_user_meta( "cod", ' . self::$users['customer'] . ' ) ) );';
 
 		try {
 			update_option( Options::UNLOCK_VIA_USER_ROLES, 'yes' );
-			update_option( Options::UNLOCK_VIA_ORDERS, 'yes' );
+			update_option( Options::UNLOCK_VIA_USER_PROFILES, 'yes' );
 			$on = self::request( $checks );
 
 			update_option( Options::UNLOCK_VIA_USER_ROLES, 'no' );
-			update_option( Options::UNLOCK_VIA_ORDERS, 'no' );
+			update_option( Options::UNLOCK_VIA_USER_PROFILES, 'no' );
 			$off = self::request( $checks );
 
 			dws_lpmwc_check_payment_method_access_via_user_roles( 'cod', self::$users['customer'] );
 		} finally {
-			$order->delete( true );
+			delete_user_option( self::$users['customer'], 'tiparna_lpmwc_unlocked_payment_methods' );
 		}
 
 		self::assertSame( '[false,true,true,false]', $on['last'], $on['output'] );

@@ -19,15 +19,12 @@ final class MigrationsTest extends TestCase {
 
 	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS, 'locked_payment_methods_for_woocommerce_version', 'tiparna_lpmwc_capabilities' );
 
-	// v1.3.5's settings, as its free and premium builds stored them.
+	// v1.3.5's settings, as its free build stored them.
 	protected const array V1_KEYS = array(
 		'dws-wc-lpm_general_locked-payment-methods',
 		'dws-wc-lpm_general_unlock-via-user-role',
 		'dws-wc-lpm_general_full-access-user-roles',
 		'dws-wc-lpm_general_unlock-via-user-meta',
-		'dws-wc-lpm_general_unlock-via-order-meta',
-		'dws-wc-lpm_integrations_unlock-via-groups',
-		'dws-wc-lpm_integrations_unlock-via-wc-memberships',
 		'dws-wc-lpm_plugin_remove-data-uninstall',
 	);
 
@@ -74,9 +71,6 @@ final class MigrationsTest extends TestCase {
 			'dws-wc-lpm_general_unlock-via-user-role'   => 'no',
 			'dws-wc-lpm_general_full-access-user-roles' => array( 'administrator' ),
 			'dws-wc-lpm_general_unlock-via-user-meta'   => 'no',
-			'dws-wc-lpm_general_unlock-via-order-meta'  => 'yes',
-			'dws-wc-lpm_integrations_unlock-via-groups' => 'yes',
-			'dws-wc-lpm_integrations_unlock-via-wc-memberships' => 'yes',
 			'dws-wc-lpm_plugin_remove-data-uninstall'   => 'yes',
 		);
 		foreach ( self::KEYS as $key ) {
@@ -95,9 +89,9 @@ final class MigrationsTest extends TestCase {
 				Options::UNLOCK_VIA_USER_ROLES     => 'no',
 				Options::FULL_ACCESS_ROLES         => array( 'administrator' ),
 				Options::UNLOCK_VIA_USER_PROFILES  => 'no',
-				Options::UNLOCK_VIA_ORDERS         => 'yes',
-				Options::UNLOCK_VIA_GROUPS         => 'yes',
-				Options::UNLOCK_VIA_WC_MEMBERSHIPS => 'yes',
+				Options::UNLOCK_VIA_ORDERS         => false,
+				Options::UNLOCK_VIA_GROUPS         => false,
+				Options::UNLOCK_VIA_WC_MEMBERSHIPS => false,
 				Options::DELETE_DATA               => 'yes',
 			),
 			\array_combine( self::KEYS, \array_map( 'get_option', self::KEYS ) )
@@ -105,7 +99,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, \array_combine( \array_keys( $v1 ), \array_map( 'get_option', \array_keys( $v1 ) ) ) );
 	}
 
-	// An extension could add a field to one of v1's groups, and a Groups group's grants share the prefix without being a setting.
+	// An extension could add a field to one of v1's groups, while a row outside them is no setting.
 	public function test_the_step_copies_a_field_an_extension_added_to_a_v1_group(): void {
 		update_option( 'dws-wc-lpm_general_extra', array( 'kept' => 7 ) );
 		update_option( 'dws-wc-lpm_groups-settings_7', array( 'cod' ) );
@@ -130,9 +124,9 @@ final class MigrationsTest extends TestCase {
 			'tiparna_lpmwc_auditor',
 			'Auditor',
 			array(
-				'read'                      => true,
-				'unlock_dws_lpm_via_orders' => true,
-				'unlock_dws_lpm_via_groups' => false,
+				'read'                             => true,
+				'unlock_dws_lpm_via_orders'        => true,
+				'unlock_dws_lpm_via_user_profiles' => false,
 			)
 		);
 		get_role( 'shop_manager' )?->add_cap( 'unlock_dws_lpm_via_orders', false );
@@ -149,9 +143,9 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame(
 			array(
-				'read'                          => true,
-				Capabilities::UNLOCK_VIA_ORDERS => true,
-				Capabilities::UNLOCK_VIA_GROUPS => false,
+				'read'                                 => true,
+				Capabilities::UNLOCK_VIA_ORDERS        => true,
+				Capabilities::UNLOCK_VIA_USER_PROFILES => false,
 			),
 			$auditor
 		);
@@ -221,7 +215,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( 'editor' ), get_option( Options::FULL_ACCESS_ROLES ) );
 	}
 
-	public function test_v1s_settings_map_onto_the_plugins_settings_one_to_one(): void {
+	public function test_every_setting_has_one_v1_field_id_and_the_map_covers_v1s_settings(): void {
 		$v1_keys = array();
 		foreach ( Options::V1_SETTINGS as $group => $fields ) {
 			foreach ( \array_keys( $fields ) as $id ) {
@@ -229,7 +223,7 @@ final class MigrationsTest extends TestCase {
 			}
 		}
 
-		self::assertEqualsCanonicalizing( self::V1_KEYS, $v1_keys );
+		self::assertSame( array(), \array_diff( self::V1_KEYS, $v1_keys ) );
 		self::assertEqualsCanonicalizing( self::KEYS, \array_merge( ...\array_values( \array_map( 'array_values', Options::V1_SETTINGS ) ) ) );
 		self::assertEqualsCanonicalizing( self::KEYS, \array_keys( Options::DEFAULTS ) );
 	}

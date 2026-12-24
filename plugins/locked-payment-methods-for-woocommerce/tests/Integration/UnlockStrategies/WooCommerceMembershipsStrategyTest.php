@@ -17,10 +17,8 @@ use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\MembershipsDouble;
-use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 // Memberships is a paid plugin absent from WP Packages, so these rows run against a double of its loader, its one function and its three hooks.
@@ -30,10 +28,8 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy
 final class WooCommerceMembershipsStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
 	use CreatesUsersTrait;
-	use RecordsDeprecationsTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
-	use RunsRequestsTrait;
 
 	protected const string FORM = 'tiparna_lpmwc_membership_plan';
 
@@ -114,13 +110,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		self::assertTrue( self::should_lock( 'bacs', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'cod', self::$users['subscriber'] ) );
 		self::assertTrue( self::should_lock( 'cod', 0 ) );
-
-		self::assertFalse( dws_lpmwc_check_payment_method_access_via_wc_memberships( 'cod', self::$users['customer'] ) );
-		self::assertTrue( dws_lpmwc_check_payment_method_access_via_wc_memberships( 'cod', self::$users['subscriber'] ) );
-		// A request of its own boots the plugin with the switch off, so no Memberships strategy answers there, while Memberships is active and the customer a member.
-		$off = self::request( '\\' . MembershipsDouble::class . '::add( ' . self::$users['customer'] . ', ' . $this->plan . ' ); add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( \\' . WooCommerceMembershipsStrategy::class . '::is_available(), dws_lpmwc_check_payment_method_access_via_wc_memberships( "cod", ' . self::$users['customer'] . ' ) ) );', '--require=' . \dirname( __DIR__, 2 ) . '/Support/memberships-functions.php' );
-		self::assertSame( '[true,true]', $off['last'], $off['output'] );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_wc_memberships', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 
 	public function test_the_plan_data_offers_a_tab_and_its_panel_to_a_user_with_the_capability(): void {

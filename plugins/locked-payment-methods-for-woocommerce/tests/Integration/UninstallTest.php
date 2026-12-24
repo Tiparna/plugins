@@ -140,7 +140,6 @@ final class UninstallTest extends TestCase {
 			add_filter( 'pre_option_woocommerce_custom_orders_table_data_sync_enabled', '__return_empty_string' );
 			$order = wc_create_order();
 			$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
-			$order->update_meta_data( '_dws_wc_lpm_grant_access_cod', 'yes' );
 			$order->save();
 			$orders[ $order->get_id() ] = $hpos;
 			remove_filter( 'pre_option_woocommerce_custom_orders_table_enabled', $storage );
@@ -155,7 +154,6 @@ final class UninstallTest extends TestCase {
 			)
 		);
 		update_post_meta( $plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
-		update_post_meta( $plan, '_dws_wc_lpm_unlocked_payment_methods', array( 'cod' ) );
 
 		try {
 			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_LPMWC_FILE ) ) );
@@ -171,10 +169,9 @@ final class UninstallTest extends TestCase {
 			self::assertSame( '', get_user_meta( self::USER, 'dws_wc_lpm_grant_access_cod', true ) );
 			self::assertSame( '', get_user_meta( self::USER, '_locked_payment_methods_for_woocommerce_admin_notices', true ) );
 			$ids = \implode( ',', \array_map( 'intval', \array_keys( $orders ) ) );
-			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id IN ($ids) AND ( meta_key LIKE '\\_tiparna\\_lpmwc\\_%' OR meta_key LIKE '\\_dws\\_wc\\_lpm\\_%' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Reads both storages' rows directly by ids cast to integers.
-			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE order_id IN ($ids) AND ( meta_key LIKE '\\_tiparna\\_lpmwc\\_%' OR meta_key LIKE '\\_dws\\_wc\\_lpm\\_%' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Reads both storages' rows directly by ids cast to integers.
+			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE post_id IN ($ids) AND meta_key LIKE '\\_tiparna\\_lpmwc\\_%'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Reads both storages' rows directly by ids cast to integers.
+			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE order_id IN ($ids) AND meta_key LIKE '\\_tiparna\\_lpmwc\\_%'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Reads both storages' rows directly by ids cast to integers.
 			self::assertSame( '', get_post_meta( $plan, '_tiparna_lpmwc_unlocked_payment_methods', true ) );
-			self::assertSame( '', get_post_meta( $plan, '_dws_wc_lpm_unlocked_payment_methods', true ) );
 			self::assertArrayNotHasKey( Capabilities::V1_NAMES[0], get_role( 'editor' )?->capabilities );
 			foreach ( Capabilities::GRANTS as $role => $capabilities ) {
 				foreach ( $capabilities as $capability ) {

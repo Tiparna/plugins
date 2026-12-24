@@ -19,10 +19,8 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsGrantUpdatesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 
 #[CoversClass( GroupsStrategy::class )]
@@ -31,10 +29,8 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 final class GroupsStrategyTest extends TestCase {
 	use ChecksStrategiesTrait;
 	use CreatesUsersTrait;
-	use RecordsDeprecationsTrait;
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
-	use RunsRequestsTrait;
 
 	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_GROUPS );
 
@@ -103,13 +99,6 @@ final class GroupsStrategyTest extends TestCase {
 		self::assertTrue( self::should_lock( 'bacs', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'cod', self::$users['subscriber'] ) );
 		self::assertTrue( self::should_lock( 'cod', 0 ) );
-
-		self::assertFalse( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['customer'] ) );
-		self::assertTrue( dws_lpmwc_check_payment_method_access_via_groups( 'cod', self::$users['subscriber'] ) );
-		// A request of its own boots the plugin with the switch off, so no Groups strategy answers there.
-		$off = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_groups( "cod", ' . self::$users['customer'] . ' ) );' );
-		self::assertSame( 'true', $off['last'], $off['output'] );
-		self::assertContains( array( 'dws_lpmwc_check_payment_method_access_via_groups', 'tiparna_lpmwc_is_payment_method_locked()' ), $this->deprecated );
 	}
 
 	public function test_the_group_forms_offer_the_locked_methods_to_a_user_with_both_capabilities(): void {

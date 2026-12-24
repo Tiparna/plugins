@@ -85,8 +85,8 @@ final class Plugin {
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-wc-lpm_' ),
 		'options'                   => array( 'locked_payment_methods_for_woocommerce_version', 'locked_payment_methods_for_woocommerce_original_version', '_locked_payment_methods_for_woocommerce_admin_notices' ),
-		'meta'                      => array( 'post' => array( '_tiparna_lpmwc_unlocked_payment_methods', '_dws_wc_lpm_unlocked_payment_methods' ) ),
-		'meta_prefixes'             => array( 'order' => array( '_' . self::PREFIX . '_', '_dws_wc_lpm_' ) ),
+		'meta'                      => array( 'post' => array( '_tiparna_lpmwc_unlocked_payment_methods' ) ),
+		'meta_prefixes'             => array( 'order' => array( '_' . self::PREFIX . '_' ) ),
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_', 'dws_wc_lpm_grant_access_' ),
 		'user_meta_global'          => array( '_locked_payment_methods_for_woocommerce_admin_notices' ),

@@ -10,11 +10,8 @@
 
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Safeguards;
-use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
-use Tiparna\LockedPaymentMethods\UnlockStrategies\OrderStrategy;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserRoleStrategy;
-use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -195,7 +192,7 @@ function dws_lpmwc_get_hook_tag( string $name, mixed $extra = array() ): string 
 /**
  * Returns a hook name under one of v1's components, as v1 built it.
  *
- * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores, but for the unlock strategies, which v1 renamed.
+ * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores, but for two components v1 renamed.
  *
  * @api
  *
@@ -212,12 +209,9 @@ function dws_lpmwc_get_hook_tag( string $name, mixed $extra = array() ): string 
 function dws_lpmwc_get_component_hook_tag( string $component_id, string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$root = match ( $component_id ) {
-		'user-meta-strategy'      => 'user_meta_unlock_strategy',
-		'user-role-strategy'      => 'user_role_unlock_strategy',
-		'order-meta-strategy'     => 'order_meta_unlock_strategy',
-		'groups-strategy'         => 'groups_unlock_strategy',
-		'wc-memberships-strategy' => 'wc_memberships_unlock_strategy',
-		default                   => str_replace( '-', '_', $component_id ),
+		'user-meta-strategy' => 'user_meta_unlock_strategy',
+		'user-role-strategy' => 'user_role_unlock_strategy',
+		default              => str_replace( '-', '_', $component_id ),
 	};
 
 	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'locked_payment_methods_for_woocommerce', $root, $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
@@ -256,45 +250,6 @@ function dws_lpmwc_check_payment_method_access_for_user( string $locked_method_i
 }
 
 /**
- * Returns whether a payment method stays locked for paying an order, as the plugin's strategies judge it for the order and its customer, firing v1's customer and order filters first, and true until the plugin has booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $order_id         The order's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_for_wc_order( string $locked_method_id, int $order_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	$order    = OrderStrategy::get_order( $order_id );
-	$customer = $order instanceof WC_Order ? $order->get_customer_id() : 0;
-	$lock     = true;
-	if ( 0 < $customer ) {
-		/** This filter is documented in includes/deprecated.php */
-		$lock = apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_user', array( true, $locked_method_id, $customer ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' );
-	}
-
-	/**
-	 * Filters whether a payment method stays locked for paying an order.
-	 *
-	 * @since       1.0.0
-	 * @version     2.0.0
-	 * @deprecated  2.0.0 Use locked_payment_methods_for_woocommerce/payment_method/should_lock.
-	 *
-	 * @param       bool   $is_locked        Whether the payment method stays locked.
-	 * @param       string $locked_method_id The payment method's id.
-	 * @param       int    $order_id         The order's id.
-	 */
-	$lock = apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/check_payment_method_access_for_wc_order', array( false !== $lock, $locked_method_id, $order_id ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' );
-	return Safeguards::should_lock( false !== $lock, $locked_method_id, $customer, $order_id );
-}
-
-/**
  * Returns whether the user-profile strategy leaves a payment method locked for a user, true while the strategy is off or the plugin has not booted.
  *
  * @api
@@ -330,63 +285,6 @@ function dws_lpmwc_check_payment_method_access_via_user_meta( string $locked_met
 function dws_lpmwc_check_payment_method_access_via_user_roles( string $locked_method_id, int $user_id ): bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
 	return ! ( tiparna_lpmwc_get_unlock_strategy( UserRoleStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
-}
-
-/**
- * Returns whether the Groups strategy leaves a payment method locked for a user, true while the strategy is off or the plugin has not booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $user_id          The user's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_via_groups( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	return ! ( tiparna_lpmwc_get_unlock_strategy( GroupsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
-}
-
-/**
- * Returns whether the WooCommerce Memberships strategy leaves a payment method locked for a user, true while the strategy is off or the plugin has not booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $user_id          The user's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_via_wc_memberships( string $locked_method_id, int $user_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	return ! ( tiparna_lpmwc_get_unlock_strategy( WooCommerceMembershipsStrategy::ID )?->unlocks( $locked_method_id, $user_id, 0 ) ?? false );
-}
-
-/**
- * Returns whether the order strategy leaves a payment method locked for paying an order, true while the strategy is off or the plugin has not booted.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_lpmwc_is_payment_method_locked().
- *
- * @param       string $locked_method_id The payment method's id.
- * @param       int    $order_id         The order's id.
- *
- * @return      bool
- */
-function dws_lpmwc_check_payment_method_access_via_wc_order_meta( string $locked_method_id, int $order_id ): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lpmwc_is_payment_method_locked()' );
-	return ! ( tiparna_lpmwc_get_unlock_strategy( OrderStrategy::ID )?->unlocks( $locked_method_id, 0, $order_id ) ?? false );
 }
 
 /**

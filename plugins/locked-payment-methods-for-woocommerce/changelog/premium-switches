@@ -1,4 +1,4 @@
 Significance: minor
 Type: changed
 
-The order, Groups and WooCommerce Memberships switches copied from v1 apply whatever v1's license state was, since the premium build's strategies are part of the plugin.
+Unlocking through orders, Groups and WooCommerce Memberships, a premium feature in 1.x, starts switched off, since v1's switches for them are not carried over.

@@ -12,7 +12,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Un
 #[CoversNothing]
 final class FootprintTest extends TestCase {
 	// Prefix families a port keeps from its v1 names, which uninstall must still remove.
-	protected const array LEGACY_FAMILIES = array( 'dws-wc-lpm_', '_dws_wc_lpm_', 'dws_wc_lpm_', 'locked_payment_methods_for_woocommerce_', '_locked_payment_methods_for_woocommerce_', ...Capabilities::GRANTS['administrator'], ...Capabilities::V1_NAMES );
+	protected const array LEGACY_FAMILIES = array( 'dws-wc-lpm_', 'dws_wc_lpm_', 'locked_payment_methods_for_woocommerce_', '_locked_payment_methods_for_woocommerce_', ...Capabilities::GRANTS['administrator'], ...Capabilities::V1_NAMES );
 
 	public function test_the_prefix_has_one_segment_after_tiparna_so_no_prefix_in_its_family_starts_with_another(): void {
 		self::assertMatchesRegularExpression( '/^tiparna_[a-z0-9]+$/', Plugin::PREFIX );
@@ -60,10 +60,10 @@ final class FootprintTest extends TestCase {
 		}
 	}
 
-	public function test_it_covers_every_capability_under_the_name_v1_granted_it(): void {
+	public function test_it_covers_every_capability_and_the_names_v1_granted_them_under(): void {
 		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), \is_string( ... ) ) );
 
-		self::assertEqualsCanonicalizing( $names, \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ) );
-		self::assertSame( array(), \array_diff( Capabilities::V1_NAMES, Plugin::FOOTPRINT['capabilities'] ) );
+		self::assertSame( array(), \array_diff( \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ), $names ) );
+		self::assertSame( array(), \array_diff( array( ...$names, ...Capabilities::V1_NAMES ), Plugin::FOOTPRINT['capabilities'] ) );
 	}
 }

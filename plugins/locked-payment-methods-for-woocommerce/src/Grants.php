@@ -75,7 +75,7 @@ final class Grants {
 	// region METHODS
 
 	/**
-	 * Returns the ids of the payment methods a strategy grants a subject, each once, and none for a strategy without grants or an order before the plugin has booted.
+	 * Returns the ids of the payment methods a strategy grants a subject, each once, and none for a strategy without grants or an order that does not exist.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

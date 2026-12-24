@@ -113,7 +113,7 @@ final class Options {
 	);
 
 	/**
-	 * The option each of v1's settings moved to, by v1's settings group and field id.
+	 * The option of each of v1's settings fields, by v1's group and field id, in the order the settings section shows them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
