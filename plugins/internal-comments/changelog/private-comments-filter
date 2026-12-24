@@ -1,0 +1,4 @@
+Significance: minor
+Type: changed
+
+v1's general_settings/get_validated_option_value filter no longer decides whether private comments are allowed; option_tiparna_ic_private_comments_enabled replaces it.

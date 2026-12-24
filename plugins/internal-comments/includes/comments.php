@@ -112,12 +112,6 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 	 */
 	$data = apply_filters_deprecated( 'internal_comments/create_comment_data', array( $data ), '2.0.0', 'internal_comments/internal_comment/creation_data' );
 
-	// Code written against v1 marks a comment private under v1's meta key, through v1's function or the filter above, and nothing reads that key.
-	if ( is_array( $data['comment_meta'] ?? null ) && isset( $data['comment_meta']['dws_ic_is_private'] ) ) {
-		$data['comment_meta'][ Comments::META_PRIVATE ] = $data['comment_meta']['dws_ic_is_private'];
-		unset( $data['comment_meta']['dws_ic_is_private'] );
-	}
-
 	/**
 	 * Filters the fields of an internal comment before it is stored.
 	 *

@@ -331,24 +331,6 @@ function dws_ic_get_internal_comments_from_trash_meta( int $post_id, string $sta
 }
 
 /**
- * Returns whether an internal comment is private, because its author or the author of one of its ancestors marked it so, or null for a comment that is not internal.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_ic_is_private_comment().
- *
- * @param       mixed $comment The comment's id, the comment, or an array with its comment_ID.
- *
- * @return      bool|null
- */
-function dws_ic_is_private_comment( mixed $comment ): ?bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_is_private_comment()' );
-	return tiparna_ic_is_private_comment( $comment );
-}
-
-/**
  * Returns the names of the post types selected for internal comments, as stored, so a post type that registers late stays selected.
  *
  * @api
@@ -362,22 +344,6 @@ function dws_ic_is_private_comment( mixed $comment ): ?bool {
 function dws_ic_get_selected_post_types(): array {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_selected_post_types()' );
 	return tiparna_ic_get_selected_post_types();
-}
-
-/**
- * Returns whether internal comments can be marked private.
- *
- * @api
- *
- * @since       1.0.0
- * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_ic_are_enabled_private_comments().
- *
- * @return      bool
- */
-function dws_ic_are_enabled_private_comments(): bool {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_are_enabled_private_comments()' );
-	return tiparna_ic_are_enabled_private_comments();
 }
 
 /**

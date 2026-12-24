@@ -162,32 +162,6 @@ final class CommentsTest extends TestCase {
 		self::assertCount( 1, tiparna_ic_get_internal_comments_from_trash_meta( $this->post ) );
 	}
 
-	public function test_code_written_against_v1_still_marks_a_comment_private(): void {
-		$v1 = static fn ( array $data ): array => array( 'comment_meta' => array( 'dws_ic_is_private' => 'yes' ) + $data['comment_meta'] ) + $data;
-
-		$passed = dws_ic_create_internal_comment(
-			array(
-				'comment_post_ID' => $this->post,
-				'comment_meta'    => array( 'dws_ic_is_private' => 'yes' ),
-			)
-		);
-		add_filter( 'internal_comments/create_comment_data', $v1 );
-		try {
-			$filtered = tiparna_ic_create_internal_comment(
-				array(
-					'comment_post_ID' => $this->post,
-					'comment_meta'    => array( '_tiparna_ic_is_private' => 'no' ),
-				)
-			);
-		} finally {
-			remove_filter( 'internal_comments/create_comment_data', $v1 );
-		}
-
-		self::assertTrue( tiparna_ic_is_private_comment( (int) $passed ) );
-		self::assertTrue( tiparna_ic_is_private_comment( (int) $filtered ) );
-		self::assertSame( '', get_comment_meta( (int) $passed, 'dws_ic_is_private', true ) );
-	}
-
 	public function test_a_comment_is_private_by_its_meta_or_any_ancestors(): void {
 		$private = (int) tiparna_ic_create_internal_comment(
 			array(

@@ -92,7 +92,7 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns an option as a boolean, which reads checkbox values such as 'yes' and 'no', through v1's validation and value filter for a setting v1 had.
+	 * Returns an option as a boolean, which reads checkbox values such as 'yes' and 'no'.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -102,13 +102,14 @@ final class Options {
 	 * @return  bool
 	 */
 	public static function get_bool( string $key ): bool {
-		return \filter_var( self::read( $key ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ] ?? null, \FILTER_VALIDATE_BOOL );
+		$default = self::DEFAULTS[ $key ] ?? null;
+		return \filter_var( get_option( $key, $default ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
 	}
 
 	/**
 	 * Returns an option as a list of strings, keeping the stored strings in order.
 	 *
-	 * As in v1, the selected post types, the one list among the settings, are read without v1's value filter, so a post type that registers late stays selected and the per-type hooks the boot adds agree with every later read.
+	 * The selected post types, the one list among the settings, are not checked against the registered ones, so a post type that registers late stays selected and the per-type hooks the boot adds agree with every later read.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -159,15 +160,16 @@ final class Options {
 	/**
 	 * Returns a setting's value as v1's settings read it: validated, through its group's filter, then through v1's page filter when the group is null, or null for a group v1 did not have.
 	 *
-	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it. The plugin's own reads of the private-comments setting pass through here too, so v1's callbacks keep changing what it does until the next major removes v1's filters. The selected post types, which v1 read raw, and the uninstall consent, which the uninstall engine reads, do not.
+	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
 	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @since       2.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0
 	 *
-	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
-	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
+	 * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+	 * @param       string|null $group    The field's v1 group, with or without its '-settings' suffix.
 	 *
-	 * @return  mixed
+	 * @return      mixed
 	 */
 	public static function read_setting( string $field_id, ?string $group ): mixed {
 		$setting     = self::find_v1_setting( $field_id, $group );
@@ -226,31 +228,6 @@ final class Options {
 	 */
 	public static function get_v1_read_replacement( ?string $key ): string {
 		return \is_null( $key ) ? 'get_option()' : "get_option() on $key";
-	}
-
-	// endregion
-
-	// region HELPERS
-
-	/**
-	 * Returns an option's value, which for a setting v1 had passes through v1's validation and its group's filter, as v1's reads did.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $key The option's key.
-	 *
-	 * @return  mixed
-	 */
-	protected static function read( string $key ): mixed {
-		foreach ( self::V1_SETTINGS as $group => $keys ) {
-			$field_id = \array_search( $key, $keys, true );
-			if ( \is_string( $field_id ) ) {
-				return self::read_setting( $field_id, $group );
-			}
-		}
-
-		return get_option( $key, self::DEFAULTS[ $key ] ?? null );
 	}
 
 	// endregion

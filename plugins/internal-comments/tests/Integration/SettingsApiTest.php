@@ -85,8 +85,7 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( array(), $this->deprecated );
 	}
 
-	// v1 read private comments through its group filter and the selected post types raw, and the plugin's own reads still do.
-	public function test_the_private_comments_read_passes_v1s_group_filter_and_the_post_types_read_none(): void {
+	public function test_the_plugins_own_reads_pass_no_v1_value_filter(): void {
 		$hook   = 'internal_comments/general_settings/get_validated_option_value';
 		$answer = static fn ( mixed $value, string $field_id ): mixed => 'post-types' === $field_id ? array( ...$value, 'page' ) : ! $value;
 		update_option( Options::POST_TYPES, array( 'post' ) );
@@ -95,12 +94,12 @@ final class SettingsApiTest extends TestCase {
 
 		try {
 			self::assertSame( array( 'post' ), tiparna_ic_get_selected_post_types() );
-			self::assertTrue( tiparna_ic_are_enabled_private_comments() );
+			self::assertFalse( tiparna_ic_are_enabled_private_comments() );
 		} finally {
 			remove_filter( $hook, $answer );
 		}
 
-		self::assertSame( array( array( $hook, 'option_' . Options::PRIVATE_COMMENTS ) ), $this->deprecated );
+		self::assertSame( array(), $this->deprecated );
 	}
 
 	public static function paths(): array {

@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+The premium build's dws_ic_is_private_comment() and dws_ic_are_enabled_private_comments(); use tiparna_ic_is_private_comment() and tiparna_ic_are_enabled_private_comments().

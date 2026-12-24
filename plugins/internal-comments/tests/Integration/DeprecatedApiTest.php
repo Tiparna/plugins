@@ -124,12 +124,10 @@ final class DeprecatedApiTest extends TestCase {
 			'create_internal_comment'               => null,
 			'get_comment'                           => array( $comment ),
 			'is_internal_comment'                   => array( $comment ),
-			'is_private_comment'                    => array( $comment ),
 			'is_selected_post_type'                 => array( $post ),
 			'get_internal_comments'                 => array( $post, array(), true ),
 			'get_internal_comments_from_trash_meta' => array( $post, 'any', true ),
 			'get_selected_post_types'               => array(),
-			'are_enabled_private_comments'          => array(),
 		);
 
 		foreach ( \array_filter( $calls, 'is_array' ) as $name => $arguments ) {
