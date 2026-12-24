@@ -135,6 +135,30 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( 'processing', wc_get_order( $grandchild->get_id() )->get_status() );
 	}
 
+	public static function unknown_statuses(): array {
+		return array(
+			'unregistered' => array( 'no-such-status' ),
+			'nothing'      => array( null ),
+		);
+	}
+
+	#[DataProvider( 'unknown_statuses' )]
+	public function test_a_status_the_store_does_not_know_leaves_the_tree_as_it_is( ?string $unknown ): void {
+		list( $root, $child ) = $this->create_tree();
+		$child->update_status( 'processing' );
+		$status = static fn (): ?string => $unknown;
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $status );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $status );
+		}
+
+		self::assertSame( 'completed', wc_get_order( $root->get_id() )->get_status() );
+		self::assertSame( 'processing', wc_get_order( $child->get_id() )->get_status() );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_the_status_filter_receives_an_order_as_the_filter_before_it_saved_it( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

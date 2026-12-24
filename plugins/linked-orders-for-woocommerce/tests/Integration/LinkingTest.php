@@ -536,6 +536,23 @@ final class LinkingTest extends TestCase {
 		self::assertFalse( tiparna_lowc_get_order_node( $root->get_id() )?->can_create_child( $this->create_user( 'tiparna-lowc-linking-customer', 'customer' ) ) );
 	}
 
+	// v1 ran without strict types, so a callback written for it can answer 1.
+	public function test_the_child_filters_answer_is_read_as_yes_or_no(): void {
+		$node   = tiparna_lowc_get_order_node( $this->create_order()->get_id() );
+		$answer = '__return_zero';
+		add_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+
+		try {
+			self::assertFalse( $node?->can_create_child() );
+			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+			$answer = static fn (): int => 1;
+			add_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+			self::assertTrue( $node?->can_create_child( 0 ) );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+		}
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_child_cannot_be_created_from_an_order_whose_status_is_not_valid_for_one( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

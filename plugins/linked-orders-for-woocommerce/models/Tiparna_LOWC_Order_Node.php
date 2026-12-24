@@ -438,7 +438,7 @@ final class Tiparna_LOWC_Order_Node {
 		 * @param   WC_Order                $order      The order.
 		 * @param   Tiparna_LOWC_Order_Node $node       The order's node.
 		 */
-		return apply_filters( 'linked_orders_for_woocommerce/node/can_create_child', $permission && $depth && $status, $user_id, $this->order, $this );
+		return (bool) apply_filters( 'linked_orders_for_woocommerce/node/can_create_child', $permission && $depth && $status, $user_id, $this->order, $this );
 	}
 
 	/**

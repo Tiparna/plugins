@@ -95,12 +95,15 @@ final class Autocompletion implements ComponentInterface {
 				 * @since   1.0.0
 				 * @version 2.0.0
 				 *
-				 * @param   string    $status     The status, without its 'wc-' prefix.
+				 * @param   string    $status     The status, without its 'wc-' prefix. An unknown one leaves the order as it is.
 				 * @param   \WC_Order $descendant The order.
 				 */
 				$status = apply_filters( 'linked_orders_for_woocommerce/autocompletion/completed_status', 'completed', $node->get_order() );
 
-				$node->get_order()->update_status( $status, __( 'Status set by Linked Orders\' autocompletion.', 'linked-orders-for-woocommerce' ) );
+				// WooCommerce sets an order to pending payment for a status it does not know.
+				if ( \is_string( $status ) && $node->get_order()->is_valid_status( $status ) ) {
+					$node->get_order()->update_status( $status, __( 'Status set by Linked Orders\' autocompletion.', 'linked-orders-for-woocommerce' ) );
+				}
 			}
 		} finally {
 			$this->covered = \array_diff_key( $this->covered, $pass );
