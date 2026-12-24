@@ -6,9 +6,9 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Plugin;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]

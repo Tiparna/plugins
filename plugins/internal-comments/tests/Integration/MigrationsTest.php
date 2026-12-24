@@ -151,16 +151,13 @@ final class MigrationsTest extends TestCase {
 			)
 		);
 		$comment = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		delete_option( 'tiparna_ic_v1_comments_cursor' );
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
 
 		wp_count_comments();
 		$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'spam' ), array( 'comment_ID' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A write past WordPress leaves the cached counts stale.
 		clean_comment_cache( $comment );
-		while ( new CommentMove()->process_batch() ) {
-			continue;
-		}
+		self::run_the_move();
 
 		$cached = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
@@ -323,10 +320,7 @@ final class MigrationsTest extends TestCase {
 		self::assertInstanceOf( CommentMove::class, Migrations::get_steps()[4] ?? null );
 		\WC_Comments::delete_comments_count_cache();
 		wp_count_comments(); // WooCommerce caches the counts before the move, as on a store whose admin screens were open.
-		$batches = 0;
-		while ( new CommentMove()->process_batch() ) {
-			self::assertLessThan( 10000, ++$batches );
-		}
+		self::run_the_move();
 
 		self::assertSame( Comments::STATUS, get_comment( $approved )?->comment_approved );
 		self::assertSame( Comments::STATUS, get_comment( $pending )?->comment_approved );
@@ -339,7 +333,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '1', get_comment( $public )?->comment_approved );
 		self::assertSame( '1', get_comment( $note )?->comment_approved );
 		self::assertSame( '2', get_post( $post )?->comment_count );
-		self::assertFalse( get_option( 'tiparna_ic_v1_comments_cursor' ) );
 		// Redis Object Cache creates a count WooCommerce adjusts while it lacks it from the adjustment alone.
 		wp_insert_comment(
 			array(
@@ -356,8 +349,8 @@ final class MigrationsTest extends TestCase {
 
 	public static function comment_reads(): array {
 		return array(
-			'last-id' => array( 'SELECT MAX(comment_ID)' ),
-			'rows'    => array( 'SELECT comment_ID, comment_post_ID' ),
+			'highest-id' => array( 'SELECT MAX(comment_ID)' ),
+			'rows'       => array( 'SELECT comment_ID, comment_post_ID' ),
 		);
 	}
 
@@ -369,12 +362,11 @@ final class MigrationsTest extends TestCase {
 		$fail       = static fn ( string $query ): string => \str_starts_with( $query, $read ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		delete_option( 'tiparna_ic_v1_comments_cursor' );
 		add_filter( 'query', $fail );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The comments after id 0 could not be read.' ) );
-			new CommentMove()->process_batch();
+			new CommentMove()->process_batch( 0 );
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
@@ -382,8 +374,8 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// Each call moves one window of ids from the stored cursor, so ids far apart take a call each, and a later call resumes from the cursor.
-	public function test_the_move_walks_one_window_of_ids_per_call_and_resumes_from_its_cursor(): void {
+	// Each batch moves one window of ids after the id it is given, so ids far apart take a batch each.
+	public function test_the_move_walks_one_window_of_ids_per_batch_and_returns_the_last_one_it_read(): void {
 		global $wpdb;
 		$post   = (int) wp_insert_post(
 			array(
@@ -408,28 +400,31 @@ final class MigrationsTest extends TestCase {
 		};
 		$near   = $insert( $base + 1 );
 		$far    = $insert( $base + 25000 );
-		update_option( 'tiparna_ic_v1_comments_cursor', $base, false );
 
 		try {
-			$first  = new CommentMove()->process_batch();
-			$cursor = get_option( 'tiparna_ic_v1_comments_cursor' );
+			$last_id = new CommentMove()->process_batch( $base );
 			clean_comment_cache( array( $near, $far ) );
-			$moved = array( get_comment( $near )?->comment_approved, get_comment( $far )?->comment_approved );
-			$calls = 1;
-			do {
-				++$calls;
-			} while ( new CommentMove()->process_batch() );
-			clean_comment_cache( $far );
-			$done = get_comment( $far )?->comment_approved;
+			$moved   = array( get_comment( $near )?->comment_approved, get_comment( $far )?->comment_approved );
+			$batches = self::run_the_move( (int) $last_id );
+			$done    = get_comment( $far )?->comment_approved;
 		} finally {
-			delete_option( 'tiparna_ic_v1_comments_cursor' );
 			wp_delete_post( $post, true );
 		}
 
-		self::assertTrue( $first );
-		self::assertSame( $base + 10000, (int) $cursor );
+		self::assertSame( $base + 10000, $last_id );
 		self::assertSame( array( Comments::STATUS, '1' ), $moved );
-		self::assertSame( 3, $calls );
+		self::assertSame( 2, $batches );
 		self::assertSame( Comments::STATUS, $done );
+	}
+
+	// Runs the move as the runner does, each batch from the id the one before it returned, and returns the number of batches.
+	protected static function run_the_move( int $last_id = 0 ): int {
+		$batches = 0;
+		do {
+			$last_id = new CommentMove()->process_batch( $last_id );
+			self::assertLessThan( 10000, ++$batches );
+		} while ( ! \is_null( $last_id ) );
+
+		return $batches;
 	}
 }

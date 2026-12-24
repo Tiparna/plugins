@@ -6,20 +6,20 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Plugin;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Scheduling\ScheduledHook;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\ScheduledHook;
 
 #[CoversNothing]
 final class DeactivationTest extends TestCase {
 	#[After]
 	protected function unschedule_hooks(): void {
-		foreach ( Plugin::FOOTPRINT['cron_hooks'] as $hook ) {
+		foreach ( Plugin::FOOTPRINT['scheduled_hooks'] as $hook ) {
 			tiparna_ic_plugin()->scheduler->unschedule_hook( $hook );
 		}
 	}
 
 	public function test_deactivation_unschedules_every_hook_of_the_footprint(): void {
 		$scheduler = tiparna_ic_plugin()->scheduler;
-		$hooks     = \array_map( static fn ( string $hook ): ScheduledHook => new ScheduledHook( $hook ), Plugin::FOOTPRINT['cron_hooks'] );
+		$hooks     = \array_map( static fn ( string $hook ): ScheduledHook => new ScheduledHook( $hook ), Plugin::FOOTPRINT['scheduled_hooks'] );
 		foreach ( $hooks as $hook ) {
 			self::assertTrue( $scheduler->enqueue( $hook ) );
 		}
