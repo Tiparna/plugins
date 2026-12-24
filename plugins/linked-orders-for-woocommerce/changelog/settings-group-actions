@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+The actions WooCommerce fires around a settings group under v1's names, such as woocommerce_settings_dws-lowc_general_start; use those of the new groups, such as woocommerce_settings_tiparna_lowc_general.

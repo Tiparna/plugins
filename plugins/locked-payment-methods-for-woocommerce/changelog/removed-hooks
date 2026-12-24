@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-v1's settings hooks locked_payment_methods_for_woocommerce/settings/{registered_options_page,registered_options_groups,get_option_value,update_option_value,delete_option_value,validate_option_value} and locked_payment_methods_for_woocommerce/{general,integrations,plugin}_settings/validate_option_value, the actions WooCommerce named after v1's settings groups, such as woocommerce_settings_dws-wc-lpm_general_start, v1's framework notice actions and the dws_wp_framework/*/init_status filters.

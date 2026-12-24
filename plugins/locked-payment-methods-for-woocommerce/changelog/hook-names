@@ -1,0 +1,4 @@
+Significance: minor
+Type: deprecated
+
+v1's hooks other than the removed ones, each of which still fires, with a notice that names the replacement, and before it where that is one of the plugin's hooks, except that locked_payment_methods_for_woocommerce/lock_manager/locked_payment_methods fires after it at checkout.

@@ -1,4 +1,4 @@
 Significance: minor
 Type: changed
 
-Uninstalling with Remove all data on uninstallation checked also deletes the unlocked payment methods of customers, orders and plans, which 1.3.5 kept, on every site of a network that consents. A site that never runs 2.0.0 while the plugin is active, such as one updated while deactivated and then deleted, keeps its data, since its consent moves with its other settings when 2.0.0 first runs there.
+Uninstall, where the site consents, removes the unlocked payment methods of customers, orders and plans, which 1.3.5 kept, with the settings, v1's version and notice rows and the plugin's capabilities.

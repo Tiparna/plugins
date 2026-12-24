@@ -1,0 +1,4 @@
+Significance: minor
+Type: changed
+
+v1's two per-method lock filters fire wherever the plugin judges a lock, such as on the Users screen, rather than at checkout alone.

@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The Users screen's column is tiparna_lpmwc_unlocked_for, where v1's was dws_lpm_unlocked_for, so a user who hid it sees it again.

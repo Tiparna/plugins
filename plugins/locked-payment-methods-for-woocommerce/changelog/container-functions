@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+dws_lpmwc_di_container(), dws_lpmwc_instance(), dws_lpmwc_component() and dws_lpmwc_instance_initialize(), which exposed v1's framework internals.

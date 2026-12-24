@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+v1's DeepWebSolutions\WC_Plugins\LockedPaymentMethods classes and the capability constants they declared.

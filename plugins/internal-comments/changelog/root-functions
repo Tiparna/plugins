@@ -1,4 +1,0 @@
-Significance: minor
-Type: deprecated
-
-dws_ic_name(), dws_ic_version(), dws_ic_path(), dws_ic_min_php(), dws_ic_min_wp(), dws_ic_get_hook_tag() and dws_ic_get_component_hook_tag(); use tiparna_ic_get_plugin_name() and tiparna_ic_get_plugin_version() for the first two. dws_ic_get_component_hook_tag() answers a name for a component id v1 did not have.

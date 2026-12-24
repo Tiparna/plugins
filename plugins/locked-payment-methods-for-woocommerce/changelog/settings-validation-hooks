@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+The settings, general_settings, integrations_settings and plugin_settings validate_option_value filters; use woocommerce_admin_settings_sanitize_option_{$option} on save, or option_{$option} on read.

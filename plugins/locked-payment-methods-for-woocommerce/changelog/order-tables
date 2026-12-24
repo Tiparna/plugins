@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+Works with WooCommerce's order tables as well as with orders stored as posts, with or without the sync between them: the box on the order screen, the lock on an order's payment page, and uninstall.

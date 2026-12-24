@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The linked orders box and the settings section take the id tiparna-linked-orders, where v1's was dws-linked-orders, and the orders list's column tiparna_lowc_depth, where v1's was dws_lo_depth, so the box returns to its default place, a user who hid the box or the column sees it again, and a bookmark of the settings section no longer opens it. The list's filters read _tiparna_lowc_depth and _tiparna_linked_order_id from the URL, where v1's read _dws_lo_depth and _dws_linked_order_id. The link that creates a child takes the admin-post action tiparna_lowc_create_linked_child and a nonce for tiparna_create_linked_child, where v1's took dws_lowc_create_linked_child and dws_create_linked_child, so code that builds it calls Tiparna_LOWC_Order_Node::get_create_child_url().
+The linked orders box and the settings section take the id tiparna-linked-orders, where v1's was dws-linked-orders, and the orders list's column tiparna_lowc_depth, where v1's was dws_lo_depth, so the box returns to its default place, a user who hid the box or the column sees it again, and a bookmark of the settings section no longer opens it.

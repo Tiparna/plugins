@@ -1,0 +1,4 @@
+Significance: minor
+Type: changed
+
+TIPARNA_LOWC_DEBUG turns the debug log on, and v1's DWS_LOWC_DEBUG still does on a site that does not define it.

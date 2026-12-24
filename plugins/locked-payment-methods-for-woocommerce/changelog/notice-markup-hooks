@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+The v1 framework's notice-markup actions, under dws_wp_framework/bootstrapper/requirements_error_notice, dws_wp_framework/bootstrapper/requirements_error_list, dws_wp_framework/core/initialization_error and dws_wp_framework/core/initialization_error_list, and its dws_wp_framework/*/init_status filters.

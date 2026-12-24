@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Internal comments are stored under a status of their own, tiparna_internal, which WordPress's queries, counts, feeds and REST API leave out; a background migration moves the comments v1 stored, and their type keeps internal comments out of every comment query and feed that names neither it nor their status.
+Internal comments are stored under a status of their own, tiparna_internal, which WordPress's queries, counts, feeds and REST API leave out, and a background migration moves the comments v1 stored.
