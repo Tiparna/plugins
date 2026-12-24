@@ -1,8 +1,12 @@
 /// <reference types="node" />
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+// The helper runs WP-CLI in the directory the suite starts in, so from the root it reaches the shared site.
+import {
+	cli,
+	keepOptions,
+} from '../../plugins/linked-orders-for-woocommerce/tests/EndToEnd/cli';
 
 // The plugins the environment maps, so a plugin joins this check with its mapping line.
 const slugs = Object.keys(
@@ -33,17 +37,6 @@ test( 'every mapped plugin is active beside the others and the dashboard loads',
 	).toBeVisible();
 } );
 
-// No page shows a boot's outcome or the plugins' settings, so the site's WP-CLI reads and stores them.
-const cli = ( ...args: string[] ): string =>
-	execFileSync(
-		'node_modules/.bin/wp-env',
-		[ '--config', '.wp-env.tests.json', 'run', 'cli', 'wp', ...args ],
-		{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'ignore' ] }
-	)
-		.trim()
-		.split( '\n' )
-		.pop() ?? '';
-
 test( 'every plugin boots from its own scoped framework', () => {
 	expect(
 		cli(
@@ -57,13 +50,9 @@ test( 'Linked Orders and Internal Comments share an order screen', async ( {
 	page,
 	requestUtils,
 } ) => {
-	cli(
-		'option',
-		'update',
-		'tiparna_ic_post_types',
-		JSON.stringify( [ 'shop_order' ] ),
-		'--format=json'
-	);
+	const restore = keepOptions( {
+		tiparna_ic_post_types: [ 'shop_order' ],
+	} );
 	const order = await requestUtils.rest< { id: number } >( {
 		method: 'POST',
 		path: '/wc/v3/orders',
@@ -84,13 +73,7 @@ test( 'Linked Orders and Internal Comments share an order screen', async ( {
 			path: `/wc/v3/orders/${ order.id }`,
 			params: { force: true },
 		} );
-		cli(
-			'option',
-			'update',
-			'tiparna_ic_post_types',
-			JSON.stringify( [] ),
-			'--format=json'
-		);
+		restore();
 	}
 } );
 
@@ -100,29 +83,12 @@ test( 'a locked payment method stays hidden from a guest on the classic and the 
 	requestUtils,
 } ) => {
 	// A new store shows its pages to visitors as coming soon, so the row opens it while it runs.
-	const comingSoon = cli(
-		'eval',
-		'echo get_option( "woocommerce_coming_soon", "no" );'
-	);
-	cli( 'option', 'update', 'woocommerce_coming_soon', 'no' );
-	for ( const gateway of [ 'cod', 'bacs' ] ) {
-		cli(
-			'wc',
-			'payment_gateway',
-			'update',
-			gateway,
-			'--enabled=true',
-			'--user=1'
-		);
-	}
-
-	cli(
-		'option',
-		'update',
-		'tiparna_lpmwc_locked_payment_methods',
-		JSON.stringify( [ 'cod' ] ),
-		'--format=json'
-	);
+	const restore = keepOptions( {
+		woocommerce_coming_soon: 'no',
+		woocommerce_cod_settings: { enabled: 'yes' },
+		woocommerce_bacs_settings: { enabled: 'yes' },
+		tiparna_lpmwc_locked_payment_methods: [ 'cod' ],
+	} );
 	const product = await requestUtils.rest< { id: number } >( {
 		method: 'POST',
 		path: '/wc/v3/products',
@@ -172,24 +138,6 @@ test( 'a locked payment method stays hidden from a guest on the classic and the 
 			path: `/wc/v3/products/${ product.id }`,
 			params: { force: true },
 		} );
-		cli(
-			'option',
-			'update',
-			'tiparna_lpmwc_locked_payment_methods',
-			'[]',
-			'--format=json'
-		);
-		for ( const gateway of [ 'cod', 'bacs' ] ) {
-			cli(
-				'wc',
-				'payment_gateway',
-				'update',
-				gateway,
-				'--enabled=false',
-				'--user=1'
-			);
-		}
-
-		cli( 'option', 'update', 'woocommerce_coming_soon', comingSoon );
+		restore();
 	}
 } );

@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 
-// Stands in for WooCommerce Sequential Order Numbers Pro's main class, recording the orders it numbers; PHPStan reads it as the plugin's API.
+// Stands in for WooCommerce Sequential Order Numbers Pro's main class, recording the orders it numbers. PHPStan reads it as the plugin's API.
 final class WC_Seq_Order_Number_Pro {
 	/**
 	 * @var     list<WC_Order>

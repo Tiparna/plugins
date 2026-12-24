@@ -223,6 +223,7 @@ final class UserProfileStrategyTest extends TestCase {
 			);
 			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
 			$this->expectException( \InvalidArgumentException::class );
+			$this->expectExceptionMessage( "The value of key 'acme_note' holds something other than scalars, null and arrays." );
 			do_action( 'edit_user_profile_update', self::$users['customer'] );
 		} finally {
 			$GLOBALS['wp_current_filter']                     = $current;
@@ -382,7 +383,7 @@ final class UserProfileStrategyTest extends TestCase {
 		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
 		set_current_screen( 'users' );
 		$args = self::query_args() + array(
-			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Another plugin's list query, which the filter narrows.
+			'meta_query' => array(
 				'relation' => 'OR',
 				array(
 					'key'     => 'acme_vip',
@@ -433,8 +434,8 @@ final class UserProfileStrategyTest extends TestCase {
 			$wpdb->usermeta,
 			array(
 				'user_id'    => 0,
-				'meta_key'   => 'dws_wc_lpm_grant_access_cod', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key -- A v1 grant's key.
-				'meta_value' => 'yes', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_value -- A v1 grant's value.
+				'meta_key'   => 'dws_wc_lpm_grant_access_cod',
+				'meta_value' => 'yes',
 			)
 		);
 		$row = (int) $wpdb->insert_id;

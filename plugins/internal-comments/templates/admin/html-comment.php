@@ -23,6 +23,7 @@ $tiparna_ic_classes    = array( 'tiparna-internal-comment' );
 if ( $args['level'] > 0 ) {
 	$tiparna_ic_classes[] = 'internal-comment-reply';
 }
+
 if ( $tiparna_ic_is_private ) {
 	$tiparna_ic_classes[] = 'is-private';
 }

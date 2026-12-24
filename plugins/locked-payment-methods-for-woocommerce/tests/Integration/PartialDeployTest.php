@@ -18,7 +18,7 @@ final class PartialDeployTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS );
+	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::DELETE_DATA );
 
 	protected const string NOTICE = 'Locked Payment Methods for WooCommerce is missing some of its files, so every locked payment method stays hidden from every customer until the plugin is reinstalled.';
 
@@ -109,7 +109,6 @@ final class PartialDeployTest extends TestCase {
 
 	#[RunInSeparateProcess]
 	public function test_an_uninstall_whose_engine_is_missing_keeps_the_data_and_lets_the_web_delete_the_files(): void {
-		$consent = get_option( Options::DELETE_DATA );
 		update_option( Options::DELETE_DATA, 'yes' );
 		$log = (string) \tempnam( \sys_get_temp_dir(), \str_replace( '_', '-', Plugin::PREFIX ) . '-uninstall-' );
 		\ini_set( 'error_log', $log ); // The child process's stderr would fail the test.
@@ -129,7 +128,6 @@ final class PartialDeployTest extends TestCase {
 			self::assertStringContainsString( 'kept its data on uninstall', (string) \file_get_contents( $log ) );
 		} finally {
 			\unlink( $log );
-			false === $consent ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $consent );
 		}
 	}
 }

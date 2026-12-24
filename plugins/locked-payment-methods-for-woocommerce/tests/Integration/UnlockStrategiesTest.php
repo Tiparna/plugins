@@ -131,7 +131,7 @@ final class UnlockStrategiesTest extends TestCase {
 		$logger     = new class() extends PsrAbstractLogger {
 			public array $records = array();
 
-			public function log( $level, string|\Stringable $message, array $context = array() ): void {
+			public function log( mixed $level, string|\Stringable $message, array $context = array() ): void {
 				$this->records[] = array( $level, $context['exception'] ?? null );
 			}
 		};

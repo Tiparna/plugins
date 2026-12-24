@@ -10,12 +10,14 @@ use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\CommentsScreen;
 use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\Tests\Support\CreatesCommentsTrait;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( CommentsScreen::class )]
 final class CommentsScreenTest extends TestCase {
+	use CreatesCommentsTrait;
 	use CreatesUsersTrait;
 	use LoadsAdminScreensTrait;
 	use RestoresOptionsTrait;
@@ -308,16 +310,5 @@ final class CommentsScreenTest extends TestCase {
 
 		self::assertGreaterThan( 0, $administrator );
 		self::assertSame( $administrator, $editor );
-	}
-
-	protected function comment( string $content, array $meta = array() ): int {
-		return (int) tiparna_ic_create_internal_comment(
-			array(
-				'comment_post_ID' => $this->post,
-				'comment_content' => $content,
-				'comment_meta'    => $meta,
-			),
-			get_user_by( 'id', self::$users['administrator'] ) ?: null
-		);
 	}
 }

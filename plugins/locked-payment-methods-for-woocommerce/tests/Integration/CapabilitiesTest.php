@@ -44,7 +44,7 @@ final class CapabilitiesTest extends TestCase {
 		wp_cache_flush(); // The uninstall tests change the roles in processes of their own, and this test stores back the copy it reads.
 		wp_roles()->for_site();
 		$options = array( wp_roles()->role_key, 'tiparna_lpmwc_revision', 'tiparna_lpmwc_capabilities' );
-		$stored  = \array_combine( $options, \array_map( get_option( ... ), $options ) );
+		$stored  = \array_combine( $options, \array_map( 'get_option', $options ) );
 		get_role( 'shop_manager' )?->remove_cap( 'unlock_tiparna_lpm_via_user_profiles' );
 		foreach ( $held_in_v1 as $capability => $granted ) {
 			get_role( 'shop_manager' )?->add_cap( $capability, $granted );

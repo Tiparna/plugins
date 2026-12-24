@@ -13,6 +13,7 @@ use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Tests\Support\CreatesCommentsTrait;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
@@ -21,6 +22,7 @@ use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( ListColumn::class )]
 final class ListColumnTest extends TestCase {
+	use CreatesCommentsTrait;
 	use CreatesUsersTrait;
 	use LoadsAdminScreensTrait;
 	use RecordsDeprecationsTrait;
@@ -165,17 +167,6 @@ final class ListColumnTest extends TestCase {
 		do_action( 'manage_post_posts_custom_column', ListColumn::COLUMN, $this->post );
 
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
-	}
-
-	protected function comment( string $content, array $meta = array() ): int {
-		return (int) tiparna_ic_create_internal_comment(
-			array(
-				'comment_post_ID' => $this->post,
-				'comment_content' => $content,
-				'comment_meta'    => $meta,
-			),
-			get_user_by( 'id', self::$users['administrator'] ) ?: null
-		);
 	}
 
 	protected static function make_assets(): Assets {

@@ -39,7 +39,7 @@ final class ListTableTest extends TestCase {
 		wp_set_current_user( 1 );
 	}
 
-	// A screen's column hooks stay for the rest of the process, as they stay for the rest of a request; WooCommerce adds its own only in admin requests, so clearing them removes none of its.
+	// A screen's column hooks stay for the rest of the process, as they stay for the rest of a request. WooCommerce adds its own only in admin requests, so clearing them removes none of its.
 	#[After]
 	protected function leave_screen(): void {
 		foreach ( array( 'shop_order', self::ORDER_TYPE ) as $type ) {

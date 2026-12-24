@@ -12,26 +12,45 @@ Each plugin under `plugins/<slug>/` is a complete plugin repository, started fro
 
 ## Working on one plugin
 
-Work from the plugin's directory, as its `README.md` describes:
-
-```sh
-cd plugins/linked-orders-for-woocommerce
-npm run setup
-composer quality-check
-```
+Work from the plugin's directory, such as `plugins/linked-orders-for-woocommerce`, as its `README.md` describes.
 
 ## Working across the plugins
 
-The root installs and builds every plugin, runs each one's checks, and starts a shared WordPress on <http://localhost:8820> in which every plugin is active beside the others:
+Install and build every plugin from the root:
 
 ```sh
 npm run setup
-composer plugins:quality-check
-composer test:integration
-npm run test:e2e
 ```
 
-`composer test:integration` runs each plugin's Integration suite in the shared environment, `composer test:integration:multisite` each plugin's `multisite` group on a network on <http://localhost:8821>, and `npm run test:e2e` the shared environment's checks of the plugins side by side.
+Run each plugin's own checks:
+
+```sh
+composer plugins:quality-check
+```
+
+Run each plugin's Integration suite in a shared WordPress on <http://localhost:8820>, in which every plugin is active beside the others:
+
+```sh
+composer test:integration
+```
+
+Run each plugin's `multisite` group on a network on <http://localhost:8821>:
+
+```sh
+composer test:integration:multisite
+```
+
+Install the browser the end-to-end suite runs in, initially and after a Playwright update that needs a new browser revision:
+
+```sh
+npx playwright install chromium
+```
+
+Run the shared environment's checks of the plugins side by side:
+
+```sh
+npm run test:e2e
+```
 
 ## Releases
 

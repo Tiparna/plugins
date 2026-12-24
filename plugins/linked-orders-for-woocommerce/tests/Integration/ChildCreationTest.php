@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\ChildCreation;
 use Tiparna\LinkedOrders\Plugin;
-use Tiparna\LinkedOrders\Scoped\Psr\Log\NullLogger;
+use Tiparna\LinkedOrders\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
@@ -29,7 +29,7 @@ final class ChildCreationTest extends TestCase {
 	#[Before]
 	protected function prepare_request(): void {
 		wp_set_current_user( 1 );
-		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new NullLogger() );
+		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		add_filter( 'wp_redirect', array( $this, 'stop_at_redirect' ) );
 		add_filter( 'wp_die_handler', array( $this, 'get_die_handler' ) );
 	}
