@@ -164,7 +164,6 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 		return \in_array( $gateway_id, $this->get_granted_ids( $order_id ), true );
 	}
 
-
 	/**
 	 * {@inheritDoc}
 	 *

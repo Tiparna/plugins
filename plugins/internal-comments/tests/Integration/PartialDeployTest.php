@@ -32,7 +32,6 @@ final class PartialDeployTest extends TestCase {
 		echo wp_json_encode( $seen );
 		PHP;
 
-
 	// Tries core's and WooCommerce's own ways to change or read an internal comment, as an administrator, who moderates comments and edits orders, and prints what is left. Each empty value names the loop's comment in the edit check.
 	protected const string CORE_ACTIONS = <<<'PHP'
 		wp_set_current_user( 1 );

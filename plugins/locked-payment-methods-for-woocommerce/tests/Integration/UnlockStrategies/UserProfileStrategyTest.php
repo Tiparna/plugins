@@ -475,7 +475,6 @@ final class UserProfileStrategyTest extends TestCase {
 		return $wpdb->get_blog_prefix() . 'tiparna_lpmwc_unlocked_payment_methods';
 	}
 
-
 	protected static function render( int $user_id ): \Dom\HTMLDocument {
 		\ob_start();
 		do_action( 'edit_user_profile', get_userdata( $user_id ) );

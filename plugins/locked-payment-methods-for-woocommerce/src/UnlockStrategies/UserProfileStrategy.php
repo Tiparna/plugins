@@ -183,7 +183,6 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 		return \in_array( $gateway_id, $this->get_granted_ids( $user_id ), true );
 	}
 
-
 	/**
 	 * {@inheritDoc}
 	 *

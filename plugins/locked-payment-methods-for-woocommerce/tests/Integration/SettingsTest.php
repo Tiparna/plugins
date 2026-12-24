@@ -122,7 +122,6 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( 'cod', 'acme_invoice' ), get_option( Options::LOCKED_METHODS ) );
 	}
 
-
 	public function test_the_roles_field_offers_every_role_and_shows_while_the_role_strategy_is_off(): void {
 		update_option( Options::UNLOCK_VIA_USER_ROLES, 'no' );
 

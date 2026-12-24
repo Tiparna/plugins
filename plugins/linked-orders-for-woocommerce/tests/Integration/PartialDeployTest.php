@@ -31,7 +31,6 @@ final class PartialDeployTest extends TestCase {
 		echo wp_json_encode( $seen );
 		PHP;
 
-
 	public static function missing_build_files(): array {
 		return array(
 			'bootstrap-package' => array( 'vendor-prefixed/tiparna/framework-bootstrap/load.php' ),

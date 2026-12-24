@@ -50,7 +50,6 @@ final class PartialDeployTest extends TestCase {
 		echo wp_json_encode( $seen );
 		PHP;
 
-
 	#[Before]
 	protected function lock_cash_on_delivery(): void {
 		update_option( Options::LOCKED_METHODS, array( 'cod' ) );
