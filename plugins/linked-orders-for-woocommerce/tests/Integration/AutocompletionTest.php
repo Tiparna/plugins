@@ -135,6 +135,36 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( 'processing', wc_get_order( $grandchild->get_id() )->get_status() );
 	}
 
+	#[DataProvider( 'storages' )]
+	public function test_the_status_filter_receives_an_order_as_the_filter_before_it_saved_it( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		list( $root, $child ) = $this->create_tree();
+
+		$hold     = static function ( bool $should, int $order_id ) use ( $child ): bool {
+			if ( $child->get_id() === $order_id ) {
+				wc_get_order( $order_id )->update_status( 'on-hold' );
+			}
+
+			return $should;
+		};
+		$received = array();
+		$record   = static function ( string $status, \WC_Order $order ) use ( &$received ): string {
+			$received[ $order->get_id() ] = $order->get_status();
+			return $status;
+		};
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $hold, 10, 2 );
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $record, 10, 2 );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $hold );
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $record );
+		}
+
+		self::assertSame( 'on-hold', $received[ $child->get_id() ] );
+	}
+
 	// Completing a trashed, cancelled or refunded order would email its customer about an order the shop gave up, and count its sales.
 	#[DataProvider( 'storages' )]
 	public function test_a_trashed_cancelled_or_refunded_descendant_keeps_its_status_and_its_own_child_is_completed( bool $hpos, bool $sync ): void {

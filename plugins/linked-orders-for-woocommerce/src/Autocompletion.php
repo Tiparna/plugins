@@ -67,10 +67,7 @@ final class Autocompletion implements ComponentInterface {
 		try {
 			$this->covered += $pass;
 			foreach ( $tree as $descendant_id ) {
-				$node = tiparna_lowc_get_order_node( $descendant_id );
-				if ( \is_null( $node ) ) {
-					continue;
-				}
+				$is_left_alone = tiparna_lowc_get_order_node( $descendant_id )?->get_order()->has_status( array( 'trash', 'cancelled', 'refunded' ) );
 
 				/**
 				 * Filters whether an order of the completed order's tree is completed too, the completed order itself included.
@@ -81,8 +78,14 @@ final class Autocompletion implements ComponentInterface {
 				 * @param   bool $should_autocomplete Whether the order is completed, which is false for a trashed, cancelled or refunded one.
 				 * @param   int  $descendant_id       The order's id.
 				 */
-				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', ! $node->get_order()->has_status( array( 'trash', 'cancelled', 'refunded' ) ), $descendant_id );
+				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', false === $is_left_alone, $descendant_id );
 				if ( true !== $should_autocomplete ) {
+					continue;
+				}
+
+				// Read again, since a callback above may have saved the order.
+				$node = tiparna_lowc_get_order_node( $descendant_id );
+				if ( \is_null( $node ) ) {
 					continue;
 				}
 
