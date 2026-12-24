@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 ?>
-<div class="<?php echo 'new' === $args['form'] ? 'tiparna-add-internal-comment ' : ''; ?>tiparna-internal-comments-inline-action" data-form="<?php echo esc_attr( $args['form'] ); ?>">
+<div class="tiparna-internal-comments-inline-action" data-form="<?php echo esc_attr( $args['form'] ); ?>">
 	<p class="tiparna-internal-comments-inline-action__textarea">
 		<?php if ( 'new' === $args['form'] ) : ?>
 			<label for="tiparna-internal-comments-new-comment"><?php esc_html_e( 'New internal comment', 'internal-comments' ); ?></label>

@@ -5,7 +5,7 @@ namespace Tiparna\InternalComments;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Keeps WordPress's own actions on internal comments refused unless the booted plugin relaxes them, and WooCommerce's note routes, comment queries and feeds, and core's REST and XML-RPC listings off them, so a failed boot never leaves them to whoever can edit their post, moderate comments or edit orders.
+ * Holds the plugin's safeguards, the restrictions that hold even when the rest of the plugin fails to load: WordPress's own actions on internal comments stay refused unless the booted plugin relaxes them, and WooCommerce's note routes, comment queries and feeds and core's REST and XML-RPC listings stay off them.
  *
  * The entry requires it by path before the floor gate, so it parses on PHP 7.4 and calls only what the oldest WordPress the bootstrap package runs on provides.
  *
@@ -270,7 +270,9 @@ final class Safeguards {
 	 */
 	protected static function is_restricted( \WP_Comment $comment ): bool {
 		/**
-		 * Filters whether WordPress's own actions on an internal comment stay refused; an explicit false leaves them to the plugin's capabilities once it has booted.
+		 * Filters whether WordPress's own actions on an internal comment stay refused.
+		 *
+		 * Only an explicit false, once the plugin has booted, leaves them to its capabilities.
 		 *
 		 * @since   2.0.0
 		 * @version 2.0.0

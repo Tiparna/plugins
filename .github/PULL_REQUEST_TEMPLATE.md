@@ -20,4 +20,4 @@
 
 ## Breaking changes
 
-<!-- Fill in if this pull request changes a plugin's public contract (hooks, functions, option or meta keys, capabilities), the scoping pipeline or the CI workflows. Otherwise delete. -->
+<!-- Required if this pull request changes a plugin's public contract (hooks, functions, option or meta keys, capabilities), the scoping pipeline or the CI workflows. Otherwise delete this section. -->

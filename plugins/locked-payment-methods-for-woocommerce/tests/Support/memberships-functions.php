@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Stands in for WooCommerce Memberships once it has loaded, its loader and the one function the plugin calls, since Memberships is a paid plugin absent from WP Packages; PHPStan reads its declarations too.
+ * Stands in for WooCommerce Memberships once it has loaded, its loader and the one function the plugin calls, since Memberships is a paid plugin absent from WP Packages. PHPStan reads its declarations too.
  *
  * @package Tiparna\LockedPaymentMethods\Tests
  */

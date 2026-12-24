@@ -20,6 +20,7 @@ When the change crosses plugins or touches the root, run the root's checks too, 
 
 ```sh
 npm run setup
+npx playwright install chromium
 npm run quality-check:all
 composer test:integration:multisite
 npm run audit
@@ -65,6 +66,10 @@ Land the release commit on trunk. The split pushes it to the plugin's mirror, an
 git tag -s <slug>/v<version> -m <slug>/v<version>
 git push origin <slug>/v<version>
 ```
+
+## npm overrides
+
+Dependabot does not maintain the npm `overrides` in the `package.json` of the root and of each plugin, which hold the same list. Each lifts a package past a parent whose range keeps out a security fix, and the plugins' `NpmOverridesTest` fails naming one that is no longer needed.
 
 ## Filing changes
 

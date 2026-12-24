@@ -80,7 +80,7 @@ final class OrderTypes {
 	}
 
 	/**
-	 * Returns the phrase that adds a linked child to an order of the given type, which the type registers as its `linked_orders_for_woocommerce_add_new_child` label.
+	 * Returns the phrase that adds a linked child to an order of the given type, which the type registers as its linked_orders_for_woocommerce_add_new_child label.
 	 *
 	 * A child takes the type its creator makes, which only the type's registrant knows, so the registrant words the whole phrase, for its own translation.
 	 *
