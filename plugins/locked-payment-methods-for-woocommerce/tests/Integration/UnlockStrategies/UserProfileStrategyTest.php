@@ -5,9 +5,16 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
@@ -233,6 +240,46 @@ final class UserProfileStrategyTest extends TestCase {
 			self::assertSame( array( 'bacs' ), get_user_meta( self::$users['customer'], self::key(), true ) );
 			self::assertSame( array(), $this->updates );
 		}
+	}
+
+	public static function refused_writes(): array {
+		return array(
+			'grants'      => array( 'tiparna_lpmwc_unlocked_payment_methods', 'The unlocked payment methods could not be stored. Please try again.', '', 'Approved' ),
+			'other-field' => array( 'acme_note', 'Some of the values could not be saved. Try again.', array( 'cod' ), '' ),
+		);
+	}
+
+	#[DataProvider( 'refused_writes' )]
+	public function test_a_save_that_could_not_store_a_field_says_so_and_stores_the_other( string $refused, string $message, array|string $grants, string $note ): void {
+		$add    = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
+			...$fields,
+			array(
+				'id'    => 'acme_note',
+				'type'  => 'text',
+				'title' => 'Note',
+			),
+		) : $fields;
+		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => \str_ends_with( $key, $refused ) ? false : $check;
+		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
+		add_filter( 'update_user_metadata', $refuse, 10, 3 );
+		wp_set_current_user( self::$users['administrator'] );
+
+		try {
+			$_POST[ self::FORM ]            = array(
+				'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ),
+				'acme_note'                              => 'Approved',
+			);
+			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
+			do_action( 'edit_user_profile_update', self::$users['customer'] );
+		} finally {
+			remove_filter( 'update_user_metadata', $refuse );
+			remove_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add );
+		}
+
+		$notices = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() )->get_notices( NoticeScope::User );
+		self::assertContains( $message, \array_map( static fn ( Notice $notice ): string => $notice->message, $notices ) );
+		self::assertSame( $grants, get_user_meta( self::$users['customer'], self::key(), true ) );
+		self::assertSame( $note, get_user_meta( self::$users['customer'], 'acme_note', true ) );
 	}
 
 	public function test_saving_the_profile_with_its_grants_in_another_order_changes_nothing(): void {

@@ -59,16 +59,10 @@ final class GrantsStore implements ObjectStoreInterface {
 		$others = \array_diff_key( $values, array( Grants::FIELD => true ) );
 
 		// The host's store throws on a value it cannot store before it writes any, so it runs first and a refused save leaves the grants as they were.
-		if ( array() !== $others ) {
-			$this->store->update_values( $object_id, $others );
-		}
+		$stored  = array() === $others ? true : $this->store->update_values( $object_id, $others );
+		$granted = \array_key_exists( Grants::FIELD, $values ) ? Grants::update( $this->strategy_id, $object_id, \is_array( $values[ Grants::FIELD ] ) ? $values[ Grants::FIELD ] : array() ) : true;
 
-		if ( \array_key_exists( Grants::FIELD, $values ) ) {
-			// The form reports no failed write, as the framework's own stores report none.
-			Grants::update( $this->strategy_id, $object_id, \is_array( $values[ Grants::FIELD ] ) ? $values[ Grants::FIELD ] : array() );
-		}
-
-		return true;
+		return true === $stored ? $granted : $stored;
 	}
 
 	// endregion

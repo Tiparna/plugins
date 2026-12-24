@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Saving a profile, an order or a plan whose unlocked payment methods could not be stored shows an error.
