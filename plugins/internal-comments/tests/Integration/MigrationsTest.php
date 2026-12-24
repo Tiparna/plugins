@@ -141,30 +141,51 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// WooCommerce counts the moved comments under the status they left, so the move's end has them counted afresh.
-	public function test_the_end_of_the_move_has_the_comment_counts_counted_afresh(): void {
+	// A request killed after a batch has moved its comments and before it has counted them leaves v1's counts, which the batch has to put right once it runs again.
+	public function test_a_batch_that_was_stopped_before_its_counts_counts_afresh_when_it_runs_again(): void {
 		global $wpdb;
-		$post    = (int) wp_insert_post(
+		$post     = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Counted',
 				'post_status' => 'publish',
 			)
 		);
-		$comment = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
+		$internal = (int) wp_insert_comment(
+			array(
+				'comment_post_ID' => $post,
+				'comment_type'    => 'dws_internal',
+			)
+		);
+		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
 
 		wp_count_comments();
-		$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'spam' ), array( 'comment_ID' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A write past WordPress leaves the cached counts stale.
-		clean_comment_cache( $comment );
-		self::run_the_move();
+		$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'spam' ), array( 'comment_ID' => $public ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A write past WordPress leaves the cached counts stale.
+		$wpdb->update( $wpdb->posts, array( 'comment_count' => 2 ), array( 'ID' => $post ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for v1's count.
+		clean_comment_cache( $public );
+		clean_post_cache( $post );
+		$stop = static fn () => throw new \RuntimeException( 'Stopped.' );
+		add_filter( 'pre_wp_update_comment_count_now', $stop );
+		try {
+			new CommentMove()->process_batch( $internal - 1 );
+			self::fail( 'The batch counted no post.' );
+		} catch ( \RuntimeException $exception ) {
+			self::assertSame( 'Stopped.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'pre_wp_update_comment_count_now', $stop );
+		}
 
-		$cached = (array) wp_count_comments();
+		self::run_the_move( $internal - 1 );
+
+		$counted = get_post( $post )?->comment_count;
+		$cached  = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
 		$fresh = (array) wp_count_comments();
 		wp_delete_post( $post, true );
 
+		self::assertSame( '0', $counted );
 		self::assertSame( $fresh, $cached );
 	}
 
@@ -374,8 +395,8 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// Each batch moves one window of ids after the id it is given, so ids far apart take a batch each.
-	public function test_the_move_walks_one_window_of_ids_per_batch_and_returns_the_last_one_it_read(): void {
+	// Each batch moves one window of ids after the id it is given, so ids far apart take a batch each. Counting every comment of a large site takes long, so only the last batch does.
+	public function test_the_move_walks_one_window_of_ids_per_batch_and_counts_every_comment_once(): void {
 		global $wpdb;
 		$post   = (int) wp_insert_post(
 			array(
@@ -400,6 +421,12 @@ final class MigrationsTest extends TestCase {
 		};
 		$near   = $insert( $base + 1 );
 		$far    = $insert( $base + 25000 );
+		$counts = 0;
+		$count  = static function ( mixed $stats ) use ( &$counts ): mixed {
+			++$counts;
+			return $stats;
+		};
+		add_filter( 'wp_count_comments', $count );
 
 		try {
 			$last_id = new CommentMove()->process_batch( $base );
@@ -408,12 +435,14 @@ final class MigrationsTest extends TestCase {
 			$batches = self::run_the_move( (int) $last_id );
 			$done    = get_comment( $far )?->comment_approved;
 		} finally {
+			remove_filter( 'wp_count_comments', $count );
 			wp_delete_post( $post, true );
 		}
 
 		self::assertSame( $base + 10000, $last_id );
 		self::assertSame( array( Comments::STATUS, '1' ), $moved );
 		self::assertSame( 2, $batches );
+		self::assertSame( 1, $counts );
 		self::assertSame( Comments::STATUS, $done );
 	}
 
