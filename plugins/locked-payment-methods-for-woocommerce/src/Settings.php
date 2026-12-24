@@ -68,9 +68,9 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
 		$titles = array(
-			'general'      => __( 'General Settings', 'locked-payment-methods-for-woocommerce' ),
-			'integrations' => __( 'Integrations Settings', 'locked-payment-methods-for-woocommerce' ),
-			'plugin'       => __( 'Plugin Settings', 'locked-payment-methods-for-woocommerce' ),
+			'general'      => __( 'General settings', 'locked-payment-methods-for-woocommerce' ),
+			'integrations' => __( 'Integrations settings', 'locked-payment-methods-for-woocommerce' ),
+			'plugin'       => __( 'Plugin settings', 'locked-payment-methods-for-woocommerce' ),
 		);
 
 		$choices = \array_map(
@@ -80,34 +80,28 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 				: \sprintf( __( '%s (disabled)', 'locked-payment-methods-for-woocommerce' ), $gateway->get_title() ),
 			WC()->payment_gateways()->payment_gateways()
 		);
-		// WooCommerce saves only the choices it renders, so a locked method whose plugin is inactive stays a choice, or a save would unlock it.
+		// The form posts only choices it renders, so a locked method whose plugin is inactive stays a choice, or a save would unlock it.
 		foreach ( Options::get_list( Options::LOCKED_METHODS ) as $id ) {
 			/* translators: %s: The payment method's id. */
 			$choices[ $id ] ??= \sprintf( __( '%s (not available)', 'locked-payment-methods-for-woocommerce' ), $id );
 		}
 
-		$definitions = \array_column(
-			array(
-				array(
-					'id'      => Options::LOCKED_METHODS,
-					'title'   => __( 'Payment methods which are locked by default', 'locked-payment-methods-for-woocommerce' ),
-					'type'    => 'multiselect',
-					'class'   => 'wc-enhanced-select',
-					'options' => $choices,
-					'default' => Options::DEFAULTS[ Options::LOCKED_METHODS ],
-					'desc'    => __( 'A disabled payment method stays locked, so it is still locked once it is enabled again.', 'locked-payment-methods-for-woocommerce' ),
-				),
-				array(
-					'id'      => Options::DELETE_DATA,
-					'title'   => __( 'Remove all data on uninstallation', 'locked-payment-methods-for-woocommerce' ),
-					'type'    => 'checkbox',
-					'desc'    => __( 'Delete the plugin\'s settings and every unlocked payment method when it is uninstalled, which cannot be undone', 'locked-payment-methods-for-woocommerce' ),
-					'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
-				),
-				...UnlockStrategySettings::get_settings_fields(),
+		$definitions = array(
+			Options::LOCKED_METHODS => array(
+				'title'   => __( 'Payment methods which are locked by default', 'locked-payment-methods-for-woocommerce' ),
+				'type'    => 'multiselect',
+				'class'   => 'wc-enhanced-select',
+				'options' => $choices,
+				'default' => Options::DEFAULTS[ Options::LOCKED_METHODS ],
+				'desc'    => __( 'A disabled payment method stays locked, so it is still locked once it is enabled again.', 'locked-payment-methods-for-woocommerce' ),
 			),
-			null,
-			'id'
+			Options::DELETE_DATA    => array(
+				'title'   => __( 'Remove all data on uninstallation', 'locked-payment-methods-for-woocommerce' ),
+				'type'    => 'checkbox',
+				'desc'    => __( 'Delete the plugin\'s settings and every unlocked payment method when it is uninstalled, which cannot be undone', 'locked-payment-methods-for-woocommerce' ),
+				'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
+			),
+			...UnlockStrategySettings::get_settings_fields(),
 		);
 
 		$fields = array();

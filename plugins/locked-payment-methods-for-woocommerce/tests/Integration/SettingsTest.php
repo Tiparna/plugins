@@ -10,14 +10,12 @@ use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
-	use RunsRequestsTrait;
 
 	protected const string SECTION = 'tiparna-locked-payment-methods';
 
@@ -72,7 +70,7 @@ final class SettingsTest extends TestCase {
 
 		$form = $this->render();
 
-		self::assertSame( GroupsStrategy::is_available() ? array( 'General Settings', 'Integrations Settings', 'Plugin Settings' ) : array( 'General Settings', 'Plugin Settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $form->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( GroupsStrategy::is_available() ? array( 'General settings', 'Integrations settings', 'Plugin settings' ) : array( 'General settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $form->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertSame( array(), self::selected( $form, Options::LOCKED_METHODS ) );
 		self::assertSame( array( 'administrator', 'shop_manager' ), self::selected( $form, Options::FULL_ACCESS_ROLES ) );
 		foreach ( self::CHECKBOXES as $key ) {
@@ -112,24 +110,18 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( $disabled ), get_option( Options::LOCKED_METHODS ) );
 	}
 
-	// The section builds its choices once per request, so the row renders and saves in a request of its own, as the settings screen does.
 	public function test_a_locked_method_no_gateway_registers_is_offered_as_not_available_and_stays_locked_through_a_save(): void {
 		update_option( Options::LOCKED_METHODS, array( 'cod', 'acme_invoice' ) );
 
-		$php     = <<<'PHP'
-			require_once WC_ABSPATH . 'includes/admin/class-wc-admin-settings.php';
-			$page   = array_find( WC_Admin_Settings::get_settings_pages(), static fn ( WC_Settings_Page $page ): bool => 'advanced' === $page->get_id() );
-			$fields = $page->get_settings_for_section( '%1$s' );
-			$locked = array_find( $fields, static fn ( array $field ): bool => '%2$s' === ( $field['id'] ?? null ) );
-			WC_Admin_Settings::save_fields( $fields, array( '%2$s' => array( 'cod', 'acme_invoice' ), 'save' => 'Save changes' ) );
-			echo wp_json_encode( $locked['options']['acme_invoice'] ?? null );
-			PHP;
-		$request = self::request( \sprintf( $php, self::SECTION, Options::LOCKED_METHODS ) );
-		wp_cache_flush();
+		$form = $this->render();
+		self::assertSame( 'acme_invoice (not available)', \trim( $form->querySelector( '[id="' . Options::LOCKED_METHODS . '"] option[value="acme_invoice"]' )?->textContent ?? '' ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( array( 'cod', 'acme_invoice' ), self::selected( $form, Options::LOCKED_METHODS ) );
 
-		self::assertSame( '"acme_invoice (not available)"', $request['last'], $request['output'] );
+		$this->save( array( Options::LOCKED_METHODS => array( 'cod', 'acme_invoice' ) ) );
+
 		self::assertSame( array( 'cod', 'acme_invoice' ), get_option( Options::LOCKED_METHODS ) );
 	}
+
 
 	public function test_the_roles_field_offers_every_role_and_shows_while_the_role_strategy_is_off(): void {
 		update_option( Options::UNLOCK_VIA_USER_ROLES, 'no' );
