@@ -109,6 +109,34 @@ final class DeprecatedApiTest extends TestCase {
 		);
 	}
 
+	// An extension that adds a child through its node saves both nodes, so an accepted child with a parent of its own would end up in two trees.
+	public function test_a_node_adds_only_a_lone_root_and_keeps_the_children_it_has(): void {
+		$root  = $this->create_order();
+		$child = $this->create_order();
+		$lone  = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		$get_node = static fn ( \WC_Order $order ): \Tiparna_LOWC_Order_Node => new \Tiparna_LOWC_Order_Node( $order->get_id() );
+
+		foreach ( array( $root, $child, $lone ) as $refused ) {
+			self::assertFalse( $get_node( $lone )->add_child( $get_node( $refused ) ) );
+		}
+
+		$root_node = $get_node( $root );
+		$lone_node = $get_node( $lone );
+		self::assertTrue( $root_node->add_child( $lone_node ) );
+		self::assertSame( 1, $lone_node->get_depth() );
+		self::assertSame( array( $child->get_id(), $lone->get_id() ), \array_map( static fn ( \Tiparna_LOWC_Order_Node $node ): int => $node->get_order()->get_id(), $root_node->get_children() ) );
+	}
+
+	// The node reads its order's meta on first use, which must not undo a depth set before it.
+	public function test_a_depth_set_on_a_node_nothing_has_read_yet_stays(): void {
+		$node = new \Tiparna_LOWC_Order_Node( $this->create_order()->get_id() );
+
+		$node->set_depth( 2 );
+
+		self::assertSame( 2, $node->get_depth() );
+	}
+
 	// The v1 hooks fire at the earliest priority, so every v1 listener runs before a v2 listener of any later one.
 	public function test_the_v1_boot_hooks_fire_at_the_earliest_priority_with_the_failure(): void {
 		$fired = array();

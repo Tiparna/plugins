@@ -90,6 +90,48 @@ final class AutocompletionTest extends TestCase {
 		}
 	}
 
+	// WooCommerce catches an exception thrown while a status changes, so the request goes on, and an order it completes again must still complete its descendants.
+	public function test_an_order_completed_again_after_a_callback_threw_completes_its_descendants(): void {
+		list( $root, $child ) = $this->create_tree();
+		$throw                = static fn () => throw new \Exception( 'A callback failed.' );
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $throw );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $throw );
+		}
+
+		self::assertSame( 'pending', wc_get_order( $child->get_id() )->get_status() );
+		$root->update_status( 'processing' );
+		$root->update_status( 'completed' );
+		self::assertSame( 'completed', wc_get_order( $child->get_id() )->get_status() );
+	}
+
+	// The pass lists the tree before it completes the first order, and an error in it would end the request that takes the payment.
+	#[DataProvider( 'storages' )]
+	public function test_a_descendant_a_callback_deletes_during_the_pass_is_passed_over( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		list( $root, $child, $grandchild ) = $this->create_tree();
+		$sibling                           = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $sibling->get_id() ) );
+		$delete = static function ( int $order_id ) use ( $child, $grandchild ): void {
+			if ( $child->get_id() === $order_id ) {
+				wc_get_order( $grandchild->get_id() )->delete( true );
+			}
+		};
+		add_action( 'woocommerce_order_status_completed', $delete );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_action( 'woocommerce_order_status_completed', $delete );
+		}
+
+		self::assertFalse( wc_get_order( $grandchild->get_id() ) );
+		self::assertSame( 'completed', wc_get_order( $sibling->get_id() )->get_status() );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_completing_a_child_leaves_its_parent_alone( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

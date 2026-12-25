@@ -274,7 +274,7 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// v1 deleted an order without touching its children, and could save a parent's children without the child it had just linked.
+	// v1 deleted an order without touching its children or its parent's list, and could save a parent's children without the child it had just linked.
 	#[DataProvider( 'storages' )]
 	public function test_the_link_repair_roots_orphans_and_lists_each_child_among_its_parents_children( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -284,12 +284,14 @@ final class MigrationsTest extends TestCase {
 		$parent     = $this->create_order();
 		$listed     = $this->create_order();
 		$unlisted   = $this->create_order();
+		$gone       = $this->create_order();
 		self::store_links( $orphan, 1, $deleted->get_id(), array( $descendant->get_id() ) );
 		self::store_links( $descendant, 2, $orphan->get_id(), array() );
-		self::store_links( $parent, 0, 0, array( $listed->get_id() ) );
+		self::store_links( $parent, 0, 0, array( $gone->get_id(), $listed->get_id() ) );
 		self::store_links( $listed, 1, $parent->get_id(), array() );
 		self::store_links( $unlisted, 1, $parent->get_id(), array() );
 		$deleted->delete( true );
+		$gone->delete( true );
 
 		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[4] ?? null );
 		self::repair_links_after( 0 );

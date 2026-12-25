@@ -78,12 +78,8 @@ final class ChildCreationTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
 
-		$location = $this->request( (string) $parent->get_id() );
+		$this->assert_request_creates_a_child( $parent );
 
-		$children = tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() ?? array();
-		self::assertCount( 1, $children );
-		$this->orders[] = $children[0]->get_order()->get_id();
-		self::assertSame( $children[0]->get_order()->get_edit_order_url(), $location );
 		self::assertSame( array(), $this->notices->get_notices( NoticeScope::User, 1 ) );
 		self::assertSame( array(), $this->logged );
 	}
@@ -169,6 +165,35 @@ final class ChildCreationTest extends TestCase {
 		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
 	}
 
+	// A store can hand order editing to a role that may not manage the store.
+	#[DataProvider( 'storages' )]
+	public function test_a_user_who_may_edit_the_order_but_not_manage_the_store_gets_a_child_or_the_reason_for_none( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order();
+		$user   = $this->create_holder( 'tiparna-lowc-child-creation', 'edit_shop_orders', 'edit_others_shop_orders' );
+		wp_set_current_user( $user );
+
+		$this->request( (string) $parent->get_id() );
+		self::assertSame( array( 'Order #' . $parent->get_order_number() . ' cannot have a new linked child.' ), \array_map( static fn ( Notice $notice ): string => $notice->message, $this->notices->get_notices( NoticeScope::User, $user ) ) );
+
+		wp_get_current_user()->add_cap( Capabilities::CREATE_LINKED_CHILDREN );
+		$this->assert_request_creates_a_child( $parent );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_callback_lets_a_user_create_a_child_of_an_order_they_may_not_edit( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order();
+		wp_set_current_user( $this->create_user( 'tiparna-lowc-child-creation-customer', 'customer' ) );
+		add_filter( 'linked_orders_for_woocommerce/node/can_create_child', '__return_true' );
+
+		try {
+			$this->assert_request_creates_a_child( $parent );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', '__return_true' );
+		}
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_failed_creation_returns_to_the_parent_with_the_error( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -236,6 +261,15 @@ final class ChildCreationTest extends TestCase {
 		}
 
 		self::assertSame( array(), $children );
+	}
+
+	protected function assert_request_creates_a_child( \WC_Order $order ): void {
+		$location = $this->request( (string) $order->get_id() );
+
+		$children = tiparna_lowc_get_order_node( $order->get_id() )?->get_children() ?? array();
+		self::assertCount( 1, $children );
+		$this->orders[] = $children[0]->get_order()->get_id();
+		self::assertSame( $children[0]->get_order()->get_edit_order_url(), $location );
 	}
 
 	protected function request( string $parent_id, ?string $nonce = null ): string {

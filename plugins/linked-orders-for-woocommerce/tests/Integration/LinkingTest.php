@@ -249,7 +249,12 @@ final class LinkingTest extends TestCase {
 		self::assertNull( tiparna_lowc_is_root_order( \PHP_INT_MAX ) );
 		self::assertNull( tiparna_lowc_get_root_order( \PHP_INT_MAX ) );
 		self::assertNull( tiparna_lowc_get_orders_tree( \PHP_INT_MAX ) );
-		self::assertSame( 'tiparna_lowc_missing_order', self::get_code( tiparna_lowc_link_orders( $order->get_id(), \PHP_INT_MAX ) ) );
+		foreach ( array( array( $order->get_id(), \PHP_INT_MAX ), array( \PHP_INT_MAX, $order->get_id() ) ) as $pair ) {
+			$error = tiparna_lowc_link_orders( ...$pair );
+			self::assertSame( 'tiparna_lowc_missing_order', self::get_code( $error ) );
+			self::assertSame( 'There is no order ' . \PHP_INT_MAX . ' that can be linked.', $error->get_error_message() );
+		}
+
 		self::assertSame( 'tiparna_lowc_missing_order', self::get_code( tiparna_lowc_unlink_order( \PHP_INT_MAX ) ) );
 		self::assertSame( 'tiparna_lowc_missing_order', self::get_code( tiparna_lowc_unlink_order( $refund->get_id() ) ) );
 		self::assertNull( tiparna_lowc_is_supported_order( 0 ) );
@@ -367,6 +372,22 @@ final class LinkingTest extends TestCase {
 		wp_cache_flush();
 		self::assertSame( array( $second->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertTrue( tiparna_lowc_is_root_order( $first->get_id() ) );
+	}
+
+	// An unlink that trusted the order as this request loaded it would take it for a root and answer true with the link in place.
+	#[DataProvider( 'storages_and_data_caching' )]
+	public function test_an_unlink_removes_a_link_another_request_made_after_the_order_was_loaded( bool $hpos, bool $sync, bool $caching = false ): void {
+		$this->use_storage_and_data_caching( $hpos, $sync, $caching );
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		self::assertTrue( tiparna_lowc_is_root_order( $child->get_id() ) );
+
+		$this->link_in_another_request( $hpos, $sync, $parent->get_id(), $child->get_id() );
+		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
+
+		wp_cache_flush();
+		self::assertTrue( tiparna_lowc_is_root_order( $child->get_id() ) );
+		self::assertSame( array(), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 	}
 
 	public function test_an_unlink_is_refused_once_another_request_has_held_the_lock_for_five_seconds(): void {
