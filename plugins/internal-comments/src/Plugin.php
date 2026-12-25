@@ -60,7 +60,6 @@ final class Plugin {
 		Settings::class,
 		Permissions::class,
 		Comments::class,
-		CommentEvents::class,
 		MetaBox::class,
 		RestRoutes::class,
 		ListColumn::class,

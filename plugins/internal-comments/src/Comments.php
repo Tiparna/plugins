@@ -130,6 +130,8 @@ final class Comments implements ComponentInterface {
 		add_filter( 'get_comment_link', array( $this, 'link_to_edit_screen' ), \PHP_INT_MAX, 2 );
 		add_action( 'trashed_comment', array( $this, 'trash_replies' ) );
 		add_action( 'untrashed_comment', array( $this, 'restore_replies' ) );
+		add_action( 'edit_comment', array( $this, 'announce_update' ) );
+		add_action( 'deleted_comment', array( $this, 'announce_deletion' ), 10, 2 );
 		add_action( 'untrashed_post_comments', array( $this, 'keep_post_comments_internal' ) );
 		add_filter( 'preprocess_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
 		add_filter( 'rest_pre_insert_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
@@ -348,7 +350,7 @@ final class Comments implements ComponentInterface {
 	}
 
 	/**
-	 * Puts an internal comment stored under another status that would show it, such as one an import stores approved, back under the internal status, and announces the move as a status change, since WordPress announces none for a new comment.
+	 * Puts an internal comment stored under another status that would show it, such as one an import stores approved, back under the internal status, announces the move as a status change, since WordPress announces none for a new comment, and then announces the comment itself.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -359,14 +361,25 @@ final class Comments implements ComponentInterface {
 	 */
 	public function keep_inserted_internal( int|string $comment_id ): void {
 		$replaced = $this->put_back( $comment_id );
-		if ( \is_null( $replaced ) ) {
+		$stored   = self::get_comment( $comment_id );
+		if ( ! \is_null( $replaced ) && ! \is_null( $stored ) ) {
+			wp_transition_comment_status( self::STATUS, $replaced, $stored );
+		}
+
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
 			return;
 		}
 
-		$comment = self::get_comment( $comment_id );
-		if ( ! \is_null( $comment ) ) {
-			wp_transition_comment_status( self::STATUS, $replaced, $comment );
-		}
+		/**
+		 * Fires after an internal comment is stored, by any code that stores it through WordPress.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The comment.
+		 */
+		do_action( 'internal_comments/internal_comment/created', $comment );
 	}
 
 	/**
@@ -466,7 +479,7 @@ final class Comments implements ComponentInterface {
 	}
 
 	/**
-	 * Trashes the internal replies of an internal comment moved to the trash, each of which trashes its own replies in turn.
+	 * Announces an internal comment moved to the trash and trashes its internal replies, each of which does the same in turn.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -476,15 +489,30 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function trash_replies( int|string $comment_id ): void {
-		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
-			foreach ( self::get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
-				wp_trash_comment( $reply );
-			}
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
+			return;
+		}
+
+		/**
+		 * Fires after an internal comment is moved to the trash, for the comment and then for each of its replies.
+		 *
+		 * A site that keeps no trash deletes the comment instead, which fires internal_comments/internal_comment/deleted.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The trashed comment.
+		 */
+		do_action( 'internal_comments/internal_comment/trashed', $comment );
+
+		foreach ( self::get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
+			wp_trash_comment( $reply );
 		}
 	}
 
 	/**
-	 * Restores the trashed internal replies of an internal comment restored from the trash, each of which restores its own replies in turn.
+	 * Announces an internal comment restored from the trash and restores its trashed internal replies, each of which does the same in turn.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -494,11 +522,81 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function restore_replies( int|string $comment_id ): void {
-		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
-			foreach ( self::get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
-				wp_untrash_comment( $reply );
-			}
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
+			return;
 		}
+
+		/**
+		 * Fires after an internal comment is restored from the trash, for the comment and then for each of its replies.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The restored comment.
+		 */
+		do_action( 'internal_comments/internal_comment/restored', $comment );
+
+		foreach ( self::get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
+			wp_untrash_comment( $reply );
+		}
+	}
+
+	/**
+	 * Announces an update of an internal comment.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int|string $comment_id The comment's id.
+	 *
+	 * @return  void
+	 */
+	public function announce_update( int|string $comment_id ): void {
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
+			return;
+		}
+
+		/**
+		 * Fires after an internal comment is updated, with its text changed or not.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The updated comment, whose get_revisions() returns the texts it had before.
+		 */
+		do_action( 'internal_comments/internal_comment/updated', $comment );
+	}
+
+	/**
+	 * Announces an internal comment deleted for good.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int|string $comment_id The comment's id.
+	 * @param   mixed      $comment    The comment as it was.
+	 *
+	 * @return  void
+	 */
+	public function announce_deletion( int|string $comment_id, mixed $comment ): void {
+		$comment = tiparna_ic_get_internal_comment( $comment );
+		if ( \is_null( $comment ) ) {
+			return;
+		}
+
+		/**
+		 * Fires after an internal comment is deleted for good.
+		 *
+		 * Its meta is gone too, so nothing tells any more whether it was private.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The comment as it was.
+		 */
+		do_action( 'internal_comments/internal_comment/deleted', $comment );
 	}
 
 	/**

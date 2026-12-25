@@ -20,8 +20,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Migrations/              CommentMove, the batched step that moves v1's comments to the plugin's type and status
 ├── Settings.php             the settings page under Settings, its General and Plugin tabs, and the plugin row's links
 ├── Permissions.php          the three meta capabilities, and core's edit_comment on an internal comment
-├── Comments.php             the comment type, status and private meta, the guards that keep internal comments under their status, and the revision record
-├── CommentEvents.php        the plugin's action for each change to an internal comment, from WordPress's own
+├── Comments.php             the comment type, status and private meta, the guards that keep internal comments under their status, the plugin's action for each change to one, and the revision record
 ├── CommentsList.php         the loader of the list template the meta box prints and the REST routes answer with
 ├── MetaBox.php              the meta box on the edit screens of posts and orders of the selected types, with its forms
 ├── RestRoutes.php           the internal-comments/v1 routes the meta box and the quick view use

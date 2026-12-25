@@ -6,10 +6,9 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Tiparna\InternalComments\CommentEvents;
 use Tiparna\InternalComments\Comments;
 
-#[CoversClass( CommentEvents::class )]
+#[CoversClass( Comments::class )]
 final class CommentEventsTest extends TestCase {
 	protected const array EVENTS = array( 'created', 'updated', 'trashed', 'restored', 'deleted' );
 
