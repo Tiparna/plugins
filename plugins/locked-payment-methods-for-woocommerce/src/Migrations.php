@@ -85,7 +85,7 @@ final class Migrations {
 			}
 
 			if ( ! \is_null( $value ) && ! add_option( $key, $value, '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 
@@ -102,7 +102,7 @@ final class Migrations {
 
 			$key = "tiparna_lpmwc_$parts[1]";
 			if ( false === get_option( $key ) && ! add_option( $key, get_option( $name ), '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 	}
@@ -123,7 +123,7 @@ final class Migrations {
 		wp_prime_option_caches( \array_keys( Options::DEFAULTS ) );
 		foreach ( Options::DEFAULTS as $key => $value ) {
 			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 	}
@@ -183,7 +183,7 @@ final class Migrations {
 				$current = get_user_meta( $user_id, $key, true );
 				$merged  = \array_values( \array_unique( \array_merge( \is_array( $current ) ? \array_filter( $current, 'is_string' ) : array(), $ids ) ) );
 				if ( $merged !== $current && false === update_user_meta( $user_id, $key, wp_slash( $merged ) ) ) {
-					throw new \RuntimeException( "The payment methods unlocked for user $user_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+					throw new \RuntimeException( "The payment methods unlocked for user $user_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 				}
 			}
 		}
@@ -191,16 +191,16 @@ final class Migrations {
 		foreach ( $keys as $user_id => $user_keys ) {
 			foreach ( \array_keys( $user_keys ) as $meta_key ) {
 				if ( ! delete_user_meta( $user_id, $meta_key ) ) {
-					throw new \RuntimeException( "The v1 grant $meta_key of user $user_id could not be deleted." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+					throw new \RuntimeException( "The v1 grant $meta_key of user $user_id could not be deleted." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 				}
 			}
 		}
 	}
 
 	/**
-	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
+	 * Gives each role, a site's own roles included, and each user the present name of every v1 capability it was given or denied directly, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
 	 *
-	 * It renames each capability inside the stored roles in one statement, since another plugin's migration can write the same row at the same moment.
+	 * It renames each capability inside the stored rows in one statement, since another plugin's migration can write the same row at the same moment.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -219,12 +219,29 @@ final class Migrations {
 		foreach ( Capabilities::V1_NAMES as $v1_name ) {
 			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale, and the cache is cleared below.
 			if ( false === $renamed ) {
-				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 
 		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
 		wp_roles()->for_site();
+
+		$meta_key = $wpdb->get_blog_prefix() . 'capabilities';
+		$wpdb->flush();
+		// The pattern matches the present names too, so a run after an interrupted one still cleans the caches of the users it had renamed.
+		$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( '_lpm_via_' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query reports no failed read.
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( "The users with a capability of v1's of their own could not be read." );
+		}
+
+		foreach ( array() === $user_ids ? array() : Capabilities::V1_NAMES as $v1_name ) {
+			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $meta_key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
+			if ( false === $renamed ) {
+				throw new \RuntimeException( "The capability $v1_name of single users could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
+
+		wp_cache_delete_multiple( wp_parse_id_list( $user_ids ), 'user_meta' );
 
 		$granted  = array(
 			'administrator' => Capabilities::V1_NAMES,

@@ -27,6 +27,12 @@ register_shutdown_function(
 	}
 );
 
+// Infection numbers the processes it runs side by side, and each has a database of its own.
+$tiparna_lpmwc_process = (string) getenv( 'TEST_TOKEN' );
+if ( '' !== $tiparna_lpmwc_process ) {
+	putenv( "WORDPRESS_DB_NAME=wordpress_$tiparna_lpmwc_process" ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- wp-config.php and the requests the rows run read the name from the environment.
+}
+
 // wp-env maps the repository to wp-content/plugins/locked-payment-methods-for-woocommerce, three levels below the WordPress root.
 require_once dirname( __DIR__, 5 ) . '/wp-load.php';
 // The uninstall row runs WordPress's own uninstall_plugin().

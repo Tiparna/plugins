@@ -55,7 +55,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   AdminNotices $notices The plugin's admin notices, which report the field's rejections.
+	 * @param   AdminNotices $notices The plugin's admin notices, which report the field's rejections and failed writes.
 	 */
 	public function __construct(
 		protected AdminNotices $notices
@@ -202,7 +202,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	}
 
 	/**
-	 * Stores the checked payment methods under the group Groups just saved, when its form carried the field.
+	 * Stores the checked payment methods under the group Groups just saved, when its form carried the field, and shows a notice when they were rejected or could not be stored.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -219,19 +219,21 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 		$submitted = isset( $_POST[ self::ENTRY ] ) && \is_array( $_POST[ self::ENTRY ] ) ? wp_unslash( $_POST[ self::ENTRY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Groups verified its form's nonce, and Forms::sanitize_fields() sanitizes the field.
 		$field     = $this->get_field( $this->get_granted_ids( $group_id ) );
 		$result    = Forms::sanitize_fields( array( $field ), $submitted );
-		if ( isset( $result['errors'][ Grants::FIELD ] ) ) {
-			// The notice shows on the screen after Groups' own, so it names the group.
-			$group = \Groups_Group::read( $group_id );
-			/* translators: 1: The field's title. 2: The Groups group's name. */
-			$title = \sprintf( __( '%1$s of the group %2$s', 'locked-payment-methods-for-woocommerce' ), $field['title'], \is_object( $group ) && isset( $group->name ) && \is_string( $group->name ) ? $group->name : (string) $group_id );
-			$this->notices->add( new Notice( 'rejection-' . Grants::FIELD, esc_html( Forms::get_rejection_message( $title, $result['errors'][ Grants::FIELD ] ) ) ) );
+		$error     = $result['errors'][ Grants::FIELD ] ?? null;
+		if ( isset( $result['values'][ Grants::FIELD ] ) ) {
+			$stored = Grants::update( self::ID, $group_id, \is_array( $result['values'][ Grants::FIELD ] ) ? $result['values'][ Grants::FIELD ] : array() );
+			$error  = is_wp_error( $stored ) ? $stored : $error;
 		}
 
-		if ( ! isset( $result['values'][ Grants::FIELD ] ) ) {
+		if ( \is_null( $error ) ) {
 			return;
 		}
 
-		Grants::update( self::ID, $group_id, \is_array( $result['values'][ Grants::FIELD ] ) ? $result['values'][ Grants::FIELD ] : array() );
+		// The notice shows on the screen after Groups' own, so it names the group.
+		$group = \Groups_Group::read( $group_id );
+		/* translators: 1: The field's title. 2: The Groups group's name. */
+		$title = \sprintf( __( '%1$s of the group %2$s', 'locked-payment-methods-for-woocommerce' ), $field['title'], \is_object( $group ) && isset( $group->name ) && \is_string( $group->name ) ? $group->name : (string) $group_id );
+		$this->notices->add( new Notice( 'rejection-' . Grants::FIELD, esc_html( Forms::get_rejection_message( $title, $error ) ) ) );
 	}
 
 	/**

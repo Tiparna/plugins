@@ -106,7 +106,7 @@ final class GroupsStrategyTest extends TestCase {
 		update_option( self::key( $group ), array( 'cod' ) );
 		wp_set_current_user( self::$users['administrator'] );
 
-		$edit = self::parse( apply_filters( 'groups_admin_groups_edit_form_after_fields', '', $group ) );
+		$edit = self::parse( apply_filters( 'groups_admin_groups_edit_form_after_fields', '<p id="acme-field"></p>', $group ) );
 		self::assertSame(
 			array(
 				'cod'  => true,
@@ -122,6 +122,7 @@ final class GroupsStrategyTest extends TestCase {
 			self::choices( self::parse( apply_filters( 'groups_admin_groups_add_form_after_fields', '' ) ) )
 		);
 
+		self::assertNotNull( $edit->querySelector( '#acme-field + div.field' ), 'The field follows what another plugin added.' );
 		self::assertSame( 'Unlocked payment methods', \trim( (string) $edit->querySelector( 'div.field > span.field-label' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 
 		wp_set_current_user( self::$users['shop_manager'] );
@@ -176,6 +177,28 @@ final class GroupsStrategyTest extends TestCase {
 			),
 			$this->updates
 		);
+	}
+
+	public function test_a_group_form_save_that_could_not_store_the_methods_says_so_and_names_the_group(): void {
+		$group = $this->create_group( 'LPM unstored' );
+		update_option( self::key( $group ), array( 'cod' ) );
+		wp_set_current_user( self::$users['administrator'] );
+		$refuse = static fn ( mixed $value, mixed $old_value ): mixed => $old_value;
+		add_filter( 'pre_update_option_' . self::key( $group ), $refuse, 10, 2 );
+
+		try {
+			$_POST['tiparna_lpmwc_group'] = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
+			do_action( 'groups_admin_groups_edit_submit_success', $group );
+		} finally {
+			remove_filter( 'pre_update_option_' . self::key( $group ), $refuse );
+		}
+
+		$notices = \array_column( self::$notices->get_notices( NoticeScope::User ), 'message', 'id' );
+		self::$notices->remove( 'rejection-tiparna_lpmwc_unlocked_payment_methods', NoticeScope::User );
+		self::assertStringContainsString( 'LPM unstored', $notices['rejection-tiparna_lpmwc_unlocked_payment_methods'] ?? '' );
+		self::assertStringContainsString( 'The unlocked payment methods could not be stored. Please try again.', $notices['rejection-tiparna_lpmwc_unlocked_payment_methods'] ?? '' );
+		self::assertSame( array( 'cod' ), get_option( self::key( $group ) ) );
+		self::assertSame( array(), $this->updates );
 	}
 
 	public function test_groups_own_submissions_store_the_checked_methods_and_one_with_a_bad_nonce_stores_nothing(): void {
