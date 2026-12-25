@@ -48,6 +48,5 @@ auth.json
 # The plugin's own exclusions, beyond configs' baseline above.
 .cache
 CHANGELOG.md
-infection.integration.json
 README.md
 docs/
