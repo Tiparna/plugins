@@ -227,16 +227,21 @@ final class Migrations {
 		wp_roles()->for_site();
 
 		$meta_key = $wpdb->get_blog_prefix() . 'capabilities';
-		foreach ( Capabilities::V1_NAMES as $v1_name ) {
-			$v1_token = $token( $v1_name );
-			$wpdb->flush();
-			$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( $v1_token ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query reports no failed read.
-			if ( '' !== $wpdb->last_error || false === $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $v1_token, $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $meta_key ) ?? '' ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
-				throw new \RuntimeException( "The users' own capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
-
-			wp_cache_delete_multiple( $user_ids, 'user_meta' );
+		$wpdb->flush();
+		// The pattern matches the present names too, so a run after an interrupted one still cleans the caches of the users it had renamed.
+		$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( '_lpm_via_' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query reports no failed read.
+		if ( '' !== $wpdb->last_error ) {
+			throw new \RuntimeException( "The users with a capability of v1's of their own could not be read." );
 		}
+
+		foreach ( array() === $user_ids ? array() : Capabilities::V1_NAMES as $v1_name ) {
+			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $meta_key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
+			if ( false === $renamed ) {
+				throw new \RuntimeException( "The capability $v1_name of single users could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
+
+		wp_cache_delete_multiple( wp_parse_id_list( $user_ids ), 'user_meta' );
 
 		$granted  = array(
 			'administrator' => Capabilities::V1_NAMES,

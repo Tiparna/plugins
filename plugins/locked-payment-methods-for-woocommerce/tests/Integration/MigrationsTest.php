@@ -175,17 +175,37 @@ final class MigrationsTest extends TestCase {
 		);
 	}
 
+	// A request killed right after the rename leaves v1's names in a persistent cache.
+	public function test_the_capabilities_step_cleans_the_cached_users_an_interrupted_run_had_renamed(): void {
+		global $wpdb;
+		self::create_users( 'lpm-interrupted', 'subscriber' );
+		$user = get_userdata( self::$users['subscriber'] );
+		$user->add_cap( 'unlock_dws_lpm_via_orders' );
+		get_user_meta( $user->ID );
+		$row = array(
+			'user_id'  => $user->ID,
+			'meta_key' => $user->cap_key,
+		);
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::UNLOCK_VIA_ORDERS => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+
+		Migrations::get_steps()[0]();
+
+		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::UNLOCK_VIA_ORDERS ) );
+	}
+
 	public static function failing_capability_queries(): array {
 		return array(
 			'roles'      => array( 'SET option_value = REPLACE(', 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ),
-			'users-read' => array( 'SELECT user_id FROM', "The users' own capability unlock_dws_lpm_via_user_profiles could not be renamed." ),
-			'users'      => array( 'SET meta_value = REPLACE(', "The users' own capability unlock_dws_lpm_via_user_profiles could not be renamed." ),
+			'users-read' => array( 'SELECT user_id FROM', "The users with a capability of v1's of their own could not be read." ),
+			'users'      => array( 'SET meta_value = REPLACE(', 'The capability unlock_dws_lpm_via_user_profiles of single users could not be renamed.' ),
 		);
 	}
 
 	#[DataProvider( 'failing_capability_queries' )]
 	public function test_the_capabilities_step_throws_when_a_query_fails( string $part, string $message ): void {
 		global $wpdb;
+		self::$users[ $this->dataName() ] = self::create_user( 'lpm-' . $this->dataName(), 'subscriber' );
+		get_userdata( self::$users[ $this->dataName() ] )->add_cap( 'unlock_dws_lpm_via_orders' );
 		$fail     = static fn ( string $query ): string => \str_contains( $query, $part ) ? 'broken' : $query;
 		add_filter( 'query', $fail );
 		$suppress = $wpdb->suppress_errors();
