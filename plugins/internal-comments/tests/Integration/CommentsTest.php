@@ -89,6 +89,30 @@ final class CommentsTest extends TestCase {
 		self::assertSame( array( array( 'internal_comments/create_comment_data', 'internal_comments/internal_comment/creation_data' ) ), $this->deprecated );
 	}
 
+	// WordPress stores a comment without a type as an ordinary, approved one, which every visitor of the post reads.
+	public function test_a_creation_filter_that_drops_the_type_stores_nothing(): void {
+		global $wpdb;
+		$callbacks = array(
+			static fn (): null => null,
+			static fn ( array $data ): array => \array_intersect_key( $data, \array_flip( array( 'comment_post_ID', 'comment_content' ) ) ),
+		);
+		$count     = static fn (): int => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $wpdb->comments ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts a comment on any post.
+		$before    = $count();
+
+		$created = array();
+		foreach ( $callbacks as $callback ) {
+			add_filter( 'internal_comments/internal_comment/creation_data', $callback );
+			try {
+				$created[] = $this->comment( array( 'comment_content' => 'Secret' ) );
+			} finally {
+				remove_filter( 'internal_comments/internal_comment/creation_data', $callback );
+			}
+		}
+
+		self::assertSame( array( 0, 0 ), $created );
+		self::assertSame( $before, $count() );
+	}
+
 	public function test_a_comment_reads_as_internal_by_its_type(): void {
 		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) );
 		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
@@ -146,6 +170,24 @@ final class CommentsTest extends TestCase {
 		self::assertStringContainsString( "c=$internal", (string) $model->get_edit_comment_link() );
 		$this->expectException( \InvalidArgumentException::class );
 		new \Tiparna_IC_Comment( $public );
+	}
+
+	public function test_the_model_answers_for_the_user_it_is_asked_about(): void {
+		$model    = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
+		$stranger = self::create_user( 'ic-comments-stranger', 'subscriber' );
+		$ask      = static fn ( ?int $user ): array => array( $model->is_author( $user ), $model->can_see( $user ), $model->can_edit( $user ), $model->can_trash( $user ), $model->can_edit_author( $user ) );
+
+		$of_stranger = $ask( $stranger );
+		wp_set_current_user( $stranger );
+		$of_admin = $ask( $this->admin );
+		wp_set_current_user( 0 );
+		$authorless = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
+		$of_visitor = $authorless->is_author();
+		wp_delete_user( $stranger );
+
+		self::assertSame( \array_fill( 0, 5, false ), $of_stranger );
+		self::assertSame( \array_fill( 0, 5, true ), $of_admin );
+		self::assertFalse( $of_visitor );
 	}
 
 	public function test_a_trashed_posts_internal_comments_read_from_its_trash_meta(): void {

@@ -14,10 +14,12 @@ use Tiparna\InternalComments\Migrations\CommentMove;
 use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
+	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra', 'internal_comments_version', 'tiparna_ic_capabilities' );
@@ -141,33 +143,51 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// WooCommerce counts the moved comments under the status they left, so the move's end has them counted afresh.
-	public function test_the_end_of_the_move_has_the_comment_counts_counted_afresh(): void {
+	// A request killed after a batch has moved its comments and before it has counted them leaves v1's counts, which the batch has to put right once it runs again.
+	public function test_a_batch_that_was_stopped_before_its_counts_counts_afresh_when_it_runs_again(): void {
 		global $wpdb;
-		$post    = (int) wp_insert_post(
+		$post     = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Counted',
 				'post_status' => 'publish',
 			)
 		);
-		$comment = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		delete_option( 'tiparna_ic_v1_comments_cursor' );
+		$internal = (int) wp_insert_comment(
+			array(
+				'comment_post_ID' => $post,
+				'comment_type'    => 'dws_internal',
+			)
+		);
+		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
 
 		wp_count_comments();
-		$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'spam' ), array( 'comment_ID' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A write past WordPress leaves the cached counts stale.
-		clean_comment_cache( $comment );
-		while ( new CommentMove()->process_batch() ) {
-			continue;
+		$wpdb->update( $wpdb->comments, array( 'comment_approved' => 'spam' ), array( 'comment_ID' => $public ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A write past WordPress leaves the cached counts stale.
+		$wpdb->update( $wpdb->posts, array( 'comment_count' => 2 ), array( 'ID' => $post ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for v1's count.
+		clean_comment_cache( $public );
+		clean_post_cache( $post );
+		$stop = static fn () => throw new \RuntimeException( 'Stopped.' );
+		add_filter( 'pre_wp_update_comment_count_now', $stop );
+		try {
+			new CommentMove()->process_batch( $internal - 1 );
+			self::fail( 'The batch counted no post.' );
+		} catch ( \RuntimeException $exception ) {
+			self::assertSame( 'Stopped.', $exception->getMessage() );
+		} finally {
+			remove_filter( 'pre_wp_update_comment_count_now', $stop );
 		}
 
-		$cached = (array) wp_count_comments();
+		self::run_the_move( $internal - 1 );
+
+		$counted = get_post( $post )?->comment_count;
+		$cached  = (array) wp_count_comments();
 		\WC_Comments::delete_comments_count_cache();
 		wp_cache_delete( 'comments-0', 'counts' );
 		$fresh = (array) wp_count_comments();
 		wp_delete_post( $post, true );
 
+		self::assertSame( '0', $counted );
 		self::assertSame( $fresh, $cached );
 	}
 
@@ -210,18 +230,68 @@ final class MigrationsTest extends TestCase {
 		self::assertArrayNotHasKey( 'insert_dws_internal_comments', $editor );
 	}
 
-	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+	// WordPress keeps the capabilities a single user was given or denied with the user, where a denial overrides the user's role.
+	public function test_the_capabilities_step_renames_the_v1_capabilities_a_single_user_holds_or_is_denied(): void {
+		self::create_users( 'ic-migrated', 'editor' );
+		$user = get_user_by( 'id', self::$users['editor'] );
+		$user->add_cap( 'see_private_dws_internal_comments' );
+		$user->add_cap( 'insert_dws_internal_comments', false );
+		$user->add_cap( 'edit_reports' );
+
+		Migrations::get_steps()[0]();
+
+		self::assertSame(
+			array(
+				'editor'                  => true,
+				Capabilities::SEE_PRIVATE => true,
+				Capabilities::INSERT      => false,
+				'edit_reports'            => true,
+			),
+			get_user_by( 'id', $user->ID )->caps
+		);
+	}
+
+	// A request killed right after the rename leaves v1's names in a persistent cache.
+	public function test_the_capabilities_step_cleans_the_cached_users_an_interrupted_run_had_renamed(): void {
 		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
-		add_filter( 'query', $fail );
+		self::create_users( 'ic-interrupted', 'subscriber' );
+		$user = get_userdata( self::$users['subscriber'] );
+		$user->add_cap( 'see_private_dws_internal_comments' );
+		get_user_meta( $user->ID );
+		$row = array(
+			'user_id'  => $user->ID,
+			'meta_key' => $user->cap_key,
+		);
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::SEE_PRIVATE => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+
+		Migrations::get_steps()[0]();
+
+		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::SEE_PRIVATE ) );
+	}
+
+	public static function capability_queries(): array {
+		return array(
+			'roles'             => array( 'SET option_value = REPLACE(', 'The capability insert_dws_internal_comments could not be renamed.' ),
+			'users'             => array( 'SET meta_value = REPLACE(', 'The capability insert_dws_internal_comments of single users could not be renamed.' ),
+			'read-of-the-users' => array( 'SELECT user_id', 'The users with a capability of v1\'s of their own could not be read.' ),
+		);
+	}
+
+	#[DataProvider( 'capability_queries' )]
+	public function test_the_capabilities_step_throws_when_a_query_fails( string $failing, string $message ): void {
+		global $wpdb;
+		self::$users[ $this->dataName() ] = self::create_user( 'ic-' . $this->dataName(), 'subscriber' );
+		get_user_by( 'id', self::$users[ $this->dataName() ] )->add_cap( 'see_dws_internal_comments' );
+		$fail     = static fn ( string $query ): string => \str_contains( $query, $failing ) ? 'broken' : $query;
 		$suppress = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability insert_dws_internal_comments could not be renamed.' ) );
+			$this->expectExceptionObject( new \RuntimeException( $message ) );
 			Migrations::get_steps()[0]();
 		} finally {
-			$wpdb->suppress_errors( $suppress );
 			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppress );
 		}
 	}
 
@@ -279,6 +349,24 @@ final class MigrationsTest extends TestCase {
 		);
 	}
 
+	// A request killed right after the rename leaves v1's names in a persistent cache, where the comment has no mark that keeps it private.
+	public function test_the_fourth_step_cleans_the_cached_meta_an_interrupted_run_had_renamed(): void {
+		global $wpdb;
+		$comment = (int) wp_insert_comment( array( 'comment_content' => 'Private' ) );
+		add_comment_meta( $comment, 'dws_ic_is_private', 'yes' );
+		get_comment_meta( $comment );
+		$wpdb->update( $wpdb->commentmeta, array( 'meta_key' => Comments::META_PRIVATE ), array( 'comment_id' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+
+		try {
+			Migrations::get_steps()[3]();
+			$private = get_comment_meta( $comment, Comments::META_PRIVATE, true );
+		} finally {
+			wp_delete_comment( $comment, true );
+		}
+
+		self::assertSame( 'yes', $private );
+	}
+
 	public function test_the_fourth_step_throws_when_the_meta_cannot_be_renamed(): void {
 		global $wpdb;
 		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, 'dws_ic_is_private' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
@@ -323,10 +411,7 @@ final class MigrationsTest extends TestCase {
 		self::assertInstanceOf( CommentMove::class, Migrations::get_steps()[4] ?? null );
 		\WC_Comments::delete_comments_count_cache();
 		wp_count_comments(); // WooCommerce caches the counts before the move, as on a store whose admin screens were open.
-		$batches = 0;
-		while ( new CommentMove()->process_batch() ) {
-			self::assertLessThan( 10000, ++$batches );
-		}
+		self::run_the_move();
 
 		self::assertSame( Comments::STATUS, get_comment( $approved )?->comment_approved );
 		self::assertSame( Comments::STATUS, get_comment( $pending )?->comment_approved );
@@ -339,7 +424,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '1', get_comment( $public )?->comment_approved );
 		self::assertSame( '1', get_comment( $note )?->comment_approved );
 		self::assertSame( '2', get_post( $post )?->comment_count );
-		self::assertFalse( get_option( 'tiparna_ic_v1_comments_cursor' ) );
 		// Redis Object Cache creates a count WooCommerce adjusts while it lacks it from the adjustment alone.
 		wp_insert_comment(
 			array(
@@ -356,8 +440,8 @@ final class MigrationsTest extends TestCase {
 
 	public static function comment_reads(): array {
 		return array(
-			'last-id' => array( 'SELECT MAX(comment_ID)' ),
-			'rows'    => array( 'SELECT comment_ID, comment_post_ID' ),
+			'highest-id' => array( 'SELECT MAX(comment_ID)' ),
+			'rows'       => array( 'SELECT comment_ID, comment_post_ID' ),
 		);
 	}
 
@@ -369,12 +453,11 @@ final class MigrationsTest extends TestCase {
 		$fail       = static fn ( string $query ): string => \str_starts_with( $query, $read ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		delete_option( 'tiparna_ic_v1_comments_cursor' );
 		add_filter( 'query', $fail );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The comments after id 0 could not be read.' ) );
-			new CommentMove()->process_batch();
+			new CommentMove()->process_batch( 0 );
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
@@ -382,8 +465,8 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// Each call moves one window of ids from the stored cursor, so ids far apart take a call each, and a later call resumes from the cursor.
-	public function test_the_move_walks_one_window_of_ids_per_call_and_resumes_from_its_cursor(): void {
+	// Each batch moves one window of ids after the id it is given, so ids far apart take a batch each. Counting every comment of a large site takes long, so only the last batch does.
+	public function test_the_move_walks_one_window_of_ids_per_batch_and_counts_every_comment_once(): void {
 		global $wpdb;
 		$post   = (int) wp_insert_post(
 			array(
@@ -408,28 +491,39 @@ final class MigrationsTest extends TestCase {
 		};
 		$near   = $insert( $base + 1 );
 		$far    = $insert( $base + 25000 );
-		update_option( 'tiparna_ic_v1_comments_cursor', $base, false );
+		$counts = 0;
+		$count  = static function ( mixed $stats ) use ( &$counts ): mixed {
+			++$counts;
+			return $stats;
+		};
+		add_filter( 'wp_count_comments', $count );
 
 		try {
-			$first  = new CommentMove()->process_batch();
-			$cursor = get_option( 'tiparna_ic_v1_comments_cursor' );
+			$last_id = new CommentMove()->process_batch( $base );
 			clean_comment_cache( array( $near, $far ) );
-			$moved = array( get_comment( $near )?->comment_approved, get_comment( $far )?->comment_approved );
-			$calls = 1;
-			do {
-				++$calls;
-			} while ( new CommentMove()->process_batch() );
-			clean_comment_cache( $far );
-			$done = get_comment( $far )?->comment_approved;
+			$moved   = array( get_comment( $near )?->comment_approved, get_comment( $far )?->comment_approved );
+			$batches = self::run_the_move( (int) $last_id );
+			$done    = get_comment( $far )?->comment_approved;
 		} finally {
-			delete_option( 'tiparna_ic_v1_comments_cursor' );
+			remove_filter( 'wp_count_comments', $count );
 			wp_delete_post( $post, true );
 		}
 
-		self::assertTrue( $first );
-		self::assertSame( $base + 10000, (int) $cursor );
+		self::assertSame( $base + 10000, $last_id );
 		self::assertSame( array( Comments::STATUS, '1' ), $moved );
-		self::assertSame( 3, $calls );
+		self::assertSame( 2, $batches );
+		self::assertSame( 1, $counts );
 		self::assertSame( Comments::STATUS, $done );
+	}
+
+	// Runs the move as the runner does, each batch from the id the one before it returned, and returns the number of batches.
+	protected static function run_the_move( int $last_id = 0 ): int {
+		$batches = 0;
+		do {
+			$last_id = new CommentMove()->process_batch( $last_id );
+			self::assertLessThan( 10000, ++$batches );
+		} while ( ! \is_null( $last_id ) );
+
+		return $batches;
 	}
 }

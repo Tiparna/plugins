@@ -6,13 +6,13 @@ use Tiparna\InternalComments\Scoped\DI\Container;
 use Tiparna\InternalComments\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Logging\ErrorLogLogger;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Infrastructure\Logging\ErrorLogLogger;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\Scheduler;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\SchedulerInterface;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginBoot;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginKernel;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Scheduling\Scheduler;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Scheduling\SchedulerInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -76,7 +76,7 @@ final class Plugin {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, comment_types: list<non-empty-string>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, network_options: list<non-empty-string>, capabilities: list<non-empty-string>, cron_hooks: list<non-empty-string>, as_groups: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, comment_types: list<non-empty-string>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, network_options: list<non-empty-string>, capabilities: list<non-empty-string>, scheduled_hooks: list<non-empty-string>, as_groups: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-internal-comments_' ),
@@ -88,7 +88,7 @@ final class Plugin {
 		'user_meta_global'          => array( '_internal_comments_admin_notices' ),
 		'network_options'           => array( 'tiparna_ic_network_notices' ),
 		'capabilities'              => array( Capabilities::INSERT, Capabilities::EDIT, Capabilities::EDIT_OTHERS, Capabilities::TRASH, Capabilities::TRASH_OTHERS, Capabilities::SEE, Capabilities::SEE_TABLE, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, Capabilities::MANAGE_OPTIONS, Capabilities::INSERT_PRIVATE, Capabilities::SEE_PRIVATE, ...Capabilities::V1_NAMES ),
-		'cron_hooks'                => array( 'internal_comments/migration/run' ),
+		'scheduled_hooks'           => array( 'internal_comments/migration/run' ),
 		'as_groups'                 => array( self::PREFIX ),
 	);
 
@@ -123,7 +123,7 @@ final class Plugin {
 	protected(set) ?MigrationRunner $migrations = null;
 
 	/**
-	 * The kernel, once the composition built it, which tells which components loaded and which were gated off.
+	 * The kernel, once the composition built it, whose skipped property lists the components that were gated off.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
