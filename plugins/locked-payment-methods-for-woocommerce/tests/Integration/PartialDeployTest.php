@@ -5,6 +5,7 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
@@ -73,6 +74,7 @@ final class PartialDeployTest extends TestCase {
 	}
 
 	#[DataProvider( 'missing_build_files' )]
+	#[Group( 'changes-files' )]
 	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file ): void {
 		$path = \dirname( TIPARNA_LPMWC_FILE ) . "/$file";
 		\rename( $path, "$path.hidden" );

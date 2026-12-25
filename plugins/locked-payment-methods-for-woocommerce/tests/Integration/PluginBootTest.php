@@ -3,6 +3,7 @@
 namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Plugin;
@@ -23,6 +24,7 @@ final class PluginBootTest extends TestCase {
 		self::assertSame( array( OrderStrategy::class, GroupsStrategy::class, WooCommerceMembershipsStrategy::class ), $plugin->kernel->skipped ); // Orders and the integrations are off by default, as v1's were.
 	}
 
+	#[Group( 'changes-files' )]
 	public function test_the_entry_loads_every_include_but_those_whose_names_start_with_an_underscore(): void {
 		$includes = \dirname( TIPARNA_LPMWC_FILE ) . '/includes/';
 

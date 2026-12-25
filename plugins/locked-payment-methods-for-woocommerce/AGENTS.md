@@ -49,6 +49,7 @@ composer test:unit
 composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run
 composer test:integration:multisite  # the same on .wp-env.multisite.json, for the multisite group the default run skips
 composer test:integration:redis  # the same on .wp-env.redis.json, behind its persistent object cache; :sqlite likewise
+composer test:unit:mutation  # changes the code step by step and reports what no Unit test notices, as tests/README.md describes; :integration likewise
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
 npm run setup                # both installs, then the development site
