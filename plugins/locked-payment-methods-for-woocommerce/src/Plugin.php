@@ -4,6 +4,7 @@ namespace Tiparna\LockedPaymentMethods;
 
 use Tiparna\LockedPaymentMethods\Scoped\DI\Container;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\AdminNotice;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Capability\CapabilityGrants;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\Scheduler;
@@ -176,7 +177,7 @@ final class Plugin {
 	// region METHODS
 
 	/**
-	 * Runs the composition inside the framework's boot boundary.
+	 * Runs the composition inside the framework's boot boundary, whose outcome fires v1's boot actions and, where the plugin does not run, adds the notice that the lock still holds.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -184,6 +185,47 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function boot(): void {
+		add_action(
+			'locked_payment_methods_for_woocommerce/boot/succeeded',
+			static function (): void {
+				/**
+				 * Fires once the plugin has booted.
+				 *
+				 * @since       1.0.0
+				 * @version     2.0.0
+				 * @deprecated  2.0.0 Use locked_payment_methods_for_woocommerce/boot/succeeded.
+				 */
+				do_action_deprecated( 'dws_lpmwc_initialized', array(), '2.0.0', 'locked_payment_methods_for_woocommerce/boot/succeeded' );
+			},
+			\PHP_INT_MIN
+		);
+		add_action(
+			'locked_payment_methods_for_woocommerce/boot/failed',
+			static function ( \Throwable $error ): void {
+				/**
+				 * Fires when the plugin's boot failed.
+				 *
+				 * @since       1.0.0
+				 * @version     2.0.0
+				 * @deprecated  2.0.0 Use locked_payment_methods_for_woocommerce/boot/failed.
+				 *
+				 * @param       \Throwable $error The failure, where v1 passed its own exception.
+				 */
+				do_action_deprecated( 'dws_lpmwc_initialization_failure', array( $error ), '2.0.0', 'locked_payment_methods_for_woocommerce/boot/failed' );
+			},
+			\PHP_INT_MIN
+		);
+		$add_lock_notice = static function (): void {
+			add_action(
+				'all_admin_notices',
+				static function (): void {
+					AdminNotice::print( esc_html__( 'While Locked Payment Methods for WooCommerce is not running, every locked payment method stays hidden from every customer.', 'locked-payment-methods-for-woocommerce' ) );
+				}
+			);
+		};
+		add_action( 'locked_payment_methods_for_woocommerce/boot/blocked', $add_lock_notice );
+		add_action( 'locked_payment_methods_for_woocommerce/boot/failed', $add_lock_notice );
+
 		$this->boundary->run( $this->compose( ... ) );
 	}
 

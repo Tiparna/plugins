@@ -7,15 +7,15 @@ includes:
 
 parameters:
 	paths:
+		- internal-comments.php
 		- functions.php
 		- uninstall.php
 		- includes
 		- models
 		- src
 		- templates
-	# phpstan.safeguards.neon analyzes the entry and the safeguards at the oldest runtime they parse on, so this profile only scans them.
+	# phpstan.safeguards.neon analyzes the safeguards at the oldest runtime they parse on, so this profile only scans them.
 	scanFiles:
-		- internal-comments.php
 		- Safeguards.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

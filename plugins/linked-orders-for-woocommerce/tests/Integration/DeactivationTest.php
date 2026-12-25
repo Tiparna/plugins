@@ -24,7 +24,7 @@ final class DeactivationTest extends TestCase {
 		$scheduler = tiparna_lowc_plugin()->scheduler;
 		$hooks     = \array_map( static fn ( string $hook ): ScheduledHook => new ScheduledHook( $hook ), self::HOOKS );
 		foreach ( $hooks as $hook ) {
-			self::assertTrue( $scheduler->enqueue( $hook ) );
+			self::assertTrue( $scheduler->schedule_single( $hook, \time() + \HOUR_IN_SECONDS ) );
 		}
 
 		do_action( 'deactivate_' . plugin_basename( TIPARNA_LOWC_FILE ), false );

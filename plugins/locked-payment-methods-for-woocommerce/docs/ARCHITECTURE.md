@@ -11,8 +11,9 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 3. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php` is present; where it is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
 4. It requires `load.php`, then checks the `Requires PHP` and `Requires at least` headers. On a site below a floor, WordPress's own notice shows and nothing past the safeguards loads.
 5. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
+6. From static closures, it boots the plugin on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded, declares the plugin compatible with WooCommerce's order tables once WooCommerce has `FeaturesUtil` and registers the deactivation callback.
 
-`functions.php` defines the `@api` `tiparna_lpmwc_plugin()` accessor, requires every `includes/*.php` in name order except those whose names start with `_`, then, from static closures, boots the plugin on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded, declares the plugin compatible with WooCommerce's order tables once WooCommerce has `FeaturesUtil`, relays the framework's boot hooks to v1's `dws_lpmwc_initialized` and `dws_lpmwc_initialization_failure`, adds below a blocked or failed boot's notice that every locked payment method stays hidden from every customer, and registers the deactivation callback.
+`functions.php` defines the `@api` `tiparna_lpmwc_plugin()` accessor and requires every `includes/*.php` in name order except those whose names start with `_`. It hooks nothing. `Plugin::boot()` relays the framework's boot hooks to v1's `dws_lpmwc_initialized` and `dws_lpmwc_initialization_failure`, and adds below a blocked or failed boot's notice that every locked payment method stays hidden from every customer.
 
 ## Booting
 
