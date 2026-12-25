@@ -14,7 +14,9 @@ use Tiparna\InternalComments\Permissions;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Returns the comment that an id, a comment or an array holding a comment_ID names, or null when there is none.
+ * Returns the internal comment that an id, a comment or an array holding a comment_ID names, or null when there is none or it is an ordinary comment.
+ *
+ * It checks no capability: Tiparna_IC_Comment::can_see() tells whether a user may read the comment.
  *
  * @api
  *
@@ -23,20 +25,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
  *
- * @return  WP_Comment|null
+ * @return  Tiparna_IC_Comment|null
  */
-function tiparna_ic_get_comment( mixed $comment ): ?WP_Comment {
-	if ( is_array( $comment ) ) {
-		$comment = $comment['comment_ID'] ?? null;
-	}
-
-	// get_comment() reads an empty id as the comment of the current loop.
-	if ( ! $comment instanceof WP_Comment && ( ! is_numeric( $comment ) || (int) $comment <= 0 ) ) {
-		return null;
-	}
-
-	$comment = get_comment( $comment instanceof WP_Comment ? $comment : (int) $comment );
-	return $comment instanceof WP_Comment ? $comment : null;
+function tiparna_ic_get_internal_comment( mixed $comment ): ?Tiparna_IC_Comment {
+	return true === tiparna_ic_is_internal_comment( $comment ) ? new Tiparna_IC_Comment( $comment ) : null;
 }
 
 /**
@@ -52,7 +44,7 @@ function tiparna_ic_get_comment( mixed $comment ): ?WP_Comment {
  * @return  bool|null
  */
 function tiparna_ic_is_internal_comment( mixed $comment ): ?bool {
-	$comment = tiparna_ic_get_comment( $comment );
+	$comment = Comments::get_comment( $comment );
 	return is_null( $comment ) ? null : Comments::TYPE === $comment->comment_type;
 }
 

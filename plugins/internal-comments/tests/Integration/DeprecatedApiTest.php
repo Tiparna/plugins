@@ -122,7 +122,6 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertIsInt( $comment );
 		$calls = array(
 			'create_internal_comment'               => null,
-			'get_comment'                           => array( $comment ),
 			'is_internal_comment'                   => array( $comment ),
 			'is_selected_post_type'                 => array( $post ),
 			'get_internal_comments'                 => array( $post, array(), true ),
@@ -136,6 +135,30 @@ final class DeprecatedApiTest extends TestCase {
 
 		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_ic_$name", "tiparna_ic_$name()" ), \array_keys( $calls ) ), $this->deprecated );
 		wp_delete_post( $post, true );
+	}
+
+	public function test_v1s_functions_still_return_any_comment_and_null_for_a_refused_one(): void {
+		$post   = (int) wp_insert_post( array( 'post_title' => 'Deprecated' ) );
+		$public = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
+
+		try {
+			$found   = dws_ic_get_comment( array( 'comment_ID' => $public ) );
+			$missing = dws_ic_get_comment( 0 );
+			$refused = dws_ic_create_internal_comment(
+				array(
+					'comment_post_ID' => $post,
+					'comment_parent'  => $public,
+				)
+			);
+		} finally {
+			wp_delete_post( $post, true );
+		}
+
+		self::assertInstanceOf( \WP_Comment::class, $found );
+		self::assertSame( (string) $public, $found->comment_ID );
+		self::assertNull( $missing );
+		self::assertNull( $refused );
+		self::assertSame( array( 'dws_ic_get_comment', 'tiparna_ic_get_internal_comment()' ), $this->deprecated[0] ?? null );
 	}
 
 	// Code written against v1 type-hints the model and tests for it under v1's name.

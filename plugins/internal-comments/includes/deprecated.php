@@ -8,6 +8,7 @@
  * @package Tiparna\InternalComments
  */
 
+use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\V1Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -224,15 +225,15 @@ function dws_ic_get_component_hook_tag( string $component_id, string $name, mixe
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_ic_get_comment().
+ * @deprecated  2.0.0 Use tiparna_ic_get_internal_comment(), or get_comment() for an ordinary comment.
  *
  * @param       mixed $comment The comment's id, the comment, or an array with its comment_ID.
  *
  * @return      WP_Comment|null
  */
 function dws_ic_get_comment( mixed $comment ): ?WP_Comment {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_comment()' );
-	return tiparna_ic_get_comment( $comment );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_internal_comment()' );
+	return Comments::get_comment( $comment );
 }
 
 /**

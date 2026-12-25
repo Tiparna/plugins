@@ -122,8 +122,9 @@ final class CommentsTest extends TestCase {
 		self::assertFalse( tiparna_ic_is_internal_comment( $public ) );
 		self::assertNull( tiparna_ic_is_internal_comment( 0 ) );
 		self::assertNull( tiparna_ic_is_internal_comment( \PHP_INT_MAX ) );
-		self::assertSame( $internal, (int) tiparna_ic_get_comment( (string) $internal )?->comment_ID );
-		self::assertNull( tiparna_ic_get_comment( \PHP_INT_MAX ) );
+		self::assertSame( $internal, (int) tiparna_ic_get_internal_comment( (string) $internal )?->comment_ID );
+		self::assertNull( tiparna_ic_get_internal_comment( $public ) );
+		self::assertNull( tiparna_ic_get_internal_comment( \PHP_INT_MAX ) );
 	}
 
 	public function test_a_post_supports_internal_comments_when_its_type_is_selected(): void {

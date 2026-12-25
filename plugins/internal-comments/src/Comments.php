@@ -143,6 +143,30 @@ final class Comments implements ComponentInterface {
 	// region METHODS
 
 	/**
+	 * Returns the comment that an id, a comment or an array holding a comment_ID names, internal or not, or null when there is none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
+	 *
+	 * @return  \WP_Comment|null
+	 */
+	public static function get_comment( mixed $comment ): ?\WP_Comment {
+		if ( \is_array( $comment ) ) {
+			$comment = $comment['comment_ID'] ?? null;
+		}
+
+		// WordPress reads an empty id as the comment of the current loop.
+		if ( ! $comment instanceof \WP_Comment && ( ! \is_numeric( $comment ) || (int) $comment <= 0 ) ) {
+			return null;
+		}
+
+		$comment = get_comment( $comment instanceof \WP_Comment ? $comment : (int) $comment );
+		return $comment instanceof \WP_Comment ? $comment : null;
+	}
+
+	/**
 	 * Returns a post's type, or an order's type where WooCommerce stores the order in its order tables, or null when there is no such post or order.
 	 *
 	 * @since   2.0.0
@@ -205,7 +229,7 @@ final class Comments implements ComponentInterface {
 	 * @return  list<int>|null
 	 */
 	public static function get_private_owners( mixed $comment ): ?array {
-		$comment = tiparna_ic_get_comment( $comment );
+		$comment = self::get_comment( $comment );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type ) {
 			return null;
 		}
@@ -217,7 +241,7 @@ final class Comments implements ComponentInterface {
 				$owners[] = (int) $node->user_id;
 			}
 
-			$node = tiparna_ic_get_comment( $node->comment_parent );
+			$node = self::get_comment( $node->comment_parent );
 		}
 
 		return $owners;
@@ -300,7 +324,7 @@ final class Comments implements ComponentInterface {
 	 * @return  bool
 	 */
 	public static function is_valid_parent( int $parent_id, int $post_id ): bool {
-		$parent = tiparna_ic_get_comment( $parent_id );
+		$parent = self::get_comment( $parent_id );
 		return ! \is_null( $parent ) && self::TYPE === $parent->comment_type && (int) $parent->comment_post_ID === $post_id;
 	}
 
@@ -338,7 +362,7 @@ final class Comments implements ComponentInterface {
 			return;
 		}
 
-		$comment = tiparna_ic_get_comment( $comment_id );
+		$comment = self::get_comment( $comment_id );
 		if ( ! \is_null( $comment ) ) {
 			wp_transition_comment_status( self::STATUS, $replaced, $comment );
 		}
@@ -361,7 +385,7 @@ final class Comments implements ComponentInterface {
 			return;
 		}
 
-		$stored = tiparna_ic_get_comment( (int) $comment->comment_ID );
+		$stored = self::get_comment( (int) $comment->comment_ID );
 		if ( ! \is_null( $stored ) && self::STATUS === $stored->comment_approved ) {
 			wp_transition_comment_status( self::STATUS, (string) $new_status, $stored );
 		}
@@ -639,7 +663,7 @@ final class Comments implements ComponentInterface {
 			return $check;
 		}
 
-		$comment = tiparna_ic_get_comment( $comment_id );
+		$comment = self::get_comment( $comment_id );
 		return ( ! \is_null( $comment ) && get_current_user_id() !== (int) $comment->user_id ) || ( $turns_private && ! self::can_mark_private() ) ? false : $check;
 	}
 
@@ -662,7 +686,7 @@ final class Comments implements ComponentInterface {
 	protected function put_back( int|string $comment_id ): ?string {
 		global $wpdb;
 
-		$comment = tiparna_ic_get_comment( $comment_id );
+		$comment = self::get_comment( $comment_id );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type || \in_array( $comment->comment_approved, array( self::STATUS, 'trash', 'post-trashed' ), true ) ) {
 			return null;
 		}

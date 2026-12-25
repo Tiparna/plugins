@@ -267,7 +267,7 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	public function get_comment( \WP_REST_Request $request ): \WP_REST_Response {
 		$comment_id = (int) $request['id'];
-		$comment    = tiparna_ic_get_comment( $comment_id );
+		$comment    = Comments::get_comment( $comment_id );
 
 		return new \WP_REST_Response(
 			array(
@@ -295,7 +295,7 @@ final class RestRoutes implements ComponentInterface {
 			return $refused;
 		}
 
-		$stored  = tiparna_ic_get_comment( $comment_id );
+		$stored  = Comments::get_comment( $comment_id );
 		$comment = \is_null( $stored ) ? array() : $stored->to_array();
 		$data    = array(
 			'comment_ID'      => $comment_id,
@@ -369,7 +369,7 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	public function trash_comment( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$comment_id = (int) $request['id'];
-		$stored     = tiparna_ic_get_comment( $comment_id );
+		$stored     = Comments::get_comment( $comment_id );
 		$comment    = \is_null( $stored ) ? array() : $stored->to_array();
 
 		/**

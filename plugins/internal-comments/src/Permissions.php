@@ -98,7 +98,7 @@ final class Permissions implements ComponentInterface {
 			return $caps;
 		}
 
-		$comment = tiparna_ic_get_comment( $args[0] ?? null );
+		$comment = Comments::get_comment( $args[0] ?? null );
 		$owners  = Comments::get_private_owners( $comment );
 		if ( \is_null( $comment ) || \is_null( $owners ) ) {
 			return array( 'do_not_allow' );
