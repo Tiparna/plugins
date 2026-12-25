@@ -200,8 +200,9 @@ final class Migrations {
 
 		$wpdb->flush();
 		$revisions = $wpdb->esc_like( '_dws_ic_' ) . '%';
-		$ids       = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT comment_id FROM %i WHERE meta_key = %s OR meta_key LIKE %s', $wpdb->commentmeta, 'dws_ic_is_private', $revisions ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- v1's keys carry a revision's id, so no metadata API lists them.
-		$renamed   = '' === $wpdb->last_error
+		// The present names count too, so a run after an interrupted one still cleans the caches of the comments it had renamed, which would show a private comment to everyone.
+		$ids     = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT comment_id FROM %i WHERE meta_key = %s OR meta_key LIKE %s OR meta_key LIKE %s', $wpdb->commentmeta, 'dws_ic_is_private', $revisions, $wpdb->esc_like( '_tiparna_ic_' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- v1's keys carry a revision's id, so no metadata API lists them.
+		$renamed = '' === $wpdb->last_error
 			&& false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = %s WHERE meta_key = %s', $wpdb->commentmeta, '_tiparna_ic_is_private', 'dws_ic_is_private' ) ?? '' ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
 			&& false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = REPLACE( meta_key, %s, %s ) WHERE meta_key LIKE %s', $wpdb->commentmeta, '_dws_ic_', '_tiparna_ic_', $revisions ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
 		wp_cache_delete_multiple( wp_parse_id_list( $ids ), 'comment_meta' );

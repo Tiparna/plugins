@@ -251,6 +251,24 @@ final class MigrationsTest extends TestCase {
 		);
 	}
 
+	// A request killed right after the rename leaves v1's names in a persistent cache.
+	public function test_the_capabilities_step_cleans_the_cached_users_an_interrupted_run_had_renamed(): void {
+		global $wpdb;
+		self::create_users( 'ic-interrupted', 'subscriber' );
+		$user = get_userdata( self::$users['subscriber'] );
+		$user->add_cap( 'see_private_dws_internal_comments' );
+		get_user_meta( $user->ID );
+		$row = array(
+			'user_id'  => $user->ID,
+			'meta_key' => $user->cap_key,
+		);
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::SEE_PRIVATE => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+
+		Migrations::get_steps()[0]();
+
+		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::SEE_PRIVATE ) );
+	}
+
 	public static function capability_queries(): array {
 		return array(
 			'roles'             => array( 'SET option_value = REPLACE(', 'The capability insert_dws_internal_comments could not be renamed.' ),
@@ -329,6 +347,24 @@ final class MigrationsTest extends TestCase {
 			),
 			$renamed
 		);
+	}
+
+	// A request killed right after the rename leaves v1's names in a persistent cache, where the comment has no mark that keeps it private.
+	public function test_the_fourth_step_cleans_the_cached_meta_an_interrupted_run_had_renamed(): void {
+		global $wpdb;
+		$comment = (int) wp_insert_comment( array( 'comment_content' => 'Private' ) );
+		add_comment_meta( $comment, 'dws_ic_is_private', 'yes' );
+		get_comment_meta( $comment );
+		$wpdb->update( $wpdb->commentmeta, array( 'meta_key' => Comments::META_PRIVATE ), array( 'comment_id' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+
+		try {
+			Migrations::get_steps()[3]();
+			$private = get_comment_meta( $comment, Comments::META_PRIVATE, true );
+		} finally {
+			wp_delete_comment( $comment, true );
+		}
+
+		self::assertSame( 'yes', $private );
 	}
 
 	public function test_the_fourth_step_throws_when_the_meta_cannot_be_renamed(): void {
