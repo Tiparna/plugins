@@ -98,38 +98,6 @@ final class Options {
 	}
 
 	/**
-	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
-	 * @param   mixed                          $value The value, or null for none.
-	 *
-	 * @return  bool
-	 */
-	public static function validate_bool( string $name, mixed $value ): bool {
-		$default = self::SETTINGS['bool'][ $name ]['default'];
-		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
-	}
-
-	/**
-	 * Returns a value as a number within the setting's limits, or the setting's default where it is no whole number.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   key-of<self::SETTINGS['int']> $name  The setting's option.
-	 * @param   mixed                         $value The value, or null for none.
-	 *
-	 * @return  int
-	 */
-	public static function validate_int( string $name, mixed $value ): int {
-		$setting = self::SETTINGS['int'][ $name ];
-		return \min( \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) $setting['default'], $setting['min'] ), $setting['max'] );
-	}
-
-	/**
 	 * Returns each setting's default in the form its option stores it, by option.
 	 *
 	 * @since   2.0.0
@@ -245,6 +213,38 @@ final class Options {
 		}
 
 		return self::validate( $name, get_option( $name, null ) );
+	}
+
+	/**
+	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
+	 * @param   mixed                          $value The value, or null for none.
+	 *
+	 * @return  bool
+	 */
+	protected static function validate_bool( string $name, mixed $value ): bool {
+		$default = self::SETTINGS['bool'][ $name ]['default'];
+		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
+	}
+
+	/**
+	 * Returns a value as a number within the setting's limits, or the setting's default where it is no whole number.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['int']> $name  The setting's option.
+	 * @param   mixed                         $value The value, or null for none.
+	 *
+	 * @return  int
+	 */
+	protected static function validate_int( string $name, mixed $value ): int {
+		$setting = self::SETTINGS['int'][ $name ];
+		return \min( \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) $setting['default'], $setting['min'] ), $setting['max'] );
 	}
 
 	// endregion
