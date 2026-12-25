@@ -1,5 +1,5 @@
 === Internal Comments ===
-Contributors: ahegyes, deepwebsolutions
+Contributors: tiparna
 Tags: internal comments, private comments
 Tested up to: 7.2
 Stable tag: 2.0.0
