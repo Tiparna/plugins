@@ -45,7 +45,7 @@ final class Tiparna_IC_Comment {
 	 * @throws  InvalidArgumentException Thrown when the comment does not exist or is not internal.
 	 */
 	public function __construct( mixed $comment ) {
-		$comment = tiparna_ic_get_comment( $comment );
+		$comment = Comments::get_comment( $comment );
 		if ( is_null( $comment ) || Comments::TYPE !== $comment->comment_type ) {
 			throw new InvalidArgumentException( 'The comment is not an internal comment.' );
 		}

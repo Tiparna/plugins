@@ -21,7 +21,7 @@ final class SettingsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra', 'tiparna_ic_plugin_extra' );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'tiparna_ic_general_extra', 'tiparna_ic_plugin_extra' );
 
 	protected static PluginIdentity $identity;
 
@@ -39,8 +39,8 @@ final class SettingsTest extends TestCase {
 			'general' => array(
 				'general',
 				array(
-					'post-types'              => Options::POST_TYPES,
-					'enable-private-comments' => Options::PRIVATE_COMMENTS,
+					'post-types'              => 'tiparna_ic_post_types',
+					'enable-private-comments' => 'tiparna_ic_private_comments_enabled',
 				),
 			),
 			'plugin'  => array( 'plugin', array( 'remove-data-uninstall' => Options::DELETE_DATA ) ),
@@ -66,19 +66,25 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( 'general', 'plugin' ), \array_column( $page['tabs'], 'slug' ) );
 	}
 
-	public function test_each_field_defaults_to_the_value_the_migrations_seed(): void {
+	public function test_the_tabs_have_a_field_for_each_setting_with_the_default_the_migrations_seed(): void {
 		$settings = new Settings( self::$identity );
 		$fields   = \array_merge( ...\array_map( static fn ( string $tab ): array => $settings->get_tab_fields( 'tiparna-internal-comments', $tab ), array( 'general', 'plugin' ) ) );
+		$defaults = \array_column( $fields, 'default', 'id' );
+		$seeded   = Options::get_defaults();
+		\ksort( $defaults );
+		\ksort( $seeded );
 
-		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), \array_column( $fields, 'id' ) );
-		foreach ( $fields as $field ) {
-			self::assertSame( Options::DEFAULTS[ $field['id'] ], $field['default'] ?? null, "The field {$field['id']} defaults to another value than Options::DEFAULTS holds." );
-		}
+		self::assertSame( $seeded, $defaults );
+	}
+
+	// The options_page/tabs filter lets another plugin add a tab, for which the page asks this definition too.
+	public function test_a_tab_another_plugin_adds_has_none_of_the_plugins_fields(): void {
+		self::assertSame( array(), new Settings( self::$identity )->get_tab_fields( 'tiparna-internal-comments', 'acme' ) );
 	}
 
 	public function test_the_general_tab_offers_every_post_type_with_an_admin_screen_and_the_private_comments_switch(): void {
-		delete_option( Options::POST_TYPES );
-		delete_option( Options::PRIVATE_COMMENTS );
+		delete_option( 'tiparna_ic_post_types' );
+		delete_option( 'tiparna_ic_private_comments_enabled' );
 
 		$form   = $this->render( 'general' );
 		$values = \array_map( static fn ( \Dom\Element $input ): string => $input->getAttribute( 'value' ), \iterator_to_array( $form->querySelectorAll( 'input[type="checkbox"][name="tiparna_ic_post_types[]"]' ) ) );
@@ -105,54 +111,54 @@ final class SettingsTest extends TestCase {
 			self::$page,
 			'general',
 			array(
-				Options::POST_TYPES       => array( 'post', 'page' ),
-				Options::PRIVATE_COMMENTS => 'yes',
+				'tiparna_ic_post_types'               => array( 'post', 'page' ),
+				'tiparna_ic_private_comments_enabled' => 'yes',
 			)
 		);
 		$this->save( self::$page, 'plugin', array( Options::DELETE_DATA => 'yes' ) );
 
-		self::assertSame( array( 'post', 'page' ), get_option( Options::POST_TYPES ) );
-		self::assertSame( 'yes', get_option( Options::PRIVATE_COMMENTS ) );
+		self::assertSame( array( 'post', 'page' ), get_option( 'tiparna_ic_post_types' ) );
+		self::assertSame( 'yes', get_option( 'tiparna_ic_private_comments_enabled' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertNotNull( $this->render( 'general' )->querySelector( 'input[name="tiparna_ic_post_types[]"][value="page"][checked]' ) );
 	}
 
 	// v1's form posted nothing for an empty selection, so the selection it had stayed stored.
 	public function test_clearing_every_post_type_stores_an_empty_selection(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 
 		$this->save(
 			self::$page,
 			'general',
 			array(
-				Options::POST_TYPES       => '',
-				Options::PRIVATE_COMMENTS => null,
+				'tiparna_ic_post_types'               => '',
+				'tiparna_ic_private_comments_enabled' => null,
 			)
 		);
 
-		self::assertSame( array(), get_option( Options::POST_TYPES ) );
+		self::assertSame( array(), get_option( 'tiparna_ic_post_types' ) );
 	}
 
 	public function test_a_post_type_without_an_admin_screen_is_refused(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 
-		$this->save( self::$page, 'general', array( Options::POST_TYPES => array( 'post', 'nav_menu_item' ) ) );
+		$this->save( self::$page, 'general', array( 'tiparna_ic_post_types' => array( 'post', 'nav_menu_item' ) ) );
 
-		self::assertSame( array( 'post' ), get_option( Options::POST_TYPES ) );
-		self::assertCount( 1, get_settings_errors( Options::POST_TYPES ) );
+		self::assertSame( array( 'post' ), get_option( 'tiparna_ic_post_types' ) );
+		self::assertCount( 1, get_settings_errors( 'tiparna_ic_post_types' ) );
 	}
 
 	// The form posts only the choices it shows, so a save would deselect one it left out.
 	public function test_a_selected_post_type_whose_plugin_is_inactive_stays_a_choice(): void {
-		update_option( Options::POST_TYPES, array( 'post', 'absent_type' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post', 'absent_type' ) );
 		$settings = new Settings( self::$identity );
 
 		$choices = $settings->get_tab_fields( 'tiparna-internal-comments', 'general' )[0]['options'] ?? array();
-		$this->save( new OptionsPage( self::$identity, 'tiparna-internal-comments', $settings ), 'general', array( Options::POST_TYPES => array( 'page', 'absent_type' ) ) );
+		$this->save( new OptionsPage( self::$identity, 'tiparna-internal-comments', $settings ), 'general', array( 'tiparna_ic_post_types' => array( 'page', 'absent_type' ) ) );
 
 		self::assertSame( 'absent_type (not available)', $choices['absent_type'] ?? null );
 		self::assertSame( 'Posts', $choices['post'] ?? null );
-		self::assertSame( array( 'page', 'absent_type' ), get_option( Options::POST_TYPES ) );
+		self::assertSame( array( 'page', 'absent_type' ), get_option( 'tiparna_ic_post_types' ) );
 	}
 
 	// v1's group filter still sees v1's field ids, each in its field too, as v1 passed them, and the page's own fields filter is its replacement.
@@ -260,7 +266,7 @@ final class SettingsTest extends TestCase {
 				update_option( $option, $value );
 			}
 		} finally {
-			foreach ( \array_unique( array( ...( 'general' === $tab ? array( Options::POST_TYPES, Options::PRIVATE_COMMENTS ) : array( Options::DELETE_DATA ) ), ...\array_keys( $posted ) ) ) as $option ) {
+			foreach ( \array_unique( array( ...( 'general' === $tab ? array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' ) : array( Options::DELETE_DATA ) ), ...\array_keys( $posted ) ) ) as $option ) {
 				remove_filter( "pre_update_option_$option", array( $page, 'sanitize_submission' ) );
 				unregister_setting( $group, $option );
 			}

@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\RestRoutes;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
@@ -20,13 +19,11 @@ final class RestRoutesTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	protected int $post;
 
 	protected int $page;
-
-	protected array $seen = array();
 
 	// WordPress reports a deprecated hook only when something listens on it.
 	protected const array V1_HOOKS = array(
@@ -43,8 +40,8 @@ final class RestRoutesTest extends TestCase {
 
 	#[Before]
 	protected function create_posts(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		foreach ( array( 'post', 'page' ) as $type ) {
 			$this->$type = (int) wp_insert_post(
 				array(
@@ -66,28 +63,15 @@ final class RestRoutesTest extends TestCase {
 		wp_set_current_user( 0 );
 	}
 
-	public function record_deprecation( string $name, string $replacement ): void {
-		$this->seen[] = "deprecated:$name";
-	}
-
 	public function test_posting_a_comment_stores_its_text_and_answers_with_the_list(): void {
-		$recorder = function ( int $post_id ): void {
-			$this->seen[] = "before:$post_id";
-		};
-		add_action( 'internal_comments/internal_comment/before_insert', $recorder );
-
-		try {
-			$response = $this->create( 'administrator', $this->post, array( 'content' => "<b>Bold</b> line\nnext" ) );
-		} finally {
-			remove_action( 'internal_comments/internal_comment/before_insert', $recorder );
-		}
+		$response = $this->create( 'administrator', $this->post, array( 'content' => "<b>Bold</b> line\nnext" ) );
 
 		$comments = $this->stored_comments();
 		self::assertSame( 201, $response->get_status() );
 		self::assertSame( array( "Bold line\nnext" ), \array_column( $comments, 'comment_content' ) );
 		self::assertFalse( tiparna_ic_is_private_comment( $comments[0] ), 'A comment is private only when the request says so.' );
 		self::assertStringContainsString( 'Bold line', $response->get_data()['html'] ?? '' );
-		self::assertSame( array( 'deprecated:internal_comments/ajax/before_insert_comment', "before:$this->post" ), $this->seen );
+		self::assertSame( array( array( 'internal_comments/ajax/before_insert_comment', 'internal_comments/internal_comment/created' ) ), $this->deprecated );
 	}
 
 	public function test_a_reply_names_an_internal_comment_of_the_same_post(): void {
@@ -102,10 +86,25 @@ final class RestRoutesTest extends TestCase {
 		}
 	}
 
+	// The meta box shows the reason, which would otherwise read as a fault to try again.
+	public function test_a_comment_the_plugin_does_not_store_is_reported_with_its_reason(): void {
+		$drops_type = static fn ( array $data ): array => \array_diff_key( $data, array( 'comment_type' => null ) );
+		add_filter( 'internal_comments/internal_comment/creation_data', $drops_type );
+
+		try {
+			$response = $this->create( 'administrator', $this->post, array( 'content' => 'Dropped' ) );
+		} finally {
+			remove_filter( 'internal_comments/internal_comment/creation_data', $drops_type );
+		}
+
+		self::assertSame( 500, $response->get_status() );
+		self::assertSame( 'tiparna_ic_invalid_type', $response->as_error()?->get_error_code() );
+	}
+
 	// A request for a private comment the site no longer allows is refused rather than stored for every reader.
 	public function test_a_comment_is_private_only_where_the_site_allows_it(): void {
 		$allowed = $this->create( 'administrator', $this->post, $this->private_request( 'Private', true ) );
-		update_option( Options::PRIVATE_COMMENTS, 'no' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'no' );
 		$refused = $this->create( 'administrator', $this->post, $this->private_request( 'Disabled', true ) );
 		$public  = $this->create( 'administrator', $this->post, $this->private_request( 'Public', false ) );
 
@@ -156,23 +155,9 @@ final class RestRoutesTest extends TestCase {
 	public function test_editing_reads_and_replaces_the_text_of_a_comment_the_user_can_edit(): void {
 		$this->comment( 'Elsewhere', array(), $this->page );
 		$comment = $this->comment( "Raw\ntext" );
-		$extra   = static fn ( array $extra ): array => $extra + array(
-			'comment_meta'    => array( 'tiparna_ic_test' => 'merged' ),
-			'comment_content' => 'Ignored',
-		);
-		$before  = function ( array $comment, array $data ): void {
-			$this->seen[] = "before:{$data['comment_content']}";
-		};
-		add_filter( 'internal_comments/internal_comment/update_data', $extra );
-		add_action( 'internal_comments/internal_comment/before_update', $before, 10, 2 );
 
-		try {
-			$read   = $this->request( 'administrator', 'GET', "/internal-comments/v1/comments/$comment" );
-			$update = $this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'Changed' ) );
-		} finally {
-			remove_filter( 'internal_comments/internal_comment/update_data', $extra );
-			remove_action( 'internal_comments/internal_comment/before_update', $before );
-		}
+		$read   = $this->request( 'administrator', 'GET', "/internal-comments/v1/comments/$comment" );
+		$update = $this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'Changed' ) );
 
 		self::assertSame(
 			array(
@@ -185,8 +170,7 @@ final class RestRoutesTest extends TestCase {
 		self::assertSame( 'Changed', get_comment( $comment )?->comment_content );
 		self::assertStringContainsString( 'Changed', $update->get_data()['html'] ?? '' );
 		self::assertStringNotContainsString( 'Elsewhere', $update->get_data()['html'] ?? '' );
-		self::assertSame( 'merged', get_comment_meta( $comment, 'tiparna_ic_test', true ) );
-		self::assertSame( array( 'deprecated:internal_comments/ajax/update_internal_comment_data', 'deprecated:internal_comments/ajax/before_update_comment', 'before:Changed' ), $this->seen );
+		self::assertSame( array( array( 'internal_comments/ajax/update_internal_comment_data', 'internal_comments/internal_comment/updated' ), array( 'internal_comments/ajax/before_update_comment', 'internal_comments/internal_comment/updated' ) ), $this->deprecated );
 		self::assertSame( 403, $this->request( 'editor', 'GET', "/internal-comments/v1/comments/$comment" )->get_status() );
 		self::assertSame( 403, $this->request( 'editor', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'Denied' ) )->get_status() );
 		$empty = $this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => '' ) );
@@ -214,7 +198,10 @@ final class RestRoutesTest extends TestCase {
 		$passed  = array();
 		$record  = static function ( mixed ...$arguments ) use ( &$passed ): array {
 			$passed[ current_filter() ] = $arguments;
-			return array( 'comment_meta' => array( 'tiparna_ic_test' => 'from v1' ) );
+			return array(
+				'comment_meta'    => array( 'tiparna_ic_test' => 'from v1' ),
+				'comment_content' => 'Ignored',
+			);
 		};
 		foreach ( self::V1_HOOKS as $hook ) {
 			add_filter( $hook, $record, 10, 2 );
@@ -240,6 +227,7 @@ final class RestRoutesTest extends TestCase {
 		self::assertSame( $data + array( 'comment_meta' => array( 'tiparna_ic_test' => 'from v1' ) ), $passed['internal_comments/ajax/before_update_comment'][1] ?? null );
 		self::assertSame( (string) $comment, $passed['internal_comments/ajax/before_trash_comment'][0]['comment_ID'] ?? null );
 		self::assertSame( 'from v1', get_comment_meta( $comment, 'tiparna_ic_test', true ) );
+		self::assertSame( 'After', get_comment( $comment )?->comment_content );
 	}
 
 	// Sites hide internal comments from a role by taking one of v1's capabilities from it, so each refuses on its own.
@@ -285,27 +273,20 @@ final class RestRoutesTest extends TestCase {
 	public function test_trashing_moves_a_comment_the_user_can_trash_to_the_trash(): void {
 		$comment = $this->comment( 'Trashed' );
 		$public  = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
-		$before  = function ( array $comment ): void {
-			$this->seen[] = "before:{$comment['comment_ID']}";
-		};
 		$this->comment( 'Kept' );
 		$this->comment( 'Elsewhere', array(), $this->page );
 
 		self::assertSame( 403, $this->request( 'editor', 'DELETE', "/internal-comments/v1/comments/$comment" )->get_status() );
 		self::assertSame( 403, $this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$public" )->get_status() );
-		add_action( 'internal_comments/internal_comment/before_trash', $before );
-		try {
-			$response = $this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$comment" );
-		} finally {
-			remove_action( 'internal_comments/internal_comment/before_trash', $before );
-		}
+
+		$response = $this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$comment" );
 
 		self::assertSame( 200, $response->get_status() );
 		self::assertSame( 'trash', get_comment( $comment )?->comment_approved );
 		self::assertStringNotContainsString( 'Trashed', $response->get_data()['html'] ?? '' );
 		self::assertStringContainsString( 'Kept', $response->get_data()['html'] ?? '' );
 		self::assertStringNotContainsString( 'Elsewhere', $response->get_data()['html'] ?? '' );
-		self::assertSame( array( 'deprecated:internal_comments/ajax/before_trash_comment', "before:$comment" ), $this->seen );
+		self::assertSame( array( array( 'internal_comments/ajax/before_trash_comment', 'internal_comments/internal_comment/trashed' ) ), $this->deprecated );
 	}
 
 	protected function comment( string $content, array $meta = array(), int $post = 0 ): int {

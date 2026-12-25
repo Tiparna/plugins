@@ -12,8 +12,32 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigr
  *
  * @since   2.0.0
  * @version 2.0.0
+ *
+ * @phpstan-import-type Name from Options
  */
 final class Migrations {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The option that holds each of v1's settings, by v1's group and field id. A setting v1 did not have has no entry.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     array<string, array<string, Name>>
+	 */
+	public const array V1_SETTINGS = array(
+		'general' => array(
+			'post-types'              => 'tiparna_ic_post_types',
+			'enable-private-comments' => 'tiparna_ic_private_comments_enabled',
+		),
+		'plugin'  => array(
+			'remove-data-uninstall' => Options::DELETE_DATA,
+		),
+	);
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -46,6 +70,37 @@ final class Migrations {
 		);
 	}
 
+	/**
+	 * Returns a setting's group without its '-settings' suffix, its field id and its option, or null for a group v1 did not have.
+	 *
+	 * As in v1, a read without a group names the group in the field id, such as 'general/post-types', and a field an extension adds to a group lives in the option tiparna_ic_{group}_{field}.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
+	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
+	 *
+	 * @return  array{group: string, field: string, name: string}|null
+	 */
+	public static function find_v1_setting( string $field_id, ?string $group ): ?array {
+		if ( \is_null( $group ) ) {
+			$parts = \explode( '/', $field_id, 2 );
+			if ( 2 !== \count( $parts ) ) {
+				return null;
+			}
+
+			list( $group, $field_id ) = $parts;
+		}
+
+		$group = \str_ends_with( $group, '-settings' ) ? \substr( $group, 0, -9 ) : $group;
+		return isset( self::V1_SETTINGS[ $group ] ) ? array(
+			'group' => $group,
+			'field' => $field_id,
+			'name'  => self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_ic_{$group}_$field_id",
+		) : null;
+	}
+
 	// endregion
 
 	// region HELPERS
@@ -63,19 +118,10 @@ final class Migrations {
 	 * @return  void
 	 */
 	protected static function copy_v1_settings(): void {
-		$fields = array(
-			'general' => array(
-				'post-types'              => 'tiparna_ic_post_types',
-				'enable-private-comments' => 'tiparna_ic_private_comments_enabled',
-			),
-			'plugin'  => array(
-				'remove-data-uninstall' => 'tiparna_ic_delete_data',
-			),
-		);
-		foreach ( $fields as $group => $keys ) {
+		foreach ( \array_keys( self::V1_SETTINGS ) as $group ) {
 			$row = get_option( "dws-internal-comments_$group" );
 			foreach ( \is_array( $row ) ? $row : array() as $id => $value ) {
-				$key = $keys[ $id ] ?? ( 1 === \preg_match( '/^[a-z0-9_-]+$/', (string) $id ) ? "tiparna_ic_{$group}_$id" : null );
+				$key = 1 === \preg_match( '/^[a-z0-9_-]+$/', (string) $id ) ? self::find_v1_setting( (string) $id, $group )['name'] ?? null : null;
 				if ( \is_null( $key ) || false !== get_option( $key ) ) {
 					continue;
 				}
@@ -100,8 +146,9 @@ final class Migrations {
 	 * @return  void
 	 */
 	protected static function add_settings(): void {
-		wp_prime_option_caches( \array_keys( Options::DEFAULTS ) );
-		foreach ( Options::DEFAULTS as $key => $value ) {
+		$defaults = Options::get_defaults();
+		wp_prime_option_caches( \array_keys( $defaults ) );
+		foreach ( $defaults as $key => $value ) {
 			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}

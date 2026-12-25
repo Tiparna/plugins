@@ -181,7 +181,7 @@ final class UninstallTest extends TestCase {
 			self::assertSame( '', get_comment_meta( $public, '_dws_ic_change_id', true ) );
 			self::assertSame( '', get_comment_meta( $public, '_tiparna_ic_change_id', true ) );
 			self::assertArrayNotHasKey( Capabilities::V1_NAMES[0], get_role( 'editor' )?->capabilities );
-			foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ) as $option ) {
+			foreach ( array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'internal_comments_version', 'internal_comments_original_version', '_internal_comments_admin_notices' ) as $option ) {
 				self::assertFalse( get_option( $option ), "The option $option is still stored." );
 			}
 

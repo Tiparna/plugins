@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
@@ -18,7 +17,7 @@ final class CommentsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types' );
 
 	protected int $post;
 
@@ -103,13 +102,18 @@ final class CommentsTest extends TestCase {
 		foreach ( $callbacks as $callback ) {
 			add_filter( 'internal_comments/internal_comment/creation_data', $callback );
 			try {
-				$created[] = $this->comment( array( 'comment_content' => 'Secret' ) );
+				$created[] = tiparna_ic_create_internal_comment(
+					array(
+						'comment_post_ID' => $this->post,
+						'comment_content' => 'Secret',
+					)
+				);
 			} finally {
 				remove_filter( 'internal_comments/internal_comment/creation_data', $callback );
 			}
 		}
 
-		self::assertSame( array( 0, 0 ), $created );
+		self::assertSame( array( 'tiparna_ic_invalid_type', 'tiparna_ic_invalid_type' ), self::get_codes( $created ) );
 		self::assertSame( $before, $count() );
 	}
 
@@ -123,15 +127,16 @@ final class CommentsTest extends TestCase {
 		self::assertFalse( tiparna_ic_is_internal_comment( $public ) );
 		self::assertNull( tiparna_ic_is_internal_comment( 0 ) );
 		self::assertNull( tiparna_ic_is_internal_comment( \PHP_INT_MAX ) );
-		self::assertSame( $internal, (int) tiparna_ic_get_comment( (string) $internal )?->comment_ID );
-		self::assertNull( tiparna_ic_get_comment( \PHP_INT_MAX ) );
+		self::assertSame( $internal, (int) tiparna_ic_get_internal_comment( (string) $internal )?->comment_ID );
+		self::assertNull( tiparna_ic_get_internal_comment( $public ) );
+		self::assertNull( tiparna_ic_get_internal_comment( \PHP_INT_MAX ) );
 	}
 
 	public function test_a_post_supports_internal_comments_when_its_type_is_selected(): void {
-		update_option( Options::POST_TYPES, array( 'page' ) );
+		update_option( 'tiparna_ic_post_types', array( 'page' ) );
 		self::assertFalse( tiparna_ic_is_selected_post_type( $this->post ) );
 
-		update_option( Options::POST_TYPES, array( 'post' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		self::assertTrue( tiparna_ic_is_selected_post_type( $this->post ) );
 	}
 
@@ -299,7 +304,7 @@ final class CommentsTest extends TestCase {
 			remove_filter( 'add_comment_metadata', $refuse );
 		}
 
-		self::assertNull( $private );
+		self::assertSame( array( 'tiparna_ic_privacy_not_stored' ), self::get_codes( array( $private ) ) );
 		self::assertIsInt( $public );
 		$stored = get_comments(
 			array(
@@ -328,18 +333,28 @@ final class CommentsTest extends TestCase {
 		try {
 			$replies = array();
 			foreach ( array( $parent, '', false, $public, $elsewhere, \PHP_INT_MAX, 'abc', array() ) as $parent_id ) {
-				$replies[] = $this->comment( array( 'comment_parent' => $parent_id ) );
+				$replies[] = tiparna_ic_create_internal_comment(
+					array(
+						'comment_post_ID' => $this->post,
+						'comment_parent'  => $parent_id,
+					)
+				);
 			}
 
 			add_filter( 'internal_comments/internal_comment/creation_data', $moves );
-			$replies[] = $this->comment( array( 'comment_parent' => $parent ) );
+			$replies[] = tiparna_ic_create_internal_comment(
+				array(
+					'comment_post_ID' => $this->post,
+					'comment_parent'  => $parent,
+				)
+			);
 		} finally {
 			remove_filter( 'internal_comments/internal_comment/creation_data', $moves );
 			wp_delete_post( $page, true );
 		}
 
-		self::assertNotContains( 0, \array_slice( $replies, 0, 3 ) );
-		self::assertSame( array( 0, 0, 0, 0, 0, 0 ), \array_slice( $replies, 3 ) );
+		self::assertContainsOnlyInt( \array_slice( $replies, 0, 3 ) );
+		self::assertSame( \array_fill( 0, 6, 'tiparna_ic_invalid_parent' ), self::get_codes( \array_slice( $replies, 3 ) ) );
 		$stored = get_comments(
 			array(
 				'post_id' => $this->post,
@@ -399,6 +414,10 @@ final class CommentsTest extends TestCase {
 		} finally {
 			remove_filter( 'get_comment_link', $returns_nothing, 9 );
 		}
+	}
+
+	protected static function get_codes( array $results ): array {
+		return \array_map( static fn ( mixed $result ): mixed => $result instanceof \WP_Error ? $result->get_error_code() : $result, $results );
 	}
 
 	protected function comment( array $args = array() ): int {

@@ -11,7 +11,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPag
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Adds the plugin's settings page under Settings, with one tab for each of v1's settings groups, whose fields each store in an option of their own.
+ * Adds the plugin's settings page under Settings, whose fields each store in an option of their own.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -100,58 +100,48 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	public function get_tab_fields( string $page_id, string $tab_slug ): array {
 		$post_types = \array_map( static fn ( \WP_Post_Type $type ): string => (string) $type->label, get_post_types( array( 'show_ui' => true ), 'objects' ) );
 		// The form posts only choices it renders, so a selected type whose plugin is inactive stays a choice, or a save would deselect it.
-		foreach ( Options::get_list( Options::POST_TYPES ) as $post_type ) {
+		foreach ( Options::get_list( 'tiparna_ic_post_types' ) as $post_type ) {
 			/* translators: %s: The post type's name. */
 			$post_types[ $post_type ] ??= \sprintf( __( '%s (not available)', 'internal-comments' ), $post_type );
 		}
 
-		// Keyed by v1's field ids and naming them too, since v1's group filter passed fields that name their id.
-		$group_fields = 'general' === $tab_slug ? array(
-			'post-types'              => array(
-				'id'      => 'post-types',
-				'type'    => 'checkboxes',
-				'title'   => __( 'Post types that support internal comments', 'internal-comments' ),
-				'options' => $post_types,
-				'default' => Options::DEFAULTS[ Options::POST_TYPES ],
+		return match ( $tab_slug ) {
+			'general' => self::filter_v1_fields(
+				'general',
+				array(
+					Options::prepare_field(
+						array(
+							'type'    => 'checkboxes',
+							'id'      => 'tiparna_ic_post_types',
+							'title'   => __( 'Post types that support internal comments', 'internal-comments' ),
+							'options' => $post_types,
+						)
+					),
+					Options::prepare_field(
+						array(
+							'type'  => 'checkbox',
+							'id'    => 'tiparna_ic_private_comments_enabled',
+							'title' => __( 'Private comments', 'internal-comments' ),
+							'desc'  => __( 'Allow internal comments that only their author and the users allowed to read private comments can see', 'internal-comments' ),
+						)
+					),
+				)
 			),
-			'enable-private-comments' => array(
-				'id'      => 'enable-private-comments',
-				'type'    => 'checkbox',
-				'title'   => __( 'Private comments', 'internal-comments' ),
-				'desc'    => __( 'Allow internal comments that only their author and the users allowed to read private comments can see', 'internal-comments' ),
-				'default' => Options::DEFAULTS[ Options::PRIVATE_COMMENTS ],
+			'plugin'  => self::filter_v1_fields(
+				'plugin',
+				array(
+					Options::prepare_field(
+						array(
+							'type'  => 'checkbox',
+							'id'    => Options::DELETE_DATA,
+							'title' => __( 'Remove all data on uninstallation', 'internal-comments' ),
+							'desc'  => __( 'Delete the plugin\'s settings and every internal comment when it is uninstalled, which cannot be undone', 'internal-comments' ),
+						)
+					),
+				)
 			),
-		) : array(
-			'remove-data-uninstall' => array(
-				'id'      => 'remove-data-uninstall',
-				'type'    => 'checkbox',
-				'title'   => __( 'Remove all data on uninstallation', 'internal-comments' ),
-				'desc'    => __( 'Delete the plugin\'s settings and every internal comment when it is uninstalled, which cannot be undone', 'internal-comments' ),
-				'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
-			),
-		);
-
-		/**
-		 * Filters the fields of one of the settings page's groups, keyed by field id.
-		 *
-		 * @since       1.0.0
-		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use internal_comments/options_page/fields.
-		 *
-		 * @param       array<string, Field> $fields The group's fields, keyed by id.
-		 */
-		$group_fields = apply_filters_deprecated( "internal_comments/{$tab_slug}_settings/get_group_fields", array( $group_fields ), '2.0.0', 'internal_comments/options_page/fields' );
-
-		$fields = array();
-		foreach ( $group_fields as $id => $field ) {
-			// A field a v1 callback appends has its id in the field alone.
-			$setting = Options::find_v1_setting( \is_string( $field['id'] ?? null ) ? $field['id'] : (string) $id, $tab_slug );
-			if ( ! \is_null( $setting ) ) {
-				$fields[] = array( 'id' => $setting['key'] ) + $field; // A field a v1 callback adds stores in a row of its own, which v1's getters read.
-			}
-		}
-
-		return $fields;
+			default   => array(),
+		};
 	}
 
 	// endregion
@@ -189,6 +179,51 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 		}
 
 		return $meta;
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns a group's fields through v1's filter on them, which receives them by their v1 ids, each naming that id too, and a setting v1 did not have by its option.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $group  The group.
+	 * @param   list<Field> $fields The group's fields.
+	 *
+	 * @return  list<Field>
+	 */
+	protected static function filter_v1_fields( string $group, array $fields ): array {
+		$names = Migrations::V1_SETTINGS[ $group ] ?? array();
+		$keyed = array();
+		foreach ( $fields as $field ) {
+			$id           = \array_search( $field['id'], $names, true );
+			$id           = \is_string( $id ) ? $id : $field['id'];
+			$names[ $id ] = $field['id'];
+			$keyed[ $id ] = array( 'id' => $id ) + $field;
+		}
+
+		/**
+		 * Filters the fields of one of the settings page's groups, keyed by their v1 ids.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use internal_comments/options_page/fields.
+		 *
+		 * @param       array<string, Field> $keyed The group's fields.
+		 */
+		$filtered = apply_filters_deprecated( "internal_comments/{$group}_settings/get_group_fields", array( $keyed ), '2.0.0', 'internal_comments/options_page/fields' );
+
+		$fields = array();
+		foreach ( $filtered as $id => $field ) {
+			$id       = \is_string( $field['id'] ?? null ) ? $field['id'] : $id; // A field a v1 callback appends has its id in the field alone.
+			$fields[] = array( 'id' => $names[ $id ] ?? "tiparna_ic_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its id names, which v1's getters read.
+		}
+
+		return $fields;
 	}
 
 	// endregion

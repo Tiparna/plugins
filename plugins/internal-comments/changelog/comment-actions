@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+The actions created, updated, trashed, restored and deleted under internal_comments/internal_comment/, which fire once for each change to an internal comment made through WordPress, whichever screen or code makes it, and pass the comment as a Tiparna_IC_Comment.

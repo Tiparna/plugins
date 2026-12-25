@@ -8,6 +8,8 @@
  * @package Tiparna\InternalComments
  */
 
+use Tiparna\InternalComments\Comments;
+use Tiparna\InternalComments\Migrations;
 use Tiparna\InternalComments\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -224,15 +226,15 @@ function dws_ic_get_component_hook_tag( string $component_id, string $name, mixe
  *
  * @since       1.0.0
  * @version     2.0.0
- * @deprecated  2.0.0 Use tiparna_ic_get_comment().
+ * @deprecated  2.0.0 Use tiparna_ic_get_internal_comment(), or get_comment() for an ordinary comment.
  *
  * @param       mixed $comment The comment's id, the comment, or an array with its comment_ID.
  *
  * @return      WP_Comment|null
  */
 function dws_ic_get_comment( mixed $comment ): ?WP_Comment {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_comment()' );
-	return tiparna_ic_get_comment( $comment );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_get_internal_comment()' );
+	return Comments::get_comment( $comment );
 }
 
 /**
@@ -287,7 +289,9 @@ function dws_ic_is_selected_post_type( ?int $post_id = null ): bool {
  */
 function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author = null ): ?int {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_create_internal_comment()' );
-	return tiparna_ic_create_internal_comment( $args, $author );
+	$comment_id = tiparna_ic_create_internal_comment( $args, $author );
+
+	return is_int( $comment_id ) ? $comment_id : null;
 }
 
 /**
@@ -361,16 +365,16 @@ function dws_ic_get_selected_post_types(): array {
  * @return      mixed
  */
 function dws_ic_get_raw_setting( string $field_id, ?string $group = null ): mixed {
-	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+	$name = Migrations::find_v1_setting( $field_id, $group )['name'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( is_null( $name ) ? 'get_option()' : "get_option() on $name" ) );
 
-	return is_null( $key ) ? null : get_option( $key, null );
+	return is_null( $name ) ? null : get_option( $name, null );
 }
 
 /**
  * Returns the validated value of a setting, through v1's filters, or null for a group v1 did not have.
  *
- * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
+ * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it, and the selected post types are only those registered with an admin screen.
  *
  * @api
  *
@@ -384,6 +388,45 @@ function dws_ic_get_raw_setting( string $field_id, ?string $group = null ): mixe
  * @return      mixed
  */
 function dws_ic_get_validated_setting( string $field_id, ?string $group = null ): mixed {
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
-	return Options::read_setting( $field_id, $group );
+	$setting = Migrations::find_v1_setting( $field_id, $group );
+	$name    = $setting['name'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( is_null( $name ) ? 'get_option()' : "get_option() on $name" ) );
+
+	$value       = null;
+	$replacement = is_null( $name ) ? 'get_option' : "option_$name";
+	if ( ! is_null( $setting ) ) {
+		$value = match ( true ) {
+			'tiparna_ic_post_types' === $setting['name']           => array_values( array_intersect( Options::get_list( $setting['name'] ), get_post_types( array( 'show_ui' => true ) ) ) ),
+			isset( Options::SETTINGS['bool'][ $setting['name'] ] ) => Options::get_bool( $setting['name'] ),
+			default                                                => get_option( $setting['name'], null ),
+		};
+
+		/**
+		 * Filters a setting's validated value.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+		 *
+		 * @param       mixed  $value    The validated value.
+		 * @param       string $field_id The field's v1 id.
+		 */
+		$value = apply_filters_deprecated( "internal_comments/{$setting['group']}_settings/get_validated_option_value", array( $value, $setting['field'] ), '2.0.0', $replacement );
+	}
+
+	if ( ! is_null( $group ) ) {
+		return $value;
+	}
+
+	/**
+	 * Filters the validated value of a setting read through the page, after its group's filter, or null for an id no group maps.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+	 *
+	 * @param       mixed  $value    The validated value.
+	 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
+	 */
+	return apply_filters_deprecated( 'internal_comments/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', $replacement );
 }

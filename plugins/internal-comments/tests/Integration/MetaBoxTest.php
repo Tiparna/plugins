@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\MetaBox;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
@@ -27,7 +26,7 @@ final class MetaBoxTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	protected int $post;
 
@@ -51,8 +50,8 @@ final class MetaBoxTest extends TestCase {
 
 	#[Before]
 	protected function create_posts(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		foreach ( array( 'post', 'page' ) as $type ) {
 			$this->$type = (int) wp_insert_post(
 				array(
@@ -115,7 +114,7 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( '-1', $admin->querySelector( '.tiparna-internal-comments' )?->getAttribute( 'tabindex' ) );
 		self::assertSame( array( 'edit', 'reply', 'trash' ), $this->actions( $admin, $comment ) );
 		self::assertSame( array( 'reply' ), $this->actions( $editor, $comment ) );
-		update_option( Options::PRIVATE_COMMENTS, 'no' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'no' );
 		self::assertNull( $this->render( 'administrator' )->querySelector( '#tiparna-internal-comments-new-comment-private' ) );
 	}
 

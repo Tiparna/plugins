@@ -89,14 +89,14 @@ final class Comments implements ComponentInterface {
 	public const string META_CHANGED_TIME = '_tiparna_ic_changed_time_';
 
 	/**
-	 * The key under which a new reply's data carries its parent past wp_new_comment().
+	 * The meta key under which a reply carries its parent past wp_new_comment(), until restore_reply_parent() reads and deletes it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string REPLY_PARENT = 'tiparna_ic_reply_parent';
+	protected const string META_REPLY_PARENT = '_tiparna_ic_reply_parent';
 
 	// endregion
 
@@ -110,6 +110,8 @@ final class Comments implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
+		// Before any other listener reads the reply's thread or privacy.
+		add_action( 'wp_insert_comment', array( $this, 'restore_reply_parent' ), 1 );
 		add_action( 'wp_insert_comment', array( $this, 'keep_inserted_internal' ) );
 		// Before wp_new_comment_notify_postauthor(), which wp_set_comment_status() hooks to mail an approved comment to the post's author.
 		add_action( 'wp_set_comment_status', array( $this, 'keep_internal' ), 1 );
@@ -128,10 +130,11 @@ final class Comments implements ComponentInterface {
 		add_filter( 'get_comment_link', array( $this, 'link_to_edit_screen' ), \PHP_INT_MAX, 2 );
 		add_action( 'trashed_comment', array( $this, 'trash_replies' ) );
 		add_action( 'untrashed_comment', array( $this, 'restore_replies' ) );
+		add_action( 'edit_comment', array( $this, 'announce_update' ) );
+		add_action( 'deleted_comment', array( $this, 'announce_deletion' ), 10, 2 );
 		add_action( 'untrashed_post_comments', array( $this, 'keep_post_comments_internal' ) );
 		add_filter( 'preprocess_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
 		add_filter( 'rest_pre_insert_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
-		add_action( 'comment_post', array( $this, 'restore_reply_parent' ), 1, 3 );
 		add_filter( 'wp_update_comment_data', array( $this, 'filter_update_data' ), \PHP_INT_MAX, 2 );
 		add_filter( 'update_comment_metadata', array( $this, 'guard_privacy' ), 10, 4 );
 		add_filter( 'delete_comment_metadata', array( $this, 'guard_privacy' ), 10, 3 );
@@ -141,6 +144,30 @@ final class Comments implements ComponentInterface {
 	// endregion
 
 	// region METHODS
+
+	/**
+	 * Returns the comment that an id, a comment or an array holding a comment_ID names, internal or not, or null when there is none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
+	 *
+	 * @return  \WP_Comment|null
+	 */
+	public static function get_comment( mixed $comment ): ?\WP_Comment {
+		if ( \is_array( $comment ) ) {
+			$comment = $comment['comment_ID'] ?? null;
+		}
+
+		// WordPress reads an empty id as the comment of the current loop.
+		if ( ! $comment instanceof \WP_Comment && ( ! \is_numeric( $comment ) || (int) $comment <= 0 ) ) {
+			return null;
+		}
+
+		$comment = get_comment( $comment instanceof \WP_Comment ? $comment : (int) $comment );
+		return $comment instanceof \WP_Comment ? $comment : null;
+	}
 
 	/**
 	 * Returns a post's type, or an order's type where WooCommerce stores the order in its order tables, or null when there is no such post or order.
@@ -205,7 +232,7 @@ final class Comments implements ComponentInterface {
 	 * @return  list<int>|null
 	 */
 	public static function get_private_owners( mixed $comment ): ?array {
-		$comment = tiparna_ic_get_comment( $comment );
+		$comment = self::get_comment( $comment );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type ) {
 			return null;
 		}
@@ -217,7 +244,7 @@ final class Comments implements ComponentInterface {
 				$owners[] = (int) $node->user_id;
 			}
 
-			$node = tiparna_ic_get_comment( $node->comment_parent );
+			$node = self::get_comment( $node->comment_parent );
 		}
 
 		return $owners;
@@ -271,7 +298,7 @@ final class Comments implements ComponentInterface {
 	 * @return  bool
 	 */
 	public static function can_mark_private(): bool {
-		return Options::get_bool( Options::PRIVATE_COMMENTS ) && current_user_can( Capabilities::INSERT_PRIVATE );
+		return Options::get_bool( 'tiparna_ic_private_comments_enabled' ) && current_user_can( Capabilities::INSERT_PRIVATE );
 	}
 
 	/**
@@ -300,7 +327,7 @@ final class Comments implements ComponentInterface {
 	 * @return  bool
 	 */
 	public static function is_valid_parent( int $parent_id, int $post_id ): bool {
-		$parent = tiparna_ic_get_comment( $parent_id );
+		$parent = self::get_comment( $parent_id );
 		return ! \is_null( $parent ) && self::TYPE === $parent->comment_type && (int) $parent->comment_post_ID === $post_id;
 	}
 
@@ -323,7 +350,7 @@ final class Comments implements ComponentInterface {
 	}
 
 	/**
-	 * Puts an internal comment stored under another status that would show it, such as one an import stores approved, back under the internal status, and announces the move as a status change, since WordPress announces none for a new comment.
+	 * Puts an internal comment stored under another status that would show it, such as one an import stores approved, back under the internal status, announces the move as a status change, since WordPress announces none for a new comment, and then announces the comment itself.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -334,14 +361,25 @@ final class Comments implements ComponentInterface {
 	 */
 	public function keep_inserted_internal( int|string $comment_id ): void {
 		$replaced = $this->put_back( $comment_id );
-		if ( \is_null( $replaced ) ) {
+		$stored   = self::get_comment( $comment_id );
+		if ( ! \is_null( $replaced ) && ! \is_null( $stored ) ) {
+			wp_transition_comment_status( self::STATUS, $replaced, $stored );
+		}
+
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
 			return;
 		}
 
-		$comment = tiparna_ic_get_comment( $comment_id );
-		if ( ! \is_null( $comment ) ) {
-			wp_transition_comment_status( self::STATUS, $replaced, $comment );
-		}
+		/**
+		 * Fires after an internal comment is stored, by any code that stores it through WordPress.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The comment.
+		 */
+		do_action( 'internal_comments/internal_comment/created', $comment );
 	}
 
 	/**
@@ -361,7 +399,7 @@ final class Comments implements ComponentInterface {
 			return;
 		}
 
-		$stored = tiparna_ic_get_comment( (int) $comment->comment_ID );
+		$stored = self::get_comment( (int) $comment->comment_ID );
 		if ( ! \is_null( $stored ) && self::STATUS === $stored->comment_approved ) {
 			wp_transition_comment_status( self::STATUS, (string) $new_status, $stored );
 		}
@@ -441,7 +479,7 @@ final class Comments implements ComponentInterface {
 	}
 
 	/**
-	 * Trashes the internal replies of an internal comment moved to the trash, each of which trashes its own replies in turn.
+	 * Announces an internal comment moved to the trash and trashes its internal replies, each of which does the same in turn.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -451,15 +489,30 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function trash_replies( int|string $comment_id ): void {
-		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
-			foreach ( self::get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
-				wp_trash_comment( $reply );
-			}
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
+			return;
+		}
+
+		/**
+		 * Fires after an internal comment is moved to the trash, for the comment and then for each of its replies.
+		 *
+		 * A site that keeps no trash deletes the comment instead, which fires internal_comments/internal_comment/deleted.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The trashed comment.
+		 */
+		do_action( 'internal_comments/internal_comment/trashed', $comment );
+
+		foreach ( self::get_reply_ids( (int) $comment_id, self::STATUS ) as $reply ) {
+			wp_trash_comment( $reply );
 		}
 	}
 
 	/**
-	 * Restores the trashed internal replies of an internal comment restored from the trash, each of which restores its own replies in turn.
+	 * Announces an internal comment restored from the trash and restores its trashed internal replies, each of which does the same in turn.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -469,11 +522,81 @@ final class Comments implements ComponentInterface {
 	 * @return  void
 	 */
 	public function restore_replies( int|string $comment_id ): void {
-		if ( true === tiparna_ic_is_internal_comment( $comment_id ) ) {
-			foreach ( self::get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
-				wp_untrash_comment( $reply );
-			}
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
+			return;
 		}
+
+		/**
+		 * Fires after an internal comment is restored from the trash, for the comment and then for each of its replies.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The restored comment.
+		 */
+		do_action( 'internal_comments/internal_comment/restored', $comment );
+
+		foreach ( self::get_reply_ids( (int) $comment_id, 'trash' ) as $reply ) {
+			wp_untrash_comment( $reply );
+		}
+	}
+
+	/**
+	 * Announces an update of an internal comment.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int|string $comment_id The comment's id.
+	 *
+	 * @return  void
+	 */
+	public function announce_update( int|string $comment_id ): void {
+		$comment = tiparna_ic_get_internal_comment( $comment_id );
+		if ( \is_null( $comment ) ) {
+			return;
+		}
+
+		/**
+		 * Fires after an internal comment is updated, with its text changed or not.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The updated comment, whose get_revisions() returns the texts it had before.
+		 */
+		do_action( 'internal_comments/internal_comment/updated', $comment );
+	}
+
+	/**
+	 * Announces an internal comment deleted for good.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int|string $comment_id The comment's id.
+	 * @param   mixed      $comment    The comment as it was.
+	 *
+	 * @return  void
+	 */
+	public function announce_deletion( int|string $comment_id, mixed $comment ): void {
+		$comment = tiparna_ic_get_internal_comment( $comment );
+		if ( \is_null( $comment ) ) {
+			return;
+		}
+
+		/**
+		 * Fires after an internal comment is deleted for good.
+		 *
+		 * Its meta is gone too, so nothing tells any more whether it was private.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   \Tiparna_IC_Comment $comment The comment as it was.
+		 */
+		do_action( 'internal_comments/internal_comment/deleted', $comment );
 	}
 
 	/**
@@ -503,7 +626,7 @@ final class Comments implements ComponentInterface {
 	/**
 	 * Makes a reply to an internal comment internal where WordPress itself stores it, over XML-RPC or through its REST API, since it would otherwise become a comment anyone can read.
 	 *
-	 * The reply keeps its parent only on the parent's own post. The REST API stores that parent, while wp_new_comment() drops one stored under the internal status, so the data also carries it to restore_reply_parent().
+	 * The reply keeps its parent only on the parent's own post. The REST API stores that parent, while wp_new_comment() drops one stored under the internal status, so the reply's meta also carries it to restore_reply_parent().
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -521,10 +644,12 @@ final class Comments implements ComponentInterface {
 		$post_id   = (int) \filter_var( $data['comment_post_ID'] ?? 0, \FILTER_VALIDATE_INT );
 		$parent_id = self::is_valid_parent( $parent_id, $post_id ) ? $parent_id : 0;
 
+		$meta = \is_array( $data['comment_meta'] ?? null ) ? $data['comment_meta'] : array();
+
 		return array(
-			'comment_type'     => self::TYPE,
-			'comment_parent'   => $parent_id,
-			self::REPLY_PARENT => $parent_id,
+			'comment_type'   => self::TYPE,
+			'comment_parent' => $parent_id,
+			'comment_meta'   => ( 0 === $parent_id ? array() : array( self::META_REPLY_PARENT => $parent_id ) ) + $meta,
 		) + $data;
 	}
 
@@ -536,22 +661,21 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @param   int|string           $comment_id The reply's id.
-	 * @param   int|string           $approved   The status WordPress gave the reply.
-	 * @param   array<string, mixed> $data       Optional. The reply's fields. Default is none.
+	 * @param   int|string $comment_id The new comment's id.
 	 *
 	 * @return  void
 	 */
-	public function restore_reply_parent( int|string $comment_id, int|string $approved, array $data = array() ): void {
+	public function restore_reply_parent( int|string $comment_id ): void {
 		global $wpdb;
 
-		$parent_id = $data[ self::REPLY_PARENT ] ?? 0;
-		if ( ! \is_int( $parent_id ) || 0 === $parent_id ) {
+		$parent_id = true === tiparna_ic_is_internal_comment( $comment_id ) ? (int) \filter_var( get_comment_meta( (int) $comment_id, self::META_REPLY_PARENT, true ), \FILTER_VALIDATE_INT ) : 0;
+		if ( 0 === $parent_id ) {
 			return;
 		}
 
 		$wpdb->update( $wpdb->comments, array( 'comment_parent' => $parent_id ), array( 'comment_ID' => (int) $comment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_update_comment() changes only an internal comment's text, and the cache is cleaned below.
 		clean_comment_cache( (int) $comment_id );
+		delete_metadata( 'comment', absint( $comment_id ), self::META_REPLY_PARENT );
 	}
 
 	/**
@@ -639,7 +763,7 @@ final class Comments implements ComponentInterface {
 			return $check;
 		}
 
-		$comment = tiparna_ic_get_comment( $comment_id );
+		$comment = self::get_comment( $comment_id );
 		return ( ! \is_null( $comment ) && get_current_user_id() !== (int) $comment->user_id ) || ( $turns_private && ! self::can_mark_private() ) ? false : $check;
 	}
 
@@ -662,7 +786,7 @@ final class Comments implements ComponentInterface {
 	protected function put_back( int|string $comment_id ): ?string {
 		global $wpdb;
 
-		$comment = tiparna_ic_get_comment( $comment_id );
+		$comment = self::get_comment( $comment_id );
 		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type || \in_array( $comment->comment_approved, array( self::STATUS, 'trash', 'post-trashed' ), true ) ) {
 			return null;
 		}

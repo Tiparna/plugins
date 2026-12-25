@@ -129,13 +129,13 @@ final class MetaBox implements ComponentInterface {
 			</div>
 			<p class="tiparna-internal-comments__status"></p>
 			<?php if ( $can_post ) : ?>
-				<?php CommentsList::render_form( 'new', $can_private ); ?>
+				<?php $this->render_form( 'new', $can_private ); ?>
 				<template id="tiparna-internal-comments-reply-form">
-					<?php CommentsList::render_form( 'reply' ); ?>
+					<?php $this->render_form( 'reply' ); ?>
 				</template>
 			<?php endif; ?>
 			<template id="tiparna-internal-comments-edit-form">
-				<?php CommentsList::render_form( 'edit' ); ?>
+				<?php $this->render_form( 'edit' ); ?>
 			</template>
 		</div>
 		<?php
@@ -175,6 +175,28 @@ final class MetaBox implements ComponentInterface {
 	 */
 	protected function is_shown_for( int $post_id ): bool {
 		return tiparna_ic_is_selected_post_type( $post_id ) && current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_METABOX ) && current_user_can( 'edit_post', $post_id );
+	}
+
+	/**
+	 * Prints a form of the meta box: the one for a new comment, or one the script clones to edit or reply to a comment.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   'new'|'edit'|'reply' $form        The form.
+	 * @param   bool                 $can_private Optional. Whether the current user may mark a new comment private. Default is false.
+	 *
+	 * @return  void
+	 */
+	protected function render_form( string $form, bool $can_private = false ): void {
+		load_template(
+			plugin_dir_path( TIPARNA_IC_FILE ) . 'templates/admin/html-comment-form.php',
+			false,
+			array(
+				'form'        => $form,
+				'can_private' => $can_private,
+			)
+		);
 	}
 
 	// endregion
