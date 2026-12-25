@@ -56,7 +56,7 @@ final class MigrationsTest extends TestCase {
 			'post-types'              => array( 'page' ),
 			'enable-private-comments' => 'yes',
 			'extra'                   => 'kept',
-			'Not an id'               => 'left',
+			'not an id'               => 'left',
 		);
 		foreach ( array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
 			delete_option( $row );
@@ -71,7 +71,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( 'tiparna_ic_private_comments_enabled' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertSame( 'kept', get_option( 'tiparna_ic_general_extra' ) );
-		self::assertFalse( get_option( 'tiparna_ic_general_Not an id' ) );
+		self::assertFalse( get_option( 'tiparna_ic_general_not an id' ) );
 		self::assertSame( $general, get_option( 'dws-internal-comments_general' ) );
 		self::assertSame( array( 'remove-data-uninstall' => 'yes' ), get_option( 'dws-internal-comments_plugin' ) );
 	}
