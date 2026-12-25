@@ -100,8 +100,9 @@ final class Migrations {
 	 * @return  void
 	 */
 	protected static function add_settings(): void {
-		wp_prime_option_caches( \array_keys( Options::DEFAULTS ) );
-		foreach ( Options::DEFAULTS as $key => $value ) {
+		$defaults = Options::get_defaults();
+		wp_prime_option_caches( \array_keys( $defaults ) );
+		foreach ( $defaults as $key => $value ) {
 			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}

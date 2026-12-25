@@ -22,7 +22,7 @@ final class MigrationsTest extends TestCase {
 	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra', 'internal_comments_version', 'tiparna_ic_capabilities' );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'dws-internal-comments_general', 'dws-internal-comments_plugin', 'tiparna_ic_general_extra', 'internal_comments_version', 'tiparna_ic_capabilities' );
 
 	#[After]
 	protected function restore_the_revision(): void {
@@ -42,7 +42,7 @@ final class MigrationsTest extends TestCase {
 		do_action( 'internal_comments/migration/run' ); // A batched step runs only from the runner's scheduled hook.
 
 		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
-		foreach ( Options::DEFAULTS as $row => $default ) {
+		foreach ( Options::get_defaults() as $row => $default ) {
 			self::assertSame( $default, get_option( $row ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 		}
@@ -58,7 +58,7 @@ final class MigrationsTest extends TestCase {
 			'extra'                   => 'kept',
 			'Not an id'               => 'left',
 		);
-		foreach ( array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
+		foreach ( array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
 			delete_option( $row );
 		}
 
@@ -67,8 +67,8 @@ final class MigrationsTest extends TestCase {
 
 		Migrations::get_steps()[1]();
 
-		self::assertSame( array( 'page' ), get_option( Options::POST_TYPES ) );
-		self::assertSame( 'yes', get_option( Options::PRIVATE_COMMENTS ) );
+		self::assertSame( array( 'page' ), get_option( 'tiparna_ic_post_types' ) );
+		self::assertSame( 'yes', get_option( 'tiparna_ic_private_comments_enabled' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertSame( 'kept', get_option( 'tiparna_ic_general_extra' ) );
 		self::assertFalse( get_option( 'tiparna_ic_general_Not an id' ) );
@@ -79,16 +79,16 @@ final class MigrationsTest extends TestCase {
 	public function test_the_settings_step_leaves_each_absent_setting_of_a_site_without_v1s_rows_to_the_seeding(): void {
 		delete_option( 'dws-internal-comments_general' );
 		delete_option( 'dws-internal-comments_plugin' );
-		delete_option( Options::POST_TYPES );
+		delete_option( 'tiparna_ic_post_types' );
 
 		Migrations::get_steps()[1]();
 
-		self::assertFalse( get_option( Options::POST_TYPES ) );
+		self::assertFalse( get_option( 'tiparna_ic_post_types' ) );
 	}
 
 	// Neither settings step overwrites a row, so a value stored before a step runs again outlasts both v1's row and the default.
 	public function test_the_settings_steps_keep_the_settings_a_site_stored(): void {
-		update_option( Options::POST_TYPES, array( 'page' ) );
+		update_option( 'tiparna_ic_post_types', array( 'page' ) );
 		update_option( Options::DELETE_DATA, 'yes' );
 		update_option( 'dws-internal-comments_general', array( 'post-types' => array( 'post' ) ) );
 		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'no' ) );
@@ -96,20 +96,20 @@ final class MigrationsTest extends TestCase {
 		Migrations::get_steps()[1]();
 		Migrations::get_steps()[2]();
 
-		self::assertSame( array( 'page' ), get_option( Options::POST_TYPES ) );
+		self::assertSame( array( 'page' ), get_option( 'tiparna_ic_post_types' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 
 	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
 		global $wpdb;
 		update_option( 'dws-internal-comments_general', array( 'post-types' => array( 'page' ) ) );
-		delete_option( Options::POST_TYPES );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::POST_TYPES . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
+		delete_option( 'tiparna_ic_post_types' );
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_ic_post_types'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::POST_TYPES . ' could not be stored.' ) );
+			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_ic_post_types could not be stored.' ) );
 			Migrations::get_steps()[1]();
 		} finally {
 			remove_filter( 'query', $fail );
@@ -118,12 +118,12 @@ final class MigrationsTest extends TestCase {
 	}
 
 	public function test_the_seeding_step_stores_each_absent_default_and_keeps_the_settings_a_site_stored(): void {
-		update_option( Options::POST_TYPES, array( 'page' ) );
+		update_option( 'tiparna_ic_post_types', array( 'page' ) );
 		delete_option( Options::DELETE_DATA );
 
 		Migrations::get_steps()[2]();
 
-		self::assertSame( array( 'page' ), get_option( Options::POST_TYPES ) );
+		self::assertSame( array( 'page' ), get_option( 'tiparna_ic_post_types' ) );
 		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
 	}
 

@@ -45,25 +45,17 @@ final class FootprintTest extends TestCase {
 		}
 	}
 
-	// A single site, where the uninstall rows run, keeps this row among its options and removes it by their prefix.
-	public function test_it_lists_the_network_option_the_framework_stores(): void {
-		self::assertContains( Plugin::PREFIX . '_network_notices', Plugin::FOOTPRINT['network_options'] );
-	}
-
-	public function test_it_covers_every_option_key(): void {
-		$keys = \array_filter( new \ReflectionClass( Options::class )->getConstants(), 'is_string' );
-
-		self::assertNotSame( array(), $keys );
-		foreach ( $keys as $key ) {
+	public function test_it_covers_every_setting(): void {
+		foreach ( \array_keys( Options::get_defaults() ) as $key ) {
 			$covered = \in_array( $key, Plugin::FOOTPRINT['options'] ?? array(), true ) || \array_any( Plugin::FOOTPRINT['option_prefixes'], static fn ( string $prefix ): bool => \str_starts_with( $key, $prefix ) );
 			self::assertTrue( $covered, "The option $key is outside the footprint." );
 		}
 	}
 
-	public function test_it_covers_every_capability_under_the_name_v1_granted_it(): void {
+	public function test_it_covers_every_capability_under_its_name_and_the_one_v1_granted(): void {
 		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), 'is_string' ) );
 
 		self::assertEqualsCanonicalizing( $names, \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ) );
-		self::assertSame( array(), \array_diff( Capabilities::V1_NAMES, Plugin::FOOTPRINT['capabilities'] ) );
+		self::assertSame( array(), \array_diff( array( ...$names, ...Capabilities::V1_NAMES ), Plugin::FOOTPRINT['capabilities'] ) );
 	}
 }

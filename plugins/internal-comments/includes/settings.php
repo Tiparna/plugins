@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * @return  list<string>
  */
 function tiparna_ic_get_selected_post_types(): array {
-	return Options::get_list( Options::POST_TYPES );
+	return Options::get_list( 'tiparna_ic_post_types' );
 }
 
 /**
@@ -37,5 +37,5 @@ function tiparna_ic_get_selected_post_types(): array {
  * @return  bool
  */
 function tiparna_ic_are_enabled_private_comments(): bool {
-	return Options::get_bool( Options::PRIVATE_COMMENTS );
+	return Options::get_bool( 'tiparna_ic_private_comments_enabled' );
 }

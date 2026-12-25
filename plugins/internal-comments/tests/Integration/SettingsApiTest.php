@@ -14,19 +14,19 @@ final class SettingsApiTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS, Options::DELETE_DATA, 'tiparna_ic_general_extra' );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'tiparna_ic_general_extra' );
 
 	public static function stored_settings(): array {
 		return array(
-			'post-types'        => array( Options::POST_TYPES, array( 'post', 'page' ), 'post-types', 'general', array( 'post', 'page' ) ),
-			'unknown-type'      => array( Options::POST_TYPES, array( 'post', 'tiparna_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
-			'types-not-a-list'  => array( Options::POST_TYPES, 'post', 'post-types', 'general', array() ),
-			'private-on'        => array( Options::PRIVATE_COMMENTS, 'yes', 'enable-private-comments', 'general', true ),
-			'private-off'       => array( Options::PRIVATE_COMMENTS, 'no', 'enable-private-comments', 'general', false ),
+			'post-types'        => array( 'tiparna_ic_post_types', array( 'post', 'page' ), 'post-types', 'general', array( 'post', 'page' ) ),
+			'unknown-type'      => array( 'tiparna_ic_post_types', array( 'post', 'tiparna_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
+			'types-not-a-list'  => array( 'tiparna_ic_post_types', 'post', 'post-types', 'general', array() ),
+			'private-on'        => array( 'tiparna_ic_private_comments_enabled', 'yes', 'enable-private-comments', 'general', true ),
+			'private-off'       => array( 'tiparna_ic_private_comments_enabled', 'no', 'enable-private-comments', 'general', false ),
 			'consent-on'        => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin', true ),
 			'consent-malformed' => array( Options::DELETE_DATA, 'maybe', 'remove-data-uninstall', 'plugin', false ),
 			'group-with-suffix' => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin-settings', true ),
-			'group-in-field-id' => array( Options::PRIVATE_COMMENTS, 'yes', 'general/enable-private-comments', null, true ),
+			'group-in-field-id' => array( 'tiparna_ic_private_comments_enabled', 'yes', 'general/enable-private-comments', null, true ),
 		);
 	}
 
@@ -72,14 +72,14 @@ final class SettingsApiTest extends TestCase {
 
 	// v1 read the selected post types raw, so a post type registered after plugins_loaded stays selected before it registers.
 	public function test_the_selected_post_types_read_the_stored_names_unvalidated(): void {
-		update_option( Options::POST_TYPES, array( 'post', 'tiparna_ic_later', 7 ) );
+		update_option( 'tiparna_ic_post_types', array( 'post', 'tiparna_ic_later', 7 ) );
 
 		self::assertSame( array( 'post', 'tiparna_ic_later' ), tiparna_ic_get_selected_post_types() );
 		self::assertSame( array(), $this->deprecated );
 	}
 
 	public function test_private_comments_read_as_their_validated_setting(): void {
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 
 		self::assertTrue( tiparna_ic_are_enabled_private_comments() );
 		self::assertSame( array(), $this->deprecated );
@@ -88,8 +88,8 @@ final class SettingsApiTest extends TestCase {
 	public function test_the_plugins_own_reads_pass_no_v1_value_filter(): void {
 		$hook   = 'internal_comments/general_settings/get_validated_option_value';
 		$answer = static fn ( mixed $value, string $field_id ): mixed => 'post-types' === $field_id ? array( ...$value, 'page' ) : ! $value;
-		update_option( Options::POST_TYPES, array( 'post' ) );
-		update_option( Options::PRIVATE_COMMENTS, 'no' );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
+		update_option( 'tiparna_ic_private_comments_enabled', 'no' );
 		add_filter( $hook, $answer, 10, 2 );
 
 		try {
@@ -127,7 +127,7 @@ final class SettingsApiTest extends TestCase {
 	// v1 fired its section filter only for a read through the section, which names the group in the field id. Each filter still receives v1's ids, though the value comes from its row.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, string $filtered, array $deprecated ): void {
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		$seen    = array();
 		$filters = array(
 			'internal_comments/general_settings/get_validated_option_value' => static function ( mixed $value, string $field_id ) use ( &$seen ): mixed {
@@ -153,7 +153,7 @@ final class SettingsApiTest extends TestCase {
 
 		self::assertSame( $filtered, $value );
 		self::assertSame( $expected, $seen );
-		self::assertSame( array( array( 'dws_ic_get_validated_setting', 'get_option() on ' . Options::PRIVATE_COMMENTS ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'option_' . Options::PRIVATE_COMMENTS ), $deprecated ) ), $this->deprecated );
+		self::assertSame( array( array( 'dws_ic_get_validated_setting', 'get_option() on tiparna_ic_private_comments_enabled' ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'option_tiparna_ic_private_comments_enabled' ), $deprecated ) ), $this->deprecated );
 	}
 
 	// v1 read every id through the page's filter, so an extension answered for an id no group maps.

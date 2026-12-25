@@ -8,7 +8,7 @@
  * @package Tiparna\InternalComments
  */
 
-use Tiparna\InternalComments\Options;
+use Tiparna\InternalComments\V1Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -361,10 +361,10 @@ function dws_ic_get_selected_post_types(): array {
  * @return      mixed
  */
 function dws_ic_get_raw_setting( string $field_id, ?string $group = null ): mixed {
-	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( V1Settings::get_read_replacement( $field_id, $group ) ) );
 
-	return is_null( $key ) ? null : get_option( $key, null );
+	$name = V1Settings::find( $field_id, $group )['name'] ?? null;
+	return is_null( $name ) ? null : get_option( $name, null );
 }
 
 /**
@@ -384,6 +384,6 @@ function dws_ic_get_raw_setting( string $field_id, ?string $group = null ): mixe
  * @return      mixed
  */
 function dws_ic_get_validated_setting( string $field_id, ?string $group = null ): mixed {
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
-	return Options::read_setting( $field_id, $group );
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( V1Settings::get_read_replacement( $field_id, $group ) ) );
+	return V1Settings::read( $field_id, $group );
 }

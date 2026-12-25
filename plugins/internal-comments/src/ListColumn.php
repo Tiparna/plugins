@@ -52,7 +52,7 @@ final class ListColumn implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		foreach ( Options::get_list( Options::POST_TYPES ) as $post_type ) {
+		foreach ( Options::get_list( 'tiparna_ic_post_types' ) as $post_type ) {
 			// WooCommerce rebuilds its orders' and coupons' columns on this hook at the default priority.
 			add_filter( "manage_{$post_type}_posts_columns", array( $this, 'insert_column' ), 20 );
 			add_action( "manage_{$post_type}_posts_custom_column", array( $this, 'render_cell' ), 10, 2 );
@@ -223,7 +223,7 @@ final class ListColumn implements ComponentInterface {
 		if ( 'edit.php' === $hook_suffix ) {
 			$post_type = \is_null( $screen ) || '' === $screen->post_type ? 'post' : $screen->post_type;
 		} elseif ( \function_exists( 'wc_get_page_screen_id' ) && ! \in_array( $_GET['action'] ?? '', array( 'edit', 'new' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Tells the order tables' list from the order screen, which shares its hook suffix.
-			$post_type = \array_find( Options::get_list( Options::POST_TYPES ), static fn ( string $type ): bool => wc_get_page_screen_id( $type ) === $hook_suffix );
+			$post_type = \array_find( Options::get_list( 'tiparna_ic_post_types' ), static fn ( string $type ): bool => wc_get_page_screen_id( $type ) === $hook_suffix );
 		}
 
 		if ( \is_null( $post_type ) || ! $this->is_shown_for( $post_type ) ) {
@@ -254,7 +254,7 @@ final class ListColumn implements ComponentInterface {
 	 * @return  bool
 	 */
 	protected function is_shown_for( string $post_type ): bool {
-		return \in_array( $post_type, Options::get_list( Options::POST_TYPES ), true ) && current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_COLUMN );
+		return \in_array( $post_type, Options::get_list( 'tiparna_ic_post_types' ), true ) && current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_COLUMN );
 	}
 
 	// endregion

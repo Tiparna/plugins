@@ -10,7 +10,6 @@ use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\CommentsList;
 use Tiparna\InternalComments\ListColumn;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
@@ -30,7 +29,7 @@ final class ListColumnTest extends TestCase {
 	use RegistersHooksTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	// WordPress reports a deprecated hook only when something listens on it.
 	protected const string V1_PRECEDING_COLUMN = 'internal_comments/wp_table_output/insert_after';
@@ -44,7 +43,7 @@ final class ListColumnTest extends TestCase {
 
 	#[Before]
 	protected function create_post(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		$this->register( new ListColumn( self::make_assets() ) );
 		$this->post = (int) wp_insert_post(
 			array(
@@ -99,7 +98,7 @@ final class ListColumnTest extends TestCase {
 
 	// WooCommerce rebuilds the columns of its orders and coupons lists on that hook at the default priority.
 	public function test_the_column_joins_a_list_after_woocommerce_rebuilds_it(): void {
-		update_option( Options::POST_TYPES, array( 'shop_order' ) );
+		update_option( 'tiparna_ic_post_types', array( 'shop_order' ) );
 		$column = $this->register( new ListColumn( self::make_assets() ) );
 
 		$priority = has_filter( 'manage_shop_order_posts_columns', array( $column, 'insert_column' ) );

@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
@@ -18,7 +17,7 @@ final class CommentsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types' );
 
 	protected int $post;
 
@@ -128,10 +127,10 @@ final class CommentsTest extends TestCase {
 	}
 
 	public function test_a_post_supports_internal_comments_when_its_type_is_selected(): void {
-		update_option( Options::POST_TYPES, array( 'page' ) );
+		update_option( 'tiparna_ic_post_types', array( 'page' ) );
 		self::assertFalse( tiparna_ic_is_selected_post_type( $this->post ) );
 
-		update_option( Options::POST_TYPES, array( 'post' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		self::assertTrue( tiparna_ic_is_selected_post_type( $this->post ) );
 	}
 

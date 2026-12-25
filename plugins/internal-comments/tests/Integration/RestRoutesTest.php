@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\RestRoutes;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RecordsDeprecationsTrait;
@@ -20,7 +19,7 @@ final class RestRoutesTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	protected int $post;
 
@@ -43,8 +42,8 @@ final class RestRoutesTest extends TestCase {
 
 	#[Before]
 	protected function create_posts(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		foreach ( array( 'post', 'page' ) as $type ) {
 			$this->$type = (int) wp_insert_post(
 				array(
@@ -105,7 +104,7 @@ final class RestRoutesTest extends TestCase {
 	// A request for a private comment the site no longer allows is refused rather than stored for every reader.
 	public function test_a_comment_is_private_only_where_the_site_allows_it(): void {
 		$allowed = $this->create( 'administrator', $this->post, $this->private_request( 'Private', true ) );
-		update_option( Options::PRIVATE_COMMENTS, 'no' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'no' );
 		$refused = $this->create( 'administrator', $this->post, $this->private_request( 'Disabled', true ) );
 		$public  = $this->create( 'administrator', $this->post, $this->private_request( 'Public', false ) );
 

@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\CommentEditScreen;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Tests\Support\CreatesCommentsTrait;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
@@ -21,7 +20,7 @@ final class CommentEditScreenTest extends TestCase {
 	use LoadsAdminScreensTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	protected int $post;
 
@@ -32,7 +31,7 @@ final class CommentEditScreenTest extends TestCase {
 
 	#[Before]
 	protected function create_post(): void {
-		update_option( Options::POST_TYPES, array( 'post' ) );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		$this->post = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Screens',
@@ -50,8 +49,8 @@ final class CommentEditScreenTest extends TestCase {
 
 	public function test_the_edit_screen_of_an_internal_comment_shows_its_revisions_and_its_author_its_privacy(): void {
 		global $wp_meta_boxes;
-		update_option( Options::POST_TYPES, array( 'post' ) );
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_post_types', array( 'post' ) );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		$comment = $this->comment( 'Before' );
 		wp_update_comment(
 			array(
@@ -98,7 +97,7 @@ final class CommentEditScreenTest extends TestCase {
 
 	// The screen's form stores the choice it shows, so one that showed a private comment as public would open it to every reader.
 	public function test_the_privacy_field_shows_what_is_stored_after_an_earlier_callbacks_markup(): void {
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		$private = $this->comment( 'Private', array( Comments::META_PRIVATE => 'yes' ) );
 		$public  = $this->comment( 'Public' );
 		$field   = static fn ( int $comment ): \Dom\HTMLDocument => \Dom\HTMLDocument::createFromString( new CommentEditScreen()->add_privacy_field( '<p id="earlier"></p>', get_comment( $comment ) ), \LIBXML_NOERROR );
@@ -107,7 +106,7 @@ final class CommentEditScreenTest extends TestCase {
 		$author = array( $field( $private ), $field( $public ) );
 		wp_set_current_user( self::$users['editor'] );
 		$reader = array( $field( $private ), $field( $public ) );
-		update_option( Options::PRIVATE_COMMENTS, 'no' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'no' );
 		$disallowed = array( $field( $private )->querySelector( 'strong' ), $field( $public )->querySelector( 'strong' ) );
 
 		self::assertSame( array( array( 'yes' ), array( 'no' ) ), \array_map( $checked, $author ) );

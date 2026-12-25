@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
@@ -22,7 +21,7 @@ final class DataGuardsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_private_comments_enabled' );
 
 	protected int $admin;
 
@@ -477,7 +476,7 @@ final class DataGuardsTest extends TestCase {
 		}
 
 		wp_set_current_user( $this->admin );
-		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		self::assertTrue( update_comment_meta( $private, Comments::META_PRIVATE, 'no' ) );
 		self::assertNotFalse( update_comment_meta( $alone, Comments::META_PRIVATE, 'yes' ) );
 		self::assertTrue( tiparna_ic_is_private_comment( $alone ) );
@@ -488,9 +487,9 @@ final class DataGuardsTest extends TestCase {
 		$comment = $this->comment( 'Open' );
 
 		try {
-			update_option( Options::PRIVATE_COMMENTS, 'no' );
+			update_option( 'tiparna_ic_private_comments_enabled', 'no' );
 			$disabled = update_comment_meta( $comment, Comments::META_PRIVATE, 'yes' );
-			update_option( Options::PRIVATE_COMMENTS, 'yes' );
+			update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 			get_role( 'administrator' )?->remove_cap( Capabilities::INSERT_PRIVATE );
 			wp_get_current_user()->get_role_caps();
 			$without = update_comment_meta( $comment, Comments::META_PRIVATE, 'yes' );

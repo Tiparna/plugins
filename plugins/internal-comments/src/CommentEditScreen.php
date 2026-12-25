@@ -129,7 +129,7 @@ final class CommentEditScreen implements ComponentInterface {
 	 */
 	public function add_privacy_field( mixed $html, \WP_Comment $comment ): mixed {
 		$is_private = tiparna_ic_is_private_comment( $comment );
-		if ( \is_null( $is_private ) || ( ! $is_private && ! Options::get_bool( Options::PRIVATE_COMMENTS ) ) ) {
+		if ( \is_null( $is_private ) || ( ! $is_private && ! Options::get_bool( 'tiparna_ic_private_comments_enabled' ) ) ) {
 			return $html;
 		}
 

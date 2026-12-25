@@ -271,7 +271,7 @@ final class Comments implements ComponentInterface {
 	 * @return  bool
 	 */
 	public static function can_mark_private(): bool {
-		return Options::get_bool( Options::PRIVATE_COMMENTS ) && current_user_can( Capabilities::INSERT_PRIVATE );
+		return Options::get_bool( 'tiparna_ic_private_comments_enabled' ) && current_user_can( Capabilities::INSERT_PRIVATE );
 	}
 
 	/**

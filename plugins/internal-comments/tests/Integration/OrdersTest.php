@@ -13,7 +13,6 @@ use Tiparna\InternalComments\Comments;
 use Tiparna\InternalComments\CommentsList;
 use Tiparna\InternalComments\ListColumn;
 use Tiparna\InternalComments\MetaBox;
-use Tiparna\InternalComments\Options;
 use Tiparna\InternalComments\Plugin;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
@@ -32,7 +31,7 @@ final class OrdersTest extends TestCase {
 	use RegistersHooksTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::POST_TYPES, Options::PRIVATE_COMMENTS );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
@@ -42,7 +41,7 @@ final class OrdersTest extends TestCase {
 
 	#[Before]
 	protected function select_orders(): void {
-		update_option( Options::POST_TYPES, array( 'shop_order' ) );
+		update_option( 'tiparna_ic_post_types', array( 'shop_order' ) );
 	}
 
 	// WordPress refuses to register a handle twice, so each row's enqueue starts afresh.
