@@ -106,7 +106,7 @@ final class GroupsStrategyTest extends TestCase {
 		update_option( self::key( $group ), array( 'cod' ) );
 		wp_set_current_user( self::$users['administrator'] );
 
-		$edit = self::parse( apply_filters( 'groups_admin_groups_edit_form_after_fields', '', $group ) );
+		$edit = self::parse( apply_filters( 'groups_admin_groups_edit_form_after_fields', '<p id="acme-field"></p>', $group ) );
 		self::assertSame(
 			array(
 				'cod'  => true,
@@ -122,6 +122,7 @@ final class GroupsStrategyTest extends TestCase {
 			self::choices( self::parse( apply_filters( 'groups_admin_groups_add_form_after_fields', '' ) ) )
 		);
 
+		self::assertNotNull( $edit->querySelector( '#acme-field + div.field' ), 'The field follows what another plugin added.' );
 		self::assertSame( 'Unlocked payment methods', \trim( (string) $edit->querySelector( 'div.field > span.field-label' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 
 		wp_set_current_user( self::$users['shop_manager'] );

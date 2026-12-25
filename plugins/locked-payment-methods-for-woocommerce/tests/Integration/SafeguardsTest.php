@@ -359,6 +359,15 @@ final class SafeguardsTest extends TestCase {
 		}
 	}
 
+	// A payment link outlives its order, and a customer who follows it still sees the checkout.
+	public function test_should_lock_judges_no_order_on_the_order_pay_page_of_a_deleted_order(): void {
+		$order = wc_create_order();
+		self::visit_order_pay( $order->get_id(), $order->get_order_key() );
+		$order->delete( true );
+
+		self::assertSame( array( true, 'cod', 0, 0 ), self::should_lock_arguments() );
+	}
+
 	#[DataProvider( 'floors' )]
 	#[Group( 'changes-files' )]
 	public function test_the_lock_holds_and_nothing_relaxes_it_while_the_plugin_cannot_boot( ?string $header, string $expected ): void {

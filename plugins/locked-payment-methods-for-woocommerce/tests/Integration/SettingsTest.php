@@ -115,6 +115,7 @@ final class SettingsTest extends TestCase {
 
 		$form = $this->render();
 		self::assertSame( 'acme_invoice (not available)', \trim( $form->querySelector( '[id="' . Options::LOCKED_METHODS . '"] option[value="acme_invoice"]' )?->textContent ?? '' ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertStringNotContainsString( '(not available)', $form->querySelector( '[id="' . Options::LOCKED_METHODS . '"] option[value="cod"]' )?->textContent ?? '' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertSame( array( 'cod', 'acme_invoice' ), self::selected( $form, Options::LOCKED_METHODS ) );
 
 		$this->save( array( Options::LOCKED_METHODS => array( 'cod', 'acme_invoice' ) ) );
@@ -182,12 +183,12 @@ final class SettingsTest extends TestCase {
 		$basename = plugin_basename( TIPARNA_LPMWC_FILE );
 
 		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
-		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
+		$meta  = apply_filters( 'plugin_row_meta', array( 'docs' => '<a href="#">Docs</a>' ), $basename, array(), 'all' );
 
 		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );
 		self::assertStringContainsString( esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced&section=' . self::SECTION ) ), $links['settings'] );
 		self::assertStringContainsString( 'aria-label="View settings"', $links['settings'] );
-		self::assertSame( array( 'support' ), \array_keys( $meta ) );
+		self::assertSame( array( 'docs', 'support' ), \array_keys( $meta ) );
 		self::assertStringContainsString( 'https://wordpress.org/support/plugin/locked-payment-methods-for-woocommerce/', $meta['support'] );
 		self::assertStringContainsString( 'aria-label="Visit community forums"', $meta['support'] );
 		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );

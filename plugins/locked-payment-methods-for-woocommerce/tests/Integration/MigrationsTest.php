@@ -102,19 +102,19 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, \array_combine( \array_keys( $v1 ), \array_map( 'get_option', \array_keys( $v1 ) ) ) );
 	}
 
-	// An extension could add a field to one of v1's groups, while a row outside them is no setting.
+	// An extension could add a field to one of v1's groups, while a row outside them is no setting. The names sort the row to pass over first, as the database answers them.
 	public function test_the_step_copies_a_field_an_extension_added_to_a_v1_group(): void {
-		update_option( 'dws-wc-lpm_general_extra', array( 'kept' => 7 ) );
 		update_option( 'dws-wc-lpm_groups-settings_7', array( 'cod' ) );
+		update_option( 'dws-wc-lpm_plugin_extra', array( 'kept' => 7 ) );
 
 		try {
 			Migrations::get_steps()[1]();
 
-			self::assertSame( array( 'kept' => 7 ), get_option( 'tiparna_lpmwc_general_extra' ) );
-			self::assertSame( array( 'kept' => 7 ), get_option( 'dws-wc-lpm_general_extra' ) );
+			self::assertSame( array( 'kept' => 7 ), get_option( 'tiparna_lpmwc_plugin_extra' ) );
+			self::assertSame( array( 'kept' => 7 ), get_option( 'dws-wc-lpm_plugin_extra' ) );
 			self::assertFalse( get_option( 'tiparna_lpmwc_groups-settings_7' ) );
 		} finally {
-			\array_map( 'delete_option', array( 'dws-wc-lpm_general_extra', 'dws-wc-lpm_groups-settings_7', 'tiparna_lpmwc_general_extra' ) );
+			\array_map( 'delete_option', array( 'dws-wc-lpm_groups-settings_7', 'dws-wc-lpm_plugin_extra', 'tiparna_lpmwc_plugin_extra' ) );
 		}
 	}
 
