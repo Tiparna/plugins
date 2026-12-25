@@ -27,7 +27,7 @@ final class ListTableTest extends TestCase {
 	use RegistersOrderTypeTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth' );
 
 	protected const array COLUMNS = array(
 		'cb'           => '',
@@ -136,7 +136,7 @@ final class ListTableTest extends TestCase {
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_guest_customer_user"]' ) );
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_tiparna_linked_order_id"]' ) );
 
-		update_option( Options::MAX_DEPTH, '5' );
+		update_option( 'tiparna_lowc_max_depth', '5' );
 		self::assertSame( array( '', '0', '1', '2', '3', '4', '5' ), \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $this->parse_filters()->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) ) ) );
 	}
 
@@ -395,12 +395,17 @@ final class ListTableTest extends TestCase {
 		$root  = $this->create_typed_order();
 		$child = $this->create_typed_order();
 		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		$deeper = $this->create_order();
+		$deeper->update_meta_data( '_tiparna_lowc_depth', '3' );
+		$deeper->save();
 		$screen = $this->open_list( self::ORDER_TYPE );
 		$list   = OrderUtil::custom_orders_table_usage_is_enabled() ? admin_url( 'admin.php?page=wc-orders--' . self::ORDER_TYPE ) : admin_url( 'edit.php?post_type=' . self::ORDER_TYPE );
 
 		self::assertSame( 'Depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS )['tiparna_lowc_depth'] ?? null );
 		self::assertSame( 'Child (level 2)', $this->render_cell( $child->get_id(), 'tiparna_lowc_depth', self::ORDER_TYPE ) );
-		self::assertSame( 'Filter by depth', \trim( (string) $this->parse_filters( self::ORDER_TYPE )->querySelector( 'label[for="tiparna_lowc_depth_filter_dropdown"]' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		$filters = $this->parse_filters( self::ORDER_TYPE );
+		self::assertSame( 'Filter by depth', \trim( (string) $filters->querySelector( 'label[for="tiparna_lowc_depth_filter_dropdown"]' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertCount( 3, $filters->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) );
 		$actions = apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $root->get_id() ) );
 		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $root->get_id(), $list ), $actions['view_all_linked_orders']['url'] ?? null );
 		self::assertSame( 'Add new child test order', $actions['create_empty_linked_child']['name'] ?? null );

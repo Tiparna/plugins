@@ -15,7 +15,7 @@ final class OptionsTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA );
 
 	public static function stored_depths(): array {
 		return array(
@@ -53,26 +53,26 @@ final class OptionsTest extends TestCase {
 	public function test_v1s_filter_turns_autocompletion_on_and_off(): void {
 		$hook   = 'linked_orders_for_woocommerce/general_settings/get_validated_option_value';
 		$invert = static fn ( mixed $value, string $field_id ): mixed => 'autocomplete-descendants' === $field_id ? ! $value : $value;
-		update_option( Options::AUTOCOMPLETE, 'no' );
+		update_option( 'tiparna_lowc_autocomplete_descendants', 'no' );
 		add_filter( $hook, $invert, 10, 2 );
 
 		try {
-			self::assertTrue( Options::get_bool( Options::AUTOCOMPLETE ) );
-			update_option( Options::AUTOCOMPLETE, 'yes' );
-			self::assertFalse( Options::get_bool( Options::AUTOCOMPLETE ) );
+			self::assertTrue( Options::get_bool( 'tiparna_lowc_autocomplete_descendants' ) );
+			update_option( 'tiparna_lowc_autocomplete_descendants', 'yes' );
+			self::assertFalse( Options::get_bool( 'tiparna_lowc_autocomplete_descendants' ) );
 		} finally {
 			remove_filter( $hook, $invert );
 		}
 
-		self::assertSame( \array_fill( 0, 2, array( $hook, 'option_' . Options::AUTOCOMPLETE ) ), $this->deprecated );
+		self::assertSame( \array_fill( 0, 2, array( $hook, 'option_tiparna_lowc_autocomplete_descendants' ) ), $this->deprecated );
 	}
 
 	#[DataProvider( 'stored_depths' )]
 	public function test_the_maximum_depth_reads_within_the_fields_limits( string $stored, int $expected ): void {
-		update_option( Options::MAX_DEPTH, $stored );
+		update_option( 'tiparna_lowc_max_depth', $stored );
 
 		self::assertSame( $expected, Linking::get_max_depth() );
-		self::assertSame( $expected, Options::get_int( Options::MAX_DEPTH ) );
+		self::assertSame( $expected, Options::get_int( 'tiparna_lowc_max_depth' ) );
 		self::assertSame( array(), $this->deprecated );
 	}
 }

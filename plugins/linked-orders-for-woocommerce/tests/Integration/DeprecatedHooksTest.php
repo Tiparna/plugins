@@ -20,7 +20,7 @@ final class DeprecatedHooksTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::AUTOCOMPLETE );
+	protected const array OPTIONS = array( 'tiparna_lowc_autocomplete_descendants' );
 
 	public static function renamed_hooks(): array {
 		return array(
@@ -131,7 +131,7 @@ final class DeprecatedHooksTest extends TestCase {
 	// A lone order's tree is the order alone, so each autocompletion filter runs once.
 	protected function complete_order(): void {
 		$parent = $this->create_order();
-		update_option( Options::AUTOCOMPLETE, 'yes' );
+		update_option( 'tiparna_lowc_autocomplete_descendants', 'yes' );
 
 		wc_get_order( $parent->get_id() )->update_status( 'completed' );
 	}

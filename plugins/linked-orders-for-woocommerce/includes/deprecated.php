@@ -8,6 +8,7 @@
  * @package Tiparna\LinkedOrders
  */
 
+use Tiparna\LinkedOrders\Migrations;
 use Tiparna\LinkedOrders\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -397,10 +398,10 @@ function dws_lowc_create_linked_child( int $parent_id, array $args = array() ): 
  * @return      mixed
  */
 function dws_lowc_get_raw_setting( string $field_id, ?string $group = null ): mixed {
-	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+	$name = Migrations::find_v1_setting( $field_id, $group )['name'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( is_null( $name ) ? 'get_option()' : "get_option() on $name" ) );
 
-	return is_null( $key ) ? null : get_option( $key, null );
+	return is_null( $name ) ? null : get_option( $name, null );
 }
 
 /**
@@ -420,8 +421,26 @@ function dws_lowc_get_raw_setting( string $field_id, ?string $group = null ): mi
  * @return      mixed
  */
 function dws_lowc_get_validated_setting( string $field_id, ?string $group = null ): mixed {
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
-	return Options::read_setting( $field_id, $group );
+	$setting = Migrations::find_v1_setting( $field_id, $group );
+	$name    = $setting['name'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( is_null( $name ) ? 'get_option()' : "get_option() on $name" ) );
+
+	$value = is_null( $setting ) ? null : Options::read_v1_setting( $setting );
+	if ( ! is_null( $group ) ) {
+		return $value;
+	}
+
+	/**
+	 * Filters the validated value of a setting read through the section, after its group's filter, or null for an id no group maps.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+	 *
+	 * @param       mixed  $value    The validated value.
+	 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
+	 */
+	return apply_filters_deprecated( 'linked_orders_for_woocommerce/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', Options::get_v1_filter_replacement( $name ) );
 }
 
 /**
@@ -441,7 +460,7 @@ function dws_lowc_get_validated_setting( string $field_id, ?string $group = null
  */
 function dws_lowc_validate_setting( mixed $value, string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
-	$setting = Options::find_v1_setting( $field_id, $group );
+	$name = Migrations::find_v1_setting( $field_id, $group )['name'] ?? null;
 
-	return is_null( $setting ) ? $value : Options::validate_setting( $value, $setting['key'] );
+	return is_null( $name ) ? $value : Options::validate( $name, $value );
 }

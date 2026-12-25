@@ -40,7 +40,7 @@ final class OrderTypes {
 	 * @return  \WC_Order|null
 	 */
 	public static function get_order( mixed $order ): ?\WC_Order {
-		if ( 0 === did_action( 'linked_orders_for_woocommerce/boot/succeeded' ) ) {
+		if ( false === $order || 0 === did_action( 'linked_orders_for_woocommerce/boot/succeeded' ) ) { // wc_get_order() reads the global post for false.
 			return null;
 		}
 

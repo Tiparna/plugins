@@ -16,11 +16,11 @@ final class AutocompletionTest extends TestCase {
 	use OrderStorageTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::AUTOCOMPLETE );
+	protected const array OPTIONS = array( 'tiparna_lowc_autocomplete_descendants' );
 
 	#[Before]
 	protected function enable_autocompletion(): void {
-		update_option( Options::AUTOCOMPLETE, 'yes' );
+		update_option( 'tiparna_lowc_autocomplete_descendants', 'yes' );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -146,7 +146,7 @@ final class AutocompletionTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_nothing_is_autocompleted_while_the_setting_is_off( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		update_option( Options::AUTOCOMPLETE, 'no' );
+		update_option( 'tiparna_lowc_autocomplete_descendants', 'no' );
 		list( $root, $child ) = $this->create_tree();
 
 		$root->update_status( 'completed' );

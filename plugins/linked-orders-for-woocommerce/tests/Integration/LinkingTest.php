@@ -27,7 +27,7 @@ final class LinkingTest extends TestCase {
 	use RunsRequestsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth' );
 
 	protected array $events = array();
 
@@ -547,11 +547,11 @@ final class LinkingTest extends TestCase {
 		$child = $this->create_order();
 		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 
-		update_option( Options::MAX_DEPTH, '1' );
+		update_option( 'tiparna_lowc_max_depth', '1' );
 		self::assertTrue( tiparna_lowc_get_order_node( $root->get_id() )?->can_create_child() );
 		self::assertFalse( tiparna_lowc_get_order_node( $child->get_id() )?->can_create_child() );
 
-		update_option( Options::MAX_DEPTH, '2' );
+		update_option( 'tiparna_lowc_max_depth', '2' );
 		self::assertTrue( tiparna_lowc_get_order_node( $child->get_id() )?->can_create_child() );
 
 		self::assertFalse( tiparna_lowc_get_order_node( $root->get_id() )?->can_create_child( $this->create_user( 'tiparna-lowc-linking-customer', 'customer' ) ) );

@@ -29,7 +29,7 @@ final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
 
 	protected const array V1_OPTIONS = array( 'dws-lowc_general_max-depth', 'dws-lowc_general_autocomplete-descendants', 'dws-lowc_plugin_remove-data-uninstall', 'dws-lowc_general_extra' );
 
@@ -42,7 +42,7 @@ final class MigrationsTest extends TestCase {
 	#[RunInSeparateProcess]
 	public function test_the_runner_brings_a_new_site_to_the_link_repair_with_every_default_autoloaded(): void {
 		global $wpdb;
-		self::assertSame( array(), \array_diff( \array_keys( Options::DEFAULTS ), self::OPTIONS ), 'OPTIONS lists every key in Options::DEFAULTS.' );
+		self::assertSame( array(), \array_diff( \array_keys( Options::get_defaults() ), self::OPTIONS ), 'OPTIONS lists every setting in Options::SETTINGS.' );
 		foreach ( self::OPTIONS as $key ) {
 			delete_option( $key );
 		}
@@ -52,7 +52,7 @@ final class MigrationsTest extends TestCase {
 		tiparna_lowc_plugin()->migrations?->run();
 
 		self::assertSame( \count( Migrations::get_steps() ) - 1, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
-		foreach ( Options::DEFAULTS as $key => $default ) {
+		foreach ( Options::get_defaults() as $key => $default ) {
 			self::assertSame( $default, get_option( $key ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $key ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 		}
@@ -70,21 +70,21 @@ final class MigrationsTest extends TestCase {
 
 		Migrations::get_steps()[1]();
 
-		self::assertSame( array( '3', 'yes', 'yes', 'kept' ), \array_map( 'get_option', array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA, 'tiparna_lowc_general_extra' ) ) );
+		self::assertSame( array( '3', 'yes', 'yes', 'kept' ), \array_map( 'get_option', array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA, 'tiparna_lowc_general_extra' ) ) );
 		self::assertSame( $v1, \array_combine( self::V1_OPTIONS, \array_map( 'get_option', self::V1_OPTIONS ) ) );
 	}
 
 	public function test_the_settings_steps_keep_the_values_a_site_stored(): void {
-		update_option( Options::MAX_DEPTH, '3' );
-		update_option( Options::AUTOCOMPLETE, 'yes' );
+		update_option( 'tiparna_lowc_max_depth', '3' );
+		update_option( 'tiparna_lowc_autocomplete_descendants', 'yes' );
 		update_option( Options::DELETE_DATA, 'yes' );
 		update_option( 'dws-lowc_general_max-depth', '7' );
 
 		Migrations::get_steps()[1]();
 		Migrations::get_steps()[2]();
 
-		self::assertSame( '3', get_option( Options::MAX_DEPTH ) );
-		self::assertSame( 'yes', get_option( Options::AUTOCOMPLETE ) );
+		self::assertSame( '3', get_option( 'tiparna_lowc_max_depth' ) );
+		self::assertSame( 'yes', get_option( 'tiparna_lowc_autocomplete_descendants' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 

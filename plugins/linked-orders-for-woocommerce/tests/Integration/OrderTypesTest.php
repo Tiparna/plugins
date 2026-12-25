@@ -39,6 +39,21 @@ final class OrderTypesTest extends TestCase {
 		}
 	}
 
+	// wc_get_order() reads the global post for false, which on the classic order screen is the order being edited.
+	public function test_false_names_no_order_on_the_classic_order_screen(): void {
+		$this->use_storage( false, false );
+		$post            = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = get_post( $this->create_order()->get_id() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The screen sets it.
+
+		try {
+			self::assertInstanceOf( \WC_Order::class, wc_get_order( false ) );
+			self::assertNull( tiparna_lowc_get_order_node( false ) );
+			self::assertNull( tiparna_lowc_is_supported_order( false ) );
+		} finally {
+			$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As it was.
+		}
+	}
+
 	public function test_with_woocommerce_inactive_the_order_functions_find_no_order(): void {
 		$request = self::request( 'echo wp_json_encode( array_map( fn ( $answer ) => is_wp_error( $answer ) ? $answer->get_error_code() : $answer, array( tiparna_lowc_get_order_node( 1 ), tiparna_lowc_is_root_order( 1 ), tiparna_lowc_link_orders( 1, 2 ), tiparna_lowc_unlink_order( 2 ), tiparna_lowc_get_root_order( 1 ), tiparna_lowc_get_orders_tree( 1 ), tiparna_lowc_is_supported_order( 1 ), tiparna_lowc_get_valid_statuses_for_new_child(), tiparna_lowc_create_linked_child( 1 ) ) ) );', '--skip-plugins=woocommerce' );
 
