@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Loads the plugin's autoloader and functions once the site meets its floors, showing a notice where its bootstrap package or built script is missing.
+ * Once the site meets the plugin's floors, loads its autoloader and functions, boots it on plugins_loaded, declares its WooCommerce feature compatibility and unschedules its jobs on deactivation, showing a notice where its bootstrap package or built script is missing.
  *
  * Plugin Name:          Linked Orders for WooCommerce
  * Plugin URI:           https://github.com/tiparna/linked-orders-for-woocommerce
@@ -56,3 +56,25 @@ if ( ! Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::che
 
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/functions.php';
+
+add_action(
+	'plugins_loaded',
+	static function (): void {
+		tiparna_lowc_plugin()->boot();
+	},
+	15
+);
+add_action(
+	'before_woocommerce_init',
+	static function (): void {
+		if ( class_exists( Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) { // WooCommerce fires the hook in releases older than the class, below the floor the boot checks later.
+			Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+		}
+	}
+);
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		tiparna_lowc_plugin()->deactivate();
+	}
+);

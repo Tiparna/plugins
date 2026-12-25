@@ -7,14 +7,13 @@ includes:
 
 parameters:
 	paths:
+		- linked-orders-for-woocommerce.php
 		- functions.php
 		- uninstall.php
 		- includes
 		- models
 		- src
-	# phpstan.safeguards.neon analyzes the entry at the oldest runtime it parses on, so this profile only scans it.
 	scanFiles:
-		- linked-orders-for-woocommerce.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
 		- tests/Fixtures/class-wc-seq-order-number-pro.php
