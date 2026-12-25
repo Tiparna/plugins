@@ -1,4 +1,0 @@
-Significance: patch
-Type: security
-
-Until the plugin has booted, WordPress refuses every edit, moderation, trashing and deletion of an internal comment, and, booted or not, WooCommerce's order-note routes and note deletion refuse internal comments, and comment feeds, core's REST and XML-RPC comment lists and every comment query that names neither their type nor their status leave them out.

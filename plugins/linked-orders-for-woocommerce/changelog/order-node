@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The node class, Tiparna_LOWC_Order_Node, is final, and its constructor throws InvalidArgumentException for an order that is not of a supported type.

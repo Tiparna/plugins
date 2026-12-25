@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-tiparna_lowc_link_orders() and dws_lowc_link_orders() refuse a child that has children of its own, whose descendants would otherwise keep their old depths past the maximum; link a tree's root only before it has children.

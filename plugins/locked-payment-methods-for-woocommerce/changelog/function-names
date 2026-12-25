@@ -1,4 +1,0 @@
-Significance: minor
-Type: deprecated
-
-v1's functions other than the removed ones, each of which still works, with a notice that names its replacement where it has one. dws_lpmwc_get_component_hook_tag() also builds a name for a component v1 did not have, where v1 returned null.

@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-A field an extension adds through a settings group's get_group_fields filter stores in the option tiparna_ic_{group}_{id}, where the update copies its value, and names its control with a type or a render callable, where v1 called its callback, and its title as text.

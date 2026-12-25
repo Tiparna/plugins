@@ -1,4 +1,0 @@
-Significance: minor
-Type: changed
-
-Uninstalling keeps the data of a site that never ran 2.0.0 while the plugin was active, such as one updated while deactivated and then deleted, since its consent moves with its other settings when 2.0.0 first runs there.

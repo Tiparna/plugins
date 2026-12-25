@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-Internal comments are stored under a status of their own, tiparna_internal, which WordPress's queries, counts, feeds and REST API leave out, and a background migration moves the comments v1 stored, so a query that asks for internal comments under the approved status finds none.

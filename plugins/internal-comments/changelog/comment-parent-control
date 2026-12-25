@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-The comment edit screen hides WordPress's parent control for an internal comment, whose every choice saving refuses.

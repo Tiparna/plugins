@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-dws_ic_include_view() and the views it included; the meta box's markup comes from the internal_comments/meta_box/ hooks.

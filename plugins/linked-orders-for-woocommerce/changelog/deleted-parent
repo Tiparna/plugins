@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-Deleting an order for good makes its children the roots of their own trees, rather than leaving them the children of an order that no longer exists.

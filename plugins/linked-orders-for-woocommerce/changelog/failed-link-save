@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-A link whose child order cannot be saved leaves the parent as it was, rather than listing a child that names no parent.

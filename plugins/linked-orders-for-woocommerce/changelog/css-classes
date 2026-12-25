@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The CSS classes of the linked orders box start with tiparna- instead of dws-, such as tiparna-linked-orders__parent.

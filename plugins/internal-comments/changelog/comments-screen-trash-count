@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-The Comments screen's general views, Trash included, neither list nor count internal comments, which their own view counts under All, Mine and Trash, without the Pending, Approved and Spam links they never reach.

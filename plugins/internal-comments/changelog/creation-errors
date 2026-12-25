@@ -1,4 +1,0 @@
-Significance: minor
-Type: added
-
-tiparna_ic_create_internal_comment() returns a WP_Error that says why it stored no comment, where v1's function returns null, and the meta box shows that reason.

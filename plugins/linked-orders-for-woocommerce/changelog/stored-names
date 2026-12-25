@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-Order links move from the _dws_lo_ order meta to _tiparna_lowc_, such as _tiparna_lowc_parent, and the source of the orders the plugin creates from dws-linking to tiparna-linking, existing orders included, and no old name keeps working.

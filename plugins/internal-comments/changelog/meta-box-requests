@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-The meta box runs one request at a time, so a repeated Ctrl+Enter never posts twice and Escape keeps a form whose request is pending.

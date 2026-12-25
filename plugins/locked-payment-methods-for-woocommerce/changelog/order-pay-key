@@ -1,4 +1,0 @@
-Significance: patch
-Type: security
-
-An order unlocks its payment methods only on its own payment page with its order key, never in an AJAX or REST request, so a checkout of a new order that names an existing order's id, or its key too, no longer takes that order's unlocked payment methods.

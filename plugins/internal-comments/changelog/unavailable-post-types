@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-A selected post type whose plugin is inactive stays in the settings with "(not available)" behind its name, so saving them keeps it selected.

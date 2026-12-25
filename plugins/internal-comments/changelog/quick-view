@@ -1,4 +1,0 @@
-Significance: minor
-Type: added
-
-A quick view of a post's internal comments from its row in the posts list, in a native popover, which a click inside never passes to WooCommerce's clickable order rows.

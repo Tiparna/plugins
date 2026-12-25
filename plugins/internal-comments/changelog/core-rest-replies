@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-A reply to an internal comment posted through WordPress's own REST route is stored as an internal comment, rather than as one anyone can read.

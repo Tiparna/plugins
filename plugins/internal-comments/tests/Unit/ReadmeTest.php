@@ -11,7 +11,13 @@ final class ReadmeTest extends TestCase {
 		$readme = self::read_fields( 'readme.txt' );
 		$entry  = self::read_fields( 'internal-comments.php' );
 
-		self::assertSame( $entry['Version'], $readme['Stable tag'] );
+		// A prerelease leaves the Stable tag at the last stable release, which wordpress.org keeps offering.
+		if ( \str_contains( $entry['Version'], '-' ) ) {
+			self::assertMatchesRegularExpression( '/^\d+\.\d+\.\d+$/', $readme['Stable tag'] );
+			self::assertTrue( \version_compare( $readme['Stable tag'], $entry['Version'], '<' ) );
+		} else {
+			self::assertSame( $entry['Version'], $readme['Stable tag'] );
+		}
 		self::assertSame( $entry['Requires at least'], $readme['Requires at least'] );
 		self::assertSame( $entry['Requires PHP'], $readme['Requires PHP'] );
 	}

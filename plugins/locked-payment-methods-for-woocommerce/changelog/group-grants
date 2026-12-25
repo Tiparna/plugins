@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-A Groups group's unlocked payment methods are one list in the autoloaded option tiparna_lpmwc_group_{id}_unlocked_payment_methods, which deleting the group deletes while the Groups checkbox is on, and v1's dws-wc-lpm_groups-settings_{id} options are not carried over.

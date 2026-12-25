@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-tiparna_ic_create_internal_comment() deletes a comment marked private whose private flag WordPress failed to store and returns an error, instead of keeping it for everyone who can see internal comments.

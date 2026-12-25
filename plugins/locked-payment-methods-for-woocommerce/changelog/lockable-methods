@@ -1,4 +1,0 @@
-Significance: minor
-Type: added
-
-Any payment method registered with WooCommerce can be locked, and one that is disabled or whose plugin is inactive stays on the list, marked so, and stays locked when the settings are saved.

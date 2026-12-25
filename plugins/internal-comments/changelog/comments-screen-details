@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-On the Comments screen the type dropdown offers Internal Comments, the menu marks the Internal Comments view as current, and an order's row names it by its number, without a View link to a front end orders lack.

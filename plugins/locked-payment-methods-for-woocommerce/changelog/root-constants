@@ -1,4 +1,0 @@
-Significance: minor
-Type: deprecated
-
-The DWS_LPMWC_NAME, DWS_LPMWC_VERSION, DWS_LPMWC_PATH, DWS_LPMWC_MIN_PHP and DWS_LPMWC_MIN_WP constants; DWS_LPMWC_NAME no longer carries the Deep Web Solutions prefix.

@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The capabilities move from names with dws_internal_comment to the same names with tiparna_internal_comment, such as see_tiparna_internal_comments, for every role that holds or is denied one and every user who was given or denied one directly, and a role that had lost one stays without it.

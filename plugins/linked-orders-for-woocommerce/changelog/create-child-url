@@ -1,4 +1,0 @@
-Significance: minor
-Type: added
-
-Tiparna_LOWC_Order_Node::get_create_child_url() returns the URL that creates a linked child of the order.

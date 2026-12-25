@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-Each setting moves from v1's dws-internal-comments_general and dws-internal-comments_plugin options to one of its own, tiparna_ic_post_types, tiparna_ic_private_comments_enabled or tiparna_ic_delete_data, while v1's options stay as they were at the update until uninstall.

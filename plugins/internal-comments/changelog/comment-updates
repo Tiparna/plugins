@@ -1,4 +1,0 @@
-Significance: minor
-Type: changed
-
-Updating an internal comment, through wp_update_comment() or a filter on the data the meta box updates, stores its text and its meta, and keeps its author, date, post and parent, which v1 let the update replace.

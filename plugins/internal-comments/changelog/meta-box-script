@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-The meta box's jQuery script, its JavaScript hooks and the dws_ic_metabox_vars and dws_ic_ajax_vars objects it read; the meta box prints its forms as HTML templates and talks to the internal-comments/v1 REST routes.

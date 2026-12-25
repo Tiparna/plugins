@@ -1,4 +1,0 @@
-Significance: minor
-Type: changed
-
-tiparna_lowc_create_linked_child() deletes the order it created and returns an error when the link to its parent is refused, where v1 returned the id of an order it had not linked.
