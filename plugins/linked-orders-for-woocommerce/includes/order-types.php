@@ -47,10 +47,6 @@ function tiparna_lowc_get_supported_order_types(): array {
  * @return  bool|null
  */
 function tiparna_lowc_is_supported_order( mixed $order ): ?bool {
-	if ( false === $order ) { // wc_get_order() reads the global post for false.
-		return null;
-	}
-
 	$order = OrderTypes::get_order( $order );
 	return $order instanceof WC_Order ? in_array( $order->get_type(), tiparna_lowc_get_supported_order_types(), true ) : null;
 }

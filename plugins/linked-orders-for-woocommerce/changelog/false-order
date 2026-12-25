@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+False names no order, so tiparna_lowc_get_order_node( false ) and the functions that take an order return null on the classic order screen, rather than answering for the order being edited.
