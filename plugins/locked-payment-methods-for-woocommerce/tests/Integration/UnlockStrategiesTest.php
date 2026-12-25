@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Safeguards;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\AbstractLogger as PsrAbstractLogger;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
@@ -25,7 +24,7 @@ final class UnlockStrategiesTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, Options::FULL_ACCESS_ROLES, 'wc_memberships_version' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships', 'tiparna_lpmwc_full_access_user_roles', 'wc_memberships_version' );
 
 	protected array $wrong = array();
 
@@ -36,8 +35,8 @@ final class UnlockStrategiesTest extends TestCase {
 
 	#[Before]
 	protected function prepare_the_row(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
-		update_option( Options::FULL_ACCESS_ROLES, array( 'shop_manager' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'bacs' ) );
+		update_option( 'tiparna_lpmwc_full_access_user_roles', array( 'shop_manager' ) );
 		add_action( 'doing_it_wrong_run', array( $this, 'record_doing_it_wrong' ) );
 		add_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 	}
@@ -55,7 +54,7 @@ final class UnlockStrategiesTest extends TestCase {
 
 	// WooCommerce Memberships defines its functions only after the plugin's boot, so the request declares its loader alone.
 	public function test_each_built_in_strategy_whose_switch_is_on_registers_under_its_id_once_the_plugin_boots(): void {
-		foreach ( array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) as $switch ) {
+		foreach ( array( 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships' ) as $switch ) {
 			update_option( $switch, 'yes' );
 		}
 
@@ -76,7 +75,7 @@ final class UnlockStrategiesTest extends TestCase {
 		$request = self::request( $list, '--require=' . \dirname( __DIR__ ) . '/Support/memberships-loader.php' );
 		self::assertSame( $expected, \json_decode( $request['last'], true ), $request['output'] );
 
-		foreach ( array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) as $switch ) {
+		foreach ( array( 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships' ) as $switch ) {
 			update_option( $switch, 'no' );
 		}
 

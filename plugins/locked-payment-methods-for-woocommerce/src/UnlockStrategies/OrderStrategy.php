@@ -76,7 +76,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return Options::get_bool( Options::UNLOCK_VIA_ORDERS );
+		return Options::get_bool( 'tiparna_lpmwc_unlock_via_orders' );
 	}
 
 	/**
@@ -195,25 +195,6 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	#[\Override]
 	public function revoke( int $subject_id, string ...$gateway_ids ): true|\WP_Error {
 		return Grants::revoke( self::ID, $subject_id, $gateway_ids );
-	}
-
-	// endregion
-
-	// region METHODS
-
-	/**
-	 * Returns an order, or null for none.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int $order_id The order's id, or 0 for none.
-	 *
-	 * @return  \WC_Order|null
-	 */
-	public static function get_order( int $order_id ): ?\WC_Order {
-		$order = 0 === $order_id ? null : wc_get_order( $order_id );
-		return $order instanceof \WC_Order ? $order : null;
 	}
 
 	// endregion

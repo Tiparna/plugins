@@ -8,6 +8,7 @@
  * @package Tiparna\LockedPaymentMethods
  */
 
+use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Safeguards;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\UserProfileStrategy;
@@ -302,10 +303,10 @@ function dws_lpmwc_check_payment_method_access_via_user_roles( string $locked_me
  * @return      mixed
  */
 function dws_lpmwc_get_raw_setting( string $field_id, ?string $group = null ): mixed {
-	$key = Options::find_v1_setting( $field_id, $group )['key'] ?? null;
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $key ) ) );
+	$name = Migrations::find_v1_setting( $field_id, $group )['name'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $name ) ) );
 
-	return is_null( $key ) ? null : get_option( $key, null );
+	return is_null( $name ) ? null : get_option( $name, null );
 }
 
 /**
@@ -325,8 +326,26 @@ function dws_lpmwc_get_raw_setting( string $field_id, ?string $group = null ): m
  * @return      mixed
  */
 function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = null ): mixed {
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, $group )['key'] ?? null ) ) );
-	return Options::read_setting( $field_id, $group );
+	$setting = Migrations::find_v1_setting( $field_id, $group );
+	$name    = $setting['name'] ?? null;
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $name ) ) );
+
+	$value = is_null( $setting ) ? null : Options::read_v1_setting( $setting );
+	if ( ! is_null( $group ) ) {
+		return $value;
+	}
+
+	/**
+	 * Filters the validated value of a setting read through the section, after its group's filter, or null for an id no group maps.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+	 *
+	 * @param       mixed  $value    The validated value.
+	 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
+	 */
+	return apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', Options::get_v1_filter_replacement( $name ) );
 }
 
 /**
@@ -346,9 +365,9 @@ function dws_lpmwc_get_validated_setting( string $field_id, ?string $group = nul
  */
 function dws_lpmwc_validate_setting( mixed $value, string $field_id, ?string $group = null ): mixed {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
-	$setting = Options::find_v1_setting( $field_id, $group );
+	$name = Migrations::find_v1_setting( $field_id, $group )['name'] ?? null;
 
-	return is_null( $setting ) ? $value : Options::validate_setting( $value, $setting['key'] );
+	return is_null( $name ) ? $value : Options::validate( $name, $value );
 }
 
 /**
@@ -365,6 +384,8 @@ function dws_lpmwc_validate_setting( mixed $value, string $field_id, ?string $gr
  * @return      mixed
  */
 function dws_lpmwc_get_validated_general_setting( string $field_id ): mixed {
-	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( Options::find_v1_setting( $field_id, 'general' )['key'] ?? null ) ) );
-	return Options::read_setting( $field_id, 'general' );
+	$setting = Migrations::find_v1_setting( $field_id, 'general' );
+	_deprecated_function( __FUNCTION__, '2.0.0', esc_html( Options::get_v1_read_replacement( $setting['name'] ?? null ) ) );
+
+	return is_null( $setting ) ? null : Options::read_v1_setting( $setting );
 }

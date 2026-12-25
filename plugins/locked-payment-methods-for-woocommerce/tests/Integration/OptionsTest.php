@@ -2,28 +2,24 @@
 
 namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( Options::class )]
 final class OptionsTest extends TestCase {
 	use RestoresOptionsTrait;
 
-	protected const string KEY = Plugin::PREFIX . '_options_test';
-
-	protected const array OPTIONS = array( Options::DELETE_DATA, Options::UNLOCK_VIA_USER_ROLES );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_full_access_user_roles' );
 
 	public static function stored_bools(): array {
 		return array(
 			'yes'       => array( Options::DELETE_DATA, 'yes', true ),
 			'no'        => array( Options::DELETE_DATA, 'no', false ),
 			'one'       => array( Options::DELETE_DATA, '1', true ),
-			'malformed' => array( Options::UNLOCK_VIA_USER_ROLES, 'maybe', true ),
+			'malformed' => array( 'tiparna_lpmwc_unlock_via_user_roles', 'maybe', true ),
 		);
 	}
 
@@ -32,13 +28,8 @@ final class OptionsTest extends TestCase {
 			'list'   => array( array( 'a', 'b' ), array( 'a', 'b' ) ),
 			'mixed'  => array( array( 'a', 7, 'b' ), array( 'a', 'b' ) ),
 			'keyed'  => array( array( 'x' => 'a' ), array( 'a' ) ),
-			'string' => array( 'a', array() ),
+			'string' => array( 'a', array( 'administrator', 'shop_manager' ) ),
 		);
-	}
-
-	#[After]
-	protected function delete_the_test_option(): void {
-		delete_option( self::KEY );
 	}
 
 	#[DataProvider( 'stored_bools' )]
@@ -55,9 +46,9 @@ final class OptionsTest extends TestCase {
 	}
 
 	#[DataProvider( 'stored_lists' )]
-	public function test_a_list_reads_the_stored_strings_in_order( mixed $stored, array $expected ): void {
-		update_option( self::KEY, $stored );
+	public function test_a_list_reads_the_stored_strings_in_order_or_its_default( mixed $stored, array $expected ): void {
+		update_option( 'tiparna_lpmwc_full_access_user_roles', $stored );
 
-		self::assertSame( $expected, Options::get_list( self::KEY ) );
+		self::assertSame( $expected, Options::get_list( 'tiparna_lpmwc_full_access_user_roles' ) );
 	}
 }

@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
@@ -33,7 +33,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	protected const string FORM = 'tiparna_lpmwc_membership_plan';
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, 'wc_memberships_version' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_wc_memberships', 'wc_memberships_version' );
 
 	protected static WooCommerceMembershipsStrategy $strategy;
 
@@ -58,7 +58,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 	// The form evaluates its definition and saves an object once per request, so every row edits a plan of its own.
 	#[Before]
 	protected function create_the_plan(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'bacs' ) );
 		update_option( 'wc_memberships_version', '1.27.0' );
 		$this->plan = (int) wp_insert_post(
 			array(
@@ -78,7 +78,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 	}
 
 	public function test_the_strategy_loads_only_while_memberships_is_active_at_v1s_oldest_version_and_its_switch_is_on(): void {
-		update_option( Options::UNLOCK_VIA_WC_MEMBERSHIPS, 'yes' );
+		update_option( 'tiparna_lpmwc_unlock_via_wc_memberships', 'yes' );
 		self::assertTrue( WooCommerceMembershipsStrategy::is_available() );
 		self::assertTrue( WooCommerceMembershipsStrategy::should_load() );
 
@@ -86,14 +86,14 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		self::assertFalse( WooCommerceMembershipsStrategy::is_available() );
 
 		update_option( 'wc_memberships_version', '1.27.0' );
-		delete_option( Options::UNLOCK_VIA_WC_MEMBERSHIPS );
+		delete_option( 'tiparna_lpmwc_unlock_via_wc_memberships' );
 		self::assertFalse( WooCommerceMembershipsStrategy::should_load() );
 	}
 
 	// Memberships declares its loader as WordPress includes it but defines its functions only on plugins_loaded at priority 15, after the plugin's boot.
 	public function test_the_settings_show_the_memberships_switch_while_memberships_is_active(): void {
 		$fields = new Settings()->get_section_fields( 'advanced', 'tiparna-locked-payment-methods' );
-		$switch = \array_values( \array_filter( $fields, static fn ( array $field ): bool => Options::UNLOCK_VIA_WC_MEMBERSHIPS === ( $field['id'] ?? null ) ) );
+		$switch = \array_values( \array_filter( $fields, static fn ( array $field ): bool => 'tiparna_lpmwc_unlock_via_wc_memberships' === ( $field['id'] ?? null ) ) );
 
 		self::assertSame( 'checkbox', $switch[0]['type'] ?? null );
 		self::assertSame( 'no', $switch[0]['default'] ?? null );
@@ -106,7 +106,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		MembershipsDouble::add( self::$users['subscriber'], $this->plan, false );
 		MembershipsDouble::add( 0, $this->plan ); // A guest is no member, whatever Memberships answers for no user.
 
-		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array( 'cod' ), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 		self::assertFalse( self::should_lock( 'cod', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'bacs', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'cod', self::$users['subscriber'] ) );
@@ -182,11 +182,11 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . ( $this->plan + 1 ) );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
-		self::assertSame( array(), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array(), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$this->plan" );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
-		self::assertSame( array( 'bacs' ), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array( 'bacs' ), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 		self::assertSame( array( array( 'wc_memberships', $this->plan, array( 'bacs' ), array() ) ), $this->updates );
 	}
 
@@ -199,6 +199,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		$_POST[ self::FORM ]            = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$this->plan" );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
-		self::assertSame( array(), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array(), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 	}
 }

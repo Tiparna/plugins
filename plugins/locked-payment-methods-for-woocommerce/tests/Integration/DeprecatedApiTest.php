@@ -6,7 +6,6 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
@@ -19,7 +18,7 @@ final class DeprecatedApiTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::FULL_ACCESS_ROLES, Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_full_access_user_roles', 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles' );
 
 	public static function hook_tags(): array {
 		return array(
@@ -41,8 +40,8 @@ final class DeprecatedApiTest extends TestCase {
 
 	#[Before]
 	protected function store_the_settings(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod' ) );
-		update_option( Options::FULL_ACCESS_ROLES, array( 'shop_manager' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod' ) );
+		update_option( 'tiparna_lpmwc_full_access_user_roles', array( 'shop_manager' ) );
 	}
 
 	public function test_the_v1_getters_answer_from_the_plugin_header(): void {
@@ -147,7 +146,7 @@ final class DeprecatedApiTest extends TestCase {
 	}
 
 	public function test_with_woocommerce_inactive_v1s_role_check_answers_locked_for_a_full_access_user(): void {
-		$request = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); add_filter( "pre_option_' . Options::UNLOCK_VIA_USER_ROLES . '", static fn (): string => "yes" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ) );', '--skip-plugins=woocommerce' );
+		$request = self::request( 'add_filter( "deprecated_function_trigger_error", "__return_false" ); add_filter( "pre_option_tiparna_lpmwc_unlock_via_user_roles", static fn (): string => "yes" ); echo wp_json_encode( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ) );', '--skip-plugins=woocommerce' );
 
 		self::assertSame( 0, $request['status'], $request['output'] );
 		self::assertSame( 'true', $request['last'], $request['output'] );
@@ -158,12 +157,12 @@ final class DeprecatedApiTest extends TestCase {
 		$checks = 'add_filter( "deprecated_function_trigger_error", "__return_false" ); echo wp_json_encode( array( dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_user_roles( "cod", ' . self::$users['customer'] . ' ), dws_lpmwc_check_payment_method_access_via_user_meta( "cod", ' . self::$users['shop_manager'] . ' ), dws_lpmwc_check_payment_method_access_via_user_meta( "cod", ' . self::$users['customer'] . ' ) ) );';
 
 		try {
-			update_option( Options::UNLOCK_VIA_USER_ROLES, 'yes' );
-			update_option( Options::UNLOCK_VIA_USER_PROFILES, 'yes' );
+			update_option( 'tiparna_lpmwc_unlock_via_user_roles', 'yes' );
+			update_option( 'tiparna_lpmwc_unlock_via_user_profiles', 'yes' );
 			$on = self::request( $checks );
 
-			update_option( Options::UNLOCK_VIA_USER_ROLES, 'no' );
-			update_option( Options::UNLOCK_VIA_USER_PROFILES, 'no' );
+			update_option( 'tiparna_lpmwc_unlock_via_user_roles', 'no' );
+			update_option( 'tiparna_lpmwc_unlock_via_user_profiles', 'no' );
 			$off = self::request( $checks );
 
 			dws_lpmwc_check_payment_method_access_via_user_roles( 'cod', self::$users['customer'] );

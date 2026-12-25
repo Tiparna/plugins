@@ -99,7 +99,7 @@ final class MultisiteTest extends TestCase {
 
 		try {
 			$user = self::create_user( 'lpm-multisite-profile', 'subscriber' );
-			update_blog_option( $site_id, Options::LOCKED_METHODS, array( 'cod' ) );
+			update_blog_option( $site_id, 'tiparna_lpmwc_locked_payment_methods', array( 'cod' ) );
 			wp_set_current_user( 1 );
 
 			switch_to_blog( $site_id );

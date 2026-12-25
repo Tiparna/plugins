@@ -19,7 +19,7 @@ final class PartialDeployTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::DELETE_DATA );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', Options::DELETE_DATA );
 
 	protected const string NOTICE = 'Locked Payment Methods for WooCommerce is missing some of its files, so every locked payment method stays hidden from every customer until the plugin is reinstalled.';
 
@@ -53,7 +53,7 @@ final class PartialDeployTest extends TestCase {
 
 	#[Before]
 	protected function lock_cash_on_delivery(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod' ) );
 	}
 
 	public static function missing_build_files(): array {

@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
@@ -33,7 +32,7 @@ final class OrderStrategyTest extends TestCase {
 
 	protected const string FORM = 'tiparna_lpmwc_order';
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_ORDERS );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_orders' );
 
 	protected static OrderStrategy $strategy;
 
@@ -57,7 +56,7 @@ final class OrderStrategyTest extends TestCase {
 
 	#[Before]
 	protected function lock_the_methods(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'bacs' ) );
 	}
 
 	#[After]
@@ -68,10 +67,10 @@ final class OrderStrategyTest extends TestCase {
 	}
 
 	public function test_the_strategy_loads_only_while_its_switch_is_on_as_v1s_did(): void {
-		delete_option( Options::UNLOCK_VIA_ORDERS );
+		delete_option( 'tiparna_lpmwc_unlock_via_orders' );
 		self::assertFalse( OrderStrategy::should_load() );
 
-		update_option( Options::UNLOCK_VIA_ORDERS, 'yes' );
+		update_option( 'tiparna_lpmwc_unlock_via_orders', 'yes' );
 		self::assertTrue( OrderStrategy::should_load() );
 	}
 

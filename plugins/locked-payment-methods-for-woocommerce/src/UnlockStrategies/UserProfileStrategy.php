@@ -100,7 +100,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return Options::get_bool( Options::UNLOCK_VIA_USER_PROFILES );
+		return Options::get_bool( 'tiparna_lpmwc_unlock_via_user_profiles' );
 	}
 
 	/**
