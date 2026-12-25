@@ -248,11 +248,8 @@ final class RestRoutes implements ComponentInterface {
 				'comment_meta'    => array( Comments::META_PRIVATE => $private ? 'yes' : 'no' ),
 			)
 		);
-		if ( \is_null( $comment_id ) ) {
-			return new \WP_Error( 'tiparna_ic_not_stored', __( 'The internal comment could not be stored. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
-		}
 
-		return $this->respond( $post_id, 201 );
+		return is_wp_error( $comment_id ) ? $comment_id : $this->respond( $post_id, 201 );
 	}
 
 	/**

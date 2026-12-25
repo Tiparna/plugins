@@ -288,7 +288,9 @@ function dws_ic_is_selected_post_type( ?int $post_id = null ): bool {
  */
 function dws_ic_create_internal_comment( array $args = array(), ?WP_User $author = null ): ?int {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_ic_create_internal_comment()' );
-	return tiparna_ic_create_internal_comment( $args, $author );
+	$comment_id = tiparna_ic_create_internal_comment( $args, $author );
+
+	return is_int( $comment_id ) ? $comment_id : null;
 }
 
 /**

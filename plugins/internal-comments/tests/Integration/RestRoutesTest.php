@@ -101,6 +101,21 @@ final class RestRoutesTest extends TestCase {
 		}
 	}
 
+	// The meta box shows the reason, which would otherwise read as a fault to try again.
+	public function test_a_comment_the_plugin_does_not_store_is_reported_with_its_reason(): void {
+		$drops_type = static fn ( array $data ): array => \array_diff_key( $data, array( 'comment_type' => null ) );
+		add_filter( 'internal_comments/internal_comment/creation_data', $drops_type );
+
+		try {
+			$response = $this->create( 'administrator', $this->post, array( 'content' => 'Dropped' ) );
+		} finally {
+			remove_filter( 'internal_comments/internal_comment/creation_data', $drops_type );
+		}
+
+		self::assertSame( 500, $response->get_status() );
+		self::assertSame( 'tiparna_ic_invalid_type', $response->as_error()?->get_error_code() );
+	}
+
 	// A request for a private comment the site no longer allows is refused rather than stored for every reader.
 	public function test_a_comment_is_private_only_where_the_site_allows_it(): void {
 		$allowed = $this->create( 'administrator', $this->post, $this->private_request( 'Private', true ) );

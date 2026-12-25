@@ -65,7 +65,7 @@ function tiparna_ic_is_selected_post_type( ?int $post_id = null ): bool {
 }
 
 /**
- * Stores an internal comment by an author, the current user by default, and returns its id, or null when it could not be stored, a filter took its type from it or its parent is not an internal comment of its post.
+ * Stores an internal comment by an author, the current user by default, and returns its id, or an error that says why it is not stored: a filter took its type from it, its parent is not an internal comment of its post, or WordPress could not store the comment or that it is private.
  *
  * @api
  *
@@ -75,9 +75,9 @@ function tiparna_ic_is_selected_post_type( ?int $post_id = null ): bool {
  * @param   array<string, mixed> $args   Optional. The comment's fields, as wp_insert_comment() takes them unslashed, and its comment_meta. Default is an empty comment on the current post.
  * @param   WP_User|null         $author Optional. The comment's author. Default is the current user.
  *
- * @return  int|null
+ * @return  int|WP_Error
  */
-function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $author = null ): ?int {
+function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $author = null ): int|WP_Error {
 	$author = $author ?? wp_get_current_user();
 	$data   = array(
 		'comment_type'     => Comments::TYPE,
@@ -114,7 +114,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 	 */
 	$data = apply_filters( 'internal_comments/internal_comment/creation_data', $data );
 	if ( Comments::TYPE !== ( $data['comment_type'] ?? null ) ) { // WordPress would store it as an ordinary, approved comment, on no post where a callback returned nothing.
-		return null;
+		return new WP_Error( 'tiparna_ic_invalid_type', __( 'The internal comment was not posted, because other code on this site changed its type.', 'internal-comments' ) );
 	}
 
 	// A reply under anything but an internal comment of its own post shows in no thread and takes its privacy from that parent, while '' and false mean no parent.
@@ -122,21 +122,21 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 	$parent_id = in_array( $parent, array( '', false ), true ) ? 0 : filter_var( $parent, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
 	$post_id   = filter_var( $data['comment_post_ID'] ?? 0, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
 	if ( 0 !== $parent_id && ( is_null( $parent_id ) || is_null( $post_id ) || ! Comments::is_valid_parent( $parent_id, $post_id ) ) ) {
-		return null;
+		return new WP_Error( 'tiparna_ic_invalid_parent', __( 'The comment you are replying to is not one of this item\'s internal comments.', 'internal-comments' ) );
 	}
 
 	$data['comment_parent'] = $parent_id;
 
 	$comment_id = wp_insert_comment( wp_slash( $data ) ); // @phpstan-ignore argument.type (The fields pass through public filters, which wp_insert_comment() accepts in any shape.)
 	if ( false === $comment_id ) {
-		return null;
+		return new WP_Error( 'tiparna_ic_not_stored', __( 'The internal comment could not be stored. Please try again.', 'internal-comments' ) );
 	}
 
 	// WordPress stores a comment's meta after the comment and reports no failure of it.
 	$meta = $data['comment_meta'] ?? array();
 	if ( is_array( $meta ) && true === filter_var( $meta[ Comments::META_PRIVATE ] ?? null, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE ) && ! Comments::is_marked_private( $comment_id ) ) {
 		wp_delete_comment( $comment_id, true );
-		return null;
+		return new WP_Error( 'tiparna_ic_privacy_not_stored', __( 'The internal comment was not posted, because it could not be stored as private. Please try again.', 'internal-comments' ) );
 	}
 
 	return $comment_id;
