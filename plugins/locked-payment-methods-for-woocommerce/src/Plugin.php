@@ -73,14 +73,14 @@ final class Plugin {
 	);
 
 	/**
-	 * The plugin's stored data by kind, which uninstall and deactivation read.
+	 * The plugin's stored data by kind, which uninstall and deactivation read beside the names the framework adds itself.
 	 *
 	 * It also covers the grants on Groups groups and WooCommerce Memberships plans, and what v1 stored under its own names.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, network_options: list<non-empty-string>, capabilities: list<non-empty-string>, scheduled_hooks: list<non-empty-string>, as_groups: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, capabilities: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
 		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-wc-lpm_' ),
@@ -90,10 +90,7 @@ final class Plugin {
 		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
 		'user_meta_global_prefixes' => array( self::PREFIX . '_', 'dws_wc_lpm_grant_access_' ),
 		'user_meta_global'          => array( '_locked_payment_methods_for_woocommerce_admin_notices' ),
-		'network_options'           => array( 'tiparna_lpmwc_network_notices' ),
 		'capabilities'              => array( Capabilities::UNLOCK_VIA_USER_PROFILES, Capabilities::UNLOCK_VIA_ORDERS, Capabilities::UNLOCK_VIA_GROUPS, Capabilities::UNLOCK_VIA_WC_MEMBERSHIPS, ...Capabilities::V1_NAMES ),
-		'scheduled_hooks'           => array( 'locked_payment_methods_for_woocommerce/migration/run' ),
-		'as_groups'                 => array( self::PREFIX ),
 	);
 
 	/**
