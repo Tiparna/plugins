@@ -10,16 +10,19 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling
 
 #[CoversNothing]
 final class DeactivationTest extends TestCase {
+	// The migration runner's hook, which the framework adds to every footprint, and the plugin's own.
+	protected const array HOOKS = array( 'linked_orders_for_woocommerce/migration/run', ...( Plugin::FOOTPRINT['scheduled_hooks'] ?? array() ) );
+
 	#[After]
 	protected function unschedule_hooks(): void {
-		foreach ( Plugin::FOOTPRINT['scheduled_hooks'] as $hook ) {
+		foreach ( self::HOOKS as $hook ) {
 			tiparna_lowc_plugin()->scheduler->unschedule_hook( $hook );
 		}
 	}
 
-	public function test_deactivation_unschedules_every_hook_of_the_footprint(): void {
+	public function test_deactivation_unschedules_the_frameworks_hook_and_every_hook_of_the_footprint(): void {
 		$scheduler = tiparna_lowc_plugin()->scheduler;
-		$hooks     = \array_map( static fn ( string $hook ): ScheduledHook => new ScheduledHook( $hook ), Plugin::FOOTPRINT['scheduled_hooks'] );
+		$hooks     = \array_map( static fn ( string $hook ): ScheduledHook => new ScheduledHook( $hook ), self::HOOKS );
 		foreach ( $hooks as $hook ) {
 			self::assertTrue( $scheduler->enqueue( $hook ) );
 		}

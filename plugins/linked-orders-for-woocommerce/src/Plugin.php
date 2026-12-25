@@ -68,26 +68,21 @@ final class Plugin {
 	);
 
 	/**
-	 * The plugin's stored data by kind, which uninstall and deactivation read.
+	 * The plugin's stored data by kind, which uninstall and deactivation read beside the names the framework adds itself.
 	 *
 	 * It also covers what v1 stored under its own names.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, network_options: list<non-empty-string>, capabilities: list<non-empty-string>, scheduled_hooks: list<non-empty-string>, as_groups: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_global: list<non-empty-string>, capabilities: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
-		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-lowc_' ),
-		'options'                   => array( 'linked_orders_for_woocommerce_version', 'linked_orders_for_woocommerce_original_version', '_linked_orders_for_woocommerce_admin_notices' ),
-		'meta_prefixes'             => array( 'order' => array( '_' . self::PREFIX . '_', '_dws_lo_' ) ),
-		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
-		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
-		'user_meta_global'          => array( '_linked_orders_for_woocommerce_admin_notices' ),
-		'network_options'           => array( 'tiparna_lowc_network_notices' ),
-		'capabilities'              => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, ...Capabilities::V1_NAMES ),
-		'scheduled_hooks'           => array( 'linked_orders_for_woocommerce/migration/run' ),
-		'as_groups'                 => array( self::PREFIX ),
+		'option_prefixes'  => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'dws-lowc_' ),
+		'options'          => array( 'linked_orders_for_woocommerce_version', 'linked_orders_for_woocommerce_original_version', '_linked_orders_for_woocommerce_admin_notices' ),
+		'meta_prefixes'    => array( 'order' => array( '_' . self::PREFIX . '_', '_dws_lo_' ) ),
+		'user_meta_global' => array( '_linked_orders_for_woocommerce_admin_notices' ),
+		'capabilities'     => array( Capabilities::CREATE_LINKED_CHILDREN, Capabilities::SEE_ORDER_LINKS, Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN, ...Capabilities::V1_NAMES ),
 	);
 
 	/**
