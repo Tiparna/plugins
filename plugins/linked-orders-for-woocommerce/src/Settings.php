@@ -66,67 +66,60 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 */
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
-		// v1's group titles.
-		$titles      = array(
-			'general' => __( 'General settings', 'linked-orders-for-woocommerce' ),
-			'plugin'  => __( 'Plugin settings', 'linked-orders-for-woocommerce' ),
-		);
-		$definitions = array(
-			Options::MAX_DEPTH    => array(
-				'title'             => __( 'Maximum linked orders depth', 'linked-orders-for-woocommerce' ),
-				'type'              => 'number',
-				'custom_attributes' => array(
-					'min'  => (string) Options::MAX_DEPTH_LOWEST,
-					'max'  => (string) Options::MAX_DEPTH_HIGHEST,
-					'step' => '1',
-				),
-				'default'           => Options::DEFAULTS[ Options::MAX_DEPTH ],
-				'placeholder'       => Options::DEFAULTS[ Options::MAX_DEPTH ],
-				'desc'              => __( 'How many levels of children an order can have below it, such as 2 for children and grandchildren.', 'linked-orders-for-woocommerce' ),
-			),
-			Options::AUTOCOMPLETE => array(
-				'title'   => __( 'Autocomplete descendant orders', 'linked-orders-for-woocommerce' ),
-				'type'    => 'checkbox',
-				'desc'    => __( 'Set every descendant of an order to completed when the order is completed, except trashed, cancelled and refunded ones', 'linked-orders-for-woocommerce' ),
-				'default' => Options::DEFAULTS[ Options::AUTOCOMPLETE ],
-			),
-			Options::DELETE_DATA  => array(
-				'title'   => __( 'Remove all data on uninstallation', 'linked-orders-for-woocommerce' ),
-				'type'    => 'checkbox',
-				'desc'    => __( 'Delete the plugin\'s settings and the links between orders when it is uninstalled, which cannot be undone', 'linked-orders-for-woocommerce' ),
-				'default' => Options::DEFAULTS[ Options::DELETE_DATA ],
-			),
-		);
-
-		$fields = array();
-		foreach ( Options::V1_SETTINGS as $group => $keys ) {
-			/**
-			 * Filters a group's fields, keyed by their v1 ids.
-			 *
-			 * @since       1.0.0
-			 * @version     2.0.0
-			 * @deprecated  2.0.0 Use woocommerce_get_settings_advanced.
-			 *
-			 * @param       array<string, Field> $fields The group's fields.
-			 */
-			$group_fields = apply_filters_deprecated( "linked_orders_for_woocommerce/{$group}_settings/get_group_fields", array( \array_map( static fn ( string $key ): array => $definitions[ $key ], $keys ) ), '2.0.0', 'woocommerce_get_settings_advanced' );
-
-			$fields[] = array(
+		return array(
+			array(
 				'type'  => 'title',
-				'id'    => "tiparna_lowc_$group",
-				'title' => $titles[ $group ],
-			);
-			foreach ( $group_fields as $id => $field ) {
-				$fields[] = array( 'id' => $keys[ $id ] ?? "tiparna_lowc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
-			}
-
-			$fields[] = array(
+				'id'    => 'tiparna_lowc_general',
+				'title' => __( 'General settings', 'linked-orders-for-woocommerce' ),
+			),
+			...self::filter_v1_fields(
+				'general',
+				array(
+					Options::prepare_field(
+						array(
+							'type'  => 'number',
+							'id'    => 'tiparna_lowc_max_depth',
+							'title' => __( 'Maximum linked orders depth', 'linked-orders-for-woocommerce' ),
+							'desc'  => __( 'How many levels of children an order can have below it, such as 2 for children and grandchildren.', 'linked-orders-for-woocommerce' ),
+						)
+					),
+					Options::prepare_field(
+						array(
+							'type'  => 'checkbox',
+							'id'    => 'tiparna_lowc_autocomplete_descendants',
+							'title' => __( 'Autocomplete descendant orders', 'linked-orders-for-woocommerce' ),
+							'desc'  => __( 'Set every descendant of an order to completed when the order is completed, except trashed, cancelled and refunded ones', 'linked-orders-for-woocommerce' ),
+						)
+					),
+				)
+			),
+			array(
 				'type' => 'sectionend',
-				'id'   => "tiparna_lowc_$group",
-			);
-		}
-
-		return $fields;
+				'id'   => 'tiparna_lowc_general',
+			),
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_lowc_plugin',
+				'title' => __( 'Plugin settings', 'linked-orders-for-woocommerce' ),
+			),
+			...self::filter_v1_fields(
+				'plugin',
+				array(
+					Options::prepare_field(
+						array(
+							'type'  => 'checkbox',
+							'id'    => Options::DELETE_DATA,
+							'title' => __( 'Remove all data on uninstallation', 'linked-orders-for-woocommerce' ),
+							'desc'  => __( 'Delete the plugin\'s settings and the links between orders when it is uninstalled, which cannot be undone', 'linked-orders-for-woocommerce' ),
+						)
+					),
+				)
+			),
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_lowc_plugin',
+			),
+		);
 	}
 
 	// endregion
@@ -164,6 +157,50 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 		}
 
 		return $meta;
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns a group's fields through v1's filter on them, which receives them by their v1 ids, and a setting v1 did not have by its option.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $group  The group.
+	 * @param   list<Field> $fields The group's fields.
+	 *
+	 * @return  list<Field>
+	 */
+	protected static function filter_v1_fields( string $group, array $fields ): array {
+		$names = Migrations::V1_SETTINGS[ $group ] ?? array();
+		$keyed = array();
+		foreach ( $fields as $field ) {
+			$id           = \array_search( $field['id'], $names, true );
+			$id           = \is_string( $id ) ? $id : $field['id'];
+			$names[ $id ] = $field['id'];
+			$keyed[ $id ] = $field;
+		}
+
+		/**
+		 * Filters a group's fields, keyed by their v1 ids.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use woocommerce_get_settings_advanced.
+		 *
+		 * @param       array<string, Field> $keyed The group's fields.
+		 */
+		$filtered = apply_filters_deprecated( "linked_orders_for_woocommerce/{$group}_settings/get_group_fields", array( $keyed ), '2.0.0', 'woocommerce_get_settings_advanced' );
+
+		$fields = array();
+		foreach ( $filtered as $id => $field ) {
+			$fields[] = array( 'id' => $names[ $id ] ?? "tiparna_lowc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
+		}
+
+		return $fields;
 	}
 
 	// endregion

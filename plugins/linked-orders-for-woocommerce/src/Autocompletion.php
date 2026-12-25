@@ -58,7 +58,7 @@ final class Autocompletion implements ComponentInterface {
 	 */
 	public function complete_descendants( int $order_id ): void {
 		// Completing a descendant fires this hook again, so an order a pass in progress covers starts no pass of its own.
-		if ( isset( $this->covered[ $order_id ] ) || ! Options::get_bool( Options::AUTOCOMPLETE ) ) {
+		if ( isset( $this->covered[ $order_id ] ) || ! Options::get_bool( 'tiparna_lowc_autocomplete_descendants' ) ) {
 			return;
 		}
 

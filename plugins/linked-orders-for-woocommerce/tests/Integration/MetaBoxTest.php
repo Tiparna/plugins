@@ -25,7 +25,7 @@ final class MetaBoxTest extends TestCase {
 	use RegistersOrderTypeTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth' );
 
 	#[Before]
 	protected function log_in(): void {
@@ -82,7 +82,7 @@ final class MetaBoxTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_the_box_shows_the_parent_the_children_and_the_button_to_add_a_child( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		update_option( Options::MAX_DEPTH, '2' );
+		update_option( 'tiparna_lowc_max_depth', '2' );
 		$root  = $this->create_order();
 		$order = $this->create_order();
 		$child = $this->create_order();

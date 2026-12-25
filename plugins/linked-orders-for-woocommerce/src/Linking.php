@@ -290,7 +290,7 @@ final class Linking {
 	 * @return  int
 	 */
 	public static function get_max_depth(): int {
-		return Options::get_int( Options::MAX_DEPTH );
+		return Options::get_int( 'tiparna_lowc_max_depth' );
 	}
 
 	/**

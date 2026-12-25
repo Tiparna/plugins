@@ -2,56 +2,24 @@
 
 namespace Tiparna\LinkedOrders;
 
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Settings\Forms;
+
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Names the plugin's stored settings, their defaults and the setting each of v1's settings fields moved to, and reads them.
+ * Lists the plugin's stored settings by the type each reads as, and reads them.
+ *
+ * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
  *
  * @since   2.0.0
  * @version 2.0.0
+ *
+ * @phpstan-import-type Field from Forms
+ *
+ * @phpstan-type Name key-of<self::SETTINGS['bool']>|key-of<self::SETTINGS['int']>
  */
 final class Options {
 	// region FIELDS AND CONSTANTS
-
-	/**
-	 * The option that holds the deepest level a linked order can be created at, where root orders are level 0.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string MAX_DEPTH = 'tiparna_lowc_max_depth';
-
-	/**
-	 * The lowest maximum depth the setting takes, which a lower stored number reads as.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     int
-	 */
-	public const int MAX_DEPTH_LOWEST = 1;
-
-	/**
-	 * The highest maximum depth the setting takes, which a higher stored number reads as.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     int
-	 */
-	public const int MAX_DEPTH_HIGHEST = 99;
-
-	/**
-	 * The option that holds 'yes' where completing an order completes its descendants.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string AUTOCOMPLETE = 'tiparna_lowc_autocomplete_descendants';
 
 	/**
 	 * The option that holds 'yes' where the site consents to uninstall removing the plugin's data.
@@ -64,34 +32,24 @@ final class Options {
 	public const string DELETE_DATA = 'tiparna_lowc_delete_data';
 
 	/**
-	 * The default of each option, the value v1 stored as its default, in the form the option stores it.
+	 * Each setting's option by the type it reads as, with its default, which v1 stored too, in the form the option stores it and the limits of a number that has any.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array<string, string>
+	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, int: array<string, array{default: numeric-string, min?: int, max?: int}>}
 	 */
-	public const array DEFAULTS = array(
-		self::MAX_DEPTH    => '1',
-		self::AUTOCOMPLETE => 'no',
-		self::DELETE_DATA  => 'no',
-	);
-
-	/**
-	 * The option of each of v1's settings fields, by v1's group and field id, in the order the settings section shows them.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     array<string, array<string, string>>
-	 */
-	public const array V1_SETTINGS = array(
-		'general' => array(
-			'max-depth'                => self::MAX_DEPTH,
-			'autocomplete-descendants' => self::AUTOCOMPLETE,
+	public const array SETTINGS = array(
+		'bool' => array(
+			'tiparna_lowc_autocomplete_descendants' => array( 'default' => 'no' ),
+			self::DELETE_DATA                       => array( 'default' => 'no' ),
 		),
-		'plugin'  => array(
-			'remove-data-uninstall' => self::DELETE_DATA,
+		'int'  => array(
+			'tiparna_lowc_max_depth' => array(
+				'default' => '1',
+				'min'     => 1,
+				'max'     => 99,
+			),
 		),
 	);
 
@@ -112,116 +70,95 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns an option as a boolean, which reads checkbox values such as 'yes' and 'no', through v1's validation and value filter for a setting v1 had.
+	 * Returns whether a setting is on, or its default where its option holds neither yes nor no, through v1's filter on its value.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $key The option's key.
+	 * @param   key-of<self::SETTINGS['bool']> $name The setting's option.
 	 *
 	 * @return  bool
 	 */
-	public static function get_bool( string $key ): bool {
-		return \filter_var( self::read( $key ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ] ?? null, \FILTER_VALIDATE_BOOL );
+	public static function get_bool( string $name ): bool {
+		return self::validate_bool( $name, self::read( $name ) );
 	}
 
 	/**
-	 * Returns an option as an integer, through v1's validation and value filter for a setting v1 had.
+	 * Returns a setting's number within its limits, or its default where its option holds no whole number, through v1's filter on its value, which can go beyond the limits.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $key The option's key.
+	 * @param   key-of<self::SETTINGS['int']> $name The setting's option.
 	 *
 	 * @return  int
 	 */
-	public static function get_int( string $key ): int {
-		return \filter_var( self::read( $key ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ] ?? null, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+	public static function get_int( string $name ): int {
+		return \filter_var( self::read( $name ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) self::SETTINGS['int'][ $name ]['default'];
 	}
 
 	/**
-	 * Returns a setting's group without its '-settings' suffix, its field id and its option, or null for a group v1 did not have.
-	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/max-depth', and a field an extension adds to a group lives in the option tiparna_lowc_{group}_{field}.
+	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
-	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
+	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
+	 * @param   mixed                          $value The value, or null for none.
 	 *
-	 * @return  array{group: string, field: string, key: string}|null
+	 * @return  bool
 	 */
-	public static function find_v1_setting( string $field_id, ?string $group ): ?array {
-		if ( \is_null( $group ) ) {
-			$parts = \explode( '/', $field_id, 2 );
-			if ( 2 !== \count( $parts ) ) {
-				return null;
-			}
-
-			list( $group, $field_id ) = $parts;
-		}
-
-		$group = \str_ends_with( $group, '-settings' ) ? \substr( $group, 0, -9 ) : $group;
-		return isset( self::V1_SETTINGS[ $group ] ) ? array(
-			'group' => $group,
-			'field' => $field_id,
-			'key'   => self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_lowc_{$group}_$field_id",
-		) : null;
+	public static function validate_bool( string $name, mixed $value ): bool {
+		$default = self::SETTINGS['bool'][ $name ]['default'];
+		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
 	}
 
 	/**
-	 * Returns a setting's value as v1's settings read it: validated, through its group's filter, then through v1's section filter when the group is null, or null for a group v1 did not have.
-	 *
-	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it. The plugin's own reads of v1's settings pass through here too, so v1's callbacks keep changing what it does until the next major removes v1's filters.
+	 * Returns a value as a number within the setting's limits, or the setting's default where it is no whole number.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
-	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
+	 * @param   key-of<self::SETTINGS['int']> $name  The setting's option.
+	 * @param   mixed                         $value The value, or null for none.
 	 *
-	 * @return  mixed
+	 * @return  int
 	 */
-	public static function read_setting( string $field_id, ?string $group ): mixed {
-		$setting     = self::find_v1_setting( $field_id, $group );
-		$key         = $setting['key'] ?? null;
-		$replacement = match ( $key ) {
-			null            => 'get_option',
-			self::MAX_DEPTH => 'linked_orders_for_woocommerce/node/can_create_child',
-			default         => "option_$key",
-		};
+	public static function validate_int( string $name, mixed $value ): int {
+		$setting = self::SETTINGS['int'][ $name ];
+		return \min( \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) $setting['default'], $setting['min'] ), $setting['max'] );
+	}
 
-		$value = null;
-		if ( ! \is_null( $setting ) ) {
-			/**
-			 * Filters a setting's validated value.
-			 *
-			 * @since       1.0.0
-			 * @version     2.0.0
-			 * @deprecated  2.0.0 Use the hook the deprecation notice names.
-			 *
-			 * @param       mixed  $value    The validated value.
-			 * @param       string $field_id The field's v1 id.
-			 */
-			$value = apply_filters_deprecated( "linked_orders_for_woocommerce/{$setting['group']}_settings/get_validated_option_value", array( self::validate_setting( get_option( $setting['key'], null ), $setting['key'] ), $setting['field'] ), '2.0.0', $replacement );
+	/**
+	 * Returns each setting's default in the form its option stores it, by option.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<Name, string>
+	 */
+	public static function get_defaults(): array {
+		return \array_map( static fn ( array $setting ): string => $setting['default'], \array_merge( ...\array_values( self::SETTINGS ) ) );
+	}
+
+	/**
+	 * Returns a setting's field with what the list holds: its default and, for a number, its limits, the step of a whole number and the default as placeholder, since an emptied number reads as its default.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   Field&array{id: Name} $field The field, whose id is the setting's option.
+	 *
+	 * @return  Field
+	 */
+	public static function prepare_field( array $field ): array {
+		$number = self::SETTINGS['int'][ $field['id'] ] ?? null;
+		if ( ! \is_null( $number ) ) {
+			$field['custom_attributes'] = \array_diff_key( $number, array( 'default' => null ) ) + array( 'step' => 1 ) + ( $field['custom_attributes'] ?? array() );
+			$field['placeholder']     ??= $number['default'];
 		}
 
-		if ( ! \is_null( $group ) ) {
-			return $value;
-		}
-
-		/**
-		 * Filters the validated value of a setting read through the section, after its group's filter, or null for an id no group maps.
-		 *
-		 * @since       1.0.0
-		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use the hook the deprecation notice names.
-		 *
-		 * @param       mixed  $value    The validated value.
-		 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
-		 */
-		return apply_filters_deprecated( 'linked_orders_for_woocommerce/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', $replacement );
+		return array( 'default' => \array_column( self::SETTINGS, $field['id'] )[0]['default'] ) + $field;
 	}
 
 	/**
@@ -230,32 +167,59 @@ final class Options {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @param   string $name  The setting's option.
 	 * @param   mixed  $value The value to validate.
-	 * @param   string $key   The setting's option.
 	 *
 	 * @return  mixed
 	 */
-	public static function validate_setting( mixed $value, string $key ): mixed {
-		return match ( $key ) {
-			self::MAX_DEPTH                       => \min( \max( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) self::DEFAULTS[ $key ], self::MAX_DEPTH_LOWEST ), self::MAX_DEPTH_HIGHEST ),
-			self::AUTOCOMPLETE, self::DELETE_DATA => \filter_var( $value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( self::DEFAULTS[ $key ], \FILTER_VALIDATE_BOOL ),
-			default                               => $value,
+	public static function validate( string $name, mixed $value ): mixed {
+		return match ( true ) {
+			isset( self::SETTINGS['bool'][ $name ] ) => self::validate_bool( $name, $value ),
+			isset( self::SETTINGS['int'][ $name ] )  => self::validate_int( $name, $value ),
+			default                                  => $value,
 		};
 	}
 
 	/**
-	 * Returns what replaces a v1 read of a setting's option, for the read's deprecation notice.
+	 * Returns the value of one of v1's settings, or of a field an extension added to v1's groups, validated and through v1's filter on its group.
 	 *
-	 * @since       2.0.0
-	 * @version     2.0.0
-	 * @deprecated  2.0.0
+	 * @since   2.0.0
+	 * @version 2.0.0
 	 *
-	 * @param       string|null $key The setting's option, or null for an id v1 had no setting for.
+	 * @param   array{group: string, field: string, name: string} $setting The setting, as Migrations::find_v1_setting() returns it.
 	 *
-	 * @return      string
+	 * @return  mixed
 	 */
-	public static function get_v1_read_replacement( ?string $key ): string {
-		return \is_null( $key ) ? 'get_option()' : "get_option() on $key";
+	public static function read_v1_setting( array $setting ): mixed {
+		/**
+		 * Filters a setting's validated value.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use the hook the deprecation notice names.
+		 *
+		 * @param       mixed  $value    The validated value.
+		 * @param       string $field_id The field's v1 id.
+		 */
+		return apply_filters_deprecated( "linked_orders_for_woocommerce/{$setting['group']}_settings/get_validated_option_value", array( self::validate( $setting['name'], get_option( $setting['name'], null ) ), $setting['field'] ), '2.0.0', self::get_v1_filter_replacement( $setting['name'] ) );
+	}
+
+	/**
+	 * Returns the hook that replaces v1's filters on a setting's value, for their deprecation notices.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string|null $name The setting's option, or null for an id v1 had no setting for.
+	 *
+	 * @return  string
+	 */
+	public static function get_v1_filter_replacement( ?string $name ): string {
+		return match ( $name ) {
+			null                     => 'get_option',
+			'tiparna_lowc_max_depth' => 'linked_orders_for_woocommerce/node/can_create_child',
+			default                  => "option_$name",
+		};
 	}
 
 	// endregion
@@ -263,24 +227,24 @@ final class Options {
 	// region HELPERS
 
 	/**
-	 * Returns an option's value, which for a setting v1 had passes through v1's validation and its group's filter, as v1's reads did.
+	 * Returns a setting's validated value, which for a setting v1 had passes v1's filter, so v1's callbacks keep changing what the plugin does until the next major removes v1's filters.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $key The option's key.
+	 * @param   Name $name The setting's option.
 	 *
 	 * @return  mixed
 	 */
-	protected static function read( string $key ): mixed {
-		foreach ( self::V1_SETTINGS as $group => $keys ) {
-			$field_id = \array_search( $key, $keys, true );
-			if ( \is_string( $field_id ) ) {
-				return self::read_setting( $field_id, $group );
+	protected static function read( string $name ): mixed {
+		foreach ( Migrations::V1_SETTINGS as $group => $names ) {
+			$field = \array_search( $name, $names, true );
+			if ( \is_string( $field ) ) {
+				return self::read_v1_setting( \compact( 'group', 'field', 'name' ) );
 			}
 		}
 
-		return get_option( $key, self::DEFAULTS[ $key ] ?? null );
+		return self::validate( $name, get_option( $name, null ) );
 	}
 
 	// endregion

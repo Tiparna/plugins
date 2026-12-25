@@ -14,17 +14,17 @@ final class SettingsApiTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA );
 
 	public static function stored_settings(): array {
 		return array(
-			'depth'             => array( Options::MAX_DEPTH, '3', 'max-depth', 'general', 3 ),
-			'depth-below-one'   => array( Options::MAX_DEPTH, '0', 'max-depth', 'general', 1 ),
-			'autocomplete-on'   => array( Options::AUTOCOMPLETE, 'yes', 'autocomplete-descendants', 'general', true ),
-			'autocomplete-off'  => array( Options::AUTOCOMPLETE, 'no', 'autocomplete-descendants', 'general', false ),
+			'depth'             => array( 'tiparna_lowc_max_depth', '3', 'max-depth', 'general', 3 ),
+			'depth-below-one'   => array( 'tiparna_lowc_max_depth', '0', 'max-depth', 'general', 1 ),
+			'autocomplete-on'   => array( 'tiparna_lowc_autocomplete_descendants', 'yes', 'autocomplete-descendants', 'general', true ),
+			'autocomplete-off'  => array( 'tiparna_lowc_autocomplete_descendants', 'no', 'autocomplete-descendants', 'general', false ),
 			'consent-on'        => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin', true ),
 			'group-with-suffix' => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin-settings', true ),
-			'group-in-field-id' => array( Options::MAX_DEPTH, '5', 'general/max-depth', null, 5 ),
+			'group-in-field-id' => array( 'tiparna_lowc_max_depth', '5', 'general/max-depth', null, 5 ),
 		);
 	}
 
@@ -103,7 +103,7 @@ final class SettingsApiTest extends TestCase {
 	// v1 fired its section filter only for a read through the section, which names the group in the field id. The depth's filters give way to the child-creation decision.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, int $filtered, array $deprecated ): void {
-		update_option( Options::MAX_DEPTH, '2' );
+		update_option( 'tiparna_lowc_max_depth', '2' );
 		$seen    = array();
 		$filters = array(
 			'linked_orders_for_woocommerce/general_settings/get_validated_option_value' => static function ( mixed $value, string $field_id ) use ( &$seen ): mixed {

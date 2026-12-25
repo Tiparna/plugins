@@ -19,7 +19,7 @@ final class SettingsTest extends TestCase {
 
 	protected const string SECTION = 'tiparna-linked-orders';
 
-	protected const array OPTIONS = array( Options::MAX_DEPTH, Options::AUTOCOMPLETE, Options::DELETE_DATA );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA );
 
 	protected static \WC_Settings_Page $advanced;
 
@@ -59,13 +59,14 @@ final class SettingsTest extends TestCase {
 	}
 
 	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first.
-	public function test_each_field_defaults_to_the_value_the_migrations_seed(): void {
-		$fields = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => \array_key_exists( $field['id'] ?? '', Options::DEFAULTS ) );
+	public function test_the_section_has_a_field_for_each_setting_with_the_default_the_migrations_seed(): void {
+		$fields   = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
+		$defaults = \array_column( $fields, 'default', 'id' );
+		$seeded   = Options::get_defaults();
+		\ksort( $defaults );
+		\ksort( $seeded );
 
-		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), \array_column( $fields, 'id' ) );
-		foreach ( $fields as $field ) {
-			self::assertSame( Options::DEFAULTS[ $field['id'] ], $field['default'] ?? null, "The field {$field['id']} defaults to another value than Options::DEFAULTS holds." );
-		}
+		self::assertSame( $seeded, $defaults );
 	}
 
 	public function test_the_section_shows_v1s_two_groups_with_their_defaults(): void {
@@ -76,12 +77,12 @@ final class SettingsTest extends TestCase {
 		$form = $this->render();
 
 		self::assertSame( array( 'General settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $form->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertSame( '1', $form->getElementById( Options::MAX_DEPTH )?->getAttribute( 'value' ) );
-		self::assertSame( '1', $form->getElementById( Options::MAX_DEPTH )?->getAttribute( 'min' ) );
-		self::assertSame( '99', $form->getElementById( Options::MAX_DEPTH )?->getAttribute( 'max' ) );
-		self::assertSame( '1', $form->getElementById( Options::MAX_DEPTH )?->getAttribute( 'placeholder' ) );
-		self::assertSame( 'checkbox', $form->getElementById( Options::AUTOCOMPLETE )?->getAttribute( 'type' ) );
-		self::assertFalse( $form->getElementById( Options::AUTOCOMPLETE )?->hasAttribute( 'checked' ) );
+		self::assertSame( '1', $form->getElementById( 'tiparna_lowc_max_depth' )?->getAttribute( 'value' ) );
+		self::assertSame( '1', $form->getElementById( 'tiparna_lowc_max_depth' )?->getAttribute( 'min' ) );
+		self::assertSame( '99', $form->getElementById( 'tiparna_lowc_max_depth' )?->getAttribute( 'max' ) );
+		self::assertSame( '1', $form->getElementById( 'tiparna_lowc_max_depth' )?->getAttribute( 'placeholder' ) );
+		self::assertSame( 'checkbox', $form->getElementById( 'tiparna_lowc_autocomplete_descendants' )?->getAttribute( 'type' ) );
+		self::assertFalse( $form->getElementById( 'tiparna_lowc_autocomplete_descendants' )?->hasAttribute( 'checked' ) );
 		self::assertSame( 'checkbox', $form->getElementById( Options::DELETE_DATA )?->getAttribute( 'type' ) );
 		self::assertFalse( $form->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 	}
@@ -89,38 +90,38 @@ final class SettingsTest extends TestCase {
 	public function test_the_checkboxes_store_yes_and_no_as_v1s_selects_did(): void {
 		$this->save(
 			array(
-				Options::AUTOCOMPLETE => '1',
-				Options::DELETE_DATA  => '1',
+				'tiparna_lowc_autocomplete_descendants' => '1',
+				Options::DELETE_DATA                    => '1',
 			)
 		);
 
-		self::assertSame( 'yes', get_option( Options::AUTOCOMPLETE ) );
+		self::assertSame( 'yes', get_option( 'tiparna_lowc_autocomplete_descendants' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertTrue( $this->render()->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 
 		$this->save( array() );
 
-		self::assertSame( 'no', get_option( Options::AUTOCOMPLETE ) );
+		self::assertSame( 'no', get_option( 'tiparna_lowc_autocomplete_descendants' ) );
 		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
 	}
 
 	#[DataProvider( 'invalid_depths' )]
 	public function test_a_depth_that_is_not_a_whole_number_from_one_to_ninety_nine_keeps_the_stored_depth( string $posted, string $reason ): void {
-		update_option( Options::MAX_DEPTH, '4' );
+		update_option( 'tiparna_lowc_max_depth', '4' );
 
-		$this->save( array( Options::MAX_DEPTH => $posted ) );
+		$this->save( array( 'tiparna_lowc_max_depth' => $posted ) );
 
-		self::assertSame( '4', get_option( Options::MAX_DEPTH ) );
+		self::assertSame( '4', get_option( 'tiparna_lowc_max_depth' ) );
 		self::assertSame( array( "Maximum linked orders depth was not saved and keeps its previous value. The other changes were saved. $reason" ), $this->errors() );
 	}
 
 	public function test_an_emptied_depth_reads_as_the_default_its_placeholder_shows(): void {
-		update_option( Options::MAX_DEPTH, '4' );
+		update_option( 'tiparna_lowc_max_depth', '4' );
 
-		$this->save( array( Options::MAX_DEPTH => '' ) );
-		$control = $this->render()->getElementById( Options::MAX_DEPTH );
+		$this->save( array( 'tiparna_lowc_max_depth' => '' ) );
+		$control = $this->render()->getElementById( 'tiparna_lowc_max_depth' );
 
-		self::assertSame( '', get_option( Options::MAX_DEPTH ) );
+		self::assertSame( '', get_option( 'tiparna_lowc_max_depth' ) );
 		self::assertSame( 1, Linking::get_max_depth() );
 		self::assertSame( array(), $this->errors() );
 		self::assertSame( '', $control?->getAttribute( 'value' ) );
@@ -128,9 +129,9 @@ final class SettingsTest extends TestCase {
 	}
 
 	public function test_a_whole_depth_of_at_least_one_is_stored(): void {
-		$this->save( array( Options::MAX_DEPTH => ' 3 ' ) );
+		$this->save( array( 'tiparna_lowc_max_depth' => ' 3 ' ) );
 
-		self::assertSame( '3', get_option( Options::MAX_DEPTH ) );
+		self::assertSame( '3', get_option( 'tiparna_lowc_max_depth' ) );
 		self::assertSame( 3, Linking::get_max_depth() );
 	}
 
