@@ -109,14 +109,14 @@ final class ListColumnTest extends TestCase {
 	}
 
 	public function test_the_cell_counts_the_comments_the_user_can_see_and_opens_their_quick_view(): void {
-		$this->comment( 'Open' );
+		$this->comment( 'Reply', array(), $this->comment( 'Open' ) );
 		$this->comment( 'Private', array( Comments::META_PRIVATE => 'yes' ) );
 
 		$admin = $this->cell();
 		wp_set_current_user( self::$users['editor'] );
 		$editor = $this->cell();
 
-		self::assertSame( '2', \trim( (string) $admin->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( '3', \trim( (string) $admin->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertStringContainsString( 'comment_type=tiparna_internal', (string) $admin->querySelector( 'a.post-com-count' )?->getAttribute( 'href' ) );
 		$button  = $admin->querySelector( 'button[popovertarget]' );
 		$popover = $admin->querySelector( '[popover]' );
@@ -125,7 +125,7 @@ final class ListColumnTest extends TestCase {
 		self::assertSame( $popover?->getAttribute( 'id' ), $button?->getAttribute( 'popovertarget' ) );
 		self::assertSame( (string) $this->post, $popover?->getAttribute( 'data-post-id' ) );
 		self::assertStringContainsString( 'no-link', (string) $popover?->getAttribute( 'class' ) ); // WooCommerce opens the order on a click anywhere in its row but inside this class.
-		self::assertSame( '1', \trim( (string) $editor->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( '2', \trim( (string) $editor->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertNull( $editor->querySelector( 'a.post-com-count' ) );
 	}
 

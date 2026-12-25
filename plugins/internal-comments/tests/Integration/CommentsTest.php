@@ -172,6 +172,24 @@ final class CommentsTest extends TestCase {
 		new \Tiparna_IC_Comment( $public );
 	}
 
+	public function test_the_model_answers_for_the_user_it_is_asked_about(): void {
+		$model    = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
+		$stranger = self::create_user( 'ic-comments-stranger', 'subscriber' );
+		$ask      = static fn ( ?int $user ): array => array( $model->is_author( $user ), $model->can_see( $user ), $model->can_edit( $user ), $model->can_trash( $user ), $model->can_edit_author( $user ) );
+
+		$of_stranger = $ask( $stranger );
+		wp_set_current_user( $stranger );
+		$of_admin = $ask( $this->admin );
+		wp_set_current_user( 0 );
+		$authorless = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
+		$of_visitor = $authorless->is_author();
+		wp_delete_user( $stranger );
+
+		self::assertSame( \array_fill( 0, 5, false ), $of_stranger );
+		self::assertSame( \array_fill( 0, 5, true ), $of_admin );
+		self::assertFalse( $of_visitor );
+	}
+
 	public function test_a_trashed_posts_internal_comments_read_from_its_trash_meta(): void {
 		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) );
 		wp_insert_comment( array( 'comment_post_ID' => $this->post ) );

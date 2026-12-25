@@ -14,7 +14,7 @@ final class XmlRpcTest extends TestCase {
 
 	// XML-RPC's wp.getComments returns the comments of any status a user who moderates comments names, so a request defines a constant this process keeps.
 	#[RunInSeparateProcess]
-	public function test_xml_rpc_lists_no_internal_comments(): void {
+	public function test_xml_rpc_lists_no_internal_comments_and_none_another_plugin_leaves_out(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
 		require_once ABSPATH . WPINC . '/class-IXR.php';
 		require_once ABSPATH . WPINC . '/class-wp-xmlrpc-server.php';
@@ -34,28 +34,42 @@ final class XmlRpcTest extends TestCase {
 			),
 			get_user_by( 'id', $admin ) ?: null
 		);
+		wp_insert_comment(
+			array(
+				'comment_post_ID' => $post,
+				'comment_type'    => 'acme_note',
+			)
+		);
 		\define( 'XMLRPC_REQUEST', true );
 		add_filter( 'xmlrpc_enabled', '__return_true' );
+		add_action(
+			'pre_get_comments',
+			static function ( \WP_Comment_Query $query ): void {
+				$query->query_vars['type__not_in'] = array( 'acme_note' );
+			},
+			1
+		);
+		$list = static fn ( string $status ): mixed => new \wp_xmlrpc_server()->wp_getComments(
+			array(
+				1,
+				'ic-xmlrpc-editor',
+				'password',
+				array(
+					'post_id' => $post,
+					'status'  => $status,
+				),
+			)
+		);
 
 		try {
-			$comments = new \wp_xmlrpc_server()->wp_getComments(
-				array(
-					1,
-					'ic-xmlrpc-editor',
-					'password',
-					array(
-						'post_id' => $post,
-						'status'  => Comments::STATUS,
-					),
-				)
-			);
+			$comments = array( $list( Comments::STATUS ), $list( 'approve' ) );
 		} finally {
 			wp_delete_post( $post, true );
 			wp_delete_user( $admin );
 			wp_delete_user( $editor );
 		}
 
-		self::assertSame( array(), $comments );
+		self::assertSame( array( array(), array() ), $comments );
 	}
 
 	// The exclusion that keeps internal comments from XML-RPC's lists must not hide them from the plugin's own queries in the same request.

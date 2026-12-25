@@ -85,6 +85,7 @@ final class RestRoutesTest extends TestCase {
 		$comments = $this->stored_comments();
 		self::assertSame( 201, $response->get_status() );
 		self::assertSame( array( "Bold line\nnext" ), \array_column( $comments, 'comment_content' ) );
+		self::assertFalse( tiparna_ic_is_private_comment( $comments[0] ), 'A comment is private only when the request says so.' );
 		self::assertStringContainsString( 'Bold line', $response->get_data()['html'] ?? '' );
 		self::assertSame( array( 'deprecated:internal_comments/ajax/before_insert_comment', "before:$this->post" ), $this->seen );
 	}
@@ -153,6 +154,7 @@ final class RestRoutesTest extends TestCase {
 	}
 
 	public function test_editing_reads_and_replaces_the_text_of_a_comment_the_user_can_edit(): void {
+		$this->comment( 'Elsewhere', array(), $this->page );
 		$comment = $this->comment( "Raw\ntext" );
 		$extra   = static fn ( array $extra ): array => $extra + array(
 			'comment_meta'    => array( 'tiparna_ic_test' => 'merged' ),
@@ -181,6 +183,8 @@ final class RestRoutesTest extends TestCase {
 		);
 		self::assertSame( 200, $update->get_status() );
 		self::assertSame( 'Changed', get_comment( $comment )?->comment_content );
+		self::assertStringContainsString( 'Changed', $update->get_data()['html'] ?? '' );
+		self::assertStringNotContainsString( 'Elsewhere', $update->get_data()['html'] ?? '' );
 		self::assertSame( 'merged', get_comment_meta( $comment, 'tiparna_ic_test', true ) );
 		self::assertSame( array( 'deprecated:internal_comments/ajax/update_internal_comment_data', 'deprecated:internal_comments/ajax/before_update_comment', 'before:Changed' ), $this->seen );
 		self::assertSame( 403, $this->request( 'editor', 'GET', "/internal-comments/v1/comments/$comment" )->get_status() );
@@ -190,23 +194,38 @@ final class RestRoutesTest extends TestCase {
 		self::assertSame( 'An internal comment cannot be empty.', $empty->as_error()?->get_error_message() );
 	}
 
+	public function test_an_update_wordpress_refuses_is_reported(): void {
+		$comment = $this->comment( 'Before' );
+		$refuse  = static fn (): \WP_Error => new \WP_Error( 'refused' );
+		add_filter( 'wp_update_comment_data', $refuse );
+
+		try {
+			$update = $this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'After' ) );
+		} finally {
+			remove_filter( 'wp_update_comment_data', $refuse );
+		}
+
+		self::assertSame( 500, $update->get_status() );
+		self::assertSame( 'tiparna_ic_not_updated', $update->as_error()?->get_error_code() );
+	}
+
 	public function test_v1s_names_receive_the_comment_and_the_fields_v1_passed_and_add_fields(): void {
 		$comment = $this->comment( 'Before' );
 		$passed  = array();
-		$record  = static function ( array ...$arguments ) use ( &$passed ): array {
+		$record  = static function ( mixed ...$arguments ) use ( &$passed ): array {
 			$passed[ current_filter() ] = $arguments;
 			return array( 'comment_meta' => array( 'tiparna_ic_test' => 'from v1' ) );
 		};
-		$hooks   = \array_slice( self::V1_HOOKS, 1 );
-		foreach ( $hooks as $hook ) {
+		foreach ( self::V1_HOOKS as $hook ) {
 			add_filter( $hook, $record, 10, 2 );
 		}
 
 		try {
+			$this->create( 'administrator', $this->post, array( 'content' => 'New' ) );
 			$this->request( 'administrator', 'PUT', "/internal-comments/v1/comments/$comment", array( 'content' => 'After' ) );
 			$this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$comment" );
 		} finally {
-			foreach ( $hooks as $hook ) {
+			foreach ( self::V1_HOOKS as $hook ) {
 				remove_filter( $hook, $record );
 			}
 		}
@@ -215,6 +234,7 @@ final class RestRoutesTest extends TestCase {
 			'comment_ID'      => $comment,
 			'comment_content' => 'After',
 		);
+		self::assertSame( array( $this->post ), $passed['internal_comments/ajax/before_insert_comment'] ?? null );
 		self::assertSame( array( array(), $data ), $passed['internal_comments/ajax/update_internal_comment_data'] ?? null );
 		self::assertSame( 'Before', $passed['internal_comments/ajax/before_update_comment'][0]['comment_content'] ?? null );
 		self::assertSame( $data + array( 'comment_meta' => array( 'tiparna_ic_test' => 'from v1' ) ), $passed['internal_comments/ajax/before_update_comment'][1] ?? null );
@@ -230,6 +250,7 @@ final class RestRoutesTest extends TestCase {
 
 		$unseen    = self::without( array( Capabilities::SEE ), $list );
 		$unlisted  = self::without( array( Capabilities::SEE_METABOX, Capabilities::SEE_COLUMN ), $list );
+		$one_place = array( self::without( array( Capabilities::SEE_METABOX ), $list )->get_status(), self::without( array( Capabilities::SEE_COLUMN ), $list )->get_status() );
 		$unposted  = self::without( array( Capabilities::INSERT ), fn (): \WP_REST_Response => $this->create( 'editor', $this->post, array( 'content' => 'Posted' ) ) );
 		$unprivate = self::without( array( Capabilities::INSERT_PRIVATE ), fn (): \WP_REST_Response => $this->create( 'editor', $this->post, $this->private_request( 'Private', true ) ) );
 
@@ -237,6 +258,7 @@ final class RestRoutesTest extends TestCase {
 		self::assertStringNotContainsString( 'Admin note', $unseen->get_data()['html'] ?? '' );
 		self::assertStringContainsString( 'Admin note', $list()->get_data()['html'] ?? '' );
 		self::assertSame( 403, $unlisted->get_status() );
+		self::assertSame( array( 200, 200 ), $one_place, 'The meta box and the quick view each read the list on their own capability.' );
 		self::assertSame( 403, $unposted->get_status() );
 		self::assertSame( 403, $unprivate->get_status() );
 		self::assertSame( 400, $this->reply( $private, 'editor' ) );
@@ -263,15 +285,27 @@ final class RestRoutesTest extends TestCase {
 	public function test_trashing_moves_a_comment_the_user_can_trash_to_the_trash(): void {
 		$comment = $this->comment( 'Trashed' );
 		$public  = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
+		$before  = function ( array $comment ): void {
+			$this->seen[] = "before:{$comment['comment_ID']}";
+		};
+		$this->comment( 'Kept' );
+		$this->comment( 'Elsewhere', array(), $this->page );
 
 		self::assertSame( 403, $this->request( 'editor', 'DELETE', "/internal-comments/v1/comments/$comment" )->get_status() );
 		self::assertSame( 403, $this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$public" )->get_status() );
-		$response = $this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$comment" );
+		add_action( 'internal_comments/internal_comment/before_trash', $before );
+		try {
+			$response = $this->request( 'administrator', 'DELETE', "/internal-comments/v1/comments/$comment" );
+		} finally {
+			remove_action( 'internal_comments/internal_comment/before_trash', $before );
+		}
 
 		self::assertSame( 200, $response->get_status() );
 		self::assertSame( 'trash', get_comment( $comment )?->comment_approved );
 		self::assertStringNotContainsString( 'Trashed', $response->get_data()['html'] ?? '' );
-		self::assertSame( array( 'deprecated:internal_comments/ajax/before_trash_comment' ), $this->seen );
+		self::assertStringContainsString( 'Kept', $response->get_data()['html'] ?? '' );
+		self::assertStringNotContainsString( 'Elsewhere', $response->get_data()['html'] ?? '' );
+		self::assertSame( array( 'deprecated:internal_comments/ajax/before_trash_comment', "before:$comment" ), $this->seen );
 	}
 
 	protected function comment( string $content, array $meta = array(), int $post = 0 ): int {

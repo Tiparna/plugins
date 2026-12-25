@@ -59,6 +59,8 @@ final class PersonalDataTest extends TestCase {
 
 		self::assertTrue( $export['done'] );
 		self::assertSame( array( "internal-comment-$kept", "internal-comment-$trashed" ), \array_column( $export['data'], 'item_id' ) );
+		self::assertSame( array( 'internal-comments', 'internal-comments' ), \array_column( $export['data'], 'group_id' ) );
+		self::assertSame( array( 'Comment Author', 'Comment Author Email', 'Comment Author URL', 'Comment Date', 'Comment Content' ), \array_column( $export['data'][0]['data'], 'name' ) );
 		self::assertSame( array( 'Staff Member', self::EMAIL, 'https://staff.example.org', 'Kept' ), \array_values( \array_diff( \array_column( $export['data'][0]['data'], 'value' ), array( get_comment( $kept )?->comment_date ) ) ) );
 	}
 
@@ -104,6 +106,7 @@ final class PersonalDataTest extends TestCase {
 		add_comment_meta( $own, Comments::META_PREVIOUS_CONTENT . $legacy, 'Legacy' );
 		add_comment_meta( $own, Comments::META_CHANGED_BY . $legacy, $this->staff );
 		add_comment_meta( $own, Comments::META_CHANGED_TIME . $legacy, \time() );
+		add_comment_meta( $own, 'acme_number', $this->staff ); // Another plugin's number, which equals the user's id by chance.
 		wp_set_current_user( $this->staff );
 		wp_update_comment(
 			array(
@@ -132,6 +135,7 @@ final class PersonalDataTest extends TestCase {
 		self::assertSame( array( 1, 0 ), $pluck( $other, 'user_id' ) );
 		self::assertSame( array( 'Own', 'Legacy' ), $pluck( $own, 'content' ) );
 		self::assertSame( array( 'Other, changed', 'Other' ), $pluck( $other, 'content' ) );
+		self::assertSame( (string) $this->staff, get_comment_meta( $own, 'acme_number', true ) );
 		foreach ( array( $own, $other ) as $comment ) {
 			foreach ( (array) get_comment_meta( $comment, Comments::META_CHANGE_ID, false ) as $change_id ) {
 				self::assertTrue( wp_is_uuid( (string) $change_id, 4 ), (string) $change_id );
@@ -175,6 +179,23 @@ final class PersonalDataTest extends TestCase {
 	}
 
 	// The eraser anonymizes a page of revisions at a time, as it does comments, so a user who made many edits is erased over several calls.
+	public function test_the_exporter_and_the_eraser_ask_for_the_next_page_until_every_comment_is_done(): void {
+		global $wpdb;
+		$row = $wpdb->prepare( '( %d, %s, %s, %s )', $this->post, self::EMAIL, Comments::TYPE, Comments::STATUS );
+		$wpdb->query( "INSERT INTO $wpdb->comments ( comment_post_ID, comment_author_email, comment_type, comment_approved ) VALUES " . \implode( ', ', \array_fill( 0, 501, $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.NotPrepared -- The row is prepared above, and 501 comments through WordPress would take thousands of queries.
+		wp_cache_set_comments_last_changed();
+		$export = $this->registered( 'wp_privacy_personal_data_exporters' );
+		$erase  = $this->registered( 'wp_privacy_personal_data_erasers' );
+
+		$exported = array( \call_user_func( $export, self::EMAIL, 1 ), \call_user_func( $export, self::EMAIL, 2 ) );
+		$erased   = array( \call_user_func( $erase, self::EMAIL, 1 ), \call_user_func( $erase, self::EMAIL, 2 ) );
+
+		self::assertSame( array( 500, 1 ), \array_map( \count( ... ), \array_column( $exported, 'data' ) ) );
+		self::assertSame( array( false, true ), \array_column( $exported, 'done' ) );
+		self::assertSame( array( false, true ), \array_column( $erased, 'done' ) );
+		self::assertSame( array(), \call_user_func( $export, self::EMAIL, 1 )['data'] );
+	}
+
 	public function test_the_eraser_anonymizes_revisions_a_page_at_a_time(): void {
 		global $wpdb;
 		$comment = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ), get_user_by( 'id', 1 ) ?: null );

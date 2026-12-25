@@ -181,6 +181,30 @@ final class DataGuardsTest extends TestCase {
 		self::assertStringContainsString( Comments::TYPE, $feed );
 	}
 
+	public function test_core_rest_lists_keep_out_the_types_another_plugin_leaves_out(): void {
+		wp_insert_comment(
+			array(
+				'comment_post_ID' => $this->post,
+				'comment_type'    => 'acme_note',
+			)
+		);
+		$exclude = static fn ( array $args ): array => array( 'type__not_in' => array( 'acme_note' ) ) + $args;
+		$list    = new \WP_REST_Request( 'GET', '/wp/v2/comments' );
+		$list->set_param( 'post', $this->post );
+		$list->set_param( 'type', 'acme_note' );
+
+		$listed = \count( (array) rest_do_request( $list )->get_data() );
+		add_filter( 'rest_comment_query', $exclude, 1 );
+		try {
+			$left_out = rest_do_request( $list )->get_data();
+		} finally {
+			remove_filter( 'rest_comment_query', $exclude, 1 );
+		}
+
+		self::assertSame( 1, $listed );
+		self::assertSame( array(), $left_out );
+	}
+
 	// WooCommerce leaves product reviews out of every general comment query, but not of one that names types to leave out.
 	public function test_the_queries_that_leave_internal_comments_out_still_leave_product_reviews_out(): void {
 		$product = (int) wp_insert_post(
@@ -233,6 +257,12 @@ final class DataGuardsTest extends TestCase {
 			)
 		);
 		wp_delete_post( $other, true );
+		wp_update_comment( // Changes nothing, so it records no revision.
+			array(
+				'comment_ID'      => $comment,
+				'comment_content' => 'Second',
+			)
+		);
 
 		$after = get_comment( $comment );
 		self::assertSame( 'Second', $after?->comment_content );
@@ -318,6 +348,32 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( '0', get_post( $this->post )?->comment_count );
 	}
 
+	// A plugin that follows WordPress's announcements, such as one that counts approved comments, would otherwise keep the status WordPress announced.
+	public function test_the_last_announced_status_of_an_internal_comment_is_the_internal_one(): void {
+		$comment   = $this->comment();
+		$announced = array();
+		$record    = static function ( string $new_status, string $old_status, \WP_Comment $comment ) use ( &$announced ): void {
+			$announced[ $comment->comment_ID ][] = $new_status;
+		};
+		add_action( 'transition_comment_status', $record, 10, 3 );
+
+		try {
+			wp_set_comment_status( $comment, 'approve' );
+			$imported = (int) wp_insert_comment(
+				array(
+					'comment_post_ID'  => $this->post,
+					'comment_type'     => Comments::TYPE,
+					'comment_approved' => '1',
+				)
+			);
+		} finally {
+			remove_action( 'transition_comment_status', $record );
+		}
+
+		self::assertSame( array( 'approved', Comments::STATUS ), $announced[ $comment ] ?? null );
+		self::assertSame( array( Comments::STATUS ), $announced[ $imported ] ?? null );
+	}
+
 	public function test_a_trashed_internal_comment_restores_internal(): void {
 		$comment = $this->comment();
 		$v1      = $this->comment();
@@ -379,17 +435,22 @@ final class DataGuardsTest extends TestCase {
 
 	public function test_a_restored_posts_internal_comments_restore_internal(): void {
 		$comment = $this->comment();
-		$v1      = $this->comment();
+		$v1      = array(
+			$this->comment() => '1', // v1 stored internal comments approved, and let WordPress hold one or mark it as spam.
+			$this->comment() => '0',
+			$this->comment() => 'spam',
+		);
 		$public  = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
 
 		wp_trash_post( $this->post );
-		$statuses        = get_post_meta( $this->post, '_wp_trash_meta_comments_status', true );
-		$statuses[ $v1 ] = '1'; // v1 stored internal comments approved.
-		update_post_meta( $this->post, '_wp_trash_meta_comments_status', $statuses );
+		update_post_meta( $this->post, '_wp_trash_meta_comments_status', $v1 + get_post_meta( $this->post, '_wp_trash_meta_comments_status', true ) );
 		wp_untrash_post( $this->post );
 
 		self::assertSame( Comments::STATUS, get_comment( $comment )?->comment_approved );
-		self::assertSame( Comments::STATUS, get_comment( $v1 )?->comment_approved );
+		foreach ( $v1 as $id => $status ) {
+			self::assertSame( Comments::STATUS, get_comment( $id )?->comment_approved, "Trashed under $status." );
+		}
+
 		self::assertSame( '1', get_comment( $public )?->comment_approved );
 		self::assertSame( '1', get_post( $this->post )?->comment_count );
 	}
