@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8555d0609a9b4705d3f9f53d76c823de",
+    "content-hash": "3751ee40c29bb40e885fbc5fdd1a1b7d",
     "packages": [],
     "packages-dev": [
         {
@@ -8312,12 +8312,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-bootstrap.git",
-                "reference": "6e36faf62992fe321b6868ae77c7c53be337c41e"
+                "reference": "71f4917f945627b532b87669d7109a81d5dd66d8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/6e36faf62992fe321b6868ae77c7c53be337c41e",
-                "reference": "6e36faf62992fe321b6868ae77c7c53be337c41e",
+                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/71f4917f945627b532b87669d7109a81d5dd66d8",
+                "reference": "71f4917f945627b532b87669d7109a81d5dd66d8",
                 "shasum": ""
             },
             "require": {
@@ -8339,7 +8339,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-bootstrap/tree/trunk"
             },
-            "time": "2026-12-23T15:31:44+00:00"
+            "time": "2026-12-24T23:35:52+00:00"
         },
         {
             "name": "tiparna/framework-core",
@@ -8347,12 +8347,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-core.git",
-                "reference": "8e4fb5a2659fe68698e4d6e4981586d7fc5d1ea3"
+                "reference": "d4ebb74cbf6f27e45ee9dcd1df0108fff5a96c87"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/8e4fb5a2659fe68698e4d6e4981586d7fc5d1ea3",
-                "reference": "8e4fb5a2659fe68698e4d6e4981586d7fc5d1ea3",
+                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/d4ebb74cbf6f27e45ee9dcd1df0108fff5a96c87",
+                "reference": "d4ebb74cbf6f27e45ee9dcd1df0108fff5a96c87",
                 "shasum": ""
             },
             "require": {
@@ -8362,8 +8362,7 @@
                 "psr/container": "^2.0.2",
                 "psr/log": "^3.0.2",
                 "psr/simple-cache": "^3",
-                "tiparna/framework-bootstrap": "^2.0",
-                "tiparna/framework-shared": "^2.0"
+                "tiparna/framework-bootstrap": "^2.0"
             },
             "default-branch": true,
             "type": "library",
@@ -8387,7 +8386,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-core/tree/trunk"
             },
-            "time": "2026-12-23T16:09:14+00:00"
+            "time": "2026-12-25T09:47:59+00:00"
         },
         {
             "name": "tiparna/framework-settings",
@@ -8395,12 +8394,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-settings.git",
-                "reference": "d71be95f8f1e9b8e037d20ed59dafdb5cb03fcd8"
+                "reference": "180f04a8000c6c53e2bed9a17f53a360e56bbf22"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/d71be95f8f1e9b8e037d20ed59dafdb5cb03fcd8",
-                "reference": "d71be95f8f1e9b8e037d20ed59dafdb5cb03fcd8",
+                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/180f04a8000c6c53e2bed9a17f53a360e56bbf22",
+                "reference": "180f04a8000c6c53e2bed9a17f53a360e56bbf22",
                 "shasum": ""
             },
             "require": {
@@ -8429,46 +8428,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-settings/tree/trunk"
             },
-            "time": "2026-12-23T15:31:44+00:00"
-        },
-        {
-            "name": "tiparna/framework-shared",
-            "version": "dev-trunk",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/Tiparna/framework-shared.git",
-                "reference": "97b69501a923e88eff4e2c9f7e4aa07ff41d5b38"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-shared/zipball/97b69501a923e88eff4e2c9f7e4aa07ff41d5b38",
-                "reference": "97b69501a923e88eff4e2c9f7e4aa07ff41d5b38",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.5"
-            },
-            "default-branch": true,
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-trunk": "2.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Tiparna\\Framework\\Shared\\": "src/"
-                }
-            },
-            "license": [
-                "GPL-3.0-or-later"
-            ],
-            "description": "The WordPress-free building blocks every framework package shares, kept portable enough to work unchanged in any PHP project.",
-            "homepage": "https://github.com/tiparna/framework",
-            "support": {
-                "source": "https://github.com/Tiparna/framework-shared/tree/trunk"
-            },
-            "time": "2026-12-23T15:31:44+00:00"
+            "time": "2026-12-24T23:19:31+00:00"
         },
         {
             "name": "webmozart/assert",
