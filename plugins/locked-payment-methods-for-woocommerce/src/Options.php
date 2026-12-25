@@ -99,37 +99,6 @@ final class Options {
 	}
 
 	/**
-	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
-	 * @param   mixed                          $value The value, or null for none.
-	 *
-	 * @return  bool
-	 */
-	public static function validate_bool( string $name, mixed $value ): bool {
-		$default = self::SETTINGS['bool'][ $name ]['default'];
-		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
-	}
-
-	/**
-	 * Returns a value's strings as a list, or the setting's default where it is no list.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   key-of<self::SETTINGS['list']> $name  The setting's option.
-	 * @param   mixed                          $value The value, or null for none.
-	 *
-	 * @return  list<string>
-	 */
-	public static function validate_list( string $name, mixed $value ): array {
-		return \is_array( $value ) ? \array_values( \array_filter( $value, 'is_string' ) ) : self::SETTINGS['list'][ $name ]['default'];
-	}
-
-	/**
 	 * Returns each setting's default in the form its option stores it, by option.
 	 *
 	 * @since   2.0.0
@@ -222,6 +191,41 @@ final class Options {
 			'tiparna_lpmwc_locked_payment_methods' => 'locked_payment_methods_for_woocommerce/payment_method/locked_ids',
 			default                                => "option_$name",
 		};
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
+	 * @param   mixed                          $value The value, or null for none.
+	 *
+	 * @return  bool
+	 */
+	protected static function validate_bool( string $name, mixed $value ): bool {
+		$default = self::SETTINGS['bool'][ $name ]['default'];
+		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
+	}
+
+	/**
+	 * Returns a value's strings as a list, or the setting's default where it is no list.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['list']> $name  The setting's option.
+	 * @param   mixed                          $value The value, or null for none.
+	 *
+	 * @return  list<string>
+	 */
+	protected static function validate_list( string $name, mixed $value ): array {
+		return \is_array( $value ) ? \array_values( \array_filter( $value, 'is_string' ) ) : self::SETTINGS['list'][ $name ]['default'];
 	}
 
 	// endregion
