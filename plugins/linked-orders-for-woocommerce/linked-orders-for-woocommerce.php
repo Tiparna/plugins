@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Registers the plugin's updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package or built script is missing.
+ * Loads the plugin's autoloader and functions once the site meets its floors, showing a notice where its bootstrap package or built script is missing.
  *
  * Plugin Name:          Linked Orders for WooCommerce
  * Plugin URI:           https://github.com/tiparna/linked-orders-for-woocommerce
@@ -50,7 +50,6 @@ if ( ! is_readable( $tiparna_lowc_bootstrap ) || ! is_readable( __DIR__ . '/asse
 }
 
 require_once $tiparna_lowc_bootstrap;
-Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Inert while the header names no Update URI, since wordpress.org delivers the plugin's updates.
 if ( ! Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }

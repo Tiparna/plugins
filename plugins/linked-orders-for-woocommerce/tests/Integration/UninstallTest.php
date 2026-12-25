@@ -4,6 +4,7 @@ namespace Tiparna\LinkedOrders\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
@@ -24,6 +25,7 @@ final class UninstallTest extends TestCase {
 		wp_cache_flush(); // The uninstall ran in a child process, so this process still caches the rows it deleted, such as a setting the section saved.
 	}
 
+	#[Group( 'changes-files' )]
 	#[RunInSeparateProcess]
 	public function test_an_uninstall_checks_the_floors_of_its_own_main_file(): void {
 		\define( 'WP_UNINSTALL_PLUGIN', 'another-plugin/another-plugin.php' ); // A bulk uninstall keeps the first plugin's value for every later one.

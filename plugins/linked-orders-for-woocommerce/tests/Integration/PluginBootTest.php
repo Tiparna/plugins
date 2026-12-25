@@ -3,6 +3,7 @@
 namespace Tiparna\LinkedOrders\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Integrations\SequentialOrderNumbersPro;
 use Tiparna\LinkedOrders\Migrations;
@@ -21,6 +22,7 @@ final class PluginBootTest extends TestCase {
 		self::assertSame( array( SequentialOrderNumbersPro::class ), $plugin->kernel->skipped );
 	}
 
+	#[Group( 'changes-files' )]
 	public function test_the_entry_loads_every_include_but_those_whose_names_start_with_an_underscore(): void {
 		$includes = \dirname( TIPARNA_LOWC_FILE ) . '/includes/';
 

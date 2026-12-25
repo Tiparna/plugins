@@ -2,6 +2,7 @@
 
 namespace Tiparna\LinkedOrders\Migrations;
 
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\LinkedOrders\Linking;
 use Tiparna\LinkedOrders\OrderTypes;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigrationStepInterface;
@@ -9,7 +10,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigratio
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Repairs the links between orders that v1 left inconsistent, a page of linked orders per batch.
+ * Repairs the links between orders that v1 left inconsistent, walking the linked orders by id, 50 per batch.
  *
  * Under the linking lock, a child whose parent no longer loads becomes the root of its own tree, a child its parent does not list joins the parent's children, and a child stored at any other depth than one below its parent moves there with its descendants.
  *
@@ -25,29 +26,26 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @throws  \RuntimeException Thrown when a repair does not read back or the walk's position could not be stored.
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @throws  \RuntimeException Thrown when the linked orders could not be read or a repair does not read back.
 	 */
 	#[\Override]
-	public function process_batch(): bool {
-		$page = \filter_var( get_option( 'tiparna_lowc_link_repair_page', 1 ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1;
+	public function process_batch( int $last_id ): ?int {
+		global $wpdb;
 
-		$ids = wc_get_orders(
-			Linking::get_meta_key_args( '_tiparna_lowc_parent' ) + array(
-				'type'    => tiparna_lowc_get_supported_order_types(),
-				'status'  => \array_values( get_post_stati() ),
-				'limit'   => 50,
-				'paged'   => $page,
-				'orderby' => 'ID',
-				'order'   => 'ASC',
-				'return'  => 'ids',
-			)
-		);
+		list( $table, $column ) = OrderUtil::custom_orders_table_usage_is_enabled() ? array( "{$wpdb->prefix}wc_orders_meta", 'order_id' ) : array( $wpdb->postmeta, 'post_id' );
 
-		$ids   = \is_array( $ids ) ? $ids : array();
+		$wpdb->flush();
+		$ids = \array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT %i FROM %i WHERE meta_key = '_tiparna_lowc_parent' AND %i > %d ORDER BY %i LIMIT 50", $column, $table, $column, $last_id, $column ) ?? '' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wc_get_orders() cannot ask both storages for the orders after an id.
+		if ( '' !== $wpdb->last_error ) { // A failed query returns an empty list too, which would end the repair with orders left.
+			throw new \RuntimeException( 'The linked orders could not be read.' );
+		}
+
 		$owner = wp_generate_uuid4();
 		$lock  = Linking::acquire_lock( $owner );
-		if ( \is_null( $lock ) ) { // Another request held the lock for the whole wait, so the same page runs again later.
-			return true;
+		if ( \is_null( $lock ) ) { // Another request held the lock for the whole wait, so the same batch runs again.
+			return $last_id;
 		}
 
 		try {
@@ -70,7 +68,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 						$this->save( $parent, $this->get_depth( $parent ), array( ...$children, $order ) );
 						Linking::refresh_links( $parent );
 						if ( ! \in_array( $order_id, $this->get_ids( $this->get_children( $parent ) ), true ) ) {
-							throw new \RuntimeException( "The order $order_id could not be listed among its parent's children." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+							throw new \RuntimeException( "The order $order_id could not be listed among its parent's children." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 						}
 					}
 				}
@@ -78,27 +76,13 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 				// A child of an order v1 deleted keeps its depth, and a request killed while it rewrote a tree's depths left some unwritten.
 				if ( $this->get_depth( $order ) !== $depth ) {
 					$this->store_depths( $order_id, $depth );
-					Linking::refresh_links( $order );
-					if ( $this->get_depth( $order ) !== $depth ) {
-						throw new \RuntimeException( "The order $order_id could not be stored at depth $depth." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
-					}
 				}
 			}
 		} finally {
 			$lock->release( $owner );
 		}
 
-		if ( \count( $ids ) < 50 ) {
-			delete_option( 'tiparna_lowc_link_repair_page' );
-			return false;
-		}
-
-		// A repair takes no order off its page, so the walk passes over none.
-		if ( ! update_option( 'tiparna_lowc_link_repair_page', $page + 1, false ) ) {
-			throw new \RuntimeException( "The repair of the links could not store its position after page $page." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
-		}
-
-		return true;
+		return \count( $ids ) < 50 ? null : \end( $ids );
 	}
 
 	// endregion
@@ -200,7 +184,9 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	}
 
 	/**
-	 * Stores an order at a depth and each of its descendants one level below its parent, walking the tree breadth first.
+	 * Stores an order at a depth and each of its descendants one level below its parent, from the leaves up.
+	 *
+	 * The order itself is stored last, because its depth is what tells the walk that the tree needs a repair. A run stopped before that leaves it as it was, so the next run stores the whole tree again, the descendants with lower ids included, which the walk has passed.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -208,11 +194,14 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @param   int $order_id The order's id.
 	 * @param   int $depth    The order's new depth.
 	 *
+	 * @throws  \RuntimeException Thrown when an order's depth does not read back as stored.
+	 *
 	 * @return  void
 	 */
 	protected function store_depths( int $order_id, int $depth ): void {
 		$depths  = array( $order_id => $depth );
 		$pending = array( $order_id );
+		$tree    = array();
 		while ( array() !== $pending ) {
 			$id    = \array_shift( $pending );
 			$order = $this->load( $id );
@@ -221,14 +210,22 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 			}
 
 			Linking::refresh_links( $order );
-			$children = $this->get_children( $order );
-			$this->save( $order, $depths[ $id ], $children );
+			$children    = $this->get_children( $order );
+			$tree[ $id ] = array( $order, $children );
 			foreach ( $children as $child ) {
 				$child_id = $child->get_id();
 				if ( ! isset( $depths[ $child_id ] ) ) {
 					$depths[ $child_id ] = $depths[ $id ] + 1;
 					$pending[]           = $child_id;
 				}
+			}
+		}
+
+		foreach ( \array_reverse( $tree, true ) as $id => list( $order, $children ) ) {
+			$this->save( $order, $depths[ $id ], $children );
+			Linking::refresh_links( $order );
+			if ( $this->get_depth( $order ) !== $depths[ $id ] ) {
+				throw new \RuntimeException( "The order $id could not be stored at depth {$depths[ $id ]}." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 	}

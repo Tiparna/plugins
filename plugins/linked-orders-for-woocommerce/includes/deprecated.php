@@ -248,7 +248,7 @@ function dws_lowc_is_root_order( mixed $order ): ?bool {
 }
 
 /**
- * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created.
+ * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created, and returns whether they are linked, or null when either order has no node, as no order has until the plugin has booted.
  *
  * @api
  *
@@ -263,7 +263,12 @@ function dws_lowc_is_root_order( mixed $order ): ?bool {
  */
 function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_link_orders()' );
-	return tiparna_lowc_link_orders( $parent_id, $child_id );
+	$linked = tiparna_lowc_link_orders( $parent_id, $child_id );
+	if ( is_wp_error( $linked ) ) {
+		return 'tiparna_lowc_missing_order' === $linked->get_error_code() ? null : false;
+	}
+
+	return true;
 }
 
 /**
@@ -358,6 +363,8 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
 /**
  * Creates an order linked as the child of a supported order, with the parent's customer and addresses, and returns its id.
  *
+ * As in v1, it returns null when the parent is missing or unsupported, or when the creator is not callable or returns no new order of a supported type.
+ *
  * @api
  *
  * @since       1.0.0
@@ -371,7 +378,8 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
  */
 function dws_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error|null {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_create_linked_child()' );
-	return tiparna_lowc_create_linked_child( $parent_id, $args );
+	$child = tiparna_lowc_create_linked_child( $parent_id, $args );
+	return is_wp_error( $child ) && in_array( $child->get_error_code(), array( 'tiparna_lowc_missing_order', 'tiparna_lowc_invalid_creator', 'tiparna_lowc_no_new_order' ), true ) ? null : $child;
 }
 
 /**

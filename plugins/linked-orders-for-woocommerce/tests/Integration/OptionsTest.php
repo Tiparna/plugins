@@ -19,9 +19,11 @@ final class OptionsTest extends TestCase {
 
 	public static function stored_depths(): array {
 		return array(
-			'two'  => array( '2', 2 ),
-			'zero' => array( '0', 1 ),
-			'word' => array( 'deep', 1 ),
+			'two'      => array( '2', 2 ),
+			'zero'     => array( '0', 1 ),
+			'negative' => array( '-1', 1 ),
+			'above'    => array( '123', 99 ),
+			'word'     => array( 'deep', 1 ),
 		);
 	}
 
@@ -66,7 +68,7 @@ final class OptionsTest extends TestCase {
 	}
 
 	#[DataProvider( 'stored_depths' )]
-	public function test_the_maximum_depth_reads_at_least_one( string $stored, int $expected ): void {
+	public function test_the_maximum_depth_reads_within_the_fields_limits( string $stored, int $expected ): void {
 		update_option( Options::MAX_DEPTH, $stored );
 
 		self::assertSame( $expected, Linking::get_max_depth() );

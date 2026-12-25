@@ -29,14 +29,14 @@ final class ChildCreation implements ComponentInterface {
 	protected const string ACTION = 'tiparna_lowc_create_linked_child';
 
 	/**
-	 * The nonce action that guards the creation of a linked child.
+	 * The start of the nonce action that guards the creation of a linked child, which ends in the parent's id, so that one order's link opens no other.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string NONCE = 'tiparna_create_linked_child';
+	protected const string NONCE = 'tiparna_create_linked_child_';
 
 	// endregion
 
@@ -111,7 +111,7 @@ final class ChildCreation implements ComponentInterface {
 			array(
 				'action'    => self::ACTION,
 				'parent_id' => $parent_id,
-				'_wpnonce'  => wp_create_nonce( self::NONCE ),
+				'_wpnonce'  => wp_create_nonce( self::NONCE . $parent_id ),
 			),
 			admin_url( 'admin-post.php' )
 		);
@@ -124,7 +124,7 @@ final class ChildCreation implements ComponentInterface {
 	/**
 	 * Creates a linked child of the requested order and opens it.
 	 *
-	 * Otherwise the request returns to the referring screen, or else the parent, with a notice that says why.
+	 * Otherwise the request returns to the referring screen, or else the parent, with a notice that says why. An order the user may not edit answers like one that does not exist, so the answer tells nothing about it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -132,8 +132,6 @@ final class ChildCreation implements ComponentInterface {
 	 * @return  never
 	 */
 	public function create_linked_child(): never {
-		check_admin_referer( self::NONCE );
-
 		$parent_id = \filter_var(
 			wp_unslash( $_GET['parent_id'] ?? '' ),
 			\FILTER_VALIDATE_INT,
@@ -142,32 +140,37 @@ final class ChildCreation implements ComponentInterface {
 				'flags'   => \FILTER_NULL_ON_FAILURE,
 			)
 		) ?? 0;
-		$node      = tiparna_lowc_get_order_node( $parent_id );
-		if ( \is_null( $node ) ) {
+		check_admin_referer( self::NONCE . $parent_id );
+
+		$node       = tiparna_lowc_get_order_node( $parent_id );
+		$can_create = $node?->can_create_child() ?? false;
+		$edit       = $node?->get_post_type()->cap->edit_post;
+		if ( \is_null( $node ) || ( ! $can_create && ! ( \is_string( $edit ) && current_user_can( $edit, $parent_id ) ) && ! current_user_can( 'manage_woocommerce' ) ) ) {
 			$this->notices->add( new Notice( 'linked-child-missing-parent', esc_html( \sprintf( /* translators: %d: The parent order's id. */ __( 'There is no order %d to create a linked child for.', 'linked-orders-for-woocommerce' ), $parent_id ) ) ) );
 			wp_safe_redirect( wp_get_referer() ?: admin_url( 'index.php' ) );
 			exit;
 		}
 
-		if ( ! $node->can_create_child() ) {
+		if ( ! $can_create ) {
 			$this->notices->add( new Notice( 'linked-child-not-allowed', esc_html( self::get_refusal( $node ) ) ) );
 		} else {
 			$child = tiparna_lowc_create_linked_child( $parent_id );
-			$order = \is_int( $child ) ? wc_get_order( $child ) : null;
-			if ( $order instanceof \WC_Order ) {
-				wp_safe_redirect( $order->get_edit_order_url() );
-				exit;
+			if ( is_wp_error( $child ) ) {
+				$this->logger->error(
+					'No linked child of order {parent} was created: {reason}',
+					array(
+						'parent' => $parent_id,
+						'reason' => $child->get_error_message(),
+					)
+				);
+				$this->notices->add( new Notice( 'linked-child-failed', esc_html( \sprintf( /* translators: 1: The order type's singular name. 2: The parent order's number. 3: Why the child could not be created. */ __( '%1$s #%2$s could not get a linked child: %3$s', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $node->get_order()->get_order_number(), $child->get_error_message() ) ) ) );
+			} else {
+				$order = wc_get_order( $child );
+				if ( $order instanceof \WC_Order ) {
+					wp_safe_redirect( $order->get_edit_order_url() );
+					exit;
+				}
 			}
-
-			$reason = is_wp_error( $child ) ? $child->get_error_message() : __( 'Its creator returned no order.', 'linked-orders-for-woocommerce' );
-			$this->logger->error(
-				'No linked child of order {parent} was created: {reason}',
-				array(
-					'parent' => $parent_id,
-					'reason' => $reason,
-				)
-			);
-			$this->notices->add( new Notice( 'linked-child-failed', esc_html( \sprintf( /* translators: 1: The order type's singular name. 2: The parent order's number. 3: Why the child could not be created. */ __( '%1$s #%2$s could not get a linked child: %3$s', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $node->get_order()->get_order_number(), $reason ) ) ) );
 		}
 
 		wp_safe_redirect( wp_get_referer() ?: $node->get_order()->get_edit_order_url() );

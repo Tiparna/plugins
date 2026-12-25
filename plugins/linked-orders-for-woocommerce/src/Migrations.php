@@ -86,7 +86,7 @@ final class Migrations {
 
 			$key = $settings[ $name ] ?? "tiparna_lowc_$parts[1]";
 			if ( false === get_option( $key ) && ! add_option( $key, get_option( $name ), '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 	}
@@ -107,15 +107,15 @@ final class Migrations {
 		wp_prime_option_caches( \array_keys( Options::DEFAULTS ) );
 		foreach ( Options::DEFAULTS as $key => $value ) {
 			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 	}
 
 	/**
-	 * Gives each role, a site's own roles included, the present name of every v1 capability it holds or denies, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
+	 * Gives each role, a site's own roles included, and each user the present name of every v1 capability it was given or denied directly, and records the grants v1 made as the plugin's own, so that none comes back to a role that was denied it or has lost it since.
 	 *
-	 * It renames each capability inside the stored roles in one statement, since another plugin's migration can write the same row at the same moment.
+	 * It renames each capability inside the stored rows in one statement, since another plugin's migration can write the same row at the same moment.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -134,12 +134,24 @@ final class Migrations {
 		foreach ( Capabilities::V1_NAMES as $v1_name ) {
 			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale, and the cache is cleared below.
 			if ( false === $renamed ) {
-				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 
 		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
 		wp_roles()->for_site();
+
+		$meta_key = $wpdb->get_blog_prefix() . 'capabilities';
+		foreach ( Capabilities::V1_NAMES as $v1_name ) {
+			$v1_token = $token( $v1_name );
+			$wpdb->flush();
+			$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( $v1_token ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query reports no failed read.
+			if ( '' !== $wpdb->last_error || false === $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $v1_token, $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $meta_key ) ?? '' ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
+				throw new \RuntimeException( "The users' own capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+
+			wp_cache_delete_multiple( $user_ids, 'user_meta' );
+		}
 
 		$granted  = array(
 			'administrator' => Capabilities::V1_NAMES,
@@ -199,7 +211,7 @@ final class Migrations {
 			}
 
 			if ( '' !== $wpdb->last_error ) {
-				throw new \RuntimeException( "v1's links in the table $table could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Developer-facing, never rendered.
+				throw new \RuntimeException( "v1's links in the table $table could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 

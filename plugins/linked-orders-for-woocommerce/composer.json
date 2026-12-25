@@ -18,10 +18,6 @@
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/tiparna/framework-shared"
-		},
-		{
-			"type": "vcs",
 			"url": "https://github.com/tiparna/framework-core"
 		},
 		{
@@ -46,6 +42,7 @@
 		"automattic/jetpack-changelogger": "^7",
 		"composer/semver": "^3.4",
 		"humbug/php-scoper": "^0.18",
+		"infection/infection": "^0.35",
 		"johnpbloch/wordpress-core": "^7.2",
 		"laravel/serializable-closure": "^2.2",
 		"nikic/php-parser": "^5",
@@ -57,7 +54,6 @@
 		"tiparna/framework-bootstrap": "^2.0",
 		"tiparna/framework-core": "^2.0",
 		"tiparna/framework-settings": "^2.0",
-		"tiparna/framework-shared": "^2.0",
 		"tiparna/framework-woocommerce": "^2.0",
 		"wp-plugin/redis-cache": "^3.0",
 		"wp-plugin/sqlite-object-cache": "^1.6",
@@ -115,6 +111,10 @@
 			"@test:integration"
 		],
 		"test:unit": "@php vendor/bin/phpunit --testsuite=Unit",
+		"test:unit:mutation": [
+			"Composer\\Config::disableProcessTimeout",
+			"@php vendor/bin/infection --threads=max --show-mutations=0"
+		],
 		"test:integration": [
 			"Composer\\Config::disableProcessTimeout",
 			"@putenv CI=1",
@@ -126,6 +126,14 @@
 			"@putenv CI=1",
 			"npm --prefix=. run build",
 			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/plugins/linked-orders-for-woocommerce vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite"
+		],
+		"test:integration:mutation": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run build",
+			"npm --prefix=. run wp-env:tests:start -- --xdebug=coverage",
+			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/linked-orders-for-woocommerce tests/bin/copy-databases.sh",
+			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/linked-orders-for-woocommerce php -d memory_limit=-1 vendor/bin/infection --configuration=infection.integration.json --threads=max --show-mutations=0"
 		],
 		"test:integration:multisite": [
 			"Composer\\Config::disableProcessTimeout",
@@ -217,6 +225,7 @@
 		"allow-plugins": {
 			"composer/installers": true,
 			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"infection/extension-installer": true,
 			"phpstan/extension-installer": true
 		},
 		"platform-check": false,

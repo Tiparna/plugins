@@ -3,9 +3,9 @@
 namespace Tiparna\LinkedOrders;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -75,7 +75,7 @@ final class Linking {
 	// region METHODS
 
 	/**
-	 * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created, and returns whether they are linked, or null when either order has no node.
+	 * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created, and returns true, or the error that says why they are not linked.
 	 *
 	 * A link reads and rewrites the parent's list of children, so it holds the linking lock and reads both orders' meta from the database under it. WooCommerce logs a save that fails and returns as if it had saved, so the parent lists the child only once the child's parent reads back from the database.
 	 *
@@ -85,31 +85,31 @@ final class Linking {
 	 * @param   int $parent_id The id of the parent order.
 	 * @param   int $child_id  The id of the child order.
 	 *
-	 * @return  bool|null
+	 * @return  true|\WP_Error
 	 */
-	public static function link( int $parent_id, int $child_id ): ?bool {
+	public static function link( int $parent_id, int $child_id ): true|\WP_Error {
 		$parent = tiparna_lowc_get_order_node( $parent_id );
 		$child  = tiparna_lowc_get_order_node( $child_id );
 		if ( \is_null( $parent ) || \is_null( $child ) ) {
-			return null;
+			return new \WP_Error( 'tiparna_lowc_missing_order', \sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), \is_null( $parent ) ? $parent_id : $child_id ) );
 		}
 
 		$owner = wp_generate_uuid4();
 		$lock  = self::acquire_lock( $owner );
 		if ( \is_null( $lock ) ) {
-			return false;
+			return new \WP_Error( 'tiparna_lowc_linking_busy', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
 		}
 
 		try {
 			self::refresh_links( $parent->get_order(), $child->get_order() );
 			if ( $child->has_parent() || $child->has_children() || $child->get_order()->get_id() === $parent->get_order()->get_id() ) {
-				return false;
+				return new \WP_Error( 'tiparna_lowc_link_refused', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot become a child, because it has a parent or children or is the parent itself.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
 			}
 
 			self::store_links( $child->get_order(), $parent->get_depth() + 1, $parent, array() );
 			self::refresh_links( $child->get_order() );
 			if ( (string) $parent->get_order()->get_id() !== $child->get_order()->get_meta( self::META_PARENT ) ) {
-				return false;
+				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
 			}
 
 			self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), array( ...$parent->get_children(), $child ) );
@@ -131,7 +131,7 @@ final class Linking {
 	}
 
 	/**
-	 * Makes an order the root of its own tree with its descendants below it, then fires linked_orders_for_woocommerce/link/removed, and returns whether it is a root, or null when it has no node.
+	 * Makes an order the root of its own tree with its descendants below it, then fires linked_orders_for_woocommerce/link/removed, and returns true, or the error that says why it is not a root.
 	 *
 	 * An unlink rewrites the parent's list of children, so it holds the linking lock and reads the orders' meta from the database under it. It rewrites the order's descendants and its parent's children only once the order reads back as a root, so a refused unlink leaves the tree as it was.
 	 *
@@ -140,18 +140,18 @@ final class Linking {
 	 *
 	 * @param   int $order_id The id of the order.
 	 *
-	 * @return  bool|null
+	 * @return  true|\WP_Error
 	 */
-	public static function unlink( int $order_id ): ?bool {
+	public static function unlink( int $order_id ): true|\WP_Error {
 		$node = tiparna_lowc_get_order_node( $order_id );
 		if ( \is_null( $node ) ) {
-			return null;
+			return new \WP_Error( 'tiparna_lowc_missing_order', \sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), $order_id ) );
 		}
 
 		$owner = wp_generate_uuid4();
 		$lock  = self::acquire_lock( $owner );
 		if ( \is_null( $lock ) ) {
-			return false;
+			return new \WP_Error( 'tiparna_lowc_linking_busy', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
 		}
 
 		$parent_id = null;
@@ -165,7 +165,7 @@ final class Linking {
 			$parent    = $node->get_parent();
 			$parent_id = \filter_var( $order->get_meta( self::META_PARENT ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
 			if ( ! self::store_as_root( $order->get_id() ) ) {
-				return false;
+				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $order->get_order_number() ) );
 			}
 
 			if ( ! \is_null( $parent ) ) {
@@ -292,13 +292,13 @@ final class Linking {
 	 * @return  array<string, mixed>
 	 */
 	public static function get_meta_key_args( string $key ): array {
-		return OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => $key ) ) ) : array( 'meta_key' => $key ); // phpcs:ignore WordPress.DB.SlowDBQuery -- Callers read one row or walk the linked orders once.
+		return OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => $key ) ) ) : array( 'meta_key' => $key ); // phpcs:ignore WordPress.DB.SlowDBQuery -- The caller reads one row.
 	}
 
 	/**
 	 * Returns the deepest level a linked order can be created at.
 	 *
-	 * It reads the setting through v1's validation, which holds it at least 1, and v1's filter.
+	 * It reads the stored number inside the settings field's limits, then through v1's filter, which can go below them to stop new children.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

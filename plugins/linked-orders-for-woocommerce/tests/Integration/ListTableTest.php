@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
+use Tiparna\LinkedOrders\ChildCreation;
 use Tiparna\LinkedOrders\ListTable;
 use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Plugin;
@@ -79,13 +80,17 @@ final class ListTableTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_user_without_the_columns_capability_sees_the_list_unchanged( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
+		$order = $this->create_order( array( 'customer_id' => 1 ) );
+		$child = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $order->get_id(), $child->get_id() ) );
 		wp_set_current_user( $this->create_user( 'tiparna-lowc-list-table-editor', 'editor' ) );
 		$screen = $this->open_list();
-		$order  = $this->create_order();
 
 		self::assertSame( self::COLUMNS, apply_filters( "manage_{$screen}_columns", self::COLUMNS ) );
-		self::assertSame( array(), apply_filters( 'woocommerce_admin_order_actions', array(), $order ) );
+		self::assertSame( array(), apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $order->get_id() ) ) );
 		self::assertSame( '', $this->render_filters() );
+		$_GET['_tiparna_lowc_depth'] = '1'; // A narrowed list would tell the user which orders are children.
+		self::assertSame( array( $order->get_id(), $child->get_id() ), \array_values( \array_intersect( $this->query(), array( $order->get_id(), $child->get_id() ) ) ) );
 	}
 
 	// Sites hide the links or the column from a role by taking one of the two capabilities from it, so each refuses on its own.
@@ -232,6 +237,8 @@ final class ListTableTest extends TestCase {
 
 		$_GET['_tiparna_linked_order_id'] = (string) $child->get_id();
 		self::assertSame( array( $root->get_id(), $child->get_id() ), $this->query() );
+		$_GET['_tiparna_linked_order_id'] = (string) \PHP_INT_MAX;
+		self::assertSame( array(), $this->query() );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -297,6 +304,7 @@ final class ListTableTest extends TestCase {
 		self::assertSame( 'View all linked (opens in a new tab)', $actions['view_all_linked_orders']['title'] ?? null );
 		self::assertArrayNotHasKey( 'title', $actions['create_empty_linked_child'] );
 		self::assertSame( 'Add new child order', $actions['create_empty_linked_child']['name'] );
+		self::assertSame( ChildCreation::get_url( $root->get_id() ), $actions['create_empty_linked_child']['url'] ?? null );
 		self::assertSame( array( 'view-all-customer-orders', 'view-all-linked-orders', 'create-empty-linked-child', 'complete' ), \array_column( $actions, 'action' ) );
 
 		$_GET['_customer_user']           = '1';

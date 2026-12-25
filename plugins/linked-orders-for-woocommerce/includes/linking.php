@@ -53,7 +53,7 @@ function tiparna_lowc_is_root_order( mixed $order ): ?bool {
 /**
  * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created.
  *
- * It returns false when the child is the parent or has a parent or children, when another request still links orders after five seconds, or when the child's save does not store its parent, and null when either order has no node, as no order has until the plugin has booted.
+ * On a failure it returns an error with the code tiparna_lowc_missing_order when either order has no node, as no order has until the plugin has booted, tiparna_lowc_link_refused when the child is the parent or has a parent or children, tiparna_lowc_linking_busy when another request still links orders after five seconds, or tiparna_lowc_link_not_saved when the child's save does not store its parent. An error is truthy, so compare the answer with true.
  *
  * @api
  *
@@ -63,16 +63,16 @@ function tiparna_lowc_is_root_order( mixed $order ): ?bool {
  * @param   int $parent_id The id of the parent order.
  * @param   int $child_id  The id of the child order.
  *
- * @return  bool|null
+ * @return  true|WP_Error
  */
-function tiparna_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
+function tiparna_lowc_link_orders( int $parent_id, int $child_id ): true|WP_Error {
 	return Linking::link( $parent_id, $child_id );
 }
 
 /**
  * Makes an order the root of its own tree, its descendants staying below it, and drops it from its parent's children, then fires linked_orders_for_woocommerce/link/removed.
  *
- * It returns true once the order is a root, an order already at the top of its tree included, false when another request still links orders after five seconds or when the order's save does not store it as a root, and null when the order has no node, as no order has until the plugin has booted.
+ * It returns true once the order is a root, an order already at the top of its tree included. On a failure it returns an error with the code tiparna_lowc_missing_order when the order has no node, as no order has until the plugin has booted, tiparna_lowc_linking_busy when another request still links orders after five seconds, or tiparna_lowc_link_not_saved when the order's save does not store it as a root. An error is truthy, so compare the answer with true.
  *
  * @api
  *
@@ -81,16 +81,18 @@ function tiparna_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
  *
  * @param   int $child_id The id of the order to unlink from its parent.
  *
- * @return  bool|null
+ * @return  true|WP_Error
  */
-function tiparna_lowc_unlink_order( int $child_id ): ?bool {
+function tiparna_lowc_unlink_order( int $child_id ): true|WP_Error {
 	return Linking::unlink( $child_id );
 }
 
 /**
  * Creates an order linked as the child of a supported order, with the parent's customer and addresses, and returns its id.
  *
- * The creator must create a new order, because a refused link deletes what it returned, so the function refuses the parent and any order with a parent or children before it changes them. An existing order without links that a creator returns is still deleted when the link gives up waiting for another request's. Returns null when the parent is missing or unsupported or the plugin has not booted, or when the creator is not callable or returns no such order, the creator's error when it fails, and an error when the link is refused, after deleting the child.
+ * The creator must create a new order, because a refused link deletes what it returned, so the function refuses the parent and any order with a parent or children before it changes them. An existing order without links that a creator returns is still deleted when the link gives up waiting for another request's.
+ *
+ * On a failure it returns an error with the code tiparna_lowc_missing_order when the parent is missing or unsupported or the plugin has not booted, tiparna_lowc_invalid_creator when the creator is not callable, or tiparna_lowc_no_new_order when it returns no such order, the creator's own error when it fails, or tiparna_lowc_link_orders()'s when the link fails, after deleting the child.
  *
  * @api
  *
@@ -100,12 +102,12 @@ function tiparna_lowc_unlink_order( int $child_id ): ?bool {
  * @param   int                  $parent_id The id of the parent order.
  * @param   array<string, mixed> $args      Optional. The creator's arguments, which also name the creator under 'create_function'. Default is a pending order for the parent's customer, created by wc_create_order().
  *
- * @return  int|WP_Error|null
+ * @return  int|WP_Error
  */
-function tiparna_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error|null {
+function tiparna_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error {
 	$parent = OrderTypes::get_order( $parent_id );
 	if ( ! $parent instanceof WC_Order || ! in_array( $parent->get_type(), tiparna_lowc_get_supported_order_types(), true ) ) {
-		return null;
+		return new WP_Error( 'tiparna_lowc_missing_order', sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), $parent_id ) );
 	}
 
 	$args = wp_parse_args(
@@ -141,8 +143,9 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 	 */
 	$args = apply_filters( 'linked_orders_for_woocommerce/linked_order/creation_args', $args, $parent );
 	if ( ! is_callable( $args['create_function'] ?? null ) ) {
-		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function argument is not callable.', 'linked-orders-for-woocommerce' ), '1.0.0' );
-		return null;
+		$message = __( 'The linked child\'s create_function argument is not callable.', 'linked-orders-for-woocommerce' );
+		_doing_it_wrong( __FUNCTION__, esc_html( $message ), '1.0.0' );
+		return new WP_Error( 'tiparna_lowc_invalid_creator', $message );
 	}
 
 	$child = call_user_func( $args['create_function'], $args );
@@ -152,8 +155,9 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 
 	$node = $child instanceof WC_Order ? tiparna_lowc_get_order_node( $child ) : null;
 	if ( ! $child instanceof WC_Order || is_null( $node ) || $parent_id === $child->get_id() || $node->has_parent() || $node->has_children() ) {
-		_doing_it_wrong( __FUNCTION__, esc_html__( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' ), '1.0.0' );
-		return null;
+		$message = __( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' );
+		_doing_it_wrong( __FUNCTION__, esc_html( $message ), '1.0.0' );
+		return new WP_Error( 'tiparna_lowc_no_new_order', $message );
 	}
 
 	$child->set_address( $parent->get_address( 'billing' ), 'billing' );
@@ -184,9 +188,10 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 	do_action( 'linked_orders_for_woocommerce/linked_order/created', $child, $parent );
 
 	$child->save();
-	if ( true !== tiparna_lowc_link_orders( $parent_id, $child->get_id() ) ) {
+	$linked = tiparna_lowc_link_orders( $parent_id, $child->get_id() );
+	if ( is_wp_error( $linked ) ) {
 		$child->delete( true );
-		return new WP_Error( 'tiparna_lowc_link_refused', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
+		return $linked;
 	}
 
 	return $child->get_id();

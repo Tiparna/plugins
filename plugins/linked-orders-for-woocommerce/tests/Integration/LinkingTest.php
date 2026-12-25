@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Plugin;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
+use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\Lock;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Storage\LockClaim;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
@@ -120,7 +120,7 @@ final class LinkingTest extends TestCase {
 		self::assertFalse( tiparna_lowc_get_order_node( $child->get_id() )?->has_parent() );
 
 		$this->link_in_another_request( $hpos, $sync, $other->get_id(), $child->get_id() );
-		self::assertFalse( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) ) );
 
 		wp_cache_flush();
 		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
@@ -161,7 +161,7 @@ final class LinkingTest extends TestCase {
 
 		$started = \microtime( true );
 		try {
-			self::assertFalse( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+			self::assertSame( 'tiparna_lowc_linking_busy', self::get_code( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) ) );
 		} finally {
 			$lock->release( 'another-request' );
 		}
@@ -198,10 +198,10 @@ final class LinkingTest extends TestCase {
 		$other = $this->create_order();
 		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
 
-		self::assertFalse( tiparna_lowc_link_orders( $other->get_id(), $child->get_id() ) );
-		self::assertFalse( tiparna_lowc_link_orders( $other->get_id(), $other->get_id() ) );
-		self::assertFalse( tiparna_lowc_link_orders( $child->get_id(), $root->get_id() ) );
-		self::assertFalse( tiparna_lowc_link_orders( $other->get_id(), $root->get_id() ) );
+		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $other->get_id(), $child->get_id() ) ) );
+		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $other->get_id(), $other->get_id() ) ) );
+		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $child->get_id(), $root->get_id() ) ) );
+		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $other->get_id(), $root->get_id() ) ) );
 		self::assertSame( array( $root->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
 		self::assertSame( array( $other->get_id() ), tiparna_lowc_get_orders_tree( $other->get_id() ) );
 	}
@@ -249,9 +249,14 @@ final class LinkingTest extends TestCase {
 		self::assertNull( tiparna_lowc_is_root_order( \PHP_INT_MAX ) );
 		self::assertNull( tiparna_lowc_get_root_order( \PHP_INT_MAX ) );
 		self::assertNull( tiparna_lowc_get_orders_tree( \PHP_INT_MAX ) );
-		self::assertNull( tiparna_lowc_link_orders( $order->get_id(), \PHP_INT_MAX ) );
-		self::assertNull( tiparna_lowc_unlink_order( \PHP_INT_MAX ) );
-		self::assertNull( tiparna_lowc_unlink_order( $refund->get_id() ) );
+		foreach ( array( array( $order->get_id(), \PHP_INT_MAX ), array( \PHP_INT_MAX, $order->get_id() ) ) as $pair ) {
+			$error = tiparna_lowc_link_orders( ...$pair );
+			self::assertSame( 'tiparna_lowc_missing_order', self::get_code( $error ) );
+			self::assertSame( 'There is no order ' . \PHP_INT_MAX . ' that can be linked.', $error->get_error_message() );
+		}
+
+		self::assertSame( 'tiparna_lowc_missing_order', self::get_code( tiparna_lowc_unlink_order( \PHP_INT_MAX ) ) );
+		self::assertSame( 'tiparna_lowc_missing_order', self::get_code( tiparna_lowc_unlink_order( $refund->get_id() ) ) );
 		self::assertNull( tiparna_lowc_is_supported_order( 0 ) );
 		self::assertNull( tiparna_lowc_is_supported_order( $refund ) );
 		self::assertTrue( tiparna_lowc_is_supported_order( $order->get_id() ) );
@@ -369,6 +374,22 @@ final class LinkingTest extends TestCase {
 		self::assertTrue( tiparna_lowc_is_root_order( $first->get_id() ) );
 	}
 
+	// An unlink that trusted the order as this request loaded it would take it for a root and answer true with the link in place.
+	#[DataProvider( 'storages_and_data_caching' )]
+	public function test_an_unlink_removes_a_link_another_request_made_after_the_order_was_loaded( bool $hpos, bool $sync, bool $caching = false ): void {
+		$this->use_storage_and_data_caching( $hpos, $sync, $caching );
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		self::assertTrue( tiparna_lowc_is_root_order( $child->get_id() ) );
+
+		$this->link_in_another_request( $hpos, $sync, $parent->get_id(), $child->get_id() );
+		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
+
+		wp_cache_flush();
+		self::assertTrue( tiparna_lowc_is_root_order( $child->get_id() ) );
+		self::assertSame( array(), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
+	}
+
 	public function test_an_unlink_is_refused_once_another_request_has_held_the_lock_for_five_seconds(): void {
 		$parent = $this->create_order();
 		$child  = $this->create_order();
@@ -378,7 +399,7 @@ final class LinkingTest extends TestCase {
 
 		$started = \microtime( true );
 		try {
-			self::assertFalse( tiparna_lowc_unlink_order( $child->get_id() ) );
+			self::assertSame( 'tiparna_lowc_linking_busy', self::get_code( tiparna_lowc_unlink_order( $child->get_id() ) ) );
 		} finally {
 			$lock->release( 'another-request' );
 		}
@@ -401,7 +422,7 @@ final class LinkingTest extends TestCase {
 		$fail = self::fail_saving( $child->get_id() );
 
 		try {
-			self::assertFalse( tiparna_lowc_unlink_order( $child->get_id() ) );
+			self::assertSame( 'tiparna_lowc_link_not_saved', self::get_code( tiparna_lowc_unlink_order( $child->get_id() ) ) );
 		} finally {
 			remove_action( 'woocommerce_before_order_object_save', $fail );
 		}
@@ -461,7 +482,7 @@ final class LinkingTest extends TestCase {
 		$child   = $this->create_order();
 		$sibling = $this->create_order();
 		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
-		self::assertFalse( tiparna_lowc_link_orders( $sibling->get_id(), $child->get_id() ) );
+		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $sibling->get_id(), $child->get_id() ) ) );
 		$created = tiparna_lowc_create_linked_child( $parent->get_id() );
 		self::assertIsInt( $created );
 		$this->orders[] = $created;
@@ -536,6 +557,23 @@ final class LinkingTest extends TestCase {
 		self::assertFalse( tiparna_lowc_get_order_node( $root->get_id() )?->can_create_child( $this->create_user( 'tiparna-lowc-linking-customer', 'customer' ) ) );
 	}
 
+	// v1 ran without strict types, so a callback written for it can answer 1.
+	public function test_the_child_filters_answer_is_read_as_yes_or_no(): void {
+		$node   = tiparna_lowc_get_order_node( $this->create_order()->get_id() );
+		$answer = '__return_zero';
+		add_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+
+		try {
+			self::assertFalse( $node?->can_create_child() );
+			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+			$answer = static fn (): int => 1;
+			add_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+			self::assertTrue( $node?->can_create_child( 0 ) );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', $answer );
+		}
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_child_cannot_be_created_from_an_order_whose_status_is_not_valid_for_one( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -601,9 +639,9 @@ final class LinkingTest extends TestCase {
 		add_action( 'doing_it_wrong_run', $record );
 
 		try {
-			self::assertNull( tiparna_lowc_create_linked_child( \PHP_INT_MAX ) );
-			self::assertNull( tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => 'tiparna_lowc_no_such_function' ) ) );
-			self::assertNull( tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => static fn (): string => 'not an order' ) ) );
+			self::assertSame( 'tiparna_lowc_missing_order', self::get_code( tiparna_lowc_create_linked_child( \PHP_INT_MAX ) ) );
+			self::assertSame( 'tiparna_lowc_invalid_creator', self::get_code( tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => 'tiparna_lowc_no_such_function' ) ) ) );
+			self::assertSame( 'tiparna_lowc_no_new_order', self::get_code( tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => static fn (): string => 'not an order' ) ) ) );
 		} finally {
 			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 			remove_action( 'doing_it_wrong_run', $record );
@@ -632,8 +670,8 @@ final class LinkingTest extends TestCase {
 		add_action( 'doing_it_wrong_run', $record );
 
 		try {
-			self::assertNull( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'order_id' => $parent->get_id() ) ) );
-			self::assertNull( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'order_id' => $linked->get_id() ) ) );
+			self::assertSame( 'tiparna_lowc_no_new_order', self::get_code( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'order_id' => $parent->get_id() ) ) ) );
+			self::assertSame( 'tiparna_lowc_no_new_order', self::get_code( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'order_id' => $linked->get_id() ) ) ) );
 		} finally {
 			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 			remove_action( 'doing_it_wrong_run', $record );
@@ -660,7 +698,7 @@ final class LinkingTest extends TestCase {
 		$fail   = self::fail_saving( $child->get_id() );
 
 		try {
-			self::assertFalse( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+			self::assertSame( 'tiparna_lowc_link_not_saved', self::get_code( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) ) );
 		} finally {
 			remove_action( 'woocommerce_before_order_object_save', $fail );
 		}
@@ -693,7 +731,7 @@ final class LinkingTest extends TestCase {
 
 		$this->orders[] = \is_int( $result ) ? $result : $created;
 		self::assertInstanceOf( \WP_Error::class, $result );
-		self::assertSame( 'tiparna_lowc_link_refused', $result->get_error_code() );
+		self::assertSame( array( 'tiparna_lowc_link_not_saved' => array( "Order #$created could not be saved." ) ), $result->errors );
 		self::assertFalse( wc_get_order( $created ) );
 		self::assertSame( '', wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 	}
@@ -704,6 +742,10 @@ final class LinkingTest extends TestCase {
 		$error = new \WP_Error( 'failed', 'Failed.' );
 
 		self::assertSame( $error, tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => static fn (): \WP_Error => $error ) ) );
+	}
+
+	protected static function get_code( mixed $answer ): mixed {
+		return is_wp_error( $answer ) ? $answer->get_error_code() : $answer;
 	}
 
 	// The trait keeps the order tables' data caching off, which these rows also need on.

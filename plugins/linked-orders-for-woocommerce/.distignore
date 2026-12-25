@@ -49,4 +49,5 @@ auth.json
 .cache
 CHANGELOG.md
 README.md
+infection.integration.json
 docs/

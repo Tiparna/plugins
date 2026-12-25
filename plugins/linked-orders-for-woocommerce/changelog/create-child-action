@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The link that creates a child takes the admin-post action tiparna_lowc_create_linked_child and a nonce for tiparna_create_linked_child, where v1's took dws_lowc_create_linked_child and dws_create_linked_child, so code that builds it calls Tiparna_LOWC_Order_Node::get_create_child_url().
+The link that creates a child takes the admin-post action tiparna_lowc_create_linked_child and a nonce of its own for each order, where v1's took dws_lowc_create_linked_child and one nonce for every order, so code that builds it calls Tiparna_LOWC_Order_Node::get_create_child_url().

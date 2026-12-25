@@ -109,6 +109,34 @@ final class DeprecatedApiTest extends TestCase {
 		);
 	}
 
+	// An extension that adds a child through its node saves both nodes, so an accepted child with a parent of its own would end up in two trees.
+	public function test_a_node_adds_only_a_lone_root_and_keeps_the_children_it_has(): void {
+		$root  = $this->create_order();
+		$child = $this->create_order();
+		$lone  = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		$get_node = static fn ( \WC_Order $order ): \Tiparna_LOWC_Order_Node => new \Tiparna_LOWC_Order_Node( $order->get_id() );
+
+		foreach ( array( $root, $child, $lone ) as $refused ) {
+			self::assertFalse( $get_node( $lone )->add_child( $get_node( $refused ) ) );
+		}
+
+		$root_node = $get_node( $root );
+		$lone_node = $get_node( $lone );
+		self::assertTrue( $root_node->add_child( $lone_node ) );
+		self::assertSame( 1, $lone_node->get_depth() );
+		self::assertSame( array( $child->get_id(), $lone->get_id() ), \array_map( static fn ( \Tiparna_LOWC_Order_Node $node ): int => $node->get_order()->get_id(), $root_node->get_children() ) );
+	}
+
+	// The node reads its order's meta on first use, which must not undo a depth set before it.
+	public function test_a_depth_set_on_a_node_nothing_has_read_yet_stays(): void {
+		$node = new \Tiparna_LOWC_Order_Node( $this->create_order()->get_id() );
+
+		$node->set_depth( 2 );
+
+		self::assertSame( 2, $node->get_depth() );
+	}
+
 	// The v1 hooks fire at the earliest priority, so every v1 listener runs before a v2 listener of any later one.
 	public function test_the_v1_boot_hooks_fire_at_the_earliest_priority_with_the_failure(): void {
 		$fired = array();
@@ -177,6 +205,27 @@ final class DeprecatedApiTest extends TestCase {
 		}
 
 		self::assertSame( \array_map( static fn ( string $name ): array => array( "dws_lowc_$name", "tiparna_lowc_$name()" ), \array_keys( $calls ) ), $this->deprecated );
+	}
+
+	// v1's functions told a failure by false or null, which code written against v1 compares with.
+	public function test_v1s_link_functions_answer_a_failure_as_v1_did(): void {
+		$parent = $this->create_order();
+		$linked = $this->create_order();
+		$lone   = $this->create_order();
+		$error  = new \WP_Error( 'failed', 'Failed.' );
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $linked->get_id() ) );
+		add_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+
+		try {
+			self::assertFalse( dws_lowc_link_orders( $lone->get_id(), $linked->get_id() ) );
+			self::assertNull( dws_lowc_link_orders( $lone->get_id(), \PHP_INT_MAX ) );
+			self::assertNull( dws_lowc_create_linked_child( \PHP_INT_MAX ) );
+			self::assertNull( dws_lowc_create_linked_child( $lone->get_id(), array( 'create_function' => 'tiparna_lowc_no_such_function' ) ) );
+			self::assertNull( dws_lowc_create_linked_child( $lone->get_id(), array( 'create_function' => '__return_zero' ) ) );
+			self::assertSame( $error, dws_lowc_create_linked_child( $lone->get_id(), array( 'create_function' => static fn (): \WP_Error => $error ) ) );
+		} finally {
+			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+		}
 	}
 
 	// Code written against v1 type-hints the model and tests for it under v1's name.
