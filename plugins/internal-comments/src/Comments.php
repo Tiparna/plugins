@@ -89,14 +89,14 @@ final class Comments implements ComponentInterface {
 	public const string META_CHANGED_TIME = '_tiparna_ic_changed_time_';
 
 	/**
-	 * The key under which a new reply's data carries its parent past wp_new_comment().
+	 * The meta key under which a reply carries its parent past wp_new_comment(), until restore_reply_parent() reads and deletes it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string REPLY_PARENT = 'tiparna_ic_reply_parent';
+	protected const string META_REPLY_PARENT = '_tiparna_ic_reply_parent';
 
 	// endregion
 
@@ -110,6 +110,8 @@ final class Comments implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
+		// Before any other listener reads the reply's thread or privacy.
+		add_action( 'wp_insert_comment', array( $this, 'restore_reply_parent' ), 1 );
 		add_action( 'wp_insert_comment', array( $this, 'keep_inserted_internal' ) );
 		// Before wp_new_comment_notify_postauthor(), which wp_set_comment_status() hooks to mail an approved comment to the post's author.
 		add_action( 'wp_set_comment_status', array( $this, 'keep_internal' ), 1 );
@@ -131,7 +133,6 @@ final class Comments implements ComponentInterface {
 		add_action( 'untrashed_post_comments', array( $this, 'keep_post_comments_internal' ) );
 		add_filter( 'preprocess_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
 		add_filter( 'rest_pre_insert_comment', array( $this, 'keep_reply_internal' ), \PHP_INT_MAX );
-		add_action( 'comment_post', array( $this, 'restore_reply_parent' ), 1, 3 );
 		add_filter( 'wp_update_comment_data', array( $this, 'filter_update_data' ), \PHP_INT_MAX, 2 );
 		add_filter( 'update_comment_metadata', array( $this, 'guard_privacy' ), 10, 4 );
 		add_filter( 'delete_comment_metadata', array( $this, 'guard_privacy' ), 10, 3 );
@@ -527,7 +528,7 @@ final class Comments implements ComponentInterface {
 	/**
 	 * Makes a reply to an internal comment internal where WordPress itself stores it, over XML-RPC or through its REST API, since it would otherwise become a comment anyone can read.
 	 *
-	 * The reply keeps its parent only on the parent's own post. The REST API stores that parent, while wp_new_comment() drops one stored under the internal status, so the data also carries it to restore_reply_parent().
+	 * The reply keeps its parent only on the parent's own post. The REST API stores that parent, while wp_new_comment() drops one stored under the internal status, so the reply's meta also carries it to restore_reply_parent().
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -545,10 +546,12 @@ final class Comments implements ComponentInterface {
 		$post_id   = (int) \filter_var( $data['comment_post_ID'] ?? 0, \FILTER_VALIDATE_INT );
 		$parent_id = self::is_valid_parent( $parent_id, $post_id ) ? $parent_id : 0;
 
+		$meta = \is_array( $data['comment_meta'] ?? null ) ? $data['comment_meta'] : array();
+
 		return array(
-			'comment_type'     => self::TYPE,
-			'comment_parent'   => $parent_id,
-			self::REPLY_PARENT => $parent_id,
+			'comment_type'   => self::TYPE,
+			'comment_parent' => $parent_id,
+			'comment_meta'   => ( 0 === $parent_id ? array() : array( self::META_REPLY_PARENT => $parent_id ) ) + $meta,
 		) + $data;
 	}
 
@@ -560,22 +563,21 @@ final class Comments implements ComponentInterface {
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @param   int|string           $comment_id The reply's id.
-	 * @param   int|string           $approved   The status WordPress gave the reply.
-	 * @param   array<string, mixed> $data       Optional. The reply's fields. Default is none.
+	 * @param   int|string $comment_id The new comment's id.
 	 *
 	 * @return  void
 	 */
-	public function restore_reply_parent( int|string $comment_id, int|string $approved, array $data = array() ): void {
+	public function restore_reply_parent( int|string $comment_id ): void {
 		global $wpdb;
 
-		$parent_id = $data[ self::REPLY_PARENT ] ?? 0;
-		if ( ! \is_int( $parent_id ) || 0 === $parent_id ) {
+		$parent_id = true === tiparna_ic_is_internal_comment( $comment_id ) ? (int) \filter_var( get_comment_meta( (int) $comment_id, self::META_REPLY_PARENT, true ), \FILTER_VALIDATE_INT ) : 0;
+		if ( 0 === $parent_id ) {
 			return;
 		}
 
 		$wpdb->update( $wpdb->comments, array( 'comment_parent' => $parent_id ), array( 'comment_ID' => (int) $comment_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_update_comment() changes only an internal comment's text, and the cache is cleaned below.
 		clean_comment_cache( (int) $comment_id );
+		delete_metadata( 'comment', absint( $comment_id ), self::META_REPLY_PARENT );
 	}
 
 	/**

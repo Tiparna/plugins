@@ -224,21 +224,11 @@ final class RestRoutes implements ComponentInterface {
 		 *
 		 * @since       1.0.0
 		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use internal_comments/internal_comment/before_insert.
+		 * @deprecated  2.0.0 Use internal_comments/internal_comment/created.
 		 *
 		 * @param       int $post_id The id of the comment's post.
 		 */
-		do_action_deprecated( 'internal_comments/ajax/before_insert_comment', array( $post_id ), '2.0.0', 'internal_comments/internal_comment/before_insert' );
-
-		/**
-		 * Fires before the meta box stores an internal comment.
-		 *
-		 * @since   2.0.0
-		 * @version 2.0.0
-		 *
-		 * @param   int $post_id The id of the comment's post.
-		 */
-		do_action( 'internal_comments/internal_comment/before_insert', $post_id );
+		do_action_deprecated( 'internal_comments/ajax/before_insert_comment', array( $post_id ), '2.0.0', 'internal_comments/internal_comment/created' );
 
 		$comment_id = tiparna_ic_create_internal_comment(
 			array(
@@ -304,23 +294,12 @@ final class RestRoutes implements ComponentInterface {
 		 *
 		 * @since       1.0.0
 		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use internal_comments/internal_comment/update_data.
+		 * @deprecated  2.0.0 Use internal_comments/internal_comment/updated.
 		 *
 		 * @param       array<string, mixed> $extra The further fields.
 		 * @param       array<string, mixed> $data  The comment's id and new text.
 		 */
-		$extra = apply_filters_deprecated( 'internal_comments/ajax/update_internal_comment_data', array( array(), $data ), '2.0.0', 'internal_comments/internal_comment/update_data' );
-
-		/**
-		 * Filters further fields of an internal comment the meta box updates, which never replace its id or text.
-		 *
-		 * @since   2.0.0
-		 * @version 2.0.0
-		 *
-		 * @param   array<string, mixed> $extra The further fields.
-		 * @param   array<string, mixed> $data  The comment's id and new text.
-		 */
-		$extra = apply_filters( 'internal_comments/internal_comment/update_data', \is_array( $extra ) ? $extra : array(), $data );
+		$extra = apply_filters_deprecated( 'internal_comments/ajax/update_internal_comment_data', array( array(), $data ), '2.0.0', 'internal_comments/internal_comment/updated' );
 		$data += \is_array( $extra ) ? $extra : array();
 
 		/**
@@ -328,23 +307,12 @@ final class RestRoutes implements ComponentInterface {
 		 *
 		 * @since       1.0.0
 		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use internal_comments/internal_comment/before_update.
+		 * @deprecated  2.0.0 Use internal_comments/internal_comment/updated.
 		 *
 		 * @param       array<string, mixed> $comment The comment's stored fields.
 		 * @param       array<string, mixed> $data    The fields it updates.
 		 */
-		do_action_deprecated( 'internal_comments/ajax/before_update_comment', array( $comment, $data ), '2.0.0', 'internal_comments/internal_comment/before_update' );
-
-		/**
-		 * Fires before the meta box updates an internal comment.
-		 *
-		 * @since   2.0.0
-		 * @version 2.0.0
-		 *
-		 * @param   array<string, mixed> $comment The comment's stored fields.
-		 * @param   array<string, mixed> $data    The fields it updates.
-		 */
-		do_action( 'internal_comments/internal_comment/before_update', $comment, $data );
+		do_action_deprecated( 'internal_comments/ajax/before_update_comment', array( $comment, $data ), '2.0.0', 'internal_comments/internal_comment/updated' );
 
 		$updated = wp_update_comment( wp_slash( $data ), true );
 		if ( is_wp_error( $updated ) || false === $updated ) {
@@ -374,21 +342,11 @@ final class RestRoutes implements ComponentInterface {
 		 *
 		 * @since       1.0.0
 		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use internal_comments/internal_comment/before_trash.
+		 * @deprecated  2.0.0 Use internal_comments/internal_comment/trashed.
 		 *
 		 * @param       array<string, mixed> $comment The comment's stored fields.
 		 */
-		do_action_deprecated( 'internal_comments/ajax/before_trash_comment', array( $comment ), '2.0.0', 'internal_comments/internal_comment/before_trash' );
-
-		/**
-		 * Fires before the meta box trashes an internal comment.
-		 *
-		 * @since   2.0.0
-		 * @version 2.0.0
-		 *
-		 * @param   array<string, mixed> $comment The comment's stored fields.
-		 */
-		do_action( 'internal_comments/internal_comment/before_trash', $comment );
+		do_action_deprecated( 'internal_comments/ajax/before_trash_comment', array( $comment ), '2.0.0', 'internal_comments/internal_comment/trashed' );
 
 		if ( ! wp_trash_comment( $comment_id ) ) {
 			return new \WP_Error( 'tiparna_ic_not_trashed', __( 'The internal comment could not be moved to the trash. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
