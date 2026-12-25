@@ -12,6 +12,7 @@ parameters:
 	# A safeguard calls WooCommerce where the plugin requires it.
 	scanFiles:
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+		- functions.php # The accessor, which the entry's hooks call.
 	# The entry and the safeguards run before the floor gate, so they are analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets.
 	phpVersion: 70400
 	WPCompat:
@@ -19,3 +20,10 @@ parameters:
 	# The entry loads the scoped bootstrap package by path, before any autoloader.
 	scanDirectories:
 		- vendor-prefixed/tiparna/framework-bootstrap
+	# The composition root's syntax is newer than PHP 7.4, so phpstan.dist.neon checks the entry's calls to it.
+	ignoreErrors:
+		-
+			message: '#^Call to method (boot|deactivate)\(\) on an unknown class .+\\Plugin\.$#'
+			identifier: class.notFound
+			path: locked-payment-methods-for-woocommerce.php
+			count: 2

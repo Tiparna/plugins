@@ -119,7 +119,7 @@ final class DeprecatedApiTest extends TestCase {
 			$this->deprecated
 		);
 		foreach ( array( 'locked_payment_methods_for_woocommerce/boot/succeeded', 'locked_payment_methods_for_woocommerce/boot/failed' ) as $hook ) {
-			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( TIPARNA_LPMWC_FILE ) . '/functions.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
+			$relays = \array_filter( $GLOBALS['wp_filter'][ $hook ]->callbacks[ PHP_INT_MIN ] ?? array(), static fn ( array $callback ): bool => $callback['function'] instanceof \Closure && \dirname( TIPARNA_LPMWC_FILE ) . '/src/Plugin.php' === new \ReflectionFunction( $callback['function'] )->getFileName() );
 			self::assertCount( 1, $relays, $hook );
 		}
 	}
