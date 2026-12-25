@@ -4,6 +4,7 @@ namespace Tiparna\InternalComments;
 
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Forms;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPage;
 use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPageDefinitionInterface;
 
@@ -14,6 +15,8 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPag
  *
  * @since   2.0.0
  * @version 2.0.0
+ *
+ * @phpstan-import-type Field from Forms
  */
 final class Settings implements ComponentInterface, OptionsPageDefinitionInterface {
 	// region FIELDS AND CONSTANTS
@@ -103,7 +106,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 		}
 
 		return match ( $tab_slug ) {
-			'general' => V1Settings::filter_fields(
+			'general' => self::filter_v1_fields(
 				'general',
 				array(
 					Options::prepare_field(
@@ -124,7 +127,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 					),
 				)
 			),
-			'plugin'  => V1Settings::filter_fields(
+			'plugin'  => self::filter_v1_fields(
 				'plugin',
 				array(
 					Options::prepare_field(
@@ -176,6 +179,51 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 		}
 
 		return $meta;
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns a group's fields through v1's filter on them, which receives them by their v1 ids, each naming that id too, and a setting v1 did not have by its option.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $group  The group.
+	 * @param   list<Field> $fields The group's fields.
+	 *
+	 * @return  list<Field>
+	 */
+	protected static function filter_v1_fields( string $group, array $fields ): array {
+		$names = Migrations::V1_SETTINGS[ $group ] ?? array();
+		$keyed = array();
+		foreach ( $fields as $field ) {
+			$id           = \array_search( $field['id'], $names, true );
+			$id           = \is_string( $id ) ? $id : $field['id'];
+			$names[ $id ] = $field['id'];
+			$keyed[ $id ] = array( 'id' => $id ) + $field;
+		}
+
+		/**
+		 * Filters the fields of one of the settings page's groups, keyed by their v1 ids.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use internal_comments/options_page/fields.
+		 *
+		 * @param       array<string, Field> $keyed The group's fields.
+		 */
+		$filtered = apply_filters_deprecated( "internal_comments/{$group}_settings/get_group_fields", array( $keyed ), '2.0.0', 'internal_comments/options_page/fields' );
+
+		$fields = array();
+		foreach ( $filtered as $id => $field ) {
+			$id       = \is_string( $field['id'] ?? null ) ? $field['id'] : $id; // A field a v1 callback appends has its id in the field alone.
+			$fields[] = array( 'id' => $names[ $id ] ?? "tiparna_ic_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its id names, which v1's getters read.
+		}
+
+		return $fields;
 	}
 
 	// endregion
