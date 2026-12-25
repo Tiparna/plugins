@@ -77,6 +77,11 @@ final class SettingsTest extends TestCase {
 		self::assertSame( $seeded, $defaults );
 	}
 
+	// The options_page/tabs filter lets another plugin add a tab, for which the page asks this definition too.
+	public function test_a_tab_another_plugin_adds_has_none_of_the_plugins_fields(): void {
+		self::assertSame( array(), new Settings( self::$identity )->get_tab_fields( 'tiparna-internal-comments', 'acme' ) );
+	}
+
 	public function test_the_general_tab_offers_every_post_type_with_an_admin_screen_and_the_private_comments_switch(): void {
 		delete_option( 'tiparna_ic_post_types' );
 		delete_option( 'tiparna_ic_private_comments_enabled' );

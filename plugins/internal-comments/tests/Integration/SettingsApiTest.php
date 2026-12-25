@@ -19,7 +19,7 @@ final class SettingsApiTest extends TestCase {
 	public static function stored_settings(): array {
 		return array(
 			'post-types'        => array( 'tiparna_ic_post_types', array( 'post', 'page' ), 'post-types', 'general', array( 'post', 'page' ) ),
-			'unknown-type'      => array( 'tiparna_ic_post_types', array( 'post', 'tiparna_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
+			'types-no-screen'   => array( 'tiparna_ic_post_types', array( 'post', 'nav_menu_item', 'tiparna_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
 			'types-not-a-list'  => array( 'tiparna_ic_post_types', 'post', 'post-types', 'general', array() ),
 			'private-on'        => array( 'tiparna_ic_private_comments_enabled', 'yes', 'enable-private-comments', 'general', true ),
 			'private-off'       => array( 'tiparna_ic_private_comments_enabled', 'no', 'enable-private-comments', 'general', false ),
