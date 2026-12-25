@@ -8308,26 +8308,28 @@
         },
         {
             "name": "tiparna/framework-bootstrap",
-            "version": "dev-trunk",
+            "version": "v2.0.0-rc.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-bootstrap.git",
-                "reference": "74e246a5a1784a7e217e2ba1fba4a50a5fda0e08"
+                "reference": "0ee8a53895033e55ff8822ed3488e547b95bb62a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/74e246a5a1784a7e217e2ba1fba4a50a5fda0e08",
-                "reference": "74e246a5a1784a7e217e2ba1fba4a50a5fda0e08",
+                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/0ee8a53895033e55ff8822ed3488e547b95bb62a",
+                "reference": "0ee8a53895033e55ff8822ed3488e547b95bb62a",
                 "shasum": ""
             },
             "require": {
                 "php": ">=7.4"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "branch-alias": {
                     "dev-trunk": "2.x-dev"
+                },
+                "changelogger": {
+                    "changes-dir": "../../changelog/bootstrap"
                 },
                 "requires-wp": "5.8"
             },
@@ -8337,22 +8339,22 @@
             "description": "The code a WordPress plugin runs before its autoloader. It parses on PHP 7.4, so a site below the plugin's floors gets a notice instead of a fatal error and still receives the release that fixes it.",
             "homepage": "https://github.com/tiparna/framework",
             "support": {
-                "source": "https://github.com/Tiparna/framework-bootstrap/tree/trunk"
+                "source": "https://github.com/Tiparna/framework-bootstrap/tree/v2.0.0-rc.1"
             },
-            "time": "2026-12-25T14:59:29+00:00"
+            "time": "2026-12-25T18:12:38+00:00"
         },
         {
             "name": "tiparna/framework-core",
-            "version": "dev-trunk",
+            "version": "v2.0.0-rc.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-core.git",
-                "reference": "54fe25ecae934de25fef697929044e028cbaaed5"
+                "reference": "a1de08efcd79639f43af86ff0f73bb0782f24c04"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/54fe25ecae934de25fef697929044e028cbaaed5",
-                "reference": "54fe25ecae934de25fef697929044e028cbaaed5",
+                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/a1de08efcd79639f43af86ff0f73bb0782f24c04",
+                "reference": "a1de08efcd79639f43af86ff0f73bb0782f24c04",
                 "shasum": ""
             },
             "require": {
@@ -8364,11 +8366,13 @@
                 "psr/simple-cache": "^3",
                 "tiparna/framework-bootstrap": "^2.0"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "branch-alias": {
                     "dev-trunk": "2.x-dev"
+                },
+                "changelogger": {
+                    "changes-dir": "../../changelog/core"
                 },
                 "requires-wp": "7.2",
                 "scoping-text-domain": "tiparna-framework"
@@ -8384,33 +8388,35 @@
             "description": "The plugin kernel. A plugin is composed of small components that load only where they apply, on WordPress's own APIs, with the infrastructure WordPress leaves every plugin to rebuild.",
             "homepage": "https://github.com/tiparna/framework",
             "support": {
-                "source": "https://github.com/Tiparna/framework-core/tree/trunk"
+                "source": "https://github.com/Tiparna/framework-core/tree/v2.0.0-rc.1"
             },
-            "time": "2026-12-25T15:06:59+00:00"
+            "time": "2026-12-25T18:12:38+00:00"
         },
         {
             "name": "tiparna/framework-settings",
-            "version": "dev-trunk",
+            "version": "v2.0.0-rc.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-settings.git",
-                "reference": "c560598e38deb7ee3e7e273edb4a966c453a70a9"
+                "reference": "f5246a42e96e00b046f287df8abbc8e31634039e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/c560598e38deb7ee3e7e273edb4a966c453a70a9",
-                "reference": "c560598e38deb7ee3e7e273edb4a966c453a70a9",
+                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/f5246a42e96e00b046f287df8abbc8e31634039e",
+                "reference": "f5246a42e96e00b046f287df8abbc8e31634039e",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.5",
                 "tiparna/framework-core": "^2.0"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "branch-alias": {
                     "dev-trunk": "2.x-dev"
+                },
+                "changelogger": {
+                    "changes-dir": "../../changelog/settings"
                 },
                 "requires-wp": "7.2",
                 "scoping-text-domain": "tiparna-framework"
@@ -8426,33 +8432,35 @@
             "description": "Settings screens and edit-screen fields declared as data, so WordPress's own APIs render, validate and save them and a plugin never hand-writes form handling.",
             "homepage": "https://github.com/tiparna/framework",
             "support": {
-                "source": "https://github.com/Tiparna/framework-settings/tree/trunk"
+                "source": "https://github.com/Tiparna/framework-settings/tree/v2.0.0-rc.1"
             },
-            "time": "2026-12-25T15:06:59+00:00"
+            "time": "2026-12-25T18:12:38+00:00"
         },
         {
             "name": "tiparna/framework-woocommerce",
-            "version": "dev-trunk",
+            "version": "v2.0.0-rc.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-woocommerce.git",
-                "reference": "6e57c00d127d4f784aa0345026aafec93354a44d"
+                "reference": "3f1d055e3e43c4a52d6973a482f0b1647f2dea1d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-woocommerce/zipball/6e57c00d127d4f784aa0345026aafec93354a44d",
-                "reference": "6e57c00d127d4f784aa0345026aafec93354a44d",
+                "url": "https://api.github.com/repos/Tiparna/framework-woocommerce/zipball/3f1d055e3e43c4a52d6973a482f0b1647f2dea1d",
+                "reference": "3f1d055e3e43c4a52d6973a482f0b1647f2dea1d",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.5",
                 "tiparna/framework-settings": "^2.0"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "branch-alias": {
                     "dev-trunk": "2.x-dev"
+                },
+                "changelogger": {
+                    "changes-dir": "../../changelog/woocommerce"
                 },
                 "requires-wp": "7.2",
                 "requires-wc": "11.4",
@@ -8475,9 +8483,9 @@
             "description": "The framework's settings, edit-screen and logging helpers carried onto WooCommerce's own screens and APIs, for plugins that extend WooCommerce.",
             "homepage": "https://github.com/tiparna/framework",
             "support": {
-                "source": "https://github.com/Tiparna/framework-woocommerce/tree/trunk"
+                "source": "https://github.com/Tiparna/framework-woocommerce/tree/v2.0.0-rc.1"
             },
-            "time": "2026-12-25T15:06:59+00:00"
+            "time": "2026-12-25T18:12:38+00:00"
         },
         {
             "name": "webmozart/assert",
