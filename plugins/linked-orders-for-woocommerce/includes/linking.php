@@ -107,7 +107,7 @@ function tiparna_lowc_unlink_order( int $child_id ): true|WP_Error {
 function tiparna_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error {
 	$parent = OrderTypes::get_order( $parent_id );
 	if ( ! $parent instanceof WC_Order || ! in_array( $parent->get_type(), tiparna_lowc_get_supported_order_types(), true ) ) {
-		return Linking::get_error( Linking::MISSING_ORDER, $parent_id );
+		return new WP_Error( 'tiparna_lowc_missing_order', sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), $parent_id ) );
 	}
 
 	$args = wp_parse_args(
@@ -145,7 +145,7 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 	if ( ! is_callable( $args['create_function'] ?? null ) ) {
 		$message = __( 'The linked child\'s create_function argument is not callable.', 'linked-orders-for-woocommerce' );
 		_doing_it_wrong( __FUNCTION__, esc_html( $message ), '1.0.0' );
-		return new WP_Error( Linking::INVALID_CREATOR, $message );
+		return new WP_Error( 'tiparna_lowc_invalid_creator', $message );
 	}
 
 	$child = call_user_func( $args['create_function'], $args );
@@ -157,7 +157,7 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 	if ( ! $child instanceof WC_Order || is_null( $node ) || $parent_id === $child->get_id() || $node->has_parent() || $node->has_children() ) {
 		$message = __( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' );
 		_doing_it_wrong( __FUNCTION__, esc_html( $message ), '1.0.0' );
-		return new WP_Error( Linking::NO_NEW_ORDER, $message );
+		return new WP_Error( 'tiparna_lowc_no_new_order', $message );
 	}
 
 	$child->set_address( $parent->get_address( 'billing' ), 'billing' );

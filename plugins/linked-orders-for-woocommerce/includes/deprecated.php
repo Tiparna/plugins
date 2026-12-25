@@ -8,7 +8,6 @@
  * @package Tiparna\LinkedOrders
  */
 
-use Tiparna\LinkedOrders\Linking;
 use Tiparna\LinkedOrders\Options;
 
 defined( 'ABSPATH' ) || exit;
@@ -266,7 +265,7 @@ function dws_lowc_link_orders( int $parent_id, int $child_id ): ?bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_link_orders()' );
 	$linked = tiparna_lowc_link_orders( $parent_id, $child_id );
 	if ( is_wp_error( $linked ) ) {
-		return Linking::MISSING_ORDER === $linked->get_error_code() ? null : false;
+		return 'tiparna_lowc_missing_order' === $linked->get_error_code() ? null : false;
 	}
 
 	return true;
@@ -380,7 +379,7 @@ function dws_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_o
 function dws_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error|null {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_lowc_create_linked_child()' );
 	$child = tiparna_lowc_create_linked_child( $parent_id, $args );
-	return is_wp_error( $child ) && in_array( $child->get_error_code(), array( Linking::MISSING_ORDER, Linking::INVALID_CREATOR, Linking::NO_NEW_ORDER ), true ) ? null : $child;
+	return is_wp_error( $child ) && in_array( $child->get_error_code(), array( 'tiparna_lowc_missing_order', 'tiparna_lowc_invalid_creator', 'tiparna_lowc_no_new_order' ), true ) ? null : $child;
 }
 
 /**

@@ -58,66 +58,6 @@ final class Linking {
 	 */
 	public const string META_CREATED_BY = '_tiparna_lowc_created_by';
 
-	/**
-	 * The code of the error for an order that has no node, being missing or of an unsupported type, or read before the plugin has booted.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string MISSING_ORDER = 'tiparna_lowc_missing_order';
-
-	/**
-	 * The code of the error for a change that another request's change kept waiting for five seconds.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string LINKING_BUSY = 'tiparna_lowc_linking_busy';
-
-	/**
-	 * The code of the error for a child that is the parent itself or has a parent or children.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string LINK_REFUSED = 'tiparna_lowc_link_refused';
-
-	/**
-	 * The code of the error for an order whose save does not store the change.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string LINK_NOT_SAVED = 'tiparna_lowc_link_not_saved';
-
-	/**
-	 * The code of the error for a linked child's creator that is not callable.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string INVALID_CREATOR = 'tiparna_lowc_invalid_creator';
-
-	/**
-	 * The code of the error for a linked child's creator that returns no new order of a supported type.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string NO_NEW_ORDER = 'tiparna_lowc_no_new_order';
-
 	// endregion
 
 	// region MAGIC METHODS
@@ -151,25 +91,25 @@ final class Linking {
 		$parent = tiparna_lowc_get_order_node( $parent_id );
 		$child  = tiparna_lowc_get_order_node( $child_id );
 		if ( \is_null( $parent ) || \is_null( $child ) ) {
-			return self::get_error( self::MISSING_ORDER, \is_null( $parent ) ? $parent_id : $child_id );
+			return new \WP_Error( 'tiparna_lowc_missing_order', \sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), \is_null( $parent ) ? $parent_id : $child_id ) );
 		}
 
 		$owner = wp_generate_uuid4();
 		$lock  = self::acquire_lock( $owner );
 		if ( \is_null( $lock ) ) {
-			return self::get_error( self::LINKING_BUSY, $child_id );
+			return new \WP_Error( 'tiparna_lowc_linking_busy', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
 		}
 
 		try {
 			self::refresh_links( $parent->get_order(), $child->get_order() );
 			if ( $child->has_parent() || $child->has_children() || $child->get_order()->get_id() === $parent->get_order()->get_id() ) {
-				return self::get_error( self::LINK_REFUSED, $child_id );
+				return new \WP_Error( 'tiparna_lowc_link_refused', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot become a child, because it has a parent or children or is the parent itself.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
 			}
 
 			self::store_links( $child->get_order(), $parent->get_depth() + 1, $parent, array() );
 			self::refresh_links( $child->get_order() );
 			if ( (string) $parent->get_order()->get_id() !== $child->get_order()->get_meta( self::META_PARENT ) ) {
-				return self::get_error( self::LINK_NOT_SAVED, $child_id );
+				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
 			}
 
 			self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), array( ...$parent->get_children(), $child ) );
@@ -205,13 +145,13 @@ final class Linking {
 	public static function unlink( int $order_id ): true|\WP_Error {
 		$node = tiparna_lowc_get_order_node( $order_id );
 		if ( \is_null( $node ) ) {
-			return self::get_error( self::MISSING_ORDER, $order_id );
+			return new \WP_Error( 'tiparna_lowc_missing_order', \sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), $order_id ) );
 		}
 
 		$owner = wp_generate_uuid4();
 		$lock  = self::acquire_lock( $owner );
 		if ( \is_null( $lock ) ) {
-			return self::get_error( self::LINKING_BUSY, $order_id );
+			return new \WP_Error( 'tiparna_lowc_linking_busy', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
 		}
 
 		$parent_id = null;
@@ -225,7 +165,7 @@ final class Linking {
 			$parent    = $node->get_parent();
 			$parent_id = \filter_var( $order->get_meta( self::META_PARENT ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
 			if ( ! self::store_as_root( $order->get_id() ) ) {
-				return self::get_error( self::LINK_NOT_SAVED, $order_id );
+				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $order->get_order_number() ) );
 			}
 
 			if ( ! \is_null( $parent ) ) {
@@ -387,35 +327,6 @@ final class Linking {
 		$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
 		$order->update_meta_data( self::META_CHILDREN, \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), $children ) );
 		$order->save();
-	}
-
-	/**
-	 * Returns the error for a link that was not changed, whose text says why.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @phpstan-param self::MISSING_ORDER|self::LINKING_BUSY|self::LINK_REFUSED|self::LINK_NOT_SAVED $code
-	 *
-	 * @param   string $code     The reason's code.
-	 * @param   int    $order_id The id of the order the reason is about.
-	 *
-	 * @return  \WP_Error
-	 */
-	public static function get_error( string $code, int $order_id ): \WP_Error {
-		$node   = tiparna_lowc_get_order_node( $order_id );
-		$label  = \is_null( $node ) ? '' : OrderTypes::get_singular_name( $node->get_post_type() );
-		$number = (string) $node?->get_order()->get_order_number();
-
-		return new \WP_Error(
-			$code,
-			match ( $code ) {
-				self::MISSING_ORDER  => \sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), $order_id ),
-				self::LINKING_BUSY   => __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ),
-				self::LINK_REFUSED   => \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot become a child, because it has a parent or children or is the parent itself.', 'linked-orders-for-woocommerce' ), $label, $number ),
-				self::LINK_NOT_SAVED => \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), $label, $number ),
-			}
-		);
 	}
 
 	// endregion
