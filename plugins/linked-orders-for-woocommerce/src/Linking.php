@@ -2,7 +2,6 @@
 
 namespace Tiparna\LinkedOrders;
 
-use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
@@ -279,21 +278,6 @@ final class Linking {
 		}
 	}
 
-	/**
-	 * Returns the wc_get_orders() arguments that match the orders storing a meta key, on the storage WooCommerce uses for orders.
-	 *
-	 * The order tables take a key only in a meta query, which the posts store refuses, so WP_Query gets it as a top-level key, which also lets it order by the key's value.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $key The meta key.
-	 *
-	 * @return  array<string, mixed>
-	 */
-	public static function get_meta_key_args( string $key ): array {
-		return OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => $key ) ) ) : array( 'meta_key' => $key ); // phpcs:ignore WordPress.DB.SlowDBQuery -- The caller reads one row.
-	}
 
 	/**
 	 * Returns the deepest level a linked order can be created at.

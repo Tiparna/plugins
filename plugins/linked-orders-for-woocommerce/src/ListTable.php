@@ -193,9 +193,11 @@ final class ListTable implements ComponentInterface {
 			return;
 		}
 
+		// The order tables take a key only in a meta query, which the posts store refuses, so WP_Query gets it as a top-level key, which also lets it order by the key's value.
+		$has_depth = OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => Linking::META_DEPTH ) ) ) : array( 'meta_key' => Linking::META_DEPTH ); // phpcs:ignore WordPress.DB.SlowDBQuery -- The query reads one row.
 		// The Trash view lists trashed orders, and another plugin's order type may register its statuses only as post statuses, so the deepest stored order is read in every status.
 		$ids      = wc_get_orders(
-			Linking::get_meta_key_args( Linking::META_DEPTH ) + array(
+			$has_depth + array(
 				'type'    => $type,
 				'status'  => \array_values( get_post_stati() ),
 				'limit'   => 1,
