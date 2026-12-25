@@ -15,6 +15,6 @@
 		"WP_ENVIRONMENT_TYPE": false
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp core update-db --network && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate woocommerce --network --context=cli && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate internal-comments --network --context=cli"
+		"afterStart": "node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp core update-db --network && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate woocommerce --network --context=cli && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos sync && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate internal-comments --network --context=cli"
 	}
 }
