@@ -169,7 +169,7 @@ final class Plugin {
 	// region METHODS
 
 	/**
-	 * Runs the composition inside the framework's boot boundary.
+	 * Runs the composition inside the framework's boot boundary, whose outcome fires v1's boot actions.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -177,6 +177,37 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function boot(): void {
+		add_action(
+			'internal_comments/boot/succeeded',
+			static function (): void {
+				/**
+				 * Fires once the plugin has booted.
+				 *
+				 * @since       1.0.0
+				 * @version     2.0.0
+				 * @deprecated  2.0.0 Use internal_comments/boot/succeeded.
+				 */
+				do_action_deprecated( 'dws_ic_initialized', array(), '2.0.0', 'internal_comments/boot/succeeded' );
+			},
+			\PHP_INT_MIN
+		);
+		add_action(
+			'internal_comments/boot/failed',
+			static function ( \Throwable $error ): void {
+				/**
+				 * Fires when the plugin's boot failed.
+				 *
+				 * @since       1.0.0
+				 * @version     2.0.0
+				 * @deprecated  2.0.0 Use internal_comments/boot/failed.
+				 *
+				 * @param       \Throwable $error The failure, where v1 passed its own exception.
+				 */
+				do_action_deprecated( 'dws_ic_initialization_failure', array( $error ), '2.0.0', 'internal_comments/boot/failed' );
+			},
+			\PHP_INT_MIN
+		);
+
 		$this->boundary->run( $this->compose( ... ) );
 	}
 
