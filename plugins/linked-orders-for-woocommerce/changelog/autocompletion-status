@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-An order for which linked_orders_for_woocommerce/autocompletion/completed_status returns a status the store does not know keeps its own, rather than going back to pending payment.

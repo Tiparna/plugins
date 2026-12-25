@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The capabilities create_dws_linked_children, see_dws_order_links, see_dws_linked_orders_metabox and see_dws_linked_orders_column move to the same names with tiparna in place of dws for every role and every single user that holds or is denied one, and a role that had lost one stays without it.

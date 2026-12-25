@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-A WooCommerce Memberships plan's unlocked payment methods are one list under the plan meta _tiparna_lpmwc_unlocked_payment_methods, which its tab saves under a nonce of its own, and v1's _dws_wc_lpm_unlocked_payment_methods plan meta is not carried over.

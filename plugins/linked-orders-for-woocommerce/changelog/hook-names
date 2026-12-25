@@ -1,4 +1,0 @@
-Significance: minor
-Type: deprecated
-
-v1's hooks other than the removed ones and those that keep their name, each of which still fires, with a notice that names the replacement, and before it where that is one of the plugin's hooks.

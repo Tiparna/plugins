@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-dws_lpmwc_plugin_activate() and dws_lpmwc_plugin_uninstall(); WordPress's activation and uninstall run the plugin's own.

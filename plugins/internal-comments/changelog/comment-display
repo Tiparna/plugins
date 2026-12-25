@@ -1,4 +1,0 @@
-Significance: patch
-Type: changed
-
-The meta box shows a comment's date and time in the site's formats, where v1 always wrote them as 2022-07-17 and 14:05:09, and its link to an author and the posts list's link to a post's internal comments open in the same tab.

@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-v1's install and update notice and its AJAX action, since the plugin grants its capabilities and moves its data by itself.

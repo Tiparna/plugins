@@ -1,4 +1,0 @@
-Significance: minor
-Type: added
-
-tiparna_lowc_unlink_order() makes an order the root of its own tree, its descendants staying below it.

@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-Freemius: its SDK, its opt-in screens, dws_ic_fs(), dws_ic_fs_init(), dws_ic_fs_settings_url() and the dws_ic_fs_loaded action.

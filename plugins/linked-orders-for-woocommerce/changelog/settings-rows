@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The settings move from v1's dws-lowc_general_max-depth, dws-lowc_general_autocomplete-descendants and dws-lowc_plugin_remove-data-uninstall options to tiparna_lowc_max_depth, tiparna_lowc_autocomplete_descendants and tiparna_lowc_delete_data, while v1's options stay as they were at the update until uninstall.

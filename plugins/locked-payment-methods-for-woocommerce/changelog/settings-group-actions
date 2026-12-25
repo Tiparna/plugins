@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-The actions WooCommerce fires around a settings group under v1's names, such as woocommerce_settings_dws-wc-lpm_general_start; use those of the new groups, such as woocommerce_settings_tiparna_lpmwc_general.

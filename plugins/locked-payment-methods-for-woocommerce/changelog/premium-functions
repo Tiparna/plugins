@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-The premium build's dws_lpmwc_check_payment_method_access_via_groups(), dws_lpmwc_check_payment_method_access_via_wc_memberships(), dws_lpmwc_check_payment_method_access_via_wc_order_meta() and dws_lpmwc_check_payment_method_access_for_wc_order(), with the last one's locked_payment_methods_for_woocommerce/check_payment_method_access_for_wc_order filter; use tiparna_lpmwc_is_payment_method_locked().

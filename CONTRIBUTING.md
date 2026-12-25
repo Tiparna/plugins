@@ -58,6 +58,8 @@ vendor/bin/changelogger write --amend
 vendor/bin/pronamic-changelog-md-to-wordpress-plugin-readme-txt
 ```
 
+A prerelease names its version, so it runs them apart too, with `--use-version=<version>` for the first.
+
 The release commit also sets the main file's `Version:` header and `readme.txt`'s `Stable tag:` to that version, because the release refuses a tag that either differs from. A prerelease leaves the `Stable tag:` at the last stable release.
 
 Land the release commit on trunk. The split pushes it to the plugin's mirror, and the release publishes only a mirror commit whose Quality and Tests runs passed, so wait for those; Release Rehearsal has already built and tested the release on the pull request. Then sign a tag on the commit here and push it:

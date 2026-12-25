@@ -1,4 +1,0 @@
-Significance: minor
-Type: changed
-
-The deprecated dws_lowc_initialization_failure action passes the Throwable that failed the boot, and the plugin boots on plugins_loaded at priority 15, where v1 booted at 10.

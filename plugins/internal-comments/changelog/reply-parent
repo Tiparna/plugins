@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-tiparna_ic_create_internal_comment() stores a reply only under an internal comment of the same post and returns an error otherwise, as the meta box already required, since a reply under any other comment showed in no thread.

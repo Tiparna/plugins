@@ -1,4 +1,0 @@
-Significance: minor
-Type: deprecated
-
-v1's functions other than the removed ones, each of which still works, with a notice that names its replacement where it has one, and DWS_Order_Node, which stays as an alias of the node class, Tiparna_LOWC_Order_Node.

@@ -1,4 +1,0 @@
-Significance: major
-Type: removed
-
-The settings/registered_options_page and settings/registered_options_groups actions; use internal_comments/options_page/tabs or internal_comments/options_page/fields.

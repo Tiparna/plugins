@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The linked orders box and the settings section take the id tiparna-linked-orders, where v1's was dws-linked-orders, and the orders list's column tiparna_lowc_depth, where v1's was dws_lo_depth, so the box returns to its default place, a user who hid the box or the column sees it again, and a bookmark of the settings section no longer opens it.

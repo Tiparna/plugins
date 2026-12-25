@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-The settings move from an unlisted section of WooCommerce's Payments tab to Locked Payment Methods on its Advanced tab, so v1's settings URL no longer opens them.

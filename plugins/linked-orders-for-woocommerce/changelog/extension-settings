@@ -1,4 +1,0 @@
-Significance: major
-Type: changed
-
-A field an extension adds through a settings group's get_group_fields filter stores in the option tiparna_lowc_{group}_{id}, where the update copies its value.
