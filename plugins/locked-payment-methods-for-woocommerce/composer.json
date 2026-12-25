@@ -18,10 +18,6 @@
 		},
 		{
 			"type": "vcs",
-			"url": "https://github.com/tiparna/framework-shared"
-		},
-		{
-			"type": "vcs",
 			"url": "https://github.com/tiparna/framework-core"
 		},
 		{
@@ -58,7 +54,6 @@
 		"tiparna/framework-bootstrap": "^2.0",
 		"tiparna/framework-core": "^2.0",
 		"tiparna/framework-settings": "^2.0",
-		"tiparna/framework-shared": "^2.0",
 		"tiparna/framework-woocommerce": "^2.0",
 		"wp-plugin/groups": "^4.8",
 		"wp-plugin/redis-cache": "^3.0",
