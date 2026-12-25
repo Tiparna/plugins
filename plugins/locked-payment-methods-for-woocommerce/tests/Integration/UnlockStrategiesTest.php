@@ -132,7 +132,7 @@ final class UnlockStrategiesTest extends TestCase {
 			public array $records = array();
 
 			public function log( mixed $level, string|\Stringable $message, array $context = array() ): void {
-				$this->records[] = array( $level, $context['exception'] ?? null );
+				$this->records[] = $context;
 			}
 		};
 		$throwing   = self::strategy( 'acme_broken', 'cod', self::$users['customer'], new \RuntimeException( 'The credit check is down.' ) );
@@ -141,7 +141,9 @@ final class UnlockStrategiesTest extends TestCase {
 
 		self::assertTrue( $strategies->apply_strategies( true, 'cod', self::$users['customer'], 0 ) );
 		self::assertCount( 1, $logger->records );
-		self::assertInstanceOf( \RuntimeException::class, $logger->records[0][1] );
+		self::assertInstanceOf( \RuntimeException::class, $logger->records[0]['exception'] ?? null );
+		self::assertSame( 'acme_broken', $logger->records[0]['strategy'] ?? null );
+		self::assertSame( 'The credit check is down.', $logger->records[0]['message'] ?? null );
 		self::assertFalse( $strategies->apply_strategies( true, 'cod', self::$users['shop_manager'], 0 ) );
 	}
 

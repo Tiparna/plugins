@@ -4,6 +4,7 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
@@ -14,6 +15,7 @@ use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
+#[Group( 'changes-files' )]
 final class PartialDeployTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;

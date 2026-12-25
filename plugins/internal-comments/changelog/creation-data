@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+tiparna_ic_create_internal_comment() stores nothing and returns null when a callback of internal_comments/internal_comment/creation_data or of the v1 filter before it returns nothing or drops the comment type, instead of storing an ordinary comment that everyone can read, and the meta box then keeps the text and shows an error.

@@ -95,12 +95,18 @@ final class PermissionsTest extends TestCase {
 			);
 			$editor?->add_cap( Capabilities::TRASH_OTHERS );
 			$both = user_can( self::$users['editor'], 'edit_comment', $internal );
+			$editor?->remove_cap( Capabilities::EDIT_OTHERS );
+			$trash_only = array(
+				user_can( self::$users['editor'], 'trash_tiparna_internal_comment', $internal ),
+				user_can( self::$users['editor'], 'edit_comment', $internal ),
+			);
 		} finally {
 			$editor?->remove_cap( Capabilities::EDIT_OTHERS );
 			$editor?->remove_cap( Capabilities::TRASH_OTHERS );
 		}
 
 		self::assertSame( array( true, false, false ), $edit_only );
+		self::assertSame( array( true, false ), $trash_only );
 		self::assertTrue( $both );
 	}
 

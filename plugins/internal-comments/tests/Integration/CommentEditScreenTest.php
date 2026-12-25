@@ -67,7 +67,9 @@ final class CommentEditScreenTest extends TestCase {
 		self::assertIsArray( $box );
 		\ob_start();
 		\call_user_func( $box['callback'], get_comment( $comment ), $box );
-		self::assertStringContainsString( 'Before', (string) \ob_get_clean() );
+		$revisions = (string) \ob_get_clean();
+		self::assertStringContainsString( 'Before', $revisions );
+		self::assertStringContainsString( (string) get_userdata( self::$users['administrator'] )?->display_name, $revisions );
 
 		$author = $screens->add_privacy_field( '', get_comment( $comment ) );
 		$null   = $screens->add_privacy_field( null, get_comment( $comment ) );
@@ -92,6 +94,27 @@ final class CommentEditScreenTest extends TestCase {
 
 		self::assertStringNotContainsString( 'name="comment_meta[_tiparna_ic_is_private]"', $screens->add_privacy_field( '', get_comment( $comment ) ) );
 		self::assertStringContainsString( 'name="comment_meta[_tiparna_ic_is_private]"', $screens->add_privacy_field( '', get_comment( $private ) ) );
+	}
+
+	// The screen's form stores the choice it shows, so one that showed a private comment as public would open it to every reader.
+	public function test_the_privacy_field_shows_what_is_stored_after_an_earlier_callbacks_markup(): void {
+		update_option( Options::PRIVATE_COMMENTS, 'yes' );
+		$private = $this->comment( 'Private', array( Comments::META_PRIVATE => 'yes' ) );
+		$public  = $this->comment( 'Public' );
+		$field   = static fn ( int $comment ): \Dom\HTMLDocument => \Dom\HTMLDocument::createFromString( new CommentEditScreen()->add_privacy_field( '<p id="earlier"></p>', get_comment( $comment ) ), \LIBXML_NOERROR );
+		$checked = static fn ( \Dom\HTMLDocument $field ): array => \array_map( static fn ( \Dom\Element $input ): ?string => $input->getAttribute( 'value' ), \iterator_to_array( $field->querySelectorAll( 'input[checked]' ) ) );
+
+		$author = array( $field( $private ), $field( $public ) );
+		wp_set_current_user( self::$users['editor'] );
+		$reader = array( $field( $private ), $field( $public ) );
+		update_option( Options::PRIVATE_COMMENTS, 'no' );
+		$disallowed = array( $field( $private )->querySelector( 'strong' ), $field( $public )->querySelector( 'strong' ) );
+
+		self::assertSame( array( array( 'yes' ), array( 'no' ) ), \array_map( $checked, $author ) );
+		self::assertSame( array( 'Yes', 'No' ), \array_map( static fn ( \Dom\HTMLDocument $field ): ?string => $field->querySelector( 'strong' )?->textContent, $reader ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertNotNull( $author[0]->querySelector( '#earlier' ) );
+		self::assertNotNull( $disallowed[0], 'A private comment stays private, and says so, where the site no longer allows new ones.' );
+		self::assertNull( $disallowed[1] );
 	}
 
 	// Saving keeps an internal comment's author, status and date as stored, so the edit screen does not offer them.

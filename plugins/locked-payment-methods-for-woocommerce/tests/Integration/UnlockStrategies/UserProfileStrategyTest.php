@@ -5,9 +5,16 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
+use Tiparna\LockedPaymentMethods\Plugin;
+use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
@@ -51,6 +58,7 @@ final class UserProfileStrategyTest extends TestCase {
 		foreach ( self::$users as $user ) {
 			delete_user_meta( $user, self::key() );
 			delete_user_meta( $user, 'tiparna_lpmwc_unlocked_payment_methods' );
+			delete_user_meta( $user, 'acme_vip' );
 		}
 
 		delete_option( 'tiparna_lpmwc_notices' );
@@ -199,6 +207,30 @@ final class UserProfileStrategyTest extends TestCase {
 		}
 	}
 
+	public function test_a_field_another_plugin_adds_is_stored_while_there_is_no_method_to_offer(): void {
+		$add = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
+			...$fields,
+			array(
+				'id'    => 'acme_note',
+				'type'  => 'text',
+				'title' => 'Note',
+			),
+		) : $fields;
+		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
+		update_option( Options::LOCKED_METHODS, array() );
+		wp_set_current_user( self::$users['administrator'] );
+
+		try {
+			$_POST[ self::FORM ]            = array( 'acme_note' => 'Approved' );
+			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
+			do_action( 'edit_user_profile_update', self::$users['customer'] );
+
+			self::assertSame( 'Approved', get_user_meta( self::$users['customer'], 'acme_note', true ) );
+		} finally {
+			remove_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add );
+		}
+	}
+
 	public function test_a_save_whose_added_field_the_host_store_refuses_leaves_the_grants_unchanged(): void {
 		$add = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
 			...$fields,
@@ -233,6 +265,46 @@ final class UserProfileStrategyTest extends TestCase {
 			self::assertSame( array( 'bacs' ), get_user_meta( self::$users['customer'], self::key(), true ) );
 			self::assertSame( array(), $this->updates );
 		}
+	}
+
+	public static function refused_writes(): array {
+		return array(
+			'grants'      => array( 'tiparna_lpmwc_unlocked_payment_methods', 'The unlocked payment methods could not be stored. Please try again.', '', 'Approved' ),
+			'other-field' => array( 'acme_note', 'Some of the values could not be saved. Try again.', array( 'cod' ), '' ),
+		);
+	}
+
+	#[DataProvider( 'refused_writes' )]
+	public function test_a_save_that_could_not_store_a_field_says_so_and_stores_the_other( string $refused, string $message, array|string $grants, string $note ): void {
+		$add    = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
+			...$fields,
+			array(
+				'id'    => 'acme_note',
+				'type'  => 'text',
+				'title' => 'Note',
+			),
+		) : $fields;
+		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => \str_ends_with( $key, $refused ) ? false : $check;
+		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
+		add_filter( 'update_user_metadata', $refuse, 10, 3 );
+		wp_set_current_user( self::$users['administrator'] );
+
+		try {
+			$_POST[ self::FORM ]            = array(
+				'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ),
+				'acme_note'                              => 'Approved',
+			);
+			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
+			do_action( 'edit_user_profile_update', self::$users['customer'] );
+		} finally {
+			remove_filter( 'update_user_metadata', $refuse );
+			remove_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add );
+		}
+
+		$notices = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() )->get_notices( NoticeScope::User );
+		self::assertContains( $message, \array_map( static fn ( Notice $notice ): string => $notice->message, $notices ) );
+		self::assertSame( $grants, get_user_meta( self::$users['customer'], self::key(), true ) );
+		self::assertSame( $note, get_user_meta( self::$users['customer'], 'acme_note', true ) );
 	}
 
 	public function test_saving_the_profile_with_its_grants_in_another_order_changes_nothing(): void {
@@ -280,6 +352,7 @@ final class UserProfileStrategyTest extends TestCase {
 
 		self::assertTrue( self::strategy()->grant( $user, 'cod', 'bacs' ) );
 		self::assertTrue( self::strategy()->grant( $user, 'cod' ) );
+		self::assertSame( array( 'cod', 'bacs' ), self::strategy()->get_granted_ids( $user ) );
 		self::assertTrue( self::strategy()->revoke( $user, 'bacs', 'cheque' ) );
 		self::assertTrue( self::strategy()->revoke( $user, 'bacs' ) );
 
@@ -360,6 +433,8 @@ final class UserProfileStrategyTest extends TestCase {
 	public function test_the_users_screen_filters_by_a_method_granted_on_the_profile_from_either_dropdown(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
 		update_user_meta( self::$users['editor'], self::key(), array( 'bacs' ) );
+		update_user_meta( self::$users['administrator'], self::key(), array( 'acme_cod', 'cod_acme' ) );
+		update_user_meta( self::$users['customer'], 'acme_methods', array( 'bacs' ) );
 		$GLOBALS['pagenow'] = 'users.php';
 		set_current_screen( 'users' );
 
@@ -377,8 +452,11 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( array( self::$users['editor'] ), self::listed_users() );
 	}
 
-	public function test_the_users_screen_filter_narrows_a_list_another_plugin_widened_with_or(): void {
+	public function test_the_users_screen_filter_narrows_a_list_another_plugin_limits_with_or(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
+		update_user_meta( self::$users['editor'], self::key(), array( 'cod' ) );
+		update_user_meta( self::$users['customer'], 'acme_vip', 'yes' );
+		update_user_meta( self::$users['administrator'], 'acme_vip', 'yes' );
 		$GLOBALS['pagenow']                     = 'users.php';
 		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
 		set_current_screen( 'users' );
@@ -390,8 +468,8 @@ final class UserProfileStrategyTest extends TestCase {
 					'compare' => 'EXISTS',
 				),
 				array(
-					'key'     => 'acme_vip',
-					'compare' => 'NOT EXISTS',
+					'key'     => 'acme_partner',
+					'compare' => 'EXISTS',
 				),
 			),
 		);
@@ -439,11 +517,16 @@ final class UserProfileStrategyTest extends TestCase {
 			)
 		);
 		$row = (int) $wpdb->insert_id;
+		update_user_meta( 1, 'dws_wc_lpm_grant_access_cod', 'yes' );
 
 		try {
 			Migrations::get_steps()[3]();
+			wp_cache_flush();
+			self::assertSame( array( 'cod' ), get_user_meta( 1, self::key(), true ), 'A row without a user ends no other move, and the first user is one like any other.' );
 			self::assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE umeta_id = %d", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the row no metadata API reaches.
 		} finally {
+			delete_user_meta( 1, self::key() );
+			delete_user_meta( 1, 'dws_wc_lpm_grant_access_cod' );
 			$wpdb->delete( $wpdb->usermeta, array( 'umeta_id' => $row ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Deletes the row no metadata API reaches.
 		}
 	}

@@ -104,6 +104,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		update_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		MembershipsDouble::add( self::$users['customer'], $this->plan );
 		MembershipsDouble::add( self::$users['subscriber'], $this->plan, false );
+		MembershipsDouble::add( 0, $this->plan ); // A guest is no member, whatever Memberships answers for no user.
 
 		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $this->plan ) );
 		self::assertFalse( self::should_lock( 'cod', self::$users['customer'] ) );
@@ -120,7 +121,16 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		self::assertSame( array(), apply_filters( 'wc_membership_plan_data_tabs', array() ) );
 
 		wp_set_current_user( self::$users['administrator'] );
-		self::assertSame( 'tiparna-lpmwc-membership-plan-data', apply_filters( 'wc_membership_plan_data_tabs', array() )[ self::FORM ]['target'] ?? null );
+		$tabs = array( 'general' => array( 'label' => 'General' ) );
+		self::assertSame(
+			$tabs + array(
+				self::FORM => array(
+					'label'  => 'Unlocked Payment Methods',
+					'target' => 'tiparna-lpmwc-membership-plan-data',
+				),
+			),
+			apply_filters( 'wc_membership_plan_data_tabs', $tabs )
+		);
 
 		\ob_start();
 		do_action( 'wc_membership_plan_data_panels' );

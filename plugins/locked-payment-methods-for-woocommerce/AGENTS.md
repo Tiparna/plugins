@@ -1,13 +1,13 @@
 # locked-payment-methods-for-woocommerce
 
-Locked Payment Methods for WooCommerce, the v2 port of the wordpress.org plugin of that name, built on the five framework packages (`tiparna/framework-{bootstrap,shared,core,settings,woocommerce}`) from the plugin template. It ships its own copy of the framework, PHP-DI and their dependencies, prefixed under `Tiparna\LockedPaymentMethods\Scoped` by php-scoper through configs into `vendor-prefixed/` on every development install. Its architecture follows the framework's conventions 1–10 in [the framework's AGENTS.md](https://github.com/tiparna/framework/blob/trunk/AGENTS.md); this file covers what is particular to the plugin. `docs/ARCHITECTURE.md` describes the boot and the data, `tests/README.md` the suites, and the template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) the common changes, under the template's `tiparna_tpl` prefix.
+Locked Payment Methods for WooCommerce, the v2 port of the wordpress.org plugin of that name, built on the four framework packages (`tiparna/framework-{bootstrap,core,settings,woocommerce}`) from the plugin template. It ships its own copy of the framework, PHP-DI and their dependencies, prefixed under `Tiparna\LockedPaymentMethods\Scoped` by php-scoper through configs into `vendor-prefixed/` on every development install. Its architecture follows the framework's conventions 1–10 in [the framework's AGENTS.md](https://github.com/tiparna/framework/blob/trunk/AGENTS.md); this file covers what is particular to the plugin. `docs/ARCHITECTURE.md` describes the boot and the data, `tests/README.md` the suites, and the template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) the common changes, under the template's `tiparna_tpl` prefix.
 
 v1 sites upgrade in place: migration steps move v1's user grants and capabilities to the plugin's names and copy its settings, v1's helper API keeps answering to v1's names, and each v1 hook whose name changed still fires, deprecated. v1's premium build's strategies are part of the plugin, but what only that build stored or declared is not carried over.
 
 ## Layout
 
 ```
-locked-payment-methods-for-woocommerce.php   the entry: the @api TIPARNA_LPMWC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php is missing, then load.php, the inert updater, the floor check, the autoloader and functions.php
+locked-payment-methods-for-woocommerce.php   the entry: the @api TIPARNA_LPMWC_FILE, the safeguards, then the build gate, whose notice shows where bootstrap load.php is missing, then load.php, the floor check, the autoloader and functions.php
 Safeguards.php               the lock and v1's list filter, as static closures, with the locked ids and the lock decision, which fires v1's two lock filters; the entry requires it before the floor check
 functions.php                the @api tiparna_lpmwc_plugin(), the includes/ loader, then the boot on plugins_loaded 15, the order-tables declaration once FeaturesUtil exists, v1's boot hooks, the lock's notice on a blocked or failed boot and deactivation, as static closures
 models/                      the @api global interfaces, loaded through Composer's classmap
@@ -49,6 +49,7 @@ composer test:unit
 composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run
 composer test:integration:multisite  # the same on .wp-env.multisite.json, for the multisite group the default run skips
 composer test:integration:redis  # the same on .wp-env.redis.json, behind its persistent object cache; :sqlite likewise
+composer test:unit:mutation  # changes the code step by step and reports what no Unit test notices, as tests/README.md describes; :integration likewise
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
 npm run setup                # both installs, then the development site
@@ -124,4 +125,3 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - The Memberships rows run against a double of its loader, its one function and its three hooks, since Memberships is a paid plugin absent from WP Packages.
 - Two writes to one subject's grants at the same moment can lose one, since each rewrites the whole list.
 - The `multisite` group seeds no v1 user grants, so their copy into every site's list is exercised only on a single site.
-- The bundled GitHub updater ships inert, and wordpress.org's reviewers may ask to remove it.

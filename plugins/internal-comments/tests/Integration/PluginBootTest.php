@@ -3,6 +3,7 @@
 namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Migrations;
 use Tiparna\InternalComments\Plugin;
@@ -28,6 +29,7 @@ final class PluginBootTest extends TestCase {
 		self::assertSame( 'ended', $request['last'], $request['output'] );
 	}
 
+	#[Group( 'changes-files' )]
 	public function test_the_entry_loads_every_include_but_those_whose_names_start_with_an_underscore(): void {
 		$includes = \dirname( TIPARNA_IC_FILE ) . '/includes/';
 

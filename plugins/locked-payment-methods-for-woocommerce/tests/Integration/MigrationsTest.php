@@ -4,6 +4,7 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Capabilities;
@@ -11,10 +12,12 @@ use Tiparna\LockedPaymentMethods\Migrations;
 use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
+	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS, 'locked_payment_methods_for_woocommerce_version', 'tiparna_lpmwc_capabilities' );
@@ -99,19 +102,19 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, \array_combine( \array_keys( $v1 ), \array_map( 'get_option', \array_keys( $v1 ) ) ) );
 	}
 
-	// An extension could add a field to one of v1's groups, while a row outside them is no setting.
+	// An extension could add a field to one of v1's groups, while a row outside them is no setting. The names sort the row to pass over first, as the database answers them.
 	public function test_the_step_copies_a_field_an_extension_added_to_a_v1_group(): void {
-		update_option( 'dws-wc-lpm_general_extra', array( 'kept' => 7 ) );
 		update_option( 'dws-wc-lpm_groups-settings_7', array( 'cod' ) );
+		update_option( 'dws-wc-lpm_plugin_extra', array( 'kept' => 7 ) );
 
 		try {
 			Migrations::get_steps()[1]();
 
-			self::assertSame( array( 'kept' => 7 ), get_option( 'tiparna_lpmwc_general_extra' ) );
-			self::assertSame( array( 'kept' => 7 ), get_option( 'dws-wc-lpm_general_extra' ) );
+			self::assertSame( array( 'kept' => 7 ), get_option( 'tiparna_lpmwc_plugin_extra' ) );
+			self::assertSame( array( 'kept' => 7 ), get_option( 'dws-wc-lpm_plugin_extra' ) );
 			self::assertFalse( get_option( 'tiparna_lpmwc_groups-settings_7' ) );
 		} finally {
-			\array_map( 'delete_option', array( 'dws-wc-lpm_general_extra', 'dws-wc-lpm_groups-settings_7', 'tiparna_lpmwc_general_extra' ) );
+			\array_map( 'delete_option', array( 'dws-wc-lpm_groups-settings_7', 'dws-wc-lpm_plugin_extra', 'tiparna_lpmwc_plugin_extra' ) );
 		}
 	}
 
@@ -154,14 +157,61 @@ final class MigrationsTest extends TestCase {
 		self::assertArrayNotHasKey( 'unlock_dws_lpm_via_orders', $manager );
 	}
 
-	public function test_the_capabilities_step_throws_when_the_roles_cannot_be_stored(): void {
+	public function test_the_capabilities_step_renames_what_a_user_was_given_or_denied_directly(): void {
+		self::create_users( 'lpm-migrations', 'shop_manager' );
+		$user = get_userdata( self::$users['shop_manager'] );
+		$user->add_cap( 'unlock_dws_lpm_via_orders' );
+		$user->add_cap( 'unlock_dws_lpm_via_user_profiles', false );
+
+		Migrations::get_steps()[0]();
+
+		self::assertSame(
+			array(
+				'shop_manager'                         => true,
+				Capabilities::UNLOCK_VIA_ORDERS        => true,
+				Capabilities::UNLOCK_VIA_USER_PROFILES => false,
+			),
+			get_userdata( $user->ID )->caps
+		);
+	}
+
+	// A request killed right after the rename leaves v1's names in a persistent cache.
+	public function test_the_capabilities_step_cleans_the_cached_users_an_interrupted_run_had_renamed(): void {
 		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, 'SET option_value = REPLACE(' ) ? 'broken' : $query;
+		self::create_users( 'lpm-interrupted', 'subscriber' );
+		$user = get_userdata( self::$users['subscriber'] );
+		$user->add_cap( 'unlock_dws_lpm_via_orders' );
+		get_user_meta( $user->ID );
+		$row = array(
+			'user_id'  => $user->ID,
+			'meta_key' => $user->cap_key,
+		);
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::UNLOCK_VIA_ORDERS => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+
+		Migrations::get_steps()[0]();
+
+		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::UNLOCK_VIA_ORDERS ) );
+	}
+
+	public static function failing_capability_queries(): array {
+		return array(
+			'roles'      => array( 'SET option_value = REPLACE(', 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ),
+			'users-read' => array( 'SELECT user_id FROM', "The users with a capability of v1's of their own could not be read." ),
+			'users'      => array( 'SET meta_value = REPLACE(', 'The capability unlock_dws_lpm_via_user_profiles of single users could not be renamed.' ),
+		);
+	}
+
+	#[DataProvider( 'failing_capability_queries' )]
+	public function test_the_capabilities_step_throws_when_a_query_fails( string $part, string $message ): void {
+		global $wpdb;
+		self::$users[ $this->dataName() ] = self::create_user( 'lpm-' . $this->dataName(), 'subscriber' );
+		get_userdata( self::$users[ $this->dataName() ] )->add_cap( 'unlock_dws_lpm_via_orders' );
+		$fail     = static fn ( string $query ): string => \str_contains( $query, $part ) ? 'broken' : $query;
 		add_filter( 'query', $fail );
 		$suppress = $wpdb->suppress_errors();
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ) );
+			$this->expectExceptionObject( new \RuntimeException( $message ) );
 			Migrations::get_steps()[0]();
 		} finally {
 			$wpdb->suppress_errors( $suppress );

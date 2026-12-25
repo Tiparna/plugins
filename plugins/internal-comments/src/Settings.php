@@ -98,13 +98,20 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	 */
 	#[\Override]
 	public function get_tab_fields( string $page_id, string $tab_slug ): array {
+		$post_types = \array_map( static fn ( \WP_Post_Type $type ): string => (string) $type->label, get_post_types( array( 'show_ui' => true ), 'objects' ) );
+		// The form posts only choices it renders, so a selected type whose plugin is inactive stays a choice, or a save would deselect it.
+		foreach ( Options::get_list( Options::POST_TYPES ) as $post_type ) {
+			/* translators: %s: The post type's name. */
+			$post_types[ $post_type ] ??= \sprintf( __( '%s (not available)', 'internal-comments' ), $post_type );
+		}
+
 		// Keyed by v1's field ids and naming them too, since v1's group filter passed fields that name their id.
 		$group_fields = 'general' === $tab_slug ? array(
 			'post-types'              => array(
 				'id'      => 'post-types',
 				'type'    => 'checkboxes',
 				'title'   => __( 'Post types that support internal comments', 'internal-comments' ),
-				'options' => \array_map( static fn ( \WP_Post_Type $type ): string => (string) $type->label, get_post_types( array( 'show_ui' => true ), 'objects' ) ),
+				'options' => $post_types,
 				'default' => Options::DEFAULTS[ Options::POST_TYPES ],
 			),
 			'enable-private-comments' => array(

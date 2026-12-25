@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Loads the plugin's safeguards, registers its updater and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package is missing.
+ * Loads the plugin's safeguards and, once the site meets its floors, loads its autoloader and functions, showing a notice where its bootstrap package is missing.
  *
  * Plugin Name:          Locked Payment Methods for WooCommerce
  * Plugin URI:           https://github.com/tiparna/locked-payment-methods-for-woocommerce
@@ -53,7 +53,6 @@ if ( ! is_readable( $tiparna_lpmwc_bootstrap ) ) { // The floor gate lives in th
 }
 
 require_once $tiparna_lpmwc_bootstrap;
-Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Updater::register( __FILE__ ); // Inert while the header names no Update URI, since wordpress.org delivers the plugin's updates.
 if ( ! Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Bootstrap\Requirements::check_floors( __FILE__ ) ) {
 	return;
 }
