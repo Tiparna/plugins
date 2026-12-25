@@ -36,7 +36,7 @@ final class Grants {
 	 *
 	 * @var     string
 	 */
-	public const string META_KEY = '_tiparna_lpmwc_unlocked_payment_methods';
+	protected const string META_KEY = '_tiparna_lpmwc_unlocked_payment_methods';
 
 	/**
 	 * The id of the grants field on every grants form.
@@ -88,7 +88,7 @@ final class Grants {
 	public static function get( string $strategy_id, int $subject_id ): array {
 		$stored = match ( $strategy_id ) {
 			UserProfileStrategy::ID            => get_user_meta( $subject_id, self::get_user_key(), true ),
-			OrderStrategy::ID                  => OrderStrategy::get_order( $subject_id )?->get_meta( self::META_KEY ),
+			OrderStrategy::ID                  => self::get_order( $subject_id )?->get_meta( self::META_KEY ),
 			GroupsStrategy::ID                 => get_option( \sprintf( self::GROUP_OPTION, $subject_id ) ),
 			WooCommerceMembershipsStrategy::ID => get_post_meta( $subject_id, self::META_KEY, true ),
 			default                            => null,
@@ -143,7 +143,7 @@ final class Grants {
 	 * @return  true|\WP_Error
 	 */
 	public static function update( string $strategy_id, int $subject_id, array $ids ): true|\WP_Error {
-		$order = OrderStrategy::ID === $strategy_id ? OrderStrategy::get_order( $subject_id ) : null;
+		$order = OrderStrategy::ID === $strategy_id ? self::get_order( $subject_id ) : null;
 		if ( ( UserProfileStrategy::ID === $strategy_id && ! get_userdata( $subject_id ) instanceof \WP_User ) || ( OrderStrategy::ID === $strategy_id && \is_null( $order ) ) ) {
 			return new \WP_Error( 'tiparna_lpmwc_subject_not_found', __( 'The user or order does not exist.', 'locked-payment-methods-for-woocommerce' ) );
 		}
@@ -210,6 +210,21 @@ final class Grants {
 	// endregion
 
 	// region HELPERS
+
+	/**
+	 * Returns an order, or null for none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int $order_id The order's id, or 0 for none.
+	 *
+	 * @return  \WC_Order|null
+	 */
+	protected static function get_order( int $order_id ): ?\WC_Order {
+		$order = 0 === $order_id ? null : wc_get_order( $order_id );
+		return $order instanceof \WC_Order ? $order : null;
+	}
 
 	/**
 	 * Returns the strings a stored or posted list holds, each once and in order, or none for a value that is not an array.

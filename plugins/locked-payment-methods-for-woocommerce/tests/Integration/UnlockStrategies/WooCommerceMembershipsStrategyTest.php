@@ -106,7 +106,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		MembershipsDouble::add( self::$users['subscriber'], $this->plan, false );
 		MembershipsDouble::add( 0, $this->plan ); // A guest is no member, whatever Memberships answers for no user.
 
-		self::assertSame( array( 'cod' ), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array( 'cod' ), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 		self::assertFalse( self::should_lock( 'cod', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'bacs', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'cod', self::$users['subscriber'] ) );
@@ -182,11 +182,11 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . ( $this->plan + 1 ) );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
-		self::assertSame( array(), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array(), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$this->plan" );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
-		self::assertSame( array( 'bacs' ), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array( 'bacs' ), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 		self::assertSame( array( array( 'wc_memberships', $this->plan, array( 'bacs' ), array() ) ), $this->updates );
 	}
 
@@ -199,6 +199,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		$_POST[ self::FORM ]            = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
 		$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . "_nonce_$this->plan" );
 		do_action( 'wc_memberships_save_meta_box', array(), 'wc-memberships-membership-plan-data', $this->plan, get_post( $this->plan ) );
-		self::assertSame( array(), self::$strategy->get_granted_ids( $this->plan ) );
+		self::assertSame( array(), Grants::get( WooCommerceMembershipsStrategy::ID, $this->plan ) );
 	}
 }

@@ -198,23 +198,4 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	}
 
 	// endregion
-
-	// region METHODS
-
-	/**
-	 * Returns an order, or null for none.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int $order_id The order's id, or 0 for none.
-	 *
-	 * @return  \WC_Order|null
-	 */
-	public static function get_order( int $order_id ): ?\WC_Order {
-		$order = 0 === $order_id ? null : wc_get_order( $order_id );
-		return $order instanceof \WC_Order ? $order : null;
-	}
-
-	// endregion
 }

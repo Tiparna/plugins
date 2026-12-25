@@ -100,7 +100,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	 */
 	#[\Override]
 	public function get_object_form( string $form_id, int $object_id ): array {
-		$options = GrantChoices::get( $this->get_granted_ids( $object_id ), 0 );
+		$options = GrantChoices::get( Grants::get( self::ID, $object_id ), 0 );
 		return array(
 			'title'      => _x( 'Unlocked Payment Methods', 'wc-memberships-integration', 'locked-payment-methods-for-woocommerce' ),
 			'capability' => Capabilities::UNLOCK_VIA_WC_MEMBERSHIPS,
@@ -160,7 +160,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 		foreach ( (array) wc_memberships_get_user_active_memberships( $user_id ) as $membership ) {
 			// Memberships sometimes returns cancelled memberships among the active ones.
 			$plan_id = \is_object( $membership ) && \method_exists( $membership, 'is_active' ) && \method_exists( $membership, 'get_plan_id' ) && true === $membership->is_active() ? $membership->get_plan_id() : null;
-			if ( \is_numeric( $plan_id ) && \in_array( $gateway_id, $this->get_granted_ids( (int) $plan_id ), true ) ) {
+			if ( \is_numeric( $plan_id ) && \in_array( $gateway_id, Grants::get( self::ID, (int) $plan_id ), true ) ) {
 				return true;
 			}
 		}
@@ -184,20 +184,6 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 		// Memberships defines its functions on plugins_loaded at priority 15, after the boot, so the loader its main file declares tells that it is active.
 		$version = get_option( 'wc_memberships_version', '0.0.0' );
 		return \class_exists( \WC_Memberships_Loader::class ) && \is_string( $version ) && \version_compare( $version, '1.18.0', '>=' );
-	}
-
-	/**
-	 * Returns the ids of the payment methods unlocked for a WooCommerce Memberships plan's active members.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int $plan_id The plan's id.
-	 *
-	 * @return  string[]
-	 */
-	public function get_granted_ids( int $plan_id ): array {
-		return Grants::get( self::ID, $plan_id );
 	}
 
 	// endregion

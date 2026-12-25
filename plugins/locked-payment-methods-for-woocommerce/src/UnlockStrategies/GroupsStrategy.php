@@ -133,7 +133,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 		}
 
 		foreach ( (array) new \Groups_User( $user_id )->group_ids_deep as $group_id ) { // @phpstan-ignore property.notFound (Groups_User resolves its group ids through __get, as at v1's oldest Groups.)
-			if ( \is_numeric( $group_id ) && \in_array( $gateway_id, $this->get_granted_ids( (int) $group_id ), true ) ) {
+			if ( \is_numeric( $group_id ) && \in_array( $gateway_id, Grants::get( self::ID, (int) $group_id ), true ) ) {
 				return true;
 			}
 		}
@@ -158,20 +158,6 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 		return \is_string( $version ) && \class_exists( \Groups_User::class ) && \version_compare( $version, '2.11.0', '>=' );
 	}
 
-	/**
-	 * Returns the ids of the payment methods unlocked for a Groups group's members.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int $group_id The group's id.
-	 *
-	 * @return  string[]
-	 */
-	public function get_granted_ids( int $group_id ): array {
-		return Grants::get( self::ID, $group_id );
-	}
-
 	// endregion
 
 	// region HOOKS
@@ -192,7 +178,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 			return $output;
 		}
 
-		$granted = $this->get_granted_ids( $group_id );
+		$granted = Grants::get( self::ID, $group_id );
 		$field   = $this->get_field( $granted );
 		if ( array() === $field['options'] ) {
 			return $output;
@@ -217,7 +203,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 		}
 
 		$submitted = isset( $_POST[ self::ENTRY ] ) && \is_array( $_POST[ self::ENTRY ] ) ? wp_unslash( $_POST[ self::ENTRY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Groups verified its form's nonce, and Forms::sanitize_fields() sanitizes the field.
-		$field     = $this->get_field( $this->get_granted_ids( $group_id ) );
+		$field     = $this->get_field( Grants::get( self::ID, $group_id ) );
 		$result    = Forms::sanitize_fields( array( $field ), $submitted );
 		$error     = $result['errors'][ Grants::FIELD ] ?? null;
 		if ( isset( $result['values'][ Grants::FIELD ] ) ) {
