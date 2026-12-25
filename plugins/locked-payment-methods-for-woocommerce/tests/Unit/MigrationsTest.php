@@ -18,6 +18,6 @@ final class MigrationsTest extends TestCase {
 		$seeding = \array_filter( Migrations::get_steps(), static fn ( mixed $step ): bool => $step instanceof \Closure && 'add_settings' === new \ReflectionFunction( $step )->getName() );
 
 		self::assertCount( \count( self::SEEDED_SETTINGS ), $seeding, 'Each seeding step needs its list in SEEDED_SETTINGS.' );
-		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), \array_merge( ...self::SEEDED_SETTINGS ), "Options::DEFAULTS' keys changed: append self::add_settings( ... ) to Migrations::get_steps() and the new names to SEEDED_SETTINGS." );
+		self::assertEqualsCanonicalizing( \array_keys( Options::get_defaults() ), \array_merge( ...self::SEEDED_SETTINGS ), 'The settings in Options::SETTINGS changed: append self::add_settings( ... ) to Migrations::get_steps() and the new names to SEEDED_SETTINGS.' );
 	}
 }

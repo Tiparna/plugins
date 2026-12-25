@@ -11,6 +11,7 @@ use Tiparna\LockedPaymentMethods\Settings;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
+use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {
@@ -19,9 +20,9 @@ final class SettingsTest extends TestCase {
 
 	protected const string SECTION = 'tiparna-locked-payment-methods';
 
-	protected const array CHECKBOXES = array( Options::UNLOCK_VIA_USER_ROLES, Options::UNLOCK_VIA_USER_PROFILES, Options::UNLOCK_VIA_ORDERS, Options::DELETE_DATA );
+	protected const array CHECKBOXES = array( 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', Options::DELETE_DATA );
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::FULL_ACCESS_ROLES, Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS, ...self::CHECKBOXES );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_full_access_user_roles', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships', ...self::CHECKBOXES );
 
 	protected static \WC_Settings_Page $advanced;
 
@@ -38,9 +39,18 @@ final class SettingsTest extends TestCase {
 
 	public static function setting_groups(): array {
 		return array(
-			'general'      => array( 'general', array( 'locked-payment-methods', 'unlock-via-user-role', 'full-access-user-roles', 'unlock-via-user-meta', 'unlock-via-order-meta' ) ),
-			'integrations' => array( 'integrations', GroupsStrategy::is_available() ? array( 'unlock-via-groups' ) : array() ),
-			'plugin'       => array( 'plugin', array( 'remove-data-uninstall' ) ),
+			'general'      => array(
+				'general',
+				array(
+					'locked-payment-methods' => 'tiparna_lpmwc_locked_payment_methods',
+					'unlock-via-user-role'   => 'tiparna_lpmwc_unlock_via_user_roles',
+					'full-access-user-roles' => 'tiparna_lpmwc_full_access_user_roles',
+					'unlock-via-user-meta'   => 'tiparna_lpmwc_unlock_via_user_profiles',
+					'unlock-via-order-meta'  => 'tiparna_lpmwc_unlock_via_orders',
+				),
+			),
+			'integrations' => array( 'integrations', GroupsStrategy::is_available() ? array( 'unlock-via-groups' => 'tiparna_lpmwc_unlock_via_groups' ) : array() ),
+			'plugin'       => array( 'plugin', array( 'remove-data-uninstall' => Options::DELETE_DATA ) ),
 		);
 	}
 
@@ -54,13 +64,20 @@ final class SettingsTest extends TestCase {
 	}
 
 	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first. An integration's field lists only while its plugin is active.
-	public function test_each_field_defaults_to_the_value_the_migrations_seed(): void {
-		$fields = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => \array_key_exists( $field['id'] ?? '', Options::DEFAULTS ) );
+	public function test_the_section_has_a_field_for_each_setting_with_the_default_the_migrations_seed(): void {
+		$fields   = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
+		$defaults = \array_column( $fields, 'default', 'id' );
+		$absent   = \array_filter(
+			array(
+				'tiparna_lpmwc_unlock_via_groups'         => ! GroupsStrategy::is_available(),
+				'tiparna_lpmwc_unlock_via_wc_memberships' => ! WooCommerceMembershipsStrategy::is_available(),
+			)
+		);
+		$seeded   = \array_diff_key( Options::get_defaults(), $absent );
+		\ksort( $defaults );
+		\ksort( $seeded );
 
-		self::assertSame( array(), \array_diff( \array_keys( Options::DEFAULTS ), \array_column( $fields, 'id' ), array( Options::UNLOCK_VIA_GROUPS, Options::UNLOCK_VIA_WC_MEMBERSHIPS ) ) );
-		foreach ( $fields as $field ) {
-			self::assertSame( Options::DEFAULTS[ $field['id'] ], $field['default'] ?? null, "The field {$field['id']} defaults to another value than Options::DEFAULTS holds." );
-		}
+		self::assertSame( $seeded, $defaults );
 	}
 
 	public function test_the_section_shows_v1s_groups_with_their_defaults(): void {
@@ -71,15 +88,15 @@ final class SettingsTest extends TestCase {
 		$form = $this->render();
 
 		self::assertSame( GroupsStrategy::is_available() ? array( 'General settings', 'Integrations settings', 'Plugin settings' ) : array( 'General settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $form->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertSame( array(), self::selected( $form, Options::LOCKED_METHODS ) );
-		self::assertSame( array( 'administrator', 'shop_manager' ), self::selected( $form, Options::FULL_ACCESS_ROLES ) );
+		self::assertSame( array(), self::selected( $form, 'tiparna_lpmwc_locked_payment_methods' ) );
+		self::assertSame( array( 'administrator', 'shop_manager' ), self::selected( $form, 'tiparna_lpmwc_full_access_user_roles' ) );
 		foreach ( self::CHECKBOXES as $key ) {
 			self::assertSame( 'checkbox', $form->getElementById( $key )?->getAttribute( 'type' ), $key );
 		}
 
-		self::assertTrue( $form->getElementById( Options::UNLOCK_VIA_USER_ROLES )?->hasAttribute( 'checked' ) );
-		self::assertTrue( $form->getElementById( Options::UNLOCK_VIA_USER_PROFILES )?->hasAttribute( 'checked' ) );
-		self::assertFalse( $form->getElementById( Options::UNLOCK_VIA_ORDERS )?->hasAttribute( 'checked' ) );
+		self::assertTrue( $form->getElementById( 'tiparna_lpmwc_unlock_via_user_roles' )?->hasAttribute( 'checked' ) );
+		self::assertTrue( $form->getElementById( 'tiparna_lpmwc_unlock_via_user_profiles' )?->hasAttribute( 'checked' ) );
+		self::assertFalse( $form->getElementById( 'tiparna_lpmwc_unlock_via_orders' )?->hasAttribute( 'checked' ) );
 		self::assertFalse( $form->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 	}
 
@@ -90,7 +107,7 @@ final class SettingsTest extends TestCase {
 		}
 
 		$options = array();
-		foreach ( $this->render()->querySelectorAll( '[id="' . Options::LOCKED_METHODS . '"] option' ) as $option ) {
+		foreach ( $this->render()->querySelectorAll( '[id="tiparna_lpmwc_locked_payment_methods"] option' ) as $option ) {
 			$options[ (string) $option->getAttribute( 'value' ) ] = \trim( $option->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		}
 
@@ -101,33 +118,33 @@ final class SettingsTest extends TestCase {
 
 	public function test_a_disabled_gateway_stays_locked_through_a_save(): void {
 		$disabled = \array_key_first( \array_filter( WC()->payment_gateways()->payment_gateways(), static fn ( \WC_Payment_Gateway $gateway ): bool => 'yes' !== $gateway->enabled ) );
-		update_option( Options::LOCKED_METHODS, array( $disabled ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( $disabled ) );
 
-		self::assertSame( array( $disabled ), self::selected( $this->render(), Options::LOCKED_METHODS ) );
+		self::assertSame( array( $disabled ), self::selected( $this->render(), 'tiparna_lpmwc_locked_payment_methods' ) );
 
-		$this->save( array( Options::LOCKED_METHODS => array( $disabled ) ) );
+		$this->save( array( 'tiparna_lpmwc_locked_payment_methods' => array( $disabled ) ) );
 
-		self::assertSame( array( $disabled ), get_option( Options::LOCKED_METHODS ) );
+		self::assertSame( array( $disabled ), get_option( 'tiparna_lpmwc_locked_payment_methods' ) );
 	}
 
 	public function test_a_locked_method_no_gateway_registers_is_offered_as_not_available_and_stays_locked_through_a_save(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod', 'acme_invoice' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'acme_invoice' ) );
 
 		$form = $this->render();
-		self::assertSame( 'acme_invoice (not available)', \trim( $form->querySelector( '[id="' . Options::LOCKED_METHODS . '"] option[value="acme_invoice"]' )?->textContent ?? '' ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertStringNotContainsString( '(not available)', $form->querySelector( '[id="' . Options::LOCKED_METHODS . '"] option[value="cod"]' )?->textContent ?? '' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertSame( array( 'cod', 'acme_invoice' ), self::selected( $form, Options::LOCKED_METHODS ) );
+		self::assertSame( 'acme_invoice (not available)', \trim( $form->querySelector( '[id="tiparna_lpmwc_locked_payment_methods"] option[value="acme_invoice"]' )?->textContent ?? '' ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertStringNotContainsString( '(not available)', $form->querySelector( '[id="tiparna_lpmwc_locked_payment_methods"] option[value="cod"]' )?->textContent ?? '' ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( array( 'cod', 'acme_invoice' ), self::selected( $form, 'tiparna_lpmwc_locked_payment_methods' ) );
 
-		$this->save( array( Options::LOCKED_METHODS => array( 'cod', 'acme_invoice' ) ) );
+		$this->save( array( 'tiparna_lpmwc_locked_payment_methods' => array( 'cod', 'acme_invoice' ) ) );
 
-		self::assertSame( array( 'cod', 'acme_invoice' ), get_option( Options::LOCKED_METHODS ) );
+		self::assertSame( array( 'cod', 'acme_invoice' ), get_option( 'tiparna_lpmwc_locked_payment_methods' ) );
 	}
 
 	public function test_the_roles_field_offers_every_role_and_shows_while_the_role_strategy_is_off(): void {
-		update_option( Options::UNLOCK_VIA_USER_ROLES, 'no' );
+		update_option( 'tiparna_lpmwc_unlock_via_user_roles', 'no' );
 
 		$options = array();
-		foreach ( $this->render()->querySelectorAll( '[id="' . Options::FULL_ACCESS_ROLES . '"] option' ) as $option ) {
+		foreach ( $this->render()->querySelectorAll( '[id="tiparna_lpmwc_full_access_user_roles"] option' ) as $option ) {
 			$options[ (string) $option->getAttribute( 'value' ) ] = \trim( $option->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		}
 
@@ -154,7 +171,7 @@ final class SettingsTest extends TestCase {
 		$seen     = array();
 		$v1_hook  = "locked_payment_methods_for_woocommerce/{$group}_settings/get_group_fields";
 		$v1_extra = static function ( array $fields ) use ( &$seen ): array {
-			$seen[] = \array_keys( $fields );
+			$seen[] = \array_map( static fn ( array $field ): string => $field['id'], $fields );
 			return $fields + array(
 				'extra' => array(
 					'type'  => 'text',
@@ -171,10 +188,6 @@ final class SettingsTest extends TestCase {
 		}
 
 		self::assertSame( array( $v1_ids ), $seen );
-		foreach ( $v1_ids as $v1_id ) {
-			self::assertContains( Options::V1_SETTINGS[ $group ][ $v1_id ], $ids );
-		}
-
 		self::assertContains( "tiparna_lpmwc_{$group}_extra", $ids );
 		self::assertSame( array( array( $v1_hook, 'woocommerce_get_settings_advanced' ) ), $this->deprecated );
 	}

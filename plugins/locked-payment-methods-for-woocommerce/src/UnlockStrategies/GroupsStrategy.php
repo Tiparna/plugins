@@ -73,7 +73,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return self::is_available() && Options::get_bool( Options::UNLOCK_VIA_GROUPS );
+		return self::is_available() && Options::get_bool( 'tiparna_lpmwc_unlock_via_groups' );
 	}
 
 	/**

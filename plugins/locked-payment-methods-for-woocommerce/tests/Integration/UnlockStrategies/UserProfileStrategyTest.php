@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
-use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
@@ -32,7 +31,7 @@ final class UserProfileStrategyTest extends TestCase {
 
 	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_PROFILES, Options::FULL_ACCESS_ROLES );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_full_access_user_roles' );
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
@@ -48,8 +47,8 @@ final class UserProfileStrategyTest extends TestCase {
 	#[Before]
 	protected function create_the_customer(): void {
 		self::$users['customer'] = self::create_user( \uniqid( 'lpm-profiles-customer-' ), 'customer' );
-		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
-		update_option( Options::FULL_ACCESS_ROLES, array( 'shop_manager' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'bacs' ) );
+		update_option( 'tiparna_lpmwc_full_access_user_roles', array( 'shop_manager' ) );
 	}
 
 	#[After]
@@ -69,10 +68,10 @@ final class UserProfileStrategyTest extends TestCase {
 	}
 
 	public function test_the_strategy_loads_while_its_switch_is_on_as_v1s_did_by_default(): void {
-		delete_option( Options::UNLOCK_VIA_USER_PROFILES );
+		delete_option( 'tiparna_lpmwc_unlock_via_user_profiles' );
 		self::assertTrue( UserProfileStrategy::should_load() );
 
-		update_option( Options::UNLOCK_VIA_USER_PROFILES, 'no' );
+		update_option( 'tiparna_lpmwc_unlock_via_user_profiles', 'no' );
 		self::assertFalse( UserProfileStrategy::should_load() );
 	}
 
@@ -161,7 +160,7 @@ final class UserProfileStrategyTest extends TestCase {
 
 	public function test_the_profile_shows_nothing_while_there_is_nothing_to_offer(): void {
 		wp_set_current_user( self::$users['administrator'] );
-		update_option( Options::LOCKED_METHODS, array() );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array() );
 
 		self::assertNull( self::render( self::$users['customer'] )->querySelector( 'input' ) );
 	}
@@ -217,7 +216,7 @@ final class UserProfileStrategyTest extends TestCase {
 			),
 		) : $fields;
 		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
-		update_option( Options::LOCKED_METHODS, array() );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array() );
 		wp_set_current_user( self::$users['administrator'] );
 
 		try {

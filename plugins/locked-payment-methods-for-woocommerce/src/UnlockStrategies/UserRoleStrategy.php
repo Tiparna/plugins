@@ -41,7 +41,7 @@ final class UserRoleStrategy implements ComponentInterface, ConditionalComponent
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return Options::get_bool( Options::UNLOCK_VIA_USER_ROLES );
+		return Options::get_bool( 'tiparna_lpmwc_unlock_via_user_roles' );
 	}
 
 	/**
@@ -96,7 +96,7 @@ final class UserRoleStrategy implements ComponentInterface, ConditionalComponent
 			return false;
 		}
 
-		$roles = Safeguards::apply_v1_setting_filter( Options::get_list( Options::FULL_ACCESS_ROLES ), 'general', 'full-access-user-roles', 'option_' . Options::FULL_ACCESS_ROLES );
+		$roles = Safeguards::apply_v1_setting_filter( Options::get_list( 'tiparna_lpmwc_full_access_user_roles' ), 'general', 'full-access-user-roles', 'option_tiparna_lpmwc_full_access_user_roles' );
 		return \is_array( $roles ) && array() !== \array_intersect( $user->roles, \array_filter( $roles, 'is_string' ) );
 	}
 

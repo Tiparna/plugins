@@ -76,7 +76,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return self::is_available() && Options::get_bool( Options::UNLOCK_VIA_WC_MEMBERSHIPS );
+		return self::is_available() && Options::get_bool( 'tiparna_lpmwc_unlock_via_wc_memberships' );
 	}
 
 	/**

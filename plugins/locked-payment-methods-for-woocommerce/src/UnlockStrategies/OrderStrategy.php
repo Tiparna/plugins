@@ -76,7 +76,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return Options::get_bool( Options::UNLOCK_VIA_ORDERS );
+		return Options::get_bool( 'tiparna_lpmwc_unlock_via_orders' );
 	}
 
 	/**

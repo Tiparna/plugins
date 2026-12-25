@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
@@ -20,7 +19,7 @@ final class SafeguardsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, self::V1_KEY );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', self::V1_KEY );
 
 	protected const string FILTER = 'locked_payment_methods_for_woocommerce/payment_method/should_lock';
 
@@ -71,7 +70,7 @@ final class SafeguardsTest extends TestCase {
 
 	#[Before]
 	protected function lock_cod(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod' ) );
 	}
 
 	#[After]
@@ -132,7 +131,7 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_the_lock_reads_v1s_list_while_the_plugin_has_stored_none(): void {
-		delete_option( Options::LOCKED_METHODS );
+		delete_option( 'tiparna_lpmwc_locked_payment_methods' );
 		update_option( self::V1_KEY, array( 'bacs' ) );
 
 		$available = self::available();
@@ -142,7 +141,7 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_v1s_list_stops_counting_once_the_plugin_stores_its_own_even_an_empty_one(): void {
-		update_option( Options::LOCKED_METHODS, array() );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array() );
 		update_option( self::V1_KEY, array( 'bacs' ) );
 
 		$available = self::available();
@@ -152,7 +151,7 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_only_the_strings_of_a_stored_list_are_locked(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod', 7, array( 'bacs' ) ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 7, array( 'bacs' ) ) );
 		$available = self::available();
 		self::assertArrayNotHasKey( 'cod', $available );
 		self::assertArrayHasKey( 'bacs', $available );
@@ -160,12 +159,12 @@ final class SafeguardsTest extends TestCase {
 
 	// v1 locked the gateway a list stored as one string names, so the lock fails closed on it.
 	public function test_a_list_stored_as_one_string_locks_the_method_it_names(): void {
-		update_option( Options::LOCKED_METHODS, 'bacs' );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', 'bacs' );
 		$available = self::available();
 		self::assertArrayNotHasKey( 'bacs', $available );
 		self::assertArrayHasKey( 'cod', $available );
 
-		delete_option( Options::LOCKED_METHODS );
+		delete_option( 'tiparna_lpmwc_locked_payment_methods' );
 		update_option( self::V1_KEY, 'cod' );
 		$available = self::available();
 		self::assertArrayNotHasKey( 'cod', $available );
@@ -187,7 +186,7 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_the_global_locked_list_is_the_one_the_lock_check_reads(): void {
-		delete_option( Options::LOCKED_METHODS );
+		delete_option( 'tiparna_lpmwc_locked_payment_methods' );
 		update_option( self::V1_KEY, array( 'bacs' ) );
 		$add = static fn ( array $ids ): array => array( ...$ids, 'cheque' );
 		add_filter( 'locked_payment_methods_for_woocommerce/payment_method/locked_ids', $add );
@@ -242,7 +241,7 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_v1s_lock_filters_fire_as_deprecated_before_should_lock_under_v1s_safe_id(): void {
-		update_option( Options::LOCKED_METHODS, array( "WooCommerce_Pay\x01ments" ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( "WooCommerce_Pay\x01ments" ) );
 		$seen         = array();
 		$v1           = 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method';
 		$v1_safe      = "$v1/woocommerce_payments";
@@ -274,7 +273,7 @@ final class SafeguardsTest extends TestCase {
 	// v1 built the per-gateway name with its hook-tag builder, so a v1 add-on that hooks the builder's answer still runs.
 	#[DataProvider( 'v1_gateway_ids' )]
 	public function test_v1s_per_gateway_filter_fires_under_the_name_v1s_builder_gives( string $id, string $safe ): void {
-		update_option( Options::LOCKED_METHODS, array( $id ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( $id ) );
 		$hook  = dws_lpmwc_get_component_hook_tag( 'lock-manager', 'is_locked_payment_method', $id );
 		$seen  = 0;
 		$count = static function ( mixed $lock ) use ( &$seen ): mixed {

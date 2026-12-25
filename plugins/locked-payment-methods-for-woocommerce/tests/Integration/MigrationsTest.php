@@ -32,13 +32,13 @@ final class MigrationsTest extends TestCase {
 	);
 
 	protected const array KEYS = array(
-		Options::LOCKED_METHODS,
-		Options::UNLOCK_VIA_USER_ROLES,
-		Options::FULL_ACCESS_ROLES,
-		Options::UNLOCK_VIA_USER_PROFILES,
-		Options::UNLOCK_VIA_ORDERS,
-		Options::UNLOCK_VIA_GROUPS,
-		Options::UNLOCK_VIA_WC_MEMBERSHIPS,
+		'tiparna_lpmwc_locked_payment_methods',
+		'tiparna_lpmwc_unlock_via_user_roles',
+		'tiparna_lpmwc_full_access_user_roles',
+		'tiparna_lpmwc_unlock_via_user_profiles',
+		'tiparna_lpmwc_unlock_via_orders',
+		'tiparna_lpmwc_unlock_via_groups',
+		'tiparna_lpmwc_unlock_via_wc_memberships',
 		Options::DELETE_DATA,
 	);
 
@@ -61,8 +61,9 @@ final class MigrationsTest extends TestCase {
 		tiparna_lpmwc_plugin()->migrations?->run();
 
 		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
-		self::assertEqualsCanonicalizing( \array_keys( Options::DEFAULTS ), self::KEYS, 'KEYS lists every key in Options::DEFAULTS.' );
-		self::assertSame( Options::DEFAULTS, \array_combine( \array_keys( Options::DEFAULTS ), \array_map( 'get_option', \array_keys( Options::DEFAULTS ) ) ) );
+		$defaults = Options::get_defaults();
+		self::assertEqualsCanonicalizing( \array_keys( $defaults ), self::KEYS, 'KEYS lists every setting in Options::SETTINGS.' );
+		self::assertSame( $defaults, \array_combine( \array_keys( $defaults ), \array_map( 'get_option', \array_keys( $defaults ) ) ) );
 		foreach ( self::KEYS as $key ) {
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $key ) ), $key ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 		}
@@ -88,14 +89,14 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame(
 			array(
-				Options::LOCKED_METHODS            => array( 'cod', 'bacs' ),
-				Options::UNLOCK_VIA_USER_ROLES     => 'no',
-				Options::FULL_ACCESS_ROLES         => array( 'administrator' ),
-				Options::UNLOCK_VIA_USER_PROFILES  => 'no',
-				Options::UNLOCK_VIA_ORDERS         => false,
-				Options::UNLOCK_VIA_GROUPS         => false,
-				Options::UNLOCK_VIA_WC_MEMBERSHIPS => false,
-				Options::DELETE_DATA               => 'yes',
+				'tiparna_lpmwc_locked_payment_methods'    => array( 'cod', 'bacs' ),
+				'tiparna_lpmwc_unlock_via_user_roles'     => 'no',
+				'tiparna_lpmwc_full_access_user_roles'    => array( 'administrator' ),
+				'tiparna_lpmwc_unlock_via_user_profiles'  => 'no',
+				'tiparna_lpmwc_unlock_via_orders'         => false,
+				'tiparna_lpmwc_unlock_via_groups'         => false,
+				'tiparna_lpmwc_unlock_via_wc_memberships' => false,
+				Options::DELETE_DATA                      => 'yes',
 			),
 			\array_combine( self::KEYS, \array_map( 'get_option', self::KEYS ) )
 		);
@@ -238,14 +239,14 @@ final class MigrationsTest extends TestCase {
 
 	public function test_the_step_keeps_the_values_a_site_stored(): void {
 		update_option( Options::DELETE_DATA, 'yes' );
-		update_option( Options::LOCKED_METHODS, array() );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array() );
 		update_option( 'dws-wc-lpm_plugin_remove-data-uninstall', 'no' );
 		update_option( 'dws-wc-lpm_general_locked-payment-methods', array( 'cod' ) );
 
 		Migrations::get_steps()[1]();
 
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
-		self::assertSame( array(), get_option( Options::LOCKED_METHODS ) );
+		self::assertSame( array(), get_option( 'tiparna_lpmwc_locked_payment_methods' ) );
 	}
 
 	public function test_the_step_reads_a_lone_v1_string_as_a_list_and_stores_the_default_for_a_value_of_the_wrong_kind(): void {
@@ -260,22 +261,9 @@ final class MigrationsTest extends TestCase {
 		Migrations::get_steps()[1]();
 		Migrations::get_steps()[2]();
 
-		self::assertSame( 'yes', get_option( Options::UNLOCK_VIA_USER_ROLES ) );
-		self::assertSame( array( 'cod' ), get_option( Options::LOCKED_METHODS ) );
-		self::assertSame( array( 'editor' ), get_option( Options::FULL_ACCESS_ROLES ) );
-	}
-
-	public function test_every_setting_has_one_v1_field_id_and_the_map_covers_v1s_settings(): void {
-		$v1_keys = array();
-		foreach ( Options::V1_SETTINGS as $group => $fields ) {
-			foreach ( \array_keys( $fields ) as $id ) {
-				$v1_keys[] = "dws-wc-lpm_{$group}_$id";
-			}
-		}
-
-		self::assertSame( array(), \array_diff( self::V1_KEYS, $v1_keys ) );
-		self::assertEqualsCanonicalizing( self::KEYS, \array_merge( ...\array_values( \array_map( 'array_values', Options::V1_SETTINGS ) ) ) );
-		self::assertEqualsCanonicalizing( self::KEYS, \array_keys( Options::DEFAULTS ) );
+		self::assertSame( 'yes', get_option( 'tiparna_lpmwc_unlock_via_user_roles' ) );
+		self::assertSame( array( 'cod' ), get_option( 'tiparna_lpmwc_locked_payment_methods' ) );
+		self::assertSame( array( 'editor' ), get_option( 'tiparna_lpmwc_full_access_user_roles' ) );
 	}
 
 	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {

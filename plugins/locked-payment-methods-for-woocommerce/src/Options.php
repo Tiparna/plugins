@@ -2,86 +2,24 @@
 
 namespace Tiparna\LockedPaymentMethods;
 
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
+
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Names the plugin's stored settings, their defaults and the setting each of v1's settings fields moved to, and reads each setting as its type, guarding the stored value.
+ * Lists the plugin's stored settings by the type each reads as, and reads them.
+ *
+ * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
  *
  * @since   2.0.0
  * @version 2.0.0
+ *
+ * @phpstan-import-type Field from Forms
+ *
+ * @phpstan-type Name key-of<self::SETTINGS['bool']>|key-of<self::SETTINGS['list']>
  */
 final class Options {
 	// region FIELDS AND CONSTANTS
-
-	/**
-	 * The option that holds the ids of the payment methods locked for every customer whom no unlock strategy unlocks.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string LOCKED_METHODS = 'tiparna_lpmwc_locked_payment_methods';
-
-	/**
-	 * The option that holds 'yes' where users with the full-access roles may use every locked payment method.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string UNLOCK_VIA_USER_ROLES = 'tiparna_lpmwc_unlock_via_user_roles';
-
-	/**
-	 * The option that holds the roles whose users may use every locked payment method while that strategy is on.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string FULL_ACCESS_ROLES = 'tiparna_lpmwc_full_access_user_roles';
-
-	/**
-	 * The option that holds 'yes' where a user's profile can unlock locked payment methods for that user.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string UNLOCK_VIA_USER_PROFILES = 'tiparna_lpmwc_unlock_via_user_profiles';
-
-	/**
-	 * The option that holds 'yes' where an order can unlock locked payment methods for paying that order.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string UNLOCK_VIA_ORDERS = 'tiparna_lpmwc_unlock_via_orders';
-
-	/**
-	 * The option that holds 'yes' where a Groups group can unlock locked payment methods for its members.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string UNLOCK_VIA_GROUPS = 'tiparna_lpmwc_unlock_via_groups';
-
-	/**
-	 * The option that holds 'yes' where a WooCommerce Memberships plan can unlock locked payment methods for its active members.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string UNLOCK_VIA_WC_MEMBERSHIPS = 'tiparna_lpmwc_unlock_via_wc_memberships';
 
 	/**
 	 * The option that holds 'yes' where the site consents to uninstall removing the plugin's data.
@@ -94,46 +32,25 @@ final class Options {
 	public const string DELETE_DATA = 'tiparna_lpmwc_delete_data';
 
 	/**
-	 * The default of each option, the value v1 stored as its default, in the form the option stores it.
+	 * Each setting's option by the type it reads as, with its default, which v1 stored too, in the form the option stores it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array<string, string|list<string>>
+	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, list: array<string, array{default: list<string>}>}
 	 */
-	public const array DEFAULTS = array(
-		self::LOCKED_METHODS            => array(),
-		self::UNLOCK_VIA_USER_ROLES     => 'yes',
-		self::FULL_ACCESS_ROLES         => array( 'administrator', 'shop_manager' ),
-		self::UNLOCK_VIA_USER_PROFILES  => 'yes',
-		self::UNLOCK_VIA_ORDERS         => 'no',
-		self::UNLOCK_VIA_GROUPS         => 'no',
-		self::UNLOCK_VIA_WC_MEMBERSHIPS => 'no',
-		self::DELETE_DATA               => 'no',
-	);
-
-	/**
-	 * The option of each of v1's settings fields, by v1's group and field id, in the order the settings section shows them.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     array<string, array<string, string>>
-	 */
-	public const array V1_SETTINGS = array(
-		'general'      => array(
-			'locked-payment-methods' => self::LOCKED_METHODS,
-			'unlock-via-user-role'   => self::UNLOCK_VIA_USER_ROLES,
-			'full-access-user-roles' => self::FULL_ACCESS_ROLES,
-			'unlock-via-user-meta'   => self::UNLOCK_VIA_USER_PROFILES,
-			'unlock-via-order-meta'  => self::UNLOCK_VIA_ORDERS,
+	public const array SETTINGS = array(
+		'bool' => array(
+			'tiparna_lpmwc_unlock_via_user_roles'     => array( 'default' => 'yes' ),
+			'tiparna_lpmwc_unlock_via_user_profiles'  => array( 'default' => 'yes' ),
+			'tiparna_lpmwc_unlock_via_orders'         => array( 'default' => 'no' ),
+			'tiparna_lpmwc_unlock_via_groups'         => array( 'default' => 'no' ),
+			'tiparna_lpmwc_unlock_via_wc_memberships' => array( 'default' => 'no' ),
+			self::DELETE_DATA                         => array( 'default' => 'no' ),
 		),
-		'integrations' => array(
-			'unlock-via-groups'         => self::UNLOCK_VIA_GROUPS,
-			'unlock-via-wc-memberships' => self::UNLOCK_VIA_WC_MEMBERSHIPS,
-		),
-		'plugin'       => array(
-			'remove-data-uninstall' => self::DELETE_DATA,
+		'list' => array(
+			'tiparna_lpmwc_locked_payment_methods' => array( 'default' => array() ),
+			'tiparna_lpmwc_full_access_user_roles' => array( 'default' => array( 'administrator', 'shop_manager' ) ),
 		),
 	);
 
@@ -154,151 +71,156 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns an option as a boolean, which reads checkbox values such as 'yes' and 'no'.
+	 * Returns whether a setting is on, or its default where its option holds neither yes nor no.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $key The option's key.
+	 * @param   key-of<self::SETTINGS['bool']> $name The setting's option.
 	 *
 	 * @return  bool
 	 */
-	public static function get_bool( string $key ): bool {
-		$default = self::DEFAULTS[ $key ] ?? null;
-		return \filter_var( get_option( $key, $default ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
+	public static function get_bool( string $name ): bool {
+		return self::validate_bool( $name, get_option( $name, null ) );
 	}
 
 	/**
-	 * Returns an option as a list of strings, keeping the stored strings in order.
+	 * Returns a setting's strings in their stored order, or its default where its option holds no list.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $key The option's key.
+	 * @param   key-of<self::SETTINGS['list']> $name The setting's option.
 	 *
 	 * @return  list<string>
 	 */
-	public static function get_list( string $key ): array {
-		$default = self::DEFAULTS[ $key ] ?? null;
-		$stored  = get_option( $key, $default );
-		$stored  = \is_array( $stored ) ? $stored : $default;
-
-		return \is_array( $stored ) ? \array_values( \array_filter( $stored, 'is_string' ) ) : array();
+	public static function get_list( string $name ): array {
+		return self::validate_list( $name, get_option( $name, null ) );
 	}
 
 	/**
-	 * Returns a setting's group without its '-settings' suffix, its field id and its option, or null for a group v1 did not have.
-	 *
-	 * As in v1, a read without a group names the group in the field id, such as 'general/locked-payment-methods', and a field an extension adds to a group lives in the option tiparna_lpmwc_{group}_{field}.
+	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
-	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
+	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
+	 * @param   mixed                          $value The value, or null for none.
 	 *
-	 * @return  array{group: string, field: string, key: string}|null
+	 * @return  bool
 	 */
-	public static function find_v1_setting( string $field_id, ?string $group ): ?array {
-		if ( \is_null( $group ) ) {
-			$parts = \explode( '/', $field_id, 2 );
-			if ( 2 !== \count( $parts ) ) {
-				return null;
-			}
-
-			list( $group, $field_id ) = $parts;
-		}
-
-		$group = \str_ends_with( $group, '-settings' ) ? \substr( $group, 0, -9 ) : $group;
-		return isset( self::V1_SETTINGS[ $group ] ) ? array(
-			'group' => $group,
-			'field' => $field_id,
-			'key'   => self::V1_SETTINGS[ $group ][ $field_id ] ?? "tiparna_lpmwc_{$group}_$field_id",
-		) : null;
+	public static function validate_bool( string $name, mixed $value ): bool {
+		$default = self::SETTINGS['bool'][ $name ]['default'];
+		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
 	}
 
 	/**
-	 * Returns a setting's value as v1's settings read it: validated, through its group's filter, then through v1's section filter when the group is null, or null for a group v1 did not have.
+	 * Returns a value's strings as a list, or the setting's default where it is no list.
 	 *
-	 * As in v1, a read without a group is filtered even for an id no group maps, so an extension's callback can answer for it.
+	 * @since   2.0.0
+	 * @version 2.0.0
 	 *
-	 * @since       2.0.0
-	 * @version     2.0.0
-	 * @deprecated  2.0.0
+	 * @param   key-of<self::SETTINGS['list']> $name  The setting's option.
+	 * @param   mixed                          $value The value, or null for none.
 	 *
-	 * @param       string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
-	 * @param       string|null $group    The field's v1 group, with or without its '-settings' suffix.
-	 *
-	 * @return      mixed
+	 * @return  list<string>
 	 */
-	public static function read_setting( string $field_id, ?string $group ): mixed {
-		$setting     = self::find_v1_setting( $field_id, $group );
-		$key         = $setting['key'] ?? null;
-		$replacement = match ( $key ) {
-			null                 => 'get_option',
-			self::LOCKED_METHODS => 'locked_payment_methods_for_woocommerce/payment_method/locked_ids',
-			default              => "option_$key",
+	public static function validate_list( string $name, mixed $value ): array {
+		return \is_array( $value ) ? \array_values( \array_filter( $value, 'is_string' ) ) : self::SETTINGS['list'][ $name ]['default'];
+	}
+
+	/**
+	 * Returns each setting's default in the form its option stores it, by option.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<Name, string|list<string>>
+	 */
+	public static function get_defaults(): array {
+		return \array_map( static fn ( array $setting ): string|array => $setting['default'], \array_merge( ...\array_values( self::SETTINGS ) ) );
+	}
+
+	/**
+	 * Returns a setting's field with the default the list holds.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   Field&array{id: Name} $field The field, whose id is the setting's option.
+	 *
+	 * @return  Field
+	 */
+	public static function prepare_field( array $field ): array {
+		return array( 'default' => \array_column( self::SETTINGS, $field['id'] )[0]['default'] ) + $field;
+	}
+
+	/**
+	 * Returns a value validated as the plugin validates the given setting, or the value itself for any other option.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $name  The setting's option.
+	 * @param   mixed  $value The value to validate.
+	 *
+	 * @return  mixed
+	 */
+	public static function validate( string $name, mixed $value ): mixed {
+		return match ( true ) {
+			isset( self::SETTINGS['bool'][ $name ] ) => self::validate_bool( $name, $value ),
+			isset( self::SETTINGS['list'][ $name ] ) => self::validate_list( $name, $value ),
+			default                                  => $value,
 		};
-
-		$value = \is_null( $setting ) ? null : Safeguards::apply_v1_setting_filter( self::validate_setting( get_option( $setting['key'], null ), $setting['key'] ), $setting['group'], $setting['field'], $replacement );
-		if ( ! \is_null( $group ) ) {
-			return $value;
-		}
-
-		/**
-		 * Filters the validated value of a setting read through the section, after its group's filter, or null for an id no group maps.
-		 *
-		 * @since       1.0.0
-		 * @version     2.0.0
-		 * @deprecated  2.0.0 Use the hook the deprecation notice names.
-		 *
-		 * @param       mixed  $value    The validated value.
-		 * @param       string $field_id The field's v1 id, prefixed with its group and a slash.
-		 */
-		return apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/settings/get_validated_option_value', array( $value, $field_id ), '2.0.0', $replacement );
 	}
 
 	/**
-	 * Returns a value as a setting's kind, a boolean for a switch and a list of strings for a list, or the setting's default, and an extension's field's value as given.
+	 * Returns the value of one of v1's settings, or of a field an extension added to v1's groups, validated and through v1's filter on its group.
 	 *
-	 * @since       2.0.0
-	 * @version     2.0.0
-	 * @deprecated  2.0.0
+	 * @since   2.0.0
+	 * @version 2.0.0
 	 *
-	 * @param       mixed  $value The value.
-	 * @param       string $key   The setting's option.
+	 * @param   array{group: string, field: string, name: string} $setting The setting, as Migrations::find_v1_setting() returns it.
 	 *
-	 * @return      mixed
+	 * @return  mixed
 	 */
-	public static function validate_setting( mixed $value, string $key ): mixed {
-		if ( ! \array_key_exists( $key, self::DEFAULTS ) ) {
-			return $value;
-		}
-
-		$default = self::DEFAULTS[ $key ];
-		if ( ! \is_array( $default ) ) {
-			return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
-		}
-
-		return \is_array( $value ) ? \array_values( \array_filter( $value, 'is_string' ) ) : $default;
+	public static function read_v1_setting( array $setting ): mixed {
+		return Safeguards::apply_v1_setting_filter( self::validate( $setting['name'], get_option( $setting['name'], null ) ), $setting['group'], $setting['field'], self::get_v1_filter_replacement( $setting['name'] ) );
 	}
 
 	/**
-	 * Returns what replaces a v1 read of a setting's option, for the read's deprecation notice: the locked list's global route and hooks, or get_option() on any other option.
+	 * Returns what replaces a v1 read of a setting, for the read's deprecation notice: the locked list's global route and hooks, or get_option() on any other option.
 	 *
-	 * @since       2.0.0
-	 * @version     2.0.0
-	 * @deprecated  2.0.0
+	 * @since   2.0.0
+	 * @version 2.0.0
 	 *
-	 * @param       string|null $key The setting's option, or null for an id v1 had no setting for.
+	 * @param   string|null $name The setting's option, or null for an id v1 had no setting for.
 	 *
-	 * @return      string
+	 * @return  string
 	 */
-	public static function get_v1_read_replacement( ?string $key ): string {
-		return match ( $key ) {
-			null                 => 'get_option()',
-			self::LOCKED_METHODS => 'tiparna_lpmwc_get_locked_payment_method_ids(), the locked_payment_methods_for_woocommerce/payment_method/locked_ids filter or tiparna_lpmwc_is_payment_method_locked()',
-			default              => "get_option() on $key",
+	public static function get_v1_read_replacement( ?string $name ): string {
+		return match ( $name ) {
+			null                                   => 'get_option()',
+			'tiparna_lpmwc_locked_payment_methods' => 'tiparna_lpmwc_get_locked_payment_method_ids(), the locked_payment_methods_for_woocommerce/payment_method/locked_ids filter or tiparna_lpmwc_is_payment_method_locked()',
+			default                                => "get_option() on $name",
+		};
+	}
+
+	/**
+	 * Returns the hook that replaces v1's filters on a setting's value, for their deprecation notices.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string|null $name The setting's option, or null for an id v1 had no setting for.
+	 *
+	 * @return  string
+	 */
+	public static function get_v1_filter_replacement( ?string $name ): string {
+		return match ( $name ) {
+			null                                   => 'get_option',
+			'tiparna_lpmwc_locked_payment_methods' => 'locked_payment_methods_for_woocommerce/payment_method/locked_ids',
+			default                                => "option_$name",
 		};
 	}
 

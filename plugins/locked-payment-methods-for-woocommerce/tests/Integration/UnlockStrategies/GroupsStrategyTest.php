@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Capabilities;
-use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
@@ -32,7 +31,7 @@ final class GroupsStrategyTest extends TestCase {
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_GROUPS );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_groups' );
 
 	protected static GroupsStrategy $strategy;
 
@@ -51,7 +50,7 @@ final class GroupsStrategyTest extends TestCase {
 
 	#[Before]
 	protected function lock_the_methods(): void {
-		update_option( Options::LOCKED_METHODS, array( 'cod', 'bacs' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'bacs' ) );
 	}
 
 	#[After]
@@ -68,16 +67,16 @@ final class GroupsStrategyTest extends TestCase {
 	public function test_the_strategy_loads_only_while_groups_is_active_and_its_switch_is_on(): void {
 		self::assertTrue( GroupsStrategy::is_available() );
 
-		delete_option( Options::UNLOCK_VIA_GROUPS );
+		delete_option( 'tiparna_lpmwc_unlock_via_groups' );
 		self::assertFalse( GroupsStrategy::should_load() );
 
-		update_option( Options::UNLOCK_VIA_GROUPS, 'yes' );
+		update_option( 'tiparna_lpmwc_unlock_via_groups', 'yes' );
 		self::assertTrue( GroupsStrategy::should_load() );
 	}
 
 	public function test_the_settings_show_the_groups_switch_while_groups_is_active(): void {
 		$fields = new Settings()->get_section_fields( 'advanced', 'tiparna-locked-payment-methods' );
-		$switch = \array_values( \array_filter( $fields, static fn ( array $field ): bool => Options::UNLOCK_VIA_GROUPS === ( $field['id'] ?? null ) ) );
+		$switch = \array_values( \array_filter( $fields, static fn ( array $field ): bool => 'tiparna_lpmwc_unlock_via_groups' === ( $field['id'] ?? null ) ) );
 
 		self::assertSame( 'checkbox', $switch[0]['type'] ?? null );
 		self::assertSame( 'no', $switch[0]['default'] ?? null );

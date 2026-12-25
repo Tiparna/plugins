@@ -14,18 +14,19 @@ final class SettingsApiTest extends TestCase {
 	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( Options::LOCKED_METHODS, Options::UNLOCK_VIA_USER_ROLES, Options::FULL_ACCESS_ROLES, Options::UNLOCK_VIA_GROUPS, Options::DELETE_DATA, 'tiparna_lpmwc_general_extra' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_full_access_user_roles', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships', Options::DELETE_DATA, 'tiparna_lpmwc_general_extra' );
 
 	public static function stored_settings(): array {
 		return array(
-			'switch-on'         => array( Options::UNLOCK_VIA_USER_ROLES, 'yes', 'unlock-via-user-role', 'general', true ),
-			'switch-off'        => array( Options::UNLOCK_VIA_USER_ROLES, 'no', 'unlock-via-user-role', 'general', false ),
-			'list'              => array( Options::FULL_ACCESS_ROLES, array( 'shop_manager', 7 ), 'full-access-user-roles', 'general', array( 'shop_manager' ) ),
-			'not-a-list'        => array( Options::FULL_ACCESS_ROLES, 'shop_manager', 'full-access-user-roles', 'general', array( 'administrator', 'shop_manager' ) ),
-			'integration-on'    => array( Options::UNLOCK_VIA_GROUPS, 'yes', 'unlock-via-groups', 'integrations', true ),
+			'switch-on'         => array( 'tiparna_lpmwc_unlock_via_user_roles', 'yes', 'unlock-via-user-role', 'general', true ),
+			'switch-off'        => array( 'tiparna_lpmwc_unlock_via_user_roles', 'no', 'unlock-via-user-role', 'general', false ),
+			'list'              => array( 'tiparna_lpmwc_full_access_user_roles', array( 'shop_manager', 7 ), 'full-access-user-roles', 'general', array( 'shop_manager' ) ),
+			'not-a-list'        => array( 'tiparna_lpmwc_full_access_user_roles', 'shop_manager', 'full-access-user-roles', 'general', array( 'administrator', 'shop_manager' ) ),
+			'integration-on'    => array( 'tiparna_lpmwc_unlock_via_groups', 'yes', 'unlock-via-groups', 'integrations', true ),
+			'memberships-on'    => array( 'tiparna_lpmwc_unlock_via_wc_memberships', 'yes', 'unlock-via-wc-memberships', 'integrations', true ),
 			'consent-malformed' => array( Options::DELETE_DATA, 'maybe', 'remove-data-uninstall', 'plugin', false ),
 			'group-with-suffix' => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin-settings', true ),
-			'group-in-field-id' => array( Options::UNLOCK_VIA_USER_ROLES, 'yes', 'general/unlock-via-user-role', null, true ),
+			'group-in-field-id' => array( 'tiparna_lpmwc_unlock_via_user_roles', 'yes', 'general/unlock-via-user-role', null, true ),
 		);
 	}
 
@@ -100,7 +101,7 @@ final class SettingsApiTest extends TestCase {
 
 	public function test_a_read_of_the_locked_list_names_what_answers_for_it(): void {
 		$group = 'locked_payment_methods_for_woocommerce/general_settings/get_validated_option_value';
-		update_option( Options::LOCKED_METHODS, array( 'cod' ) );
+		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod' ) );
 		$this->listen_on( $group );
 
 		self::assertSame( array( 'cod' ), dws_lpmwc_get_validated_general_setting( 'locked-payment-methods' ) );
@@ -116,7 +117,7 @@ final class SettingsApiTest extends TestCase {
 	// v1 fired its section filter only for a read through the section, which names the group in the field id.
 	#[DataProvider( 'paths' )]
 	public function test_a_validated_value_passes_the_v1_filters_of_its_path_alone( string $field_id, ?string $group, array $expected, string $filtered, array $deprecated ): void {
-		update_option( Options::UNLOCK_VIA_USER_ROLES, 'yes' );
+		update_option( 'tiparna_lpmwc_unlock_via_user_roles', 'yes' );
 		$seen    = array();
 		$filters = array(
 			'locked_payment_methods_for_woocommerce/general_settings/get_validated_option_value' => static function ( mixed $value, string $field_id ) use ( &$seen ): mixed {
@@ -142,7 +143,7 @@ final class SettingsApiTest extends TestCase {
 
 		self::assertSame( $filtered, $value );
 		self::assertSame( $expected, $seen );
-		self::assertSame( array( array( 'dws_lpmwc_get_validated_setting', 'get_option() on ' . Options::UNLOCK_VIA_USER_ROLES ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'option_' . Options::UNLOCK_VIA_USER_ROLES ), $deprecated ) ), $this->deprecated );
+		self::assertSame( array( array( 'dws_lpmwc_get_validated_setting', 'get_option() on tiparna_lpmwc_unlock_via_user_roles' ), ...\array_map( static fn ( string $hook ): array => array( $hook, 'option_tiparna_lpmwc_unlock_via_user_roles' ), $deprecated ) ), $this->deprecated );
 	}
 
 	// v1 read every id through the section's filter, so an extension answered for an id no group maps.
