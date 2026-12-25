@@ -8312,12 +8312,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-bootstrap.git",
-                "reference": "71f4917f945627b532b87669d7109a81d5dd66d8"
+                "reference": "74e246a5a1784a7e217e2ba1fba4a50a5fda0e08"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/71f4917f945627b532b87669d7109a81d5dd66d8",
-                "reference": "71f4917f945627b532b87669d7109a81d5dd66d8",
+                "url": "https://api.github.com/repos/Tiparna/framework-bootstrap/zipball/74e246a5a1784a7e217e2ba1fba4a50a5fda0e08",
+                "reference": "74e246a5a1784a7e217e2ba1fba4a50a5fda0e08",
                 "shasum": ""
             },
             "require": {
@@ -8339,7 +8339,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-bootstrap/tree/trunk"
             },
-            "time": "2026-12-24T23:35:52+00:00"
+            "time": "2026-12-25T14:59:29+00:00"
         },
         {
             "name": "tiparna/framework-core",
@@ -8347,12 +8347,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-core.git",
-                "reference": "d4ebb74cbf6f27e45ee9dcd1df0108fff5a96c87"
+                "reference": "54fe25ecae934de25fef697929044e028cbaaed5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/d4ebb74cbf6f27e45ee9dcd1df0108fff5a96c87",
-                "reference": "d4ebb74cbf6f27e45ee9dcd1df0108fff5a96c87",
+                "url": "https://api.github.com/repos/Tiparna/framework-core/zipball/54fe25ecae934de25fef697929044e028cbaaed5",
+                "reference": "54fe25ecae934de25fef697929044e028cbaaed5",
                 "shasum": ""
             },
             "require": {
@@ -8386,7 +8386,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-core/tree/trunk"
             },
-            "time": "2026-12-25T09:47:59+00:00"
+            "time": "2026-12-25T15:06:59+00:00"
         },
         {
             "name": "tiparna/framework-settings",
@@ -8394,12 +8394,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/Tiparna/framework-settings.git",
-                "reference": "180f04a8000c6c53e2bed9a17f53a360e56bbf22"
+                "reference": "c560598e38deb7ee3e7e273edb4a966c453a70a9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/180f04a8000c6c53e2bed9a17f53a360e56bbf22",
-                "reference": "180f04a8000c6c53e2bed9a17f53a360e56bbf22",
+                "url": "https://api.github.com/repos/Tiparna/framework-settings/zipball/c560598e38deb7ee3e7e273edb4a966c453a70a9",
+                "reference": "c560598e38deb7ee3e7e273edb4a966c453a70a9",
                 "shasum": ""
             },
             "require": {
@@ -8428,7 +8428,7 @@
             "support": {
                 "source": "https://github.com/Tiparna/framework-settings/tree/trunk"
             },
-            "time": "2026-12-24T23:19:31+00:00"
+            "time": "2026-12-25T15:06:59+00:00"
         },
         {
             "name": "webmozart/assert",
