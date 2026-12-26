@@ -5,7 +5,7 @@
  * Plugin Name:          Linked Orders for WooCommerce
  * Plugin URI:           https://github.com/tiparna/linked-orders-for-woocommerce
  * Description:          A WooCommerce extension for creating orders that are logically connected to existing ones.
- * Version:              2.0.0-rc.1
+ * Version:              2.0.0-rc.2
  * Requires at least:    7.2
  * Requires PHP:         8.5
  * Requires Plugins:     woocommerce

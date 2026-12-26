@@ -74,6 +74,10 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.2 - 2026-12-26
+#### Fixed
+- Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.
+
 ### 2.0.0-rc.1 - 2026-12-25
 #### Added
 - An order type can word its add-child button and row action through the linked_orders_for_woocommerce_add_new_child label, such as "Add new child quote", and the orders list and notices name an order's type only where it starts a sentence.

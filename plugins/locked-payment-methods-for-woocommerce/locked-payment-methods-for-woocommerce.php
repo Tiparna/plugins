@@ -5,7 +5,7 @@
  * Plugin Name:          Locked Payment Methods for WooCommerce
  * Plugin URI:           https://github.com/tiparna/locked-payment-methods-for-woocommerce
  * Description:          Keeps risky payment methods away from customers a store has not chosen to trust.
- * Version:              2.0.0-rc.1
+ * Version:              2.0.0-rc.2
  * Requires at least:    7.2
  * Requires PHP:         8.5
  * Requires Plugins:     woocommerce
