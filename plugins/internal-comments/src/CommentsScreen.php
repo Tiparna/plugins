@@ -27,14 +27,12 @@ final class CommentsScreen implements ComponentInterface {
 		add_filter( 'submenu_file', array( $this, 'mark_comments_view' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_style' ) );
 		add_filter( 'admin_comment_types_dropdown', array( $this, 'add_comment_type' ) );
-		// After WooCommerce, which narrows the post types at the default priority.
-		add_filter( 'comments_list_table_query_args', array( $this, 'filter_list_table_args' ), 20 );
+		add_filter( 'comments_list_table_query_args', array( $this, 'filter_list_table_args' ), 20 ); // After WooCommerce, which narrows the post types at the default priority.
 		add_action( 'pre_get_comments', array( $this, 'count_dropdown_type' ) );
 		add_filter( 'comment_status_links', array( $this, 'filter_status_links' ) );
 		add_filter( 'the_title', array( $this, 'name_order' ), 10, 2 );
 		add_filter( 'comment_class', array( $this, 'mark_order_comment' ), 10, 4 );
-		// After WooCommerce, which answers with counts of its own at the default priority.
-		add_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20, 2 );
+		add_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20, 2 ); // After WooCommerce, which answers with counts of its own at the default priority.
 		add_filter( 'the_comments', array( $this, 'filter_list_table_comments' ), 10, 2 );
 		add_filter( 'comment_row_actions', array( $this, 'filter_row_actions' ), \PHP_INT_MAX, 2 );
 		add_filter( 'bulk_actions-edit-comments', array( $this, 'filter_bulk_actions' ), \PHP_INT_MAX );
