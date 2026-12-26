@@ -312,77 +312,7 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// v1's premium edition recorded revisions on any comment, and WordPress serves a comment's meta from its cache.
-	public function test_the_fourth_step_renames_v1s_comment_meta_and_leaves_other_meta(): void {
-		$comment = (int) wp_insert_comment( array( 'comment_content' => 'Annotated' ) );
-		$meta    = array(
-			'dws_ic_is_private'            => 'yes',
-			'_dws_ic_change_id'            => 'a-b',
-			'_dws_ic_previous_content_a-b' => 'Before',
-			'_dws_ic_changed_by_a-b'       => '1',
-			'_dws_ic_changed_time_a-b'     => '1700000000',
-			'_dws_icing'                   => 'other',
-		);
-		foreach ( $meta as $key => $value ) {
-			add_comment_meta( $comment, $key, $value );
-		}
-
-		get_comment_meta( $comment );
-
-		try {
-			Migrations::get_steps()[3]();
-			$renamed = \array_map( static fn ( array $values ): string => $values[0], get_comment_meta( $comment ) );
-		} finally {
-			wp_delete_comment( $comment, true );
-		}
-
-		self::assertSame(
-			array(
-				Comments::META_PRIVATE                  => 'yes',
-				Comments::META_CHANGE_ID                => 'a-b',
-				Comments::META_PREVIOUS_CONTENT . 'a-b' => 'Before',
-				Comments::META_CHANGED_BY . 'a-b'       => '1',
-				Comments::META_CHANGED_TIME . 'a-b'     => '1700000000',
-				'_dws_icing'                            => 'other',
-			),
-			$renamed
-		);
-	}
-
-	// A request killed right after the rename leaves v1's names in a persistent cache, where the comment has no mark that keeps it private.
-	public function test_the_fourth_step_cleans_the_cached_meta_an_interrupted_run_had_renamed(): void {
-		global $wpdb;
-		$comment = (int) wp_insert_comment( array( 'comment_content' => 'Private' ) );
-		add_comment_meta( $comment, 'dws_ic_is_private', 'yes' );
-		get_comment_meta( $comment );
-		$wpdb->update( $wpdb->commentmeta, array( 'meta_key' => Comments::META_PRIVATE ), array( 'comment_id' => $comment ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
-
-		try {
-			Migrations::get_steps()[3]();
-			$private = get_comment_meta( $comment, Comments::META_PRIVATE, true );
-		} finally {
-			wp_delete_comment( $comment, true );
-		}
-
-		self::assertSame( 'yes', $private );
-	}
-
-	public function test_the_fourth_step_throws_when_the_meta_cannot_be_renamed(): void {
-		global $wpdb;
-		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, 'dws_ic_is_private' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( "v1's comment meta could not be renamed." ) );
-			Migrations::get_steps()[3]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
-	public function test_the_fifth_step_converts_v1s_internal_comments_in_batches_and_recounts_their_posts(): void {
+	public function test_the_fourth_step_converts_v1s_internal_comments_in_batches_and_recounts_their_posts(): void {
 		global $wpdb;
 		$post = (int) wp_insert_post(
 			array(
@@ -408,7 +338,7 @@ final class MigrationsTest extends TestCase {
 		$wpdb->update( $wpdb->posts, array( 'comment_count' => 4 ), array( 'ID' => $post ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for v1's count.
 		clean_post_cache( $post );
 
-		self::assertInstanceOf( CommentMove::class, Migrations::get_steps()[4] ?? null );
+		self::assertInstanceOf( CommentMove::class, Migrations::get_steps()[3] ?? null );
 		\WC_Comments::delete_comments_count_cache();
 		wp_count_comments(); // WooCommerce caches the counts before the move, as on a store whose admin screens were open.
 		self::run_the_move();

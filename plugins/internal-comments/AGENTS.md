@@ -2,7 +2,7 @@
 
 Internal Comments, the v2 port of the wordpress.org plugin of that name, built on three framework packages (`tiparna/framework-{bootstrap,core,settings}`) from the plugin template, with WooCommerce as an optional host for orders. It ships its own copy of the framework, PHP-DI and their dependencies, prefixed under `Tiparna\InternalComments\Scoped` by php-scoper through configs into `vendor-prefixed/` on every development install, and leaves out the framework's GitHub updater, because wordpress.org delivers its updates. Its architecture follows the framework's conventions 1–10 in [the framework's AGENTS.md](https://github.com/tiparna/framework/blob/trunk/AGENTS.md); this file covers what is particular to the plugin. `docs/ARCHITECTURE.md` describes the boot and the data, `tests/README.md` the suites, and the template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) the common changes, under the template's `tiparna_tpl` prefix.
 
-v1 sites upgrade in place: migration steps move v1's comments, comment meta and capabilities to the plugin's names and copy each setting to a row of its own, v1's helper API and model class keep answering to v1's names, and each v1 hook whose name changed fires, deprecated, before its v2 name.
+v1 sites upgrade in place: migration steps move v1's comments and capabilities to the plugin's names and copy each setting to a row of its own, v1's helper API and model class keep answering to v1's names, and each v1 hook whose name changed fires, deprecated, before its v2 name.
 
 ## Layout
 
@@ -15,7 +15,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Plugin.php               SLUG, PREFIX (tiparna_ic), COMPONENTS, FOOTPRINT, the identity, the logger, the scheduler, the migration runner and the kernel
 ├── Options.php              the settings by the type each reads as, with their defaults in stored form, and the typed readers
 ├── Capabilities.php         the twelve capabilities, the roles CapabilityGrants gives them and v1's names for them
-├── Migrations.php           get_steps() over the steps, append-only: v1's capabilities and settings, the defaults, then v1's comment meta and comments; and the option each of v1's settings lives in
+├── Migrations.php           get_steps() over the steps, append-only: v1's capabilities and settings, the defaults, then v1's comments; and the option each of v1's settings lives in
 ├── Migrations/              CommentMove, the batched step that moves v1's comments to the plugin's type and status
 ├── Settings.php             the settings page under Settings, its General and Plugin tabs, and the plugin row's links
 ├── Permissions.php          the three meta capabilities, and core's edit_comment on an internal comment
