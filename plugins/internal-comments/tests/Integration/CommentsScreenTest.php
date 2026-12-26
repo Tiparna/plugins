@@ -5,6 +5,7 @@ namespace Tiparna\InternalComments\Tests\Integration;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
@@ -181,6 +182,53 @@ final class CommentsScreenTest extends TestCase {
 		self::assertArrayNotHasKey( Comments::TYPE, $screens->add_comment_type( array() ) );
 		wp_set_current_user( self::$users['administrator'] );
 		self::assertArrayHasKey( Comments::TYPE, $screens->add_comment_type( array() ) );
+	}
+
+	public static function requested_views(): array {
+		return array(
+			'internal-comments'             => array( Comments::TYPE, '', array( 'internal-on-post', 'internal-on-product' ) ),
+			'internal-comments-on-products' => array( Comments::TYPE, 'product', array( 'internal-on-product' ) ),
+			'every-comment'                 => array( '', '', array( 'comment' ) ),
+		);
+	}
+
+	// WooCommerce takes products out of the post types the screen lists, since product reviews have a screen of their own.
+	#[DataProvider( 'requested_views' )]
+	public function test_the_comments_screen_lists_internal_comments_on_products_but_no_reviews( string $type, string $post_type, array $listed ): void {
+		require_once ABSPATH . 'wp-admin/includes/comment.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-comments-list-table.php';
+		$product  = (int) wp_insert_post(
+			array(
+				'post_type'   => 'product',
+				'post_title'  => 'Product',
+				'post_status' => 'publish',
+			)
+		);
+		$comments = array(
+			'comment'             => (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) ),
+			'review'              => (int) wp_insert_comment(
+				array(
+					'comment_post_ID' => $product,
+					'comment_type'    => 'review',
+				)
+			),
+			'internal-on-post'    => $this->comment( 'On a post' ),
+			'internal-on-product' => (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $product ), get_user_by( 'id', self::$users['administrator'] ) ?: null ),
+		);
+
+		$_REQUEST['comment_type']  = $type;
+		$_REQUEST['post_type']     = $post_type;
+		$GLOBALS['current_screen'] = \WP_Screen::get( 'edit-comments' );
+		try {
+			$table = new \WP_Comments_List_Table( array( 'screen' => 'edit-comments' ) );
+			$table->prepare_items();
+		} finally {
+			unset( $_REQUEST['comment_type'], $_REQUEST['post_type'], $GLOBALS['current_screen'] );
+			wp_delete_post( $product, true );
+		}
+
+		self::assertSame( $listed, \array_keys( \array_intersect( $comments, wp_list_pluck( $table->items, 'comment_ID' ) ) ) );
 	}
 
 	public function test_the_comments_screen_leaves_out_the_rows_its_reader_cannot_see(): void {

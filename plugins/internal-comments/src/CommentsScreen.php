@@ -27,7 +27,8 @@ final class CommentsScreen implements ComponentInterface {
 		add_filter( 'submenu_file', array( $this, 'mark_comments_view' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_style' ) );
 		add_filter( 'admin_comment_types_dropdown', array( $this, 'add_comment_type' ) );
-		add_filter( 'comments_list_table_query_args', array( $this, 'filter_list_table_args' ) );
+		// After WooCommerce, which narrows the post types at the default priority.
+		add_filter( 'comments_list_table_query_args', array( $this, 'filter_list_table_args' ), 20 );
 		add_action( 'pre_get_comments', array( $this, 'count_dropdown_type' ) );
 		add_filter( 'comment_status_links', array( $this, 'filter_status_links' ) );
 		add_filter( 'the_title', array( $this, 'name_order' ), 10, 2 );
@@ -96,8 +97,15 @@ final class CommentsScreen implements ComponentInterface {
 			return $args;
 		}
 
+		if ( Comments::TYPE !== ( $args['type'] ?? '' ) ) {
+			return $args;
+		}
+
+		// WooCommerce takes products out, since their reviews have a screen of their own, so the view goes back to the post type the request names.
+		$args['post_type'] = \is_string( $_REQUEST['post_type'] ?? null ) ? sanitize_key( wp_unslash( $_REQUEST['post_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the screen's view.
+
 		// The list table queries its All and Mine views under an empty status.
-		if ( Comments::TYPE === ( $args['type'] ?? '' ) && \in_array( $args['status'] ?? '', array( '', 'all' ), true ) ) {
+		if ( \in_array( $args['status'] ?? '', array( '', 'all' ), true ) ) {
 			$args['status'] = Comments::STATUS;
 		}
 
