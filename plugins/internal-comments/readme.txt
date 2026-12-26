@@ -87,6 +87,10 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.2 - 2026-12-26
+#### Fixed
+- Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.
+
 ### 2.0.0-rc.1 - 2026-12-25
 #### Added
 - A quick view of a post's internal comments from its row in the posts list, in a native popover, which a click inside never passes to WooCommerce's clickable order rows.

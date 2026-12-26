@@ -6,6 +6,10 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 
 <!-- Start changelog -->
 
+## 2.0.0-rc.2 - 2026-12-26
+### Fixed
+- A role that another plugin gives the signed-in user at run time counts among the roles with full access to the locked payment methods.
+
 ## 2.0.0-rc.1 - 2026-12-25
 ### Added
 - Any payment method registered with WooCommerce can be locked, and one that is disabled or whose plugin is inactive stays on the list, marked so, and stays locked when the settings are saved.
