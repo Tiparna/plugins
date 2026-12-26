@@ -91,8 +91,8 @@ final class UserRoleStrategy implements ComponentInterface, ConditionalComponent
 	 */
 	#[\Override]
 	public function unlocks( string $gateway_id, int $user_id, int $order_id ): bool {
-		$user = get_userdata( $user_id );
-		if ( ! $user instanceof \WP_User ) {
+		$user = get_current_user_id() === $user_id ? wp_get_current_user() : get_userdata( $user_id ); // By id, WordPress reads the user afresh, without the roles a plugin adds to the current one at run time.
+		if ( ! $user instanceof \WP_User || ! $user->exists() ) {
 			return false;
 		}
 

@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+A role that another plugin gives the signed-in user at run time counts among the roles with full access to the locked payment methods.
