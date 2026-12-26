@@ -195,6 +195,25 @@ final class CommentsTest extends TestCase {
 		self::assertFalse( $of_visitor );
 	}
 
+	// An access manager adds capabilities to the current user's object alone, while WordPress reads a user it is asked about by id from the database.
+	public function test_the_model_counts_the_capabilities_added_to_the_current_user_at_run_time(): void {
+		$author = self::create_user( 'ic-comments-author', 'subscriber' ); // WooCommerce lets nobody but an administrator edit an administrator's profile.
+		$user   = self::create_user( 'ic-comments-run-time', 'subscriber' );
+		$model  = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ), get_userdata( $author ) ?: null ) );
+		$ask    = static fn ( ?int $user_id ): array => array( $model->can_see( $user_id ), $model->can_edit( $user_id ), $model->can_trash( $user_id ), $model->can_edit_author( $user_id ) );
+
+		wp_set_current_user( $user );
+		wp_get_current_user()->allcaps += get_userdata( $this->admin )->allcaps;
+
+		$of_current = $ask( null );
+		$of_id      = $ask( $user );
+		wp_delete_user( $user );
+		wp_delete_user( $author );
+
+		self::assertSame( \array_fill( 0, 4, true ), $of_current );
+		self::assertSame( \array_fill( 0, 4, false ), $of_id );
+	}
+
 	public function test_a_trashed_posts_internal_comments_read_from_its_trash_meta(): void {
 		$internal = (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) );
 		wp_insert_comment( array( 'comment_post_ID' => $this->post ) );

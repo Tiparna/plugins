@@ -71,6 +71,18 @@ final class UserRoleStrategyTest extends TestCase {
 		self::assertArrayNotHasKey( 'cod', apply_filters( 'woocommerce_available_payment_gateways', WC()->payment_gateways()->payment_gateways() ) );
 	}
 
+	// A plugin can add a role to the current user's object alone, while WordPress reads a user it is asked about by id from the database.
+	public function test_a_role_added_to_the_current_user_at_run_time_unlocks_for_that_user_only(): void {
+		wp_set_current_user( self::$users['customer'] );
+		wp_get_current_user()->roles[] = 'shop_manager';
+		$strategy                      = new UserRoleStrategy();
+
+		self::assertTrue( $strategy->unlocks( 'cod', self::$users['customer'], 0 ) );
+
+		wp_set_current_user( self::$users['shop_manager'] );
+		self::assertFalse( $strategy->unlocks( 'cod', self::$users['customer'], 0 ) );
+	}
+
 	public function test_v1s_value_filter_on_the_roles_fires_as_deprecated_and_counts(): void {
 		$seen    = array();
 		$replace = static function ( mixed $value, string $field_id ) use ( &$seen ): array {

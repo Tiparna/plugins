@@ -65,7 +65,6 @@ final class Migrations {
 			self::carry_over_v1_capabilities( ... ),
 			self::copy_v1_settings( ... ),
 			self::add_settings( ... ),
-			self::rename_v1_comment_meta( ... ),
 			new CommentMove(),
 		);
 	}
@@ -227,34 +226,6 @@ final class Migrations {
 		);
 		if ( array() !== $grants && false === get_option( 'tiparna_ic_capabilities' ) && ! add_option( 'tiparna_ic_capabilities', $ledger, '', true ) ) {
 			throw new \RuntimeException( 'The option tiparna_ic_capabilities could not be stored.' );
-		}
-	}
-
-	/**
-	 * Renames the comment meta v1's premium edition stored: the mark of a private comment, and the revisions it recorded on any comment.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @global  \wpdb $wpdb The WordPress database connection.
-	 *
-	 * @throws  \RuntimeException Thrown when a query fails.
-	 *
-	 * @return  void
-	 */
-	protected static function rename_v1_comment_meta(): void {
-		global $wpdb;
-
-		$wpdb->flush();
-		$revisions = $wpdb->esc_like( '_dws_ic_' ) . '%';
-		// The present names count too, so a run after an interrupted one still cleans the caches of the comments it had renamed, which would show a private comment to everyone.
-		$ids     = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT comment_id FROM %i WHERE meta_key = %s OR meta_key LIKE %s OR meta_key LIKE %s', $wpdb->commentmeta, 'dws_ic_is_private', $revisions, $wpdb->esc_like( '_tiparna_ic_' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- v1's keys carry a revision's id, so no metadata API lists them.
-		$renamed = '' === $wpdb->last_error
-			&& false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = %s WHERE meta_key = %s', $wpdb->commentmeta, '_tiparna_ic_is_private', 'dws_ic_is_private' ) ?? '' ) // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
-			&& false !== $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_key = REPLACE( meta_key, %s, %s ) WHERE meta_key LIKE %s', $wpdb->commentmeta, '_dws_ic_', '_tiparna_ic_', $revisions ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
-		wp_cache_delete_multiple( wp_parse_id_list( $ids ), 'comment_meta' );
-		if ( ! $renamed ) {
-			throw new \RuntimeException( "v1's comment meta could not be renamed." );
 		}
 	}
 

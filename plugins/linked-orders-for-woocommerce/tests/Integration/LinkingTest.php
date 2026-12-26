@@ -540,6 +540,19 @@ final class LinkingTest extends TestCase {
 		self::assertTrue( tiparna_lowc_get_order_node( $order->get_id() )?->can_create_child( $user ) );
 	}
 
+	// An access manager adds capabilities to the current user's object alone, while WordPress reads a user it is asked about by id from the database.
+	#[DataProvider( 'storages' )]
+	public function test_a_child_can_be_created_by_a_current_user_given_the_capabilities_at_run_time( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$node = tiparna_lowc_get_order_node( $this->create_order()->get_id() );
+		$user = $this->create_user( 'tiparna-lowc-linking-run-time', 'subscriber' );
+		wp_set_current_user( $user );
+		wp_get_current_user()->allcaps += \array_fill_keys( array( Capabilities::CREATE_LINKED_CHILDREN, 'edit_shop_orders', 'edit_others_shop_orders' ), true );
+
+		self::assertTrue( $node?->can_create_child() );
+		self::assertFalse( $node?->can_create_child( $user ) );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_child_can_be_created_below_the_maximum_depth_by_a_user_who_may_edit_the_order( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

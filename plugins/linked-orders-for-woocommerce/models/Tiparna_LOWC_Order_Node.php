@@ -421,7 +421,7 @@ final class Tiparna_LOWC_Order_Node {
 	 * @return  bool
 	 */
 	public function can_create_child( ?int $user_id = null ): bool {
-		$user       = $user_id ?? get_current_user_id();
+		$user       = $user_id ?? wp_get_current_user(); // By id, WordPress reads the user afresh, without the capabilities a plugin adds to the current one at run time.
 		$edit       = $this->post_type->cap->edit_post;
 		$permission = user_can( $user, Capabilities::CREATE_LINKED_CHILDREN, $this->order->get_id() ) && ( ( is_string( $edit ) && user_can( $user, $edit, $this->order->get_id() ) ) || user_can( $user, 'manage_woocommerce' ) );
 		$depth      = Linking::get_max_depth() > $this->get_depth();

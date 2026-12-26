@@ -81,7 +81,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tiparna_internal), comment meta (_tiparna_ic_) and capabilities: update code that names them. 1.2.4 shows no moved comment. Old functions and most hooks work, deprecated; AJAX actions, accessors and CSS classes go.
+Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tiparna_internal) and capabilities: update code that names them. 1.2.4 shows no moved comment. Old functions and most hooks work, deprecated; AJAX actions, accessors and CSS classes go.
 
 == Changelog ==
 
@@ -106,7 +106,7 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 - A field an extension adds through a settings group's get_group_fields filter stores in the option tiparna_ic_{group}_{id}, where the update copies its value, and names its control with a type or a render callable, where v1 called its callback, and its title as text.
 - Each setting moves from v1's dws-internal-comments_general and dws-internal-comments_plugin options to one of its own, tiparna_ic_post_types, tiparna_ic_private_comments_enabled or tiparna_ic_delete_data, while v1's options stay as they were at the update until uninstall.
 - Internal comments are stored under a status of their own, tiparna_internal, which WordPress's queries, counts, feeds and REST API leave out, and a background migration moves the comments v1 stored, so a query that asks for internal comments under the approved status finds none.
-- Internal comments move from the comment type dws_internal to tiparna_internal and their meta from dws_ic_is_private and _dws_ic_ keys to _tiparna_ic_is_private and _tiparna_ic_ keys, and no old name keeps working.
+- Internal comments move from the comment type dws_internal to tiparna_internal, and the old name stops working.
 - Rebuilt on the v2 framework, which boots the plugin only where its floors are met and otherwise shows a notice.
 - Requires PHP 8.5 and WordPress 7.2, which the v2 framework needs.
 - Seeing, editing and trashing an internal comment also needs access to edit its post.
