@@ -87,6 +87,10 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.3 - 2026-12-26
+#### Fixed
+- On a site with WooCommerce, the Internal Comments view of the Comments screen lists the internal comments on products, which its counts already included. The plugin now filters comments_list_table_query_args at priority 20, where it was 10.
+
 ### 2.0.0-rc.2 - 2026-12-26
 #### Fixed
 - Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.
