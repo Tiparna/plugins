@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.
