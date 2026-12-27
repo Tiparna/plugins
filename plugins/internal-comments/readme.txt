@@ -87,6 +87,10 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.4 - 2026-12-27
+#### Fixed
+- The column of the posts and orders lists shows its count in WordPress's comment bubble, as in 1.x, where 2.0.0's earlier prereleases showed a bare number.
+
 ### 2.0.0-rc.3 - 2026-12-26
 #### Fixed
 - On a site with WooCommerce, the Internal Comments view of the Comments screen lists the internal comments on products, which its counts already included. The plugin now filters comments_list_table_query_args at priority 20, where it was 10.
