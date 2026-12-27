@@ -1,4 +1,0 @@
-Significance: patch
-Type: changed
-
-A click on the comment bubble in the posts and orders lists opens the quick view, where 1.x linked the bubble to the post's comments on the Comments screen, a link the quick view holds.
