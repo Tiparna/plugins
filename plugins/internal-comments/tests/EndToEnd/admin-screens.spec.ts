@@ -8,7 +8,9 @@ test.describe( 'Posts list and Comments screen', () => {
 	let restore = (): void => {};
 
 	test.beforeAll( async ( { requestUtils } ) => {
-		restore = keepOptions( { tiparna_ic_post_types: [ 'post' ] } );
+		restore = keepOptions( {
+			tiparna_ic_post_types: [ 'post', 'product' ],
+		} );
 		post = (
 			await requestUtils.rest< { id: number } >( {
 				method: 'POST',
@@ -109,6 +111,33 @@ test.describe( 'Posts list and Comments screen', () => {
 		await expect( page.locator( ':popover-open' ) ).toContainText(
 			'Seen in the list'
 		);
+	} );
+
+	// WooCommerce's widths for the products list's own columns fill the table.
+	test( 'the products list leaves the column room', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const product = await requestUtils.rest< { id: number } >( {
+			method: 'POST',
+			path: '/wc/v3/products',
+			data: { name: 'Listed product' },
+		} );
+
+		try {
+			await admin.visitAdminPage( 'edit.php', 'post_type=product' );
+			const heading = await page
+				.locator( 'thead .column-tiparna-internal-comments' )
+				.boundingBox();
+			expect( heading?.width ).toBeGreaterThan( 80 );
+		} finally {
+			await requestUtils.rest( {
+				method: 'DELETE',
+				path: `/wc/v3/products/${ product.id }`,
+				params: { force: true },
+			} );
+		}
 	} );
 
 	test( 'the Comments screen lists internal comments under their own view', async ( {
