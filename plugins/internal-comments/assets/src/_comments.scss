@@ -14,7 +14,22 @@
 	.tiparna-internal-comment {
 
 		&__content {
+			position: relative;
+			padding: 10px;
 			background-color: #f0f0f1;
+
+			&::after {
+				content: "";
+				display: block;
+				position: absolute;
+				bottom: -10px;
+				left: 20px;
+				width: 0;
+				height: 0;
+				border-width: 10px 10px 0 0;
+				border-style: solid;
+				border-color: #f0f0f1 transparent;
+			}
 
 			p {
 				margin: 0 0 0.5em;
@@ -45,6 +60,10 @@
 
 		&.is-private > .tiparna-internal-comment__content {
 			background-color: #fcf0f1;
+
+			&::after {
+				border-color: #fcf0f1 transparent;
+			}
 		}
 	}
 }

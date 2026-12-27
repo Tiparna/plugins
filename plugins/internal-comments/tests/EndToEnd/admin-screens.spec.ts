@@ -37,21 +37,38 @@ test.describe( 'Posts list and Comments screen', () => {
 		await expect(
 			row.locator( '.column-tiparna-internal-comments' )
 		).toContainText( '1' );
+		const bubble = row.getByRole( 'button', {
+			name: '1 internal comment on “Listed”',
+		} );
 		// WordPress's own stylesheet draws the bubble.
-		await expect(
-			row.locator( 'a.post-com-count > .comment-count' )
-		).not.toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+		await expect( bubble.locator( '.comment-count' ) ).not.toHaveCSS(
+			'background-color',
+			'rgba(0, 0, 0, 0)'
+		);
 
-		await row.getByRole( 'button', { name: 'Quick view' } ).click();
+		await bubble.click();
 		const popover = page.getByRole( 'dialog', {
-			name: '1 internal comment',
+			name: '1 internal comment on “Listed”',
 		} );
 		await expect( popover ).toContainText( 'Seen in the list' );
+		await expect(
+			popover.getByRole( 'link', { name: 'View on the Comments screen' } )
+		).toHaveAttribute( 'href', new RegExp( `p=${ post }&comment_type=` ) );
 		const results = await new AxeBuilder( { page } )
 			.include( `#tiparna-internal-comments-quick-view-${ post }` )
 			.analyze();
 		expect( results.violations ).toEqual( [] );
 
+		const close = popover.getByRole( 'button', { name: 'Close' } );
+		const closeBox = await close.boundingBox();
+		const comment = await popover.getByRole( 'listitem' ).boundingBox();
+		expect(
+			( closeBox?.y ?? 0 ) + ( closeBox?.height ?? 0 )
+		).toBeLessThanOrEqual( comment?.y ?? 0 );
+		await close.click();
+		await expect( popover ).toBeHidden();
+
+		await bubble.click();
 		await page.keyboard.press( 'Escape' );
 		await expect( popover ).toBeHidden();
 	} );
@@ -65,9 +82,11 @@ test.describe( 'Posts list and Comments screen', () => {
 		const row = page.locator( `#post-${ post }` );
 		await row.getByRole( 'button', { name: 'Show more details' } ).click();
 
-		const cell = row.locator( '.column-tiparna-internal-comments' );
-		await expect( cell ).toContainText( '1 internal comment' );
-		await expect( cell.locator( '[aria-hidden="true"]' ) ).toBeHidden();
+		const bubble = row.locator(
+			'.column-tiparna-internal-comments .post-com-count'
+		);
+		await expect( bubble ).toContainText( '1 internal comment' );
+		await expect( bubble.locator( '.comment-count' ) ).toBeHidden();
 	} );
 
 	test( 'the Comments screen lists internal comments under their own view', async ( {

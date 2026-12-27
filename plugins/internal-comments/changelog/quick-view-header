@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+The quick view has a header with the post's title and the close button, which covered the first comment in 2.0.0's earlier prereleases.

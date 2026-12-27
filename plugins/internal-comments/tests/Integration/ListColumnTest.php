@@ -116,19 +116,19 @@ final class ListColumnTest extends TestCase {
 		$editor = $this->cell();
 
 		self::assertSame( '3', \trim( (string) $admin->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertStringContainsString( 'comment_type=tiparna_internal', (string) $admin->querySelector( 'a.post-com-count' )?->getAttribute( 'href' ) );
-		$button  = $admin->querySelector( 'button[popovertarget]' );
+		$button  = $admin->querySelector( 'button.post-com-count' );
 		$popover = $admin->querySelector( '[popover]' );
-		self::assertNotNull( $button );
-		self::assertSame( 'Quick view of the internal comments on “Screens”', $button?->getAttribute( 'aria-label' ) );
+		self::assertSame( '3 internal comments on “Screens”', $button?->getAttribute( 'aria-label' ) );
 		self::assertSame( $popover?->getAttribute( 'id' ), $button?->getAttribute( 'popovertarget' ) );
 		self::assertSame( (string) $this->post, $popover?->getAttribute( 'data-post-id' ) );
+		self::assertStringContainsString( 'comment_type=tiparna_internal', (string) $popover?->querySelector( 'a' )?->getAttribute( 'href' ) );
 		self::assertStringContainsString( 'no-link', (string) $popover?->getAttribute( 'class' ) ); // WooCommerce opens the order on a click anywhere in its row but inside this class.
 		self::assertSame( '2', \trim( (string) $editor->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertNull( $editor->querySelector( 'a.post-com-count' ) );
+		self::assertNotNull( $editor->querySelector( 'button.post-com-count' ) );
+		self::assertNull( $editor->querySelector( 'a' ) );
 	}
 
-	// WordPress moves a trashed post's comments out of their status, and the Comments screen lists none of them, so the count links nowhere.
+	// WordPress moves a trashed post's comments out of their status, and the Comments screen lists none of them, so the quick view links nowhere.
 	public function test_a_trashed_post_keeps_its_count_and_its_quick_view(): void {
 		$comment = $this->comment( 'Before the trash' );
 
@@ -136,8 +136,8 @@ final class ListColumnTest extends TestCase {
 
 		$cell = $this->cell();
 		self::assertSame( '1', \trim( (string) $cell->querySelector( '.comment-count' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertNull( $cell->querySelector( 'a.post-com-count' ) );
-		self::assertNotNull( $cell->querySelector( 'button[popovertarget]' ) );
+		self::assertNotNull( $cell->querySelector( 'button.post-com-count' ) );
+		self::assertNull( $cell->querySelector( 'a' ) );
 		self::assertStringContainsString( "comment-$comment", CommentsList::get_html( $this->post ) );
 	}
 

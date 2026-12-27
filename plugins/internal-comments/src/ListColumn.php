@@ -134,7 +134,7 @@ final class ListColumn implements ComponentInterface {
 	}
 
 	/**
-	 * Prints a post's cell of the internal comments column: the number of its comments the user can see, linked to them on the Comments screen where the user may list them, and a button that opens their quick view.
+	 * Prints a post's cell of the internal comments column: the number of its comments the user can see, in a button that opens their quick view, which links to them on the Comments screen where the user may list them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -177,7 +177,12 @@ final class ListColumn implements ComponentInterface {
 			number_format_i18n( $count )
 		);
 
-		$number  = '<span class="comment-count comment-count-approved" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span><span class="screen-reader-text">' . esc_html( $label ) . '</span>';
+		$title = \sprintf(
+			/* translators: 1: The number of internal comments. 2: The title of the post or order. */
+			_n( '%1$s internal comment on &#8220;%2$s&#8221;', '%1$s internal comments on &#8220;%2$s&#8221;', $count, 'internal-comments' ),
+			number_format_i18n( $count ),
+			Comments::get_order_title( $post_id ) ?? wp_strip_all_tags( get_the_title( $post_id ) )
+		);
 		$popover = 'tiparna-internal-comments-quick-view-' . $post_id;
 		$link    = add_query_arg(
 			array(
@@ -186,24 +191,28 @@ final class ListColumn implements ComponentInterface {
 			),
 			admin_url( 'edit-comments.php' )
 		);
-		$opener  = \sprintf(
-			/* translators: %s: The title of the post or order. */
-			__( 'Quick view of the internal comments on &#8220;%s&#8221;', 'internal-comments' ),
-			Comments::get_order_title( $post_id ) ?? get_the_title( $post_id )
-		);
 
 		// WordPress draws its comment bubble only inside a column of its own, and column-comments would hide this one with the Comments column.
 		?>
 		<div class="post-com-count-wrapper column-response tiparna-internal-comments-column">
-			<?php if ( ! $is_trashed && current_user_can( Capabilities::SEE_TABLE ) ) : ?>
-				<a class="post-com-count post-com-count-approved" href="<?php echo esc_url( $link ); ?>"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></a>
-			<?php else : ?>
-				<span class="post-com-count post-com-count-approved"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></span>
-			<?php endif; ?>
-			<button type="button" class="button-link" popovertarget="<?php echo esc_attr( $popover ); ?>" aria-label="<?php echo esc_attr( $opener ); ?>"><?php esc_html_e( 'Quick view', 'internal-comments' ); ?></button>
-			<div id="<?php echo esc_attr( $popover ); ?>" class="tiparna-internal-comments-quick-view no-link" popover role="dialog" aria-label="<?php echo esc_attr( $label ); ?>" data-post-id="<?php echo esc_attr( (string) $post_id ); ?>">
-				<button type="button" class="button-link tiparna-internal-comments-quick-view__close" popovertarget="<?php echo esc_attr( $popover ); ?>" popovertargetaction="hide"><?php esc_html_e( 'Close', 'internal-comments' ); ?></button>
+			<button type="button" class="button-link post-com-count post-com-count-approved" popovertarget="<?php echo esc_attr( $popover ); ?>" aria-label="<?php echo esc_attr( $title ); ?>">
+				<span class="comment-count comment-count-approved" aria-hidden="true"><?php echo esc_html( number_format_i18n( $count ) ); ?></span>
+				<span class="screen-reader-text"><?php echo esc_html( $label ); ?></span>
+			</button>
+			<div id="<?php echo esc_attr( $popover ); ?>" class="tiparna-internal-comments-quick-view no-link" popover role="dialog" aria-labelledby="<?php echo esc_attr( $popover ); ?>-title" data-post-id="<?php echo esc_attr( (string) $post_id ); ?>">
+				<div class="tiparna-internal-comments-quick-view__header">
+					<h2 id="<?php echo esc_attr( $popover ); ?>-title"><?php echo esc_html( $title ); ?></h2>
+					<button type="button" class="button-link" popovertarget="<?php echo esc_attr( $popover ); ?>" popovertargetaction="hide">
+						<span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
+						<span class="screen-reader-text"><?php esc_html_e( 'Close', 'internal-comments' ); ?></span>
+					</button>
+				</div>
 				<div class="tiparna-internal-comments-quick-view__comments" aria-live="polite"><?php esc_html_e( 'Loading…', 'internal-comments' ); ?></div>
+				<?php if ( ! $is_trashed && current_user_can( Capabilities::SEE_TABLE ) ) : ?>
+					<div class="tiparna-internal-comments-quick-view__footer">
+						<a href="<?php echo esc_url( $link ); ?>"><?php esc_html_e( 'View on the Comments screen', 'internal-comments' ); ?></a>
+					</div>
+				<?php endif; ?>
 			</div>
 		</div>
 		<?php
