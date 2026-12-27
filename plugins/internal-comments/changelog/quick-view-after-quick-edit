@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+The quick view loads the comments of a post whose row Quick Edit has replaced.

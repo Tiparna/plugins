@@ -89,6 +89,28 @@ test.describe( 'Posts list and Comments screen', () => {
 		await expect( bubble.locator( '.comment-count' ) ).toBeHidden();
 	} );
 
+	// Quick Edit replaces the row, and its quick view with it.
+	test( 'the quick view still loads after a Quick Edit', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage( 'edit.php' );
+		const row = page.locator( `#post-${ post }` );
+		await row.getByRole( 'link', { name: 'Listed' } ).first().hover();
+		await row.getByRole( 'button', { name: 'Quick edit' } ).click();
+		await page
+			.locator( `#edit-${ post }` )
+			.getByRole( 'button', { name: 'Update' } )
+			.click();
+
+		await row
+			.getByRole( 'button', { name: '1 internal comment on “Listed”' } )
+			.click();
+		await expect( page.locator( ':popover-open' ) ).toContainText(
+			'Seen in the list'
+		);
+	} );
+
 	test( 'the Comments screen lists internal comments under their own view', async ( {
 		admin,
 		page,
