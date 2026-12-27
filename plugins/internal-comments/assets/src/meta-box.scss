@@ -8,26 +8,8 @@
 	.tiparna-internal-comment {
 		padding: 0 10px;
 
-		&__content {
-			padding: 10px;
-			position: relative;
-
-			p {
-				padding: 0;
-			}
-
-			&::after {
-				content: "";
-				display: block;
-				position: absolute;
-				bottom: -10px;
-				left: 20px;
-				width: 0;
-				height: 0;
-				border-width: 10px 10px 0 0;
-				border-style: solid;
-				border-color: #f0f0f1 transparent;
-			}
+		&__content p {
+			padding: 0;
 		}
 
 		&__other {
@@ -51,10 +33,6 @@
 			.button-link {
 				font-size: inherit;
 			}
-		}
-
-		&.is-private > .tiparna-internal-comment__content::after {
-			border-color: #fcf0f1 transparent;
 		}
 	}
 

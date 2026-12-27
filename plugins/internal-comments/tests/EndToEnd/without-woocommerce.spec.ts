@@ -53,7 +53,7 @@ test.describe( 'Without WooCommerce', () => {
 
 		await admin.visitAdminPage( 'edit.php' );
 		const row = page.locator( `#post-${ post }` );
-		await row.getByRole( 'button', { name: 'Quick view' } ).click();
+		await row.getByRole( 'button', { name: '1 internal comment' } ).click();
 		await expect(
 			page.getByRole( 'dialog', { name: '1 internal comment' } )
 		).toContainText( 'No store here' );
