@@ -177,7 +177,7 @@ final class ListColumn implements ComponentInterface {
 			number_format_i18n( $count )
 		);
 
-		$number  = '<span class="comment-count" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span><span class="screen-reader-text">' . esc_html( $label ) . '</span>';
+		$number  = '<span class="comment-count comment-count-approved" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span><span class="screen-reader-text">' . esc_html( $label ) . '</span>';
 		$popover = 'tiparna-internal-comments-quick-view-' . $post_id;
 		$link    = add_query_arg(
 			array(
@@ -191,12 +191,14 @@ final class ListColumn implements ComponentInterface {
 			__( 'Quick view of the internal comments on &#8220;%s&#8221;', 'internal-comments' ),
 			Comments::get_order_title( $post_id ) ?? get_the_title( $post_id )
 		);
+
+		// WordPress draws its comment bubble only inside a column of its own, and column-comments would hide this one with the Comments column.
 		?>
-		<div class="post-com-count-wrapper tiparna-internal-comments-column">
+		<div class="post-com-count-wrapper column-response tiparna-internal-comments-column">
 			<?php if ( ! $is_trashed && current_user_can( Capabilities::SEE_TABLE ) ) : ?>
-				<a class="post-com-count" href="<?php echo esc_url( $link ); ?>"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></a>
+				<a class="post-com-count post-com-count-approved" href="<?php echo esc_url( $link ); ?>"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></a>
 			<?php else : ?>
-				<span class="post-com-count"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></span>
+				<span class="post-com-count post-com-count-approved"><?php echo $number; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above. ?></span>
 			<?php endif; ?>
 			<button type="button" class="button-link" popovertarget="<?php echo esc_attr( $popover ); ?>" aria-label="<?php echo esc_attr( $opener ); ?>"><?php esc_html_e( 'Quick view', 'internal-comments' ); ?></button>
 			<div id="<?php echo esc_attr( $popover ); ?>" class="tiparna-internal-comments-quick-view no-link" popover role="dialog" aria-label="<?php echo esc_attr( $label ); ?>" data-post-id="<?php echo esc_attr( (string) $post_id ); ?>">

@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+The column of the posts and orders lists shows its count in WordPress's comment bubble, as in 1.x, where 2.0.0's earlier prereleases showed a bare number.

@@ -37,6 +37,10 @@ test.describe( 'Posts list and Comments screen', () => {
 		await expect(
 			row.locator( '.column-tiparna-internal-comments' )
 		).toContainText( '1' );
+		// WordPress's own stylesheet draws the bubble.
+		await expect(
+			row.locator( 'a.post-com-count > .comment-count' )
+		).not.toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
 
 		await row.getByRole( 'button', { name: 'Quick view' } ).click();
 		const popover = page.getByRole( 'dialog', {

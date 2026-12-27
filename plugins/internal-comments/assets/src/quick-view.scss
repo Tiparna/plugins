@@ -5,13 +5,10 @@
 	margin-top: 4px;
 }
 
-// On phones WordPress shows a list's count label, and hides the bare
-// number only in its own comments column.
-@media screen and (max-width: 782px) {
-
-	.tiparna-internal-comments-column .post-com-count [aria-hidden="true"] {
-		display: none;
-	}
+// The class that gives the cell WordPress's comment bubble also gives it
+// the width of a table column.
+.tiparna-internal-comments-column.column-response {
+	width: auto;
 }
 
 .tiparna-internal-comments-quick-view {
