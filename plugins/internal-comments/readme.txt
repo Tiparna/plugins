@@ -92,6 +92,7 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 - A click on the comment bubble in the posts and orders lists opens the quick view, where 1.x linked the bubble to the post's comments on the Comments screen, a link the quick view holds.
 
 #### Fixed
+- The Internal Comments column has a width of its own, without which WooCommerce's products list left it none.
 - The quick view has a header with the post's title and the close button, which covered the first comment in 2.0.0's earlier prereleases.
 - The quick view loads the comments of a post whose row Quick Edit has replaced.
 
