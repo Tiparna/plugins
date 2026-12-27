@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+The Internal Comments column has a width of its own, without which WooCommerce's products list left it none.

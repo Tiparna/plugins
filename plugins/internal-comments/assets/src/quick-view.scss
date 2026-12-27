@@ -1,5 +1,11 @@
 @use "comments";
 
+// The list's table has a fixed layout, and WooCommerce's widths for the
+// products list's own columns leave none for a column without its own.
+th.column-tiparna-internal-comments {
+	width: 10ch;
+}
+
 // The class that gives the cell WordPress's comment bubble also gives it
 // the width of a table column.
 .tiparna-internal-comments-column.column-response {
