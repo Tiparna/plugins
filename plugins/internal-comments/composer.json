@@ -1,6 +1,6 @@
 {
 	"name": "tiparna/internal-comments",
-	"description": "Lets the people who run a site leave comments on its posts, pages, products and orders that only they can read.",
+	"description": "Lets the people who run a site leave comments that only they can read on its posts, orders and other content.",
 	"type": "wordpress-plugin",
 	"license": "GPL-3.0-or-later",
 	"homepage": "https://github.com/tiparna/internal-comments",
