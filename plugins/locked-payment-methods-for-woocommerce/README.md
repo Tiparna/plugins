@@ -38,7 +38,7 @@ add_action(
 				}
 
 				public function get_label(): string {
-					return __( 'Credit check', 'acme-credit-check' );
+					return __( 'By credit check', 'acme-credit-check' );
 				}
 
 				public function unlocks( string $gateway_id, int $user_id, int $order_id ): bool {

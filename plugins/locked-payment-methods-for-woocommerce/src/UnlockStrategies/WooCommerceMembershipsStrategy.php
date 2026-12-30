@@ -135,7 +135,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	 */
 	#[\Override]
 	public function get_label(): string {
-		return _x( 'WooCommerce Memberships', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
+		return _x( 'By membership plan', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
 	}
 
 	/**

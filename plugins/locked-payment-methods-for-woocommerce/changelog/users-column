@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+The Unlocked for column of the Users screen lists only the payment methods the user may pay with, grouped by what unlocks them, such as "By user role" or "Set on the user profile", and shows a dash for none.

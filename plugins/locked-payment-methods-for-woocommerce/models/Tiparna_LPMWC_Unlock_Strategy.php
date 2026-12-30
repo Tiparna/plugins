@@ -22,7 +22,7 @@ interface Tiparna_LPMWC_Unlock_Strategy {
 	public function get_id(): string;
 
 	/**
-	 * Returns the strategy's name, translated, which callers read from init on.
+	 * Returns what unlocks the payment methods, translated, such as "By user role", which the Users screen shows under them and callers read from init on.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

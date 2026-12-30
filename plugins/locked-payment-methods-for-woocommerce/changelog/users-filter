@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+The Users screen's filter by unlocked payment method sits level with the controls beside it, with a gap before it.

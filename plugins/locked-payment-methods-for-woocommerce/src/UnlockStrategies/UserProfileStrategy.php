@@ -49,7 +49,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
 	/**
-	 * The Users screen's column of each user's locked payment methods.
+	 * The Users screen's column of the locked payment methods each user may pay with.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -80,7 +80,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	 *
 	 * @param   PluginIdentity   $identity   The plugin's identity, which the form takes.
 	 * @param   AdminNotices     $notices    The plugin's admin notices, which report the form's rejections.
-	 * @param   UnlockStrategies $strategies The registered strategies, which name the rule that unlocks a method on the Users screen.
+	 * @param   UnlockStrategies $strategies The registered strategies, which name what unlocks a method on the Users screen.
 	 */
 	public function __construct(
 		protected PluginIdentity $identity,
@@ -163,7 +163,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	 */
 	#[\Override]
 	public function get_label(): string {
-		return _x( 'User profiles', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
+		return _x( 'Set on the user profile', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
 	}
 
 	/**
@@ -221,7 +221,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	// region HOOKS
 
 	/**
-	 * Adds the column of the locked payment methods' states after the Users screen's role column.
+	 * Adds the column of the unlocked payment methods after the Users screen's role column.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -238,7 +238,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	}
 
 	/**
-	 * Returns a user's cell of the column, one line per locked payment method naming its state for the user and the rule that unlocks it.
+	 * Returns a user's cell of the column: the locked payment methods the user may pay with, grouped by what unlocks them, or a dash for none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -254,21 +254,24 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 			return $output;
 		}
 
-		$lines = array();
+		$unlocked = array();
 		foreach ( Safeguards::get_locked_payment_method_ids() as $id ) {
-			if ( Safeguards::should_lock( true, $id, $user_id, 0 ) ) {
-				$state = __( 'locked', 'locked-payment-methods-for-woocommerce' );
-			} else {
-				$rule = $this->strategies->find( $id, $user_id, 0 )?->get_label();
-				/* translators: %s: The name of the rule that unlocks the payment method, such as User roles. */
-				$state = \is_null( $rule ) ? __( 'unlocked by another rule', 'locked-payment-methods-for-woocommerce' ) : \sprintf( __( 'unlocked by %s', 'locked-payment-methods-for-woocommerce' ), $rule );
+			if ( ! Safeguards::should_lock( true, $id, $user_id, 0 ) ) {
+				$label                = $this->strategies->find( $id, $user_id, 0 )?->get_label() ?? _x( 'By another rule', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
+				$unlocked[ $label ][] = GrantChoices::get_payment_method_title( $id );
 			}
-
-			/* translators: 1: The payment method's title. 2: The payment method's state for the user. */
-			$lines[] = esc_html( \sprintf( __( '%1$s: %2$s', 'locked-payment-methods-for-woocommerce' ), GrantChoices::get_payment_method_title( $id ), $state ) );
 		}
 
-		return \implode( '<br />', $lines );
+		if ( array() === $unlocked ) {
+			return '<span aria-hidden="true">&#8212;</span><span class="screen-reader-text">' . esc_html__( 'None' ) . '</span>'; // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- Core's translation of the word.
+		}
+
+		$cell = '';
+		foreach ( $unlocked as $label => $titles ) {
+			$cell .= esc_html( \implode( wp_get_list_item_separator(), $titles ) ) . '<span class="howto">' . esc_html( (string) $label ) . '</span>';
+		}
+
+		return $cell;
 	}
 
 	/**
@@ -289,8 +292,8 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 
 		$name   = self::FILTER . "_$which";
 		$active = $this->get_active_filter();
-		// Core floats the list table's controls, so one inline block keeps the label, the select and the button together after its role changer.
-		\printf( '<span style="display: inline-block;"><label class="screen-reader-text" for="%1$s">%2$s</label><select name="%1$s" id="%1$s"><option value="">%3$s</option>', esc_attr( $name ), esc_html__( 'Filter by unlocked payment method', 'locked-payment-methods-for-woocommerce' ), esc_html__( 'Unlocked for...', 'locked-payment-methods-for-woocommerce' ) );
+		// Core floats the list table's selects but not its buttons, so one inline block keeps the label, the select and the button together, level with the role changer before it.
+		\printf( '<span style="display: inline-block; margin-inline-start: 8px; vertical-align: top;"><label class="screen-reader-text" for="%1$s">%2$s</label><select name="%1$s" id="%1$s"><option value="">%3$s</option>', esc_attr( $name ), esc_html__( 'Filter by unlocked payment method', 'locked-payment-methods-for-woocommerce' ), esc_html__( 'Unlocked for...', 'locked-payment-methods-for-woocommerce' ) );
 		foreach ( $locked as $id ) {
 			\printf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $id ), selected( $active, $id, false ), esc_html( GrantChoices::get_payment_method_title( $id ) ) );
 		}
