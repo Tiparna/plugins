@@ -2,7 +2,7 @@
 Contributors: tiparna
 Tags: internal comments, private comments
 Tested up to: 7.2
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
@@ -87,6 +87,10 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 == Changelog ==
 
 <!-- Start changelog -->
+
+### 2.0.1 - 2026-12-30
+#### Changed
+- The plugin's description covers every type of content that internal comments work on, not posts, pages, products and orders alone.
 
 ### 2.0.0 - 2026-12-30
 #### Added

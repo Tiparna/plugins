@@ -6,6 +6,10 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 
 <!-- Start changelog -->
 
+## 2.0.1 - 2026-12-30
+### Changed
+- The Unlocked for column of the Users screen names the plugin that unlocks a payment method, as "Via Groups" or "Via WooCommerce Memberships".
+
 ## 2.0.0 - 2026-12-30
 ### Added
 - Any payment method registered with WooCommerce can be locked, and one that is disabled or whose plugin is inactive stays on the list, marked so, and stays locked when the settings are saved.
