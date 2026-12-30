@@ -47,7 +47,7 @@
 		"laravel/serializable-closure": "^2.2",
 		"nikic/php-parser": "^5",
 		"php-di/php-di": "^7.1.1",
-		"php-stubs/woocommerce-stubs": "^11.3",
+		"php-stubs/woocommerce-stubs": "^11.4",
 		"phpunit/phpunit": "^13",
 		"pronamic/changelog-md-to-wordpress-plugin-readme-txt": "^1.0",
 		"tiparna/configs": "^2.0",
