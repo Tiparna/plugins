@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The settings tab takes the id tiparna-quote-requests, where v1's was dws-quotes, so a bookmark of it no longer opens it.

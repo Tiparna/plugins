@@ -5,7 +5,6 @@ namespace Tiparna\QuoteRequests\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Settings;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
@@ -14,6 +13,8 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( Options::DELETE_DATA );
+
+	protected const string TAB = 'tiparna-quote-requests';
 
 	protected static \WC_Settings_Page $tab;
 
@@ -24,7 +25,7 @@ final class SettingsTest extends TestCase {
 
 		// WooCommerce builds its settings pages once per request, so the class shares one build of the tab.
 		foreach ( apply_filters( 'woocommerce_get_settings_pages', array() ) as $page ) {
-			if ( $page instanceof \WC_Settings_Page && Plugin::PREFIX === $page->get_id() ) {
+			if ( $page instanceof \WC_Settings_Page && self::TAB === $page->get_id() ) {
 				self::$tab = $page;
 			}
 		}
@@ -57,6 +58,22 @@ final class SettingsTest extends TestCase {
 		$this->save( array() );
 
 		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
+	}
+
+	// v1 keyed its row links and named them for screen readers, and other plugins find them by key.
+	public function test_the_plugin_row_links_to_the_tab_and_to_the_support_forum_under_v1s_keys(): void {
+		$basename = plugin_basename( TIPARNA_QRWC_FILE );
+
+		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
+		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
+
+		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );
+		self::assertStringContainsString( esc_url( admin_url( 'admin.php?page=wc-settings&tab=' . self::TAB ) ), $links['settings'] );
+		self::assertStringContainsString( 'aria-label="View settings"', $links['settings'] );
+		self::assertSame( array( 'support' ), \array_keys( $meta ) );
+		self::assertStringContainsString( 'https://wordpress.org/support/plugin/quote-requests-for-woocommerce/', $meta['support'] );
+		self::assertStringContainsString( 'aria-label="Visit community forums"', $meta['support'] );
+		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );
 	}
 
 	protected function render(): \Dom\HTMLDocument {

@@ -15,6 +15,20 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsT
  * @version 2.0.0
  */
 final class Settings implements ComponentInterface, SettingsTabDefinitionInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The tab's id.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const string TAB = 'tiparna-quote-requests';
+
+	// endregion
+
 	// region INHERITED METHODS
 
 	/**
@@ -25,7 +39,9 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		new SettingsTab( Plugin::PREFIX, $this )->register_hooks();
+		new SettingsTab( self::TAB, $this )->register_hooks();
+		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_QRWC_FILE ), array( $this, 'add_settings_link' ) );
+		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
 	}
 
 	/**
@@ -53,8 +69,8 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 		return array(
 			array(
 				'type'  => 'title',
-				'id'    => Plugin::PREFIX . '_data_options',
-				'title' => __( 'Data', 'quote-requests-for-woocommerce' ),
+				'id'    => 'tiparna_qrwc_plugin',
+				'title' => __( 'Plugin settings', 'quote-requests-for-woocommerce' ),
 			),
 			Options::prepare_field(
 				array(
@@ -62,15 +78,52 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 					'id'       => Options::DELETE_DATA,
 					'title'    => __( 'Remove settings on uninstallation', 'quote-requests-for-woocommerce' ),
 					'desc'     => __( 'Delete the plugin\'s settings when it is uninstalled, so it must be configured again if it is installed later', 'quote-requests-for-woocommerce' ),
-					/* translators: %s: the line of PHP that lets the uninstall delete the quotes too */
+					/* translators: %s: a line of PHP */
 					'desc_tip' => \sprintf( __( 'Quotes stay, as orders do when WooCommerce is uninstalled. To delete them too, add %s to wp-config.php first.', 'quote-requests-for-woocommerce' ), '<code>define( \'' . QuoteDeletion::CONSENT . '\', true );</code>' ),
 				)
 			),
 			array(
 				'type' => 'sectionend',
-				'id'   => Plugin::PREFIX . '_data_options',
+				'id'   => 'tiparna_qrwc_plugin',
 			),
 		);
+	}
+
+	// endregion
+
+	// region HOOKS
+
+	/**
+	 * Adds the link to the plugin's tab first in its row on the Plugins screen, under v1's settings key.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string[] $links The row's action links.
+	 *
+	 * @return  string[]
+	 */
+	public function add_settings_link( array $links ): array {
+		return array( 'settings' => \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( admin_url( 'admin.php?page=wc-settings&tab=' . self::TAB ) ), esc_attr__( 'View settings', 'quote-requests-for-woocommerce' ), esc_html__( 'Settings', 'quote-requests-for-woocommerce' ) ) ) + $links;
+	}
+
+	/**
+	 * Adds the link to the plugin's support forum to its row on the Plugins screen, under v1's support key.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string[] $meta     The row's meta links.
+	 * @param   string   $basename The basename of the row's plugin.
+	 *
+	 * @return  string[]
+	 */
+	public function add_support_link( array $meta, string $basename ): array {
+		if ( plugin_basename( TIPARNA_QRWC_FILE ) === $basename ) {
+			$meta['support'] = \sprintf( '<a href="%s" aria-label="%s">%s</a>', esc_url( 'https://wordpress.org/support/plugin/quote-requests-for-woocommerce/' ), esc_attr__( 'Visit community forums', 'quote-requests-for-woocommerce' ), esc_html__( 'Community support', 'quote-requests-for-woocommerce' ) );
+		}
+
+		return $meta;
 	}
 
 	// endregion

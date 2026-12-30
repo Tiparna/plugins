@@ -42,7 +42,7 @@ test.describe( 'Settings tab', () => {
 	} ) => {
 		await admin.visitAdminPage(
 			'admin.php',
-			'page=wc-settings&tab=tiparna_qrwc'
+			'page=wc-settings&tab=tiparna-quote-requests'
 		);
 		const consent = page.getByRole( 'checkbox', {
 			name: "Delete the plugin's settings when it is uninstalled",
