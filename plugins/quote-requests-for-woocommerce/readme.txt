@@ -47,6 +47,10 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. The order type dws_shop_qu
 
 <!-- Start changelog -->
 
+### 2.0.0 - unreleased
+#### Changed
+- Rebuilt on the v2 framework, which boots the plugin only where its floors and WooCommerce are met and otherwise shows a notice.
+
 ### 1.0.4 - 2022-06-08
 #### Changed
 - Tested up to WordPress 6.0 and WooCommerce 6.5.

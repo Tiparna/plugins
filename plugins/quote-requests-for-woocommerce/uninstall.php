@@ -60,7 +60,7 @@ try {
 		array(
 			'consent'    => $tiparna_qrwc_consent,
 			'meta_types' => $tiparna_qrwc_meta_types,
-			'cleanup'    => QuoteDeletion::run( ... ),
+			'cleanup'    => array( QuoteDeletion::class, 'run' ),
 		)
 	);
 } catch ( RuntimeException $exception ) {
