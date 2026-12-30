@@ -1,0 +1,69 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests;
+
+\defined( 'ABSPATH' ) || exit;
+
+/**
+ * Holds the plugin's migration steps, which bring its stored data to the revision its code expects.
+ *
+ * @since   2.0.0
+ * @version 2.0.0
+ */
+final class Migrations {
+	// region MAGIC METHODS
+
+	/**
+	 * Constructor.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	protected function __construct() {}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns the migration steps, append-only, where index 0 brings the data to revision 1.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  list<callable(): void>
+	 */
+	public static function get_steps(): array {
+		return array(
+			self::add_settings( ... ),
+		);
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Stores each setting's default in an autoloaded row of its own and leaves a stored setting as it is.
+	 *
+	 * Each release that adds settings lists this step again, so that existing sites store the new defaults.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @throws  \RuntimeException Thrown when a default could not be stored.
+	 *
+	 * @return  void
+	 */
+	protected static function add_settings(): void {
+		$defaults = Options::get_defaults();
+		wp_prime_option_caches( \array_keys( $defaults ) );
+		foreach ( $defaults as $key => $value ) {
+			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
+	}
+
+	// endregion
+}

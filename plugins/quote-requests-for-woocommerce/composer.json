@@ -1,0 +1,230 @@
+{
+	"name": "tiparna/quote-requests-for-woocommerce",
+	"description": "A WooCommerce extension for quotes that staff prepare or customers request, and that turn into orders once accepted.",
+	"type": "wordpress-plugin",
+	"license": "GPL-3.0-or-later",
+	"homepage": "https://github.com/tiparna/quote-requests-for-woocommerce",
+	"authors": [
+		{
+			"name": "Tiparna contributors",
+			"homepage": "https://github.com/tiparna/quote-requests-for-woocommerce/graphs/contributors"
+		}
+	],
+
+	"repositories": [
+		{
+			"type": "vcs",
+			"url": "https://github.com/tiparna/framework-bootstrap"
+		},
+		{
+			"type": "vcs",
+			"url": "https://github.com/tiparna/framework-core"
+		},
+		{
+			"type": "vcs",
+			"url": "https://github.com/tiparna/framework-settings"
+		},
+		{
+			"type": "vcs",
+			"url": "https://github.com/tiparna/framework-woocommerce"
+		},
+		{
+			"type": "composer",
+			"url": "https://repo.wp-packages.org",
+			"only": ["wp-plugin/*", "wp-theme/*"]
+		}
+	],
+
+	"require": {
+		"php": ">=8.5"
+	},
+	"require-dev": {
+		"automattic/jetpack-changelogger": "^7",
+		"composer/semver": "^3.4",
+		"humbug/php-scoper": "^0.18",
+		"infection/infection": "^0.35",
+		"johnpbloch/wordpress-core": "^7.2",
+		"laravel/serializable-closure": "^2.2",
+		"nikic/php-parser": "^5",
+		"php-di/php-di": "^7.1.1",
+		"php-stubs/woocommerce-stubs": "^11.4",
+		"phpunit/phpunit": "^13",
+		"tiparna/configs": "^2.0",
+		"tiparna/framework-bootstrap": "^2.0",
+		"tiparna/framework-core": "^2.0",
+		"tiparna/framework-settings": "^2.0",
+		"tiparna/framework-woocommerce": "^2.0",
+		"wp-plugin/redis-cache": "^3.0",
+		"wp-plugin/sqlite-object-cache": "^1.6",
+		"wp-plugin/woocommerce": "^11.4"
+	},
+
+	"minimum-stability": "dev",
+	"prefer-stable": true,
+
+	"autoload": {
+		"psr-4": {
+			"Tiparna\\QuoteRequests\\": "src/"
+		},
+		"classmap": [
+			"models/"
+		],
+		"files": [
+			"vendor-prefixed/scoper-autoload.php"
+		]
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Tiparna\\QuoteRequests\\Tests\\": "tests/"
+		}
+	},
+
+	"scripts": {
+		"post-autoload-dump": [
+			"Tiparna\\Config\\Composer\\ScopePhpDependencies::postAutoloadDump"
+		],
+
+		"generate-autoloader": "@composer dump-autoload -o",
+		"packages-install": "@composer install --ignore-platform-req=php+ --no-interaction",
+		"packages-update": [
+			"@composer clear-cache",
+			"@composer update --ignore-platform-req=php+ --no-interaction"
+		],
+
+		"format:php": "phpcbf --standard=./phpcs.dist.xml --basepath=. ./ -v",
+		"format:php:tests": "phpcbf --standard=./phpcs.tests.dist.xml --basepath=. ./tests -v",
+		"lint:php": [
+			"@lint:php:phpcs",
+			"@lint:php:phpcs:tests",
+			"@lint:php:phpstan"
+		],
+		"lint:php:phpcs": "phpcs --standard=./phpcs.dist.xml --basepath=. ./ -v",
+		"lint:php:phpcs:tests": "phpcs --standard=./phpcs.tests.dist.xml --basepath=. ./tests -v",
+		"lint:php:phpstan": [
+			"phpstan analyse -v --memory-limit=1G",
+			"phpstan analyse -c phpstan.safeguards.neon -v --memory-limit=1G"
+		],
+
+		"test": [
+			"@test:unit",
+			"@test:integration"
+		],
+		"test:unit": "@php vendor/bin/phpunit --testsuite=Unit",
+		"test:unit:mutation": [
+			"Composer\\Config::disableProcessTimeout",
+			"@php vendor/bin/infection --threads=max --show-mutations=0"
+		],
+		"test:integration": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:tests:start",
+			"@test:integration:run"
+		],
+		"test:integration:run": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run build",
+			"node_modules/.bin/wp-env --config ${WP_ENV_CONFIG_FILE:-.wp-env.tests.json} run cli --env-cwd=wp-content/plugins/quote-requests-for-woocommerce vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite"
+		],
+		"test:integration:mutation": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run build",
+			"npm --prefix=. run wp-env:tests:start -- --xdebug=coverage",
+			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/quote-requests-for-woocommerce tests/bin/copy-databases.sh",
+			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/quote-requests-for-woocommerce php -d memory_limit=-1 vendor/bin/infection --configuration=infection.integration.json --threads=max --show-mutations=0"
+		],
+		"test:integration:multisite": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:multisite:start",
+			"@test:integration:multisite:run"
+		],
+		"test:integration:multisite:run": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run build",
+			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/quote-requests-for-woocommerce vendor/bin/phpunit --testsuite=Integration --group=multisite"
+		],
+		"test:integration:redis": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:redis:start",
+			"@test:integration:redis:run"
+		],
+		"test:integration:redis:run": [
+			"@putenv CI=1",
+			"@putenv WP_ENV_CONFIG_FILE=.wp-env.redis.json",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp cache set lane-probe kept lane",
+			"node_modules/.bin/wp-env --config .wp-env.redis.json run cli wp eval \"'kept' === wp_cache_get( 'lane-probe', 'lane' ) || WP_CLI::error( 'No persistent object cache kept a value from one process to the next.' );\"",
+			"@test:integration:run"
+		],
+		"test:integration:sqlite": [
+			"Composer\\Config::disableProcessTimeout",
+			"@putenv CI=1",
+			"npm --prefix=. run wp-env:sqlite:start",
+			"@test:integration:sqlite:run"
+		],
+		"test:integration:sqlite:run": [
+			"@putenv CI=1",
+			"@putenv WP_ENV_CONFIG_FILE=.wp-env.sqlite.json",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp cache set lane-probe kept lane",
+			"node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp eval \"'kept' === wp_cache_get( 'lane-probe', 'lane' ) || WP_CLI::error( 'No persistent object cache kept a value from one process to the next.' );\"",
+			"@test:integration:run"
+		],
+
+		"quality-check": [
+			"@composer validate --strict",
+			"@changelog:validate",
+			"@lint:php",
+			"@test"
+		],
+
+		"changelog:add": "@php vendor/bin/changelogger add",
+		"changelog:validate": "@php vendor/bin/changelogger validate",
+		"changelog:write": "@php vendor/bin/changelogger write"
+	},
+
+	"extra": {
+		"text-domain": "quote-requests-for-woocommerce",
+		"scoping-prefix": "Tiparna\\QuoteRequests\\Scoped",
+		"installer-paths": {
+			"vendor/{$vendor}/{$name}/": [
+				"type:wordpress-plugin",
+				"type:wordpress-theme"
+			]
+		},
+		"phpstan/extension-installer": {
+			"ignore": [
+				"johnbillion/wp-compat",
+				"swissspidy/phpstan-no-private",
+				"szepeviktor/phpstan-wordpress"
+			]
+		},
+		"changelogger": {
+			"versioning": "semver",
+			"changelog": "CHANGELOG.md",
+			"changes-dir": "changelog",
+			"default-type": "changed",
+			"types": {
+				"added": "Added",
+				"changed": "Changed",
+				"deprecated": "Deprecated",
+				"removed": "Removed",
+				"fixed": "Fixed",
+				"security": "Security"
+			}
+		}
+	},
+
+	"config": {
+		"allow-plugins": {
+			"composer/installers": true,
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"infection/extension-installer": true,
+			"phpstan/extension-installer": true
+		},
+		"platform-check": false,
+		"sort-packages": true
+	}
+}

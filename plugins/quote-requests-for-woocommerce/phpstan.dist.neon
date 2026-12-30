@@ -1,0 +1,26 @@
+# The WordPress extensions are listed here because composer.json keeps them from installing themselves.
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- vendor/johnbillion/wp-compat/extension.neon
+	- vendor/swissspidy/phpstan-no-private/rules.neon
+	- vendor/tiparna/configs/php/quality-assurance/phpstan.dist.neon
+
+parameters:
+	paths:
+		- quote-requests-for-woocommerce.php
+		- blocks/src
+		- functions.php
+		- uninstall.php
+		- includes
+		- models
+		- src
+	scanFiles:
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
+	# The scoped packages load through vendor-prefixed/scoper-autoload.php, which PHPStan does not read.
+	scanDirectories:
+		- vendor-prefixed
+	# wp-compat reads the floor from the entry's Requires at least only while requiresAtLeast, which configs' profile sets, is null.
+	WPCompat:
+		pluginFile: quote-requests-for-woocommerce.php
+		requiresAtLeast: null

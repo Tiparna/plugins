@@ -1,0 +1,60 @@
+name: Quality
+
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint-php:
+    name: Lint PHP
+    uses: tiparna/configs/.github/workflows/reusable-php-lint.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
+    with:
+      php-version: '8.5'
+      scripts: '["lint:php:phpcs", "lint:php:phpcs:tests", "lint:php:phpstan", "changelog:validate"]'
+
+  lint-scripts-styles:
+    name: Lint scripts and styles
+    uses: tiparna/configs/.github/workflows/reusable-scripts-styles-lint.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
+    with:
+      scripts: '["lint:scripts", "lint:styles", "lint:types"]'
+
+  block-json:
+    name: block.json schema
+    uses: tiparna/configs/.github/workflows/reusable-block-json-check.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
+
+  slug:
+    name: Plugin slug
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      slug: ${{ steps.slug.outputs.slug }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The fill-in edits no workflow, so the slug comes from composer.json.
+      - name: Read the slug from composer.json
+        id: slug
+        run: |
+          slug=$(jq -r '.extra["text-domain"] // empty' composer.json)
+          if ! [[ "$slug" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]]; then
+            echo "::error::composer.json's extra.text-domain must be the plugin's kebab-case slug — got '$slug'."
+            exit 1
+          fi
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+  php-syntax:
+    name: PHP syntax
+    needs: slug
+    uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
+    with:
+      php-versions: '["7.4"]'
+      paths: ${{ format('["{0}.php", "uninstall.php"]', needs.slug.outputs.slug) }}

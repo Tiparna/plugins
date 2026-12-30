@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "quote-requests-for-woocommerce/example-notice",
+	"version": "1.0.0",
+	"title": "Example Notice",
+	"category": "widgets",
+	"icon": "info",
+	"description": "Displays an example notice.",
+	"attributes": {},
+	"example": {},
+	"supports": {
+		"html": false
+	},
+	"styles": [
+		{
+			"name": "outlined",
+			"label": "Outlined"
+		}
+	],
+	"textdomain": "quote-requests-for-woocommerce",
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

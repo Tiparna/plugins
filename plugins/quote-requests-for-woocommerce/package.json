@@ -1,0 +1,111 @@
+{
+	"name": "@tiparna/quote-requests-for-woocommerce",
+	"private": true,
+	"description": "A WooCommerce extension for quotes that staff prepare or customers request, and that turn into orders once accepted.",
+	"license": "GPL-3.0-or-later",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/tiparna/quote-requests-for-woocommerce.git"
+	},
+	"bugs": "https://github.com/tiparna/quote-requests-for-woocommerce/issues",
+	"engines": {
+		"node": ">=26",
+		"npm": ">=12"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.14.0",
+		"@playwright/test": "^1.66.1",
+		"@tiparna/configs": "git+https://github.com/tiparna/configs.git#v2.1.0",
+		"@types/node": "^26.6.6",
+		"@types/react": "^19.3.4",
+		"@wordpress/block-editor": "^20.3.1",
+		"@wordpress/blocks": "^17.3.0",
+		"@wordpress/commands": "^2.3.0",
+		"@wordpress/data": "^11.3.0",
+		"@wordpress/e2e-test-utils-playwright": "^3.4.0",
+		"@wordpress/env": "^12.4.1",
+		"@wordpress/i18n": "^7.3.0",
+		"@wordpress/scripts": "^38.0.1",
+		"typescript": "^6.0.3"
+	},
+	"overrides": {
+		"@php-wasm/node": {
+			"ws": "^8.23.0"
+		},
+		"@php-wasm/xdebug-bridge": {
+			"ws": "^8.23.0"
+		},
+		"css-what": "^8.1.0",
+		"domutils": "^4.1.0",
+		"express": {
+			"qs": "^6.16.1"
+		},
+		"katex": "^0.18.2",
+		"markdownlint-cli": "^0.50.1",
+		"rimraf": {
+			"glob": "^14.0.6"
+		}
+	},
+	"scripts": {
+		"setup": "npm run packages-install:all && npm run build && npm run wp-env:start",
+		"packages-install:all": "composer packages-install && npm run packages-install",
+		"packages-update:all": "composer packages-update && npm run packages-update && npm run packages-update:wp",
+
+		"packages-install": "npm install",
+		"packages-update": "npm update",
+		"packages-update:wp": "wp-scripts packages-update",
+
+		"build": "npm run build:blocks && npm run build:assets",
+		"build:blocks": "wp-scripts build --webpack-src-dir=blocks/src --output-path=blocks/build --blocks-manifest",
+		"build:assets": "wp-scripts build editor=./assets/src/editor.ts greeting=./assets/src/greeting.scss --output-path=assets/build",
+		"start": "npm run start:blocks & blocks=$!; npm run start:assets & assets=$!; wait $blocks; status=$?; wait $assets && exit $status",
+		"start:blocks": "wp-scripts start --webpack-src-dir=blocks/src --output-path=blocks/build --blocks-manifest",
+		"start:assets": "wp-scripts start editor=./assets/src/editor.ts greeting=./assets/src/greeting.scss --output-path=assets/build",
+
+		"format": "npm run format:scripts && npm run format:styles",
+		"format:scripts": "wp-scripts format blocks/src assets/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
+		"format:styles": "npm run lint:styles -- --fix",
+		"format:all": "( composer format:php || [ $? -eq 1 ] ) && ( composer format:php:tests || [ $? -eq 1 ] ) && npm run format",
+
+		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
+		"lint:scripts": "wp-scripts lint-js blocks/src assets/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
+		"lint:styles": "wp-scripts lint-style 'blocks/src/**/*.scss' 'assets/src/**/*.scss'",
+		"lint:types": "tsc",
+		"lint:all": "composer lint:php && npm run lint",
+
+		"wp-env:start": "wp-env start",
+		"wp-env:stop": "wp-env stop",
+		"wp-env:update": "wp-env start --update",
+		"wp-env:destroy": "wp-env destroy",
+
+		"wp-env:tests:start": "wp-env --config .wp-env.tests.json start",
+		"wp-env:tests:stop": "wp-env --config .wp-env.tests.json stop",
+		"wp-env:tests:update": "wp-env --config .wp-env.tests.json start --update",
+		"wp-env:tests:destroy": "wp-env --config .wp-env.tests.json destroy",
+
+		"wp-env:multisite:start": "wp-env --config .wp-env.multisite.json start",
+		"wp-env:multisite:stop": "wp-env --config .wp-env.multisite.json stop",
+		"wp-env:multisite:update": "wp-env --config .wp-env.multisite.json start --update",
+		"wp-env:multisite:destroy": "wp-env --config .wp-env.multisite.json destroy",
+
+		"wp-env:redis:start": "wp-env --config .wp-env.redis.json start",
+		"wp-env:redis:stop": "wp-env --config .wp-env.redis.json stop",
+		"wp-env:redis:update": "wp-env --config .wp-env.redis.json start --update",
+		"wp-env:redis:destroy": "wp-env --config .wp-env.redis.json destroy",
+
+		"wp-env:sqlite:start": "wp-env --config .wp-env.sqlite.json start",
+		"wp-env:sqlite:stop": "wp-env --config .wp-env.sqlite.json stop",
+		"wp-env:sqlite:update": "wp-env --config .wp-env.sqlite.json start --update",
+		"wp-env:sqlite:destroy": "wp-env --config .wp-env.sqlite.json destroy",
+
+		"audit": "composer audit --locked --abandoned=report && npm audit --omit=dev --audit-level=high",
+		"audit:fix": "npm audit fix",
+		"check:engines": "wp-scripts check-engines",
+		"check:licenses": "wp-scripts check-licenses",
+
+		"test:e2e": "playwright test --config=playwright.config.js",
+		"test:all": "composer test && npm run test:e2e",
+
+		"quality-check:all": "composer quality-check && npm run lint && npm run test:e2e"
+	}
+}

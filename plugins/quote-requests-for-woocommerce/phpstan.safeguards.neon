@@ -1,0 +1,27 @@
+# The WordPress extensions are listed here because composer.json keeps them from installing themselves.
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- vendor/johnbillion/wp-compat/extension.neon
+	- vendor/swissspidy/phpstan-no-private/rules.neon
+	- vendor/tiparna/configs/php/quality-assurance/phpstan.dist.neon
+
+parameters:
+	paths:
+		- quote-requests-for-woocommerce.php
+	# The entry runs before the floor gate, so it is analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets.
+	phpVersion: 70400
+	WPCompat:
+		requiresAtLeast: '5.2'
+	# The entry's hooks call the accessor.
+	scanFiles:
+		- functions.php
+	# The entry loads the scoped bootstrap package by path, before any autoloader.
+	scanDirectories:
+		- vendor-prefixed/tiparna/framework-bootstrap
+	# The composition root's syntax is newer than PHP 7.4, so phpstan.dist.neon checks the entry's calls to it.
+	ignoreErrors:
+		-
+			message: '#^Call to method (boot|deactivate)\(\) on an unknown class .+\\Plugin\.$#'
+			identifier: class.notFound
+			path: quote-requests-for-woocommerce.php
+			count: 2
