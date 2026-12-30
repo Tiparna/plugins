@@ -6,19 +6,7 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 
 <!-- Start changelog -->
 
-## 2.0.0-rc.3 - 2026-12-30
-### Changed
-- The labels of the unlock strategies say what unlocks a payment method, such as "By user role", where they were names such as "User roles".
-- The Unlocked for column of the Users screen lists only the payment methods the user may pay with, grouped by what unlocks them, such as "By user role" or "Set on the user profile", and shows a dash for none.
-
-### Fixed
-- The Users screen's filter by unlocked payment method sits level with the controls beside it, with a gap before it.
-
-## 2.0.0-rc.2 - 2026-12-26
-### Fixed
-- A role that another plugin gives the signed-in user at run time counts among the roles with full access to the locked payment methods.
-
-## 2.0.0-rc.1 - 2026-12-25
+## 2.0.0 - 2026-12-30
 ### Added
 - Any payment method registered with WooCommerce can be locked, and one that is disabled or whose plugin is inactive stays on the list, marked so, and stays locked when the settings are saved.
 - locked_payment_methods_for_woocommerce/payment_method/locked_ids, which locks more payment methods, locked_payment_methods_for_woocommerce/payment_method/should_lock, which judges a payment method for the paying user and the order being paid, and tiparna_lpmwc_is_payment_method_locked().
@@ -45,6 +33,7 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 - The profile, order, Groups and plan forms post under tiparna_lpmwc_user_profile, tiparna_lpmwc_order, tiparna_lpmwc_group and tiparna_lpmwc_membership_plan, each with its list as tiparna_lpmwc_unlocked_payment_methods, and the plan tab is tiparna_lpmwc_membership_plan with the panel tiparna-lpmwc-membership-plan-data, where v1's were dws_locked_payment_methods and dws-locked-payment-methods-membership-plan-data.
 - The settings move from an unlisted section of WooCommerce's Payments tab to Locked Payment Methods on its Advanced tab, so v1's settings URL no longer opens them.
 - The settings move from v1's dws-wc-lpm_{group}_{field} options to tiparna_lpmwc_locked_payment_methods, tiparna_lpmwc_unlock_via_user_roles, tiparna_lpmwc_full_access_user_roles, tiparna_lpmwc_unlock_via_user_profiles and tiparna_lpmwc_delete_data, while v1's options stay as they were at the update until uninstall.
+- The Unlocked for column of the Users screen lists only the payment methods the user may pay with, grouped by what unlocks them, such as "By user role" or "Set on the user profile", and shows a dash for none, where v1's listed every locked payment method.
 - The Users screen's column is tiparna_lpmwc_unlocked_for, where v1's was dws_lpm_unlocked_for, so a user who hid it sees it again.
 - The Users screen's filter by unlocked payment method narrows only the users list, where v1's narrowed every user query on that screen, and its dropdowns post tiparna_lpmwc_unlocked_for_top and tiparna_lpmwc_unlocked_for_bottom, where v1's posted dws_wc_lpm_filter_top and dws_wc_lpm_filter_bottom.
 - TIPARNA_LPMWC_DEBUG turns the debug log on, and v1's DWS_LPMWC_DEBUG still does on a site that does not define it.
@@ -75,10 +64,11 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 - v1's install and update notice and its AJAX action, since the plugin grants its capabilities and moves its data by itself.
 
 ### Fixed
+- A role that another plugin gives the signed-in user at run time counts among the roles with full access to the locked payment methods.
 - An empty list of full-access roles unlocks nothing; v1 then unlocked every locked payment method for everyone, guests included.
 - Saving a profile, an order, a group or a plan keeps the payment methods it unlocks that are no longer locked, which it lists marked as not locked.
 - Saving a profile, an order, a plan or a group whose unlocked payment methods could not be stored shows an error.
-- The Users screen names each locked payment method's state in text and escapes it, and its filter applies from either dropdown; v1's showed icons without text and read only the top dropdown.
+- The Users screen says in text what unlocks each payment method, and its filter applies from either dropdown; v1's showed icons without text and read only the top dropdown.
 
 ### Security
 - An order unlocks its payment methods only on its own payment page with its order key, never in an AJAX or REST request, so a checkout of a new order that names an existing order's id, or its key too, no longer takes that order's unlocked payment methods.
