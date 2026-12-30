@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  slug:
+    name: Plugin slug
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      slug: ${{ steps.slug.outputs.slug }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The workflows read the slug the plugin declares, as the template's do, so a change to the template's applies here unedited.
+      - name: Read the slug from composer.json
+        id: slug
+        run: |
+          slug=$(jq -r '.extra["text-domain"] // empty' composer.json)
+          if ! [[ "$slug" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]]; then
+            echo "::error::composer.json's extra.text-domain must be the plugin's kebab-case slug — got '$slug'."
+            exit 1
+          fi
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Release
+    needs: slug
+    # A reusable workflow cannot raise the caller's token, so this job grants every scope the release's jobs declare.
+    permissions:
+      actions: read
+      attestations: write
+      contents: write
+      id-token: write
+    uses: tiparna/configs/.github/workflows/reusable-release.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
+    with:
+      project-path: '.'
+      plugin-slug: ${{ needs.slug.outputs.slug }}
+      wp-env-config-file: '.wp-env.tests.json'
+      # Both parse every PHP file with php-parser 4, which stops at PHP 8.4 syntax such as protected(set).
+      exclude-checks: 'prefixing,direct_file_access'
+      wp-org: true
+      # A pull request or a dispatch on a branch rehearses the release without publishing it.
+      publish: ${{ github.ref_type == 'tag' }}
+    # The deploy reads both from this repository's wp-org-release environment, and a called workflow sees only the secrets its caller passes.
+    secrets:
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

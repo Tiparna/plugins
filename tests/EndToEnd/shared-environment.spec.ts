@@ -41,9 +41,9 @@ test( 'every plugin boots from its own scoped framework', () => {
 	expect(
 		cli(
 			'eval',
-			'echo wp_json_encode( array( did_action( "linked_orders_for_woocommerce/boot/succeeded" ), did_action( "internal_comments/boot/succeeded" ), did_action( "locked_payment_methods_for_woocommerce/boot/succeeded" ), class_exists( "Tiparna\\LinkedOrders\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ), class_exists( "Tiparna\\InternalComments\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ), class_exists( "Tiparna\\LockedPaymentMethods\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ) ) );'
+			'echo wp_json_encode( array( did_action( "linked_orders_for_woocommerce/boot/succeeded" ), did_action( "internal_comments/boot/succeeded" ), did_action( "locked_payment_methods_for_woocommerce/boot/succeeded" ), did_action( "quote_requests_for_woocommerce/boot/succeeded" ), class_exists( "Tiparna\\LinkedOrders\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ), class_exists( "Tiparna\\InternalComments\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ), class_exists( "Tiparna\\LockedPaymentMethods\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ), class_exists( "Tiparna\\QuoteRequests\\Scoped\\Tiparna\\Framework\\Core\\PluginKernel", false ) ) );'
 		)
-	).toBe( '[1,1,1,true,true,true]' );
+	).toBe( '[1,1,1,1,true,true,true,true]' );
 } );
 
 test( 'Linked Orders and Internal Comments share an order screen', async ( {

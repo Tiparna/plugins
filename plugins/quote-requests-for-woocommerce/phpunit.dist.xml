@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+		 bootstrap="tests/bootstrap.php"
+		 colors="true"
+		 cacheDirectory="tests/.cache/phpunit"
+		 executionOrder="random"
+		 beStrictAboutOutputDuringTests="true"
+		 failOnDeprecation="true"
+		 failOnNotice="true"
+		 failOnRisky="true"
+		 failOnWarning="true"
+		 defaultTestSuite="Unit">
+	<testsuites>
+		<testsuite name="Unit" bootstrap="tests/Unit/bootstrap.php">
+			<directory>tests/Unit</directory>
+		</testsuite>
+		<testsuite name="Integration" bootstrap="tests/Integration/bootstrap.php">
+			<directory>tests/Integration</directory>
+		</testsuite>
+	</testsuites>
+
+	<php>
+		<env name="WP_ENVIRONMENT_TYPE" value="production"/>
+	</php>
+
+	<source>
+		<include>
+			<directory>src</directory>
+			<directory>includes</directory>
+			<directory>models</directory>
+		</include>
+	</source>
+</phpunit>

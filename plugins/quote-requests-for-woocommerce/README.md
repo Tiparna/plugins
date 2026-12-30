@@ -1,0 +1,64 @@
+# Quote Requests for WooCommerce
+
+A WooCommerce extension for quotes that staff prepare or customers request, and that turn into orders once accepted.
+
+A quote is an order of a type of its own, with statuses of its own, so it has an order's items, addresses, notes and totals, stays out of WooCommerce's orders, reports and webhooks, and works whether WooCommerce stores orders in its order tables or as posts.
+
+## Requirements
+
+The entry file's headers state the floors: `Requires PHP`, `Requires at least` for WordPress, and `Requires Plugins` with `WC requires at least` for WooCommerce. WordPress shows its own notice below the PHP or WordPress floor or without WooCommerce, and the plugin shows its own below WooCommerce's version floor; either way, none of the plugin's features load.
+
+## Installation
+
+Install the plugin from the WordPress plugin directory under Plugins → Add New Plugin, where its later releases arrive too, then open the Quotes tab under WooCommerce → Settings. Each release also attaches `quote-requests-for-woocommerce.zip` to the repository's GitHub release.
+
+## Extending
+
+Other plugins integrate through the plugin's functions, its `Tiparna_QRWC_Quote` model, its hooks and WordPress's and WooCommerce's APIs on the names below, never through its classes in `src/`. They call its functions no earlier than `plugins_loaded`, and behind `function_exists()`, since the plugin may load later or stay active below its floors without defining them, and register their extensions on `quote_requests_for_woocommerce/boot/succeeded`, hooked before `plugins_loaded` reaches priority 15, where the plugin boots.
+
+- `tiparna_qrwc_get_quote()` returns a quote by its id, its post or its order object as a `Tiparna_QRWC_Quote`, and null for anything else and until the plugin has booted. The model is a `WC_Order`, so WooCommerce's functions take it. `wc_get_orders()` finds quotes by the type `tiparna_shop_quote` and either the status `all` or statuses with their `wc-` prefix, such as `wc-quote-waiting`, since it looks for WooCommerce's own statuses by default.
+- The statuses are `quote-request`, `quote-waiting`, `quote-accepted`, `quote-rejected`, `quote-expired` and `quote-cancelled`, and the `quote_requests_for_woocommerce/quote/statuses` filter changes them. Only a quote that waits on the customer can be accepted, until its end date, be rejected or expire, and an accepted one keeps its status. `can_change_status_to()` answers for one quote, the `quote_requests_for_woocommerce/quote/can_change_status` filter changes its answer, and `update_status()` returns false where the quote refuses. An accepted quote names its order in the `_accepted_order_id` meta, which is stored first.
+- `get_date()` returns when a quote was accepted, rejected or cancelled, when it expired or when it ends, and `set_date_expiring()` sets the end date.
+- `tiparna_qrwc_get_plugin_slug()`, `tiparna_qrwc_get_plugin_name()` and `tiparna_qrwc_get_plugin_version()` read the plugin's header.
+- `quote_requests_for_woocommerce/boot/succeeded`, `quote_requests_for_woocommerce/boot/blocked` and `quote_requests_for_woocommerce/boot/failed` fire once the plugin's boot has an outcome.
+- Uninstalling deletes the plugin's settings where the option `tiparna_qrwc_delete_data` is `yes`, and keeps the quotes. Where `wp-config.php` defines `TIPARNA_QRWC_REMOVE_ALL_DATA` as `true`, it deletes the settings and the quotes, and leaves the orders made from them.
+
+## Development
+
+Development needs PHP and Composer at the `Requires PHP` floor or later, Node.js and npm at `package.json`'s `engines`, and Docker for `@wordpress/env`.
+
+Install the dependencies, prefix the framework into `vendor-prefixed/` and start the development site on <http://localhost:8840>:
+
+```sh
+npm run setup
+```
+
+wp-env publishes the development site on every network interface, with fixed development credentials, so other devices on the local network can reach it.
+
+Run the manifest and changelog checks, PHPCS, PHPStan, and the Unit and Integration suites, starting the tests site on <http://localhost:8841> as needed:
+
+```sh
+composer quality-check
+```
+
+Install the browser the end-to-end suite runs in, initially and after a Playwright update that needs a new browser revision:
+
+```sh
+npx playwright install chromium
+```
+
+Run the end-to-end suite against the tests site:
+
+```sh
+npm run test:e2e
+```
+
+Lint the tests' scripts and types:
+
+```sh
+npm run lint
+```
+
+`docs/ARCHITECTURE.md` describes how the plugin loads, boots and stores its data, `tests/README.md` describes the test suites, and `AGENTS.md` holds the conventions for people and agents working on the code. The plugin template's [recipes](https://github.com/tiparna/plugin-template/blob/trunk/docs/recipes.md) hold the step-by-step changes a plugin built from it makes, under the template's `tiparna_tpl` prefix.
+
+The plugin is developed in the [plugins](https://github.com/tiparna/plugins) monorepo under `plugins/quote-requests-for-woocommerce/`, and its mirror is read-only, so issues and pull requests go to the monorepo, and vulnerability reports follow `SECURITY.md`.

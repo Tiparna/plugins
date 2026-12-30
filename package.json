@@ -43,21 +43,21 @@
 		"packages-update": "npm update",
 		"packages-update:wp": "wp-scripts packages-update",
 
-		"plugins:packages-install": "npm --prefix=plugins/linked-orders-for-woocommerce run packages-install && npm --prefix=plugins/internal-comments run packages-install && npm --prefix=plugins/locked-payment-methods-for-woocommerce run packages-install",
-		"plugins:packages-update": "npm --prefix=plugins/linked-orders-for-woocommerce run packages-update && npm --prefix=plugins/internal-comments run packages-update && npm --prefix=plugins/locked-payment-methods-for-woocommerce run packages-update",
-		"plugins:packages-update:wp": "npm --prefix=plugins/linked-orders-for-woocommerce run packages-update:wp && npm --prefix=plugins/internal-comments run packages-update:wp && npm --prefix=plugins/locked-payment-methods-for-woocommerce run packages-update:wp",
-		"plugins:packages-install:ci": "npm --prefix=plugins/linked-orders-for-woocommerce ci && npm --prefix=plugins/internal-comments ci && npm --prefix=plugins/locked-payment-methods-for-woocommerce ci",
+		"plugins:packages-install": "npm --prefix=plugins/linked-orders-for-woocommerce run packages-install && npm --prefix=plugins/internal-comments run packages-install && npm --prefix=plugins/locked-payment-methods-for-woocommerce run packages-install && npm --prefix=plugins/quote-requests-for-woocommerce run packages-install",
+		"plugins:packages-update": "npm --prefix=plugins/linked-orders-for-woocommerce run packages-update && npm --prefix=plugins/internal-comments run packages-update && npm --prefix=plugins/locked-payment-methods-for-woocommerce run packages-update && npm --prefix=plugins/quote-requests-for-woocommerce run packages-update",
+		"plugins:packages-update:wp": "npm --prefix=plugins/linked-orders-for-woocommerce run packages-update:wp && npm --prefix=plugins/internal-comments run packages-update:wp && npm --prefix=plugins/locked-payment-methods-for-woocommerce run packages-update:wp && npm --prefix=plugins/quote-requests-for-woocommerce run packages-update:wp",
+		"plugins:packages-install:ci": "npm --prefix=plugins/linked-orders-for-woocommerce ci && npm --prefix=plugins/internal-comments ci && npm --prefix=plugins/locked-payment-methods-for-woocommerce ci && npm --prefix=plugins/quote-requests-for-woocommerce ci",
 
-		"plugins:build": "npm --prefix=plugins/linked-orders-for-woocommerce run build && npm --prefix=plugins/internal-comments run build && npm --prefix=plugins/locked-payment-methods-for-woocommerce run build",
+		"plugins:build": "npm --prefix=plugins/linked-orders-for-woocommerce run build && npm --prefix=plugins/internal-comments run build && npm --prefix=plugins/locked-payment-methods-for-woocommerce run build && npm --prefix=plugins/quote-requests-for-woocommerce run build",
 
 		"format:scripts": "wp-scripts format tests/EndToEnd eslint.config.mjs playwright.config.js",
-		"plugins:format:all": "npm --prefix=plugins/linked-orders-for-woocommerce run format:all && npm --prefix=plugins/internal-comments run format:all && npm --prefix=plugins/locked-payment-methods-for-woocommerce run format:all",
+		"plugins:format:all": "npm --prefix=plugins/linked-orders-for-woocommerce run format:all && npm --prefix=plugins/internal-comments run format:all && npm --prefix=plugins/locked-payment-methods-for-woocommerce run format:all && npm --prefix=plugins/quote-requests-for-woocommerce run format:all",
 		"format:all": "npm run format:scripts && npm run plugins:format:all",
 
 		"lint": "npm run lint:scripts && npm run lint:types",
 		"lint:scripts": "wp-scripts lint-js tests/EndToEnd eslint.config.mjs playwright.config.js",
 		"lint:types": "tsc",
-		"plugins:lint": "npm --prefix=plugins/linked-orders-for-woocommerce run lint && npm --prefix=plugins/internal-comments run lint && npm --prefix=plugins/locked-payment-methods-for-woocommerce run lint",
+		"plugins:lint": "npm --prefix=plugins/linked-orders-for-woocommerce run lint && npm --prefix=plugins/internal-comments run lint && npm --prefix=plugins/locked-payment-methods-for-woocommerce run lint && npm --prefix=plugins/quote-requests-for-woocommerce run lint",
 		"lint:all": "npm run lint && composer plugins:lint:php && npm run plugins:lint",
 
 		"wp-env:tests:start": "wp-env --config .wp-env.tests.json start",
@@ -76,7 +76,7 @@
 		"check:licenses": "wp-scripts check-licenses",
 
 		"test:e2e": "playwright test --config=playwright.config.js",
-		"plugins:test:e2e": "npm --prefix=plugins/linked-orders-for-woocommerce run test:e2e && npm --prefix=plugins/internal-comments run test:e2e && npm --prefix=plugins/locked-payment-methods-for-woocommerce run test:e2e",
+		"plugins:test:e2e": "npm --prefix=plugins/linked-orders-for-woocommerce run test:e2e && npm --prefix=plugins/internal-comments run test:e2e && npm --prefix=plugins/locked-payment-methods-for-woocommerce run test:e2e && npm --prefix=plugins/quote-requests-for-woocommerce run test:e2e",
 		"test:all": "composer test:integration && npm run test:e2e && composer plugins:test && npm run plugins:test:e2e",
 
 		"quality-check:all": "composer quality-check && npm run lint && npm run test:e2e && composer plugins:quality-check && npm run plugins:lint && npm run plugins:test:e2e"

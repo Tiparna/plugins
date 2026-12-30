@@ -48,7 +48,8 @@
 			"npm --prefix=. run plugins:build",
 			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/linked-orders-for-woocommerce vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite",
 			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/internal-comments vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite",
-			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/locked-payment-methods-for-woocommerce vendor/bin/phpunit --testsuite=Integration --exclude-group=groups --exclude-group=multisite"
+			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/locked-payment-methods-for-woocommerce vendor/bin/phpunit --testsuite=Integration --exclude-group=groups --exclude-group=multisite",
+			"node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-content/plugins/quote-requests-for-woocommerce vendor/bin/phpunit --testsuite=Integration --exclude-group=multisite"
 		],
 		"test:integration:ci": [
 			"Composer\\Config::disableProcessTimeout",
@@ -68,7 +69,8 @@
 			"npm --prefix=. run plugins:build",
 			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/linked-orders-for-woocommerce vendor/bin/phpunit --testsuite=Integration --group=multisite",
 			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/internal-comments vendor/bin/phpunit --testsuite=Integration --group=multisite",
-			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/locked-payment-methods-for-woocommerce vendor/bin/phpunit --testsuite=Integration --group=multisite"
+			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/locked-payment-methods-for-woocommerce vendor/bin/phpunit --testsuite=Integration --group=multisite",
+			"node_modules/.bin/wp-env --config .wp-env.multisite.json run cli --env-cwd=wp-content/plugins/quote-requests-for-woocommerce vendor/bin/phpunit --testsuite=Integration --group=multisite"
 		],
 		"test:integration:multisite:ci": [
 			"Composer\\Config::disableProcessTimeout",
@@ -85,40 +87,47 @@
 		"plugins:packages-install": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce packages-install",
 			"@composer --working-dir=plugins/internal-comments packages-install",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce packages-install"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce packages-install",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce packages-install"
 		],
 		"plugins:packages-update": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce packages-update",
 			"@composer --working-dir=plugins/internal-comments packages-update",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce packages-update"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce packages-update",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce packages-update"
 		],
 
 		"plugins:lint:php": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce lint:php",
 			"@composer --working-dir=plugins/internal-comments lint:php",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce lint:php"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce lint:php",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce lint:php"
 		],
 
 		"plugins:test": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce test",
 			"@composer --working-dir=plugins/internal-comments test",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce test"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce test",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce test"
 		],
 		"plugins:test:unit": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce test:unit",
 			"@composer --working-dir=plugins/internal-comments test:unit",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce test:unit"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce test:unit",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce test:unit"
 		],
 		"plugins:test:integration": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce test:integration",
 			"@composer --working-dir=plugins/internal-comments test:integration",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce test:integration"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce test:integration",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce test:integration"
 		],
 
 		"plugins:quality-check": [
 			"@composer --working-dir=plugins/linked-orders-for-woocommerce quality-check",
 			"@composer --working-dir=plugins/internal-comments quality-check",
-			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce quality-check"
+			"@composer --working-dir=plugins/locked-payment-methods-for-woocommerce quality-check",
+			"@composer --working-dir=plugins/quote-requests-for-woocommerce quality-check"
 		]
 	},
 

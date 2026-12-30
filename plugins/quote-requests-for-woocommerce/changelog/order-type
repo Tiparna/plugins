@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Quotes are stored as orders of the type tiparna_shop_quote, where v1 used dws_shop_quote, existing quotes included, and Internal Comments' list of order types follows; the statuses keep their names.

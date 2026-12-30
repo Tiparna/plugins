@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Every change of a quote's status follows the same rules, whichever screen, job or plugin makes it: an accepted quote keeps its status, and only a quote that waits on the customer can be accepted, until its end date, be rejected or expire.
