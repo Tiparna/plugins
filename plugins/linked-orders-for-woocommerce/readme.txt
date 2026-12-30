@@ -60,10 +60,10 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 
 == Screenshots ==
 
-1. Plugin settings section within the WooCommerce settings.
-2. Example of how to visualize order depth on the orders list table.
-3. Example of how to visualize order relations on the edit order screen.
-4. Example of how to create a new linked child order from the orders list table.
+1. The plugin's settings, under WooCommerce → Settings → Advanced.
+2. The depth of each order in the orders list.
+3. An order's parent and children on its edit screen.
+4. Creating a linked child order from the orders list.
 
 == Upgrade Notice ==
 

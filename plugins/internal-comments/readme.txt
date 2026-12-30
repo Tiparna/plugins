@@ -73,10 +73,11 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 
 == Screenshots ==
 
-1. Plugin settings page.
-2. Example of how the meta box looks in the block editor.
-3. Example of how the meta box looks in the classic editor.
-4. Example of the posts list column.
+1. The settings page, with the post types that support internal comments.
+2. Internal comments in the block editor, with a reply and a private comment.
+3. Internal comments on a WooCommerce order.
+4. The number of internal comments in the posts list.
+5. The quick view of a post's internal comments, opened from the posts list.
 
 == Upgrade Notice ==
 

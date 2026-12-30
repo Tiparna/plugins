@@ -72,9 +72,10 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 
 == Screenshots ==
 
-1. Plugin settings section within the WooCommerce settings.
-2. Example of how to unlock payment methods for all users of given roles.
-3. Example of how to unlock payment methods for a specific user.
+1. The plugin's settings, under WooCommerce → Settings → Advanced.
+2. Unlocking payment methods for one customer, on their user profile.
+3. Unlocking payment methods for one unpaid order, on its edit screen.
+4. The payment methods unlocked for each user, and by what, in the users list.
 
 == Upgrade Notice ==
 
