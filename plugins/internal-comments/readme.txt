@@ -87,6 +87,10 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.6 - 2026-12-30
+#### Fixed
+- The comment bubble in the posts and orders lists changes color under the pointer and on keyboard focus, as WordPress's own does.
+
 ### 2.0.0-rc.5 - 2026-12-27
 #### Changed
 - A click on the comment bubble in the posts and orders lists opens the quick view, where 1.x linked the bubble to the post's comments on the Comments screen, a link the quick view holds.

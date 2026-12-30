@@ -85,6 +85,14 @@ Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.4, locked
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.3 - 2026-12-30
+#### Changed
+- The labels of the unlock strategies say what unlocks a payment method, such as "By user role", where they were names such as "User roles".
+- The Unlocked for column of the Users screen lists only the payment methods the user may pay with, grouped by what unlocks them, such as "By user role" or "Set on the user profile", and shows a dash for none.
+
+#### Fixed
+- The Users screen's filter by unlocked payment method sits level with the controls beside it, with a gap before it.
+
 ### 2.0.0-rc.2 - 2026-12-26
 #### Fixed
 - A role that another plugin gives the signed-in user at run time counts among the roles with full access to the locked payment methods.

@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-The comment bubble in the posts and orders lists changes color under the pointer and on keyboard focus, as WordPress's own does.

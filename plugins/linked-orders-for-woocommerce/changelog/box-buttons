@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-The buttons in the linked orders box keep a gap between them where another plugin adds its own.
