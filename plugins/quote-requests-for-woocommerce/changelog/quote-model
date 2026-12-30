@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-tiparna_qrwc_get_quote() returns a quote as a Tiparna_QRWC_Quote, a WC_Order whose can_change_status_to(), get_date() and set_date_expiring() answer for its statuses and dates, and the quote_requests_for_woocommerce/quote/can_change_status filter changes what may follow which status.
+Other plugins read a quote through tiparna_qrwc_get_quote(), change what may follow which status through the quote_requests_for_woocommerce/quote/can_change_status filter, and hear of each stored change on quote_requests_for_woocommerce/quote/status_changed.

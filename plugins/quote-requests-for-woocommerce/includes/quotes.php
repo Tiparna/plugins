@@ -8,12 +8,12 @@
  * @package Tiparna\QuoteRequests
  */
 
+use Tiparna\QuoteRequests\OrderType;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * Returns a quote, or null when the value names none or the plugin has not booted.
- *
- * A new quote is a new Tiparna_QRWC_Quote, which save() stores.
  *
  * @api
  *
@@ -25,10 +25,5 @@ defined( 'ABSPATH' ) || exit;
  * @return  Tiparna_QRWC_Quote|null
  */
 function tiparna_qrwc_get_quote( mixed $quote ): ?Tiparna_QRWC_Quote {
-	if ( false === $quote || 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) { // wc_get_order() reads the global post for false.
-		return null;
-	}
-
-	$quote = wc_get_order( $quote );
-	return $quote instanceof Tiparna_QRWC_Quote ? $quote : null;
+	return OrderType::get_quote( $quote );
 }

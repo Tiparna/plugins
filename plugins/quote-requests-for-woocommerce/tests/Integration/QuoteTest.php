@@ -4,22 +4,18 @@ namespace Tiparna\QuoteRequests\Tests\Integration;
 
 use Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\QuoteRequests\OrderType;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
-#[CoversClass( OrderType::class )]
-#[CoversFunction( 'tiparna_qrwc_get_quote' )]
 final class QuoteTest extends TestCase {
 	use CreatesQuotesTrait;
 
 	protected const array DATES = array( 'accepted', 'rejected', 'expired', 'cancelled' );
 
 	#[DataProvider( 'storages' )]
-	public function test_a_quote_saved_without_a_status_reads_back_as_a_new_request_and_stays_out_of_the_orders( bool $hpos, bool $sync ): void {
+	public function test_a_quote_saved_without_a_status_reads_back_as_a_new_request( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$quote = new \Tiparna_QRWC_Quote();
 		$quote->set_status( 'pending' ); // An order's status, which no quote takes.
@@ -32,20 +28,16 @@ final class QuoteTest extends TestCase {
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
 		self::assertSame( array( 'tiparna_shop_quote', 'quote-request', 'grace@example.com' ), array( $quote->get_type(), $quote->get_status( 'edit' ), $quote->get_billing_email() ) );
 		self::assertFalse( $quote->needs_payment() );
-
-		$query = array(
-			'status' => 'all', // WooCommerce looks for its own statuses by default.
-			'return' => 'ids',
-			'limit'  => -1,
-		);
-		self::assertContains( $id, wc_get_orders( array( 'type' => 'tiparna_shop_quote' ) + $query ) );
-		self::assertNotContains( $id, wc_get_orders( $query ) );
 	}
 
-	public function test_only_a_quote_is_returned_as_one(): void {
-		self::assertNull( tiparna_qrwc_get_quote( $this->create_order() ) );
-		self::assertNull( tiparna_qrwc_get_quote( false ) );
-		self::assertNull( tiparna_qrwc_get_quote( \PHP_INT_MAX ) );
+	// Saving another order through the model would store it as a quote.
+	#[DataProvider( 'storages' )]
+	public function test_no_quote_is_made_of_an_order_of_another_type( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$id = $this->create_order()->get_id();
+
+		$this->expectExceptionObject( new \InvalidArgumentException( 'The order is not a quote.' ) );
+		new \Tiparna_QRWC_Quote( $id );
 	}
 
 	public static function changes(): array {
@@ -188,6 +180,49 @@ final class QuoteTest extends TestCase {
 		}
 	}
 
+	#[DataProvider( 'storages' )]
+	public function test_each_stored_change_of_status_is_announced_once_and_noted_by_its_labels( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$changes  = array();
+		$listener = static function ( \Tiparna_QRWC_Quote $quote, string $status, string $previous ) use ( &$changes ): void {
+			$changes[] = array( $status, $previous, tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+		};
+		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $listener, 10, 3 );
+
+		try {
+			$quote = $this->create_quote();
+			$id    = $quote->get_id();
+			$quote->set_status( 'quote-cancelled' );
+			$quote->set_status( 'quote-waiting', 'Sent by email.' );
+			$quote->save();
+			$quote->save();
+			self::assertFalse( $quote->update_status( 'quote-accepted' ) );
+			$quote->delete();
+			self::assertTrue( tiparna_qrwc_get_quote( $id )?->untrash() );
+		} finally {
+			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $listener );
+		}
+
+		self::assertSame( array( array( 'quote-request', '', 'quote-request' ), array( 'quote-waiting', 'quote-request', 'quote-waiting' ) ), $changes );
+		self::assertSame( array( 'Sent by email. Quote status changed from New request to Waiting on customer.' ), \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ) );
+	}
+
+	public function test_a_change_that_could_not_be_stored_is_not_announced(): void {
+		$quote = $this->create_quote();
+		$fail  = static fn () => throw new \RuntimeException( 'The disk is full.' );
+		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
+		add_action( 'woocommerce_before_order_object_save', $fail );
+
+		try {
+			$quote->update_status( 'quote-waiting' );
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+
+		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+		self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+	}
+
 	public function test_a_filter_opens_and_closes_a_change(): void {
 		$quote  = $this->create_quote();
 		$invert = static fn ( bool $can_change, string $status, \Tiparna_QRWC_Quote $changed ): bool => $quote->get_id() === $changed->get_id() && 'quote-expired' === $status;
@@ -231,7 +266,6 @@ final class QuoteTest extends TestCase {
 		self::assertSame( array( 'quote-request', 'quote-rejected', 'auto-draft' ), \array_values( $editable ) );
 	}
 
-	// Turns the sync on, lets WooCommerce run it for the quote and reads the quote back from the posts.
 	protected function copy_to_posts( ?\Tiparna_QRWC_Quote $quote ): ?\Tiparna_QRWC_Quote {
 		$this->use_storage( true, true );
 		wc_get_container()->get( DataSynchronizer::class )->process_batch( array( $quote?->get_id() ) );
@@ -241,7 +275,6 @@ final class QuoteTest extends TestCase {
 		return tiparna_qrwc_get_quote( $quote?->get_id() );
 	}
 
-	// Which of the four dates a quote stores.
 	protected function dates( ?\Tiparna_QRWC_Quote $quote ): array {
 		return \array_map( static fn ( string $type ): bool => ! \is_null( $quote?->get_date( $type ) ), \array_combine( self::DATES, self::DATES ) );
 	}

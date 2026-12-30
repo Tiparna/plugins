@@ -25,6 +25,66 @@ final class OrderType implements ComponentInterface {
 	 */
 	public const string NAME = 'tiparna_shop_quote';
 
+	/**
+	 * The status of a quote that staff have yet to answer.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string STATUS_REQUEST = 'quote-request';
+
+	/**
+	 * The status of a quote that waits on the customer, who can accept or reject it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string STATUS_WAITING = 'quote-waiting';
+
+	/**
+	 * The status of a quote whose end date passed without an answer.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string STATUS_EXPIRED = 'quote-expired';
+
+	/**
+	 * The status of a quote the customer turned down.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string STATUS_REJECTED = 'quote-rejected';
+
+	/**
+	 * The status of a quote the customer accepted, which it keeps.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string STATUS_ACCEPTED = 'quote-accepted';
+
+	/**
+	 * The status of a quote that staff or the customer called off.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string STATUS_CANCELLED = 'quote-cancelled';
+
 	// endregion
 
 	// region INHERITED METHODS
@@ -45,6 +105,25 @@ final class OrderType implements ComponentInterface {
 	// endregion
 
 	// region METHODS
+
+	/**
+	 * Returns a quote, or null when there is none or the plugin has not booted.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   mixed $quote The quote, its post or its id.
+	 *
+	 * @return  \Tiparna_QRWC_Quote|null
+	 */
+	public static function get_quote( mixed $quote ): ?\Tiparna_QRWC_Quote {
+		if ( false === $quote || 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) { // wc_get_order() reads the global post for false.
+			return null;
+		}
+
+		$quote = wc_get_order( $quote );
+		return $quote instanceof \Tiparna_QRWC_Quote ? $quote : null;
+	}
 
 	/**
 	 * Returns the label of each status a quote can have, by the status with its 'wc-' prefix.
@@ -68,12 +147,12 @@ final class OrderType implements ComponentInterface {
 		return apply_filters(
 			'quote_requests_for_woocommerce/quote/statuses',
 			array(
-				'wc-quote-request'   => _x( 'New request', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-quote-waiting'   => _x( 'Waiting on customer', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-quote-expired'   => _x( 'Expired', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-quote-rejected'  => _x( 'Rejected by customer', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-quote-accepted'  => _x( 'Accepted by customer', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-quote-cancelled' => _x( 'Cancelled', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-' . self::STATUS_REQUEST   => _x( 'New request', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-' . self::STATUS_WAITING   => _x( 'Waiting on customer', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-' . self::STATUS_EXPIRED   => _x( 'Expired', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-' . self::STATUS_REJECTED  => _x( 'Rejected by customer', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-' . self::STATUS_ACCEPTED  => _x( 'Accepted by customer', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-' . self::STATUS_CANCELLED => _x( 'Cancelled', 'quote status', 'quote-requests-for-woocommerce' ),
 			)
 		);
 	}
