@@ -5,7 +5,7 @@
  * Plugin Name:          Internal Comments
  * Plugin URI:           https://github.com/tiparna/internal-comments
  * Description:          Lets the people who run a site leave comments that only they can read on its posts, orders and other content.
- * Version:              2.0.0
+ * Version:              2.0.1
  * Requires at least:    7.2
  * Requires PHP:         8.5
  * WC requires at least: 11.4

@@ -6,6 +6,10 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 
 <!-- Start changelog -->
 
+## 2.0.1 - 2026-12-30
+### Changed
+- The plugin's description covers every type of content that internal comments work on, not posts, pages, products and orders alone.
+
 ## 2.0.0 - 2026-12-30
 ### Added
 - A quick view of a post's internal comments from its row in the posts list, in a native popover, which a click inside never passes to WooCommerce's clickable order rows.

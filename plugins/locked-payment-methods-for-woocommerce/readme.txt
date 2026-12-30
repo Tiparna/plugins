@@ -2,7 +2,7 @@
 Contributors: tiparna
 Tags: payment methods, woocommerce, checkout, manual permission
 Tested up to: 7.2
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
@@ -85,6 +85,10 @@ Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.4, locked
 == Changelog ==
 
 <!-- Start changelog -->
+
+### 2.0.1 - 2026-12-30
+#### Changed
+- The Unlocked for column of the Users screen names the plugin that unlocks a payment method, as "Via Groups" or "Via WooCommerce Memberships".
 
 ### 2.0.0 - 2026-12-30
 #### Added
