@@ -2,7 +2,7 @@
 Contributors: tiparna
 Tags: linked orders, woocommerce
 Tested up to: 7.2
-Stable tag: 1.2.2
+Stable tag: 2.0.0
 Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
@@ -74,15 +74,7 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the
 
 <!-- Start changelog -->
 
-### 2.0.0-rc.3 - 2026-12-30
-#### Fixed
-- The buttons in the linked orders box keep a gap between them where another plugin adds its own.
-
-### 2.0.0-rc.2 - 2026-12-26
-#### Fixed
-- Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.
-
-### 2.0.0-rc.1 - 2026-12-25
+### 2.0.0 - 2026-12-30
 #### Added
 - An order type can word its add-child button and row action through the linked_orders_for_woocommerce_add_new_child label, such as "Add new child quote", and the orders list and notices name an order's type only where it starts a sentence.
 - The linked_orders_for_woocommerce/link/created and linked_orders_for_woocommerce/link/removed actions fire with the parent's and the child's ids once a link is stored or removed, a link removed because its parent is deleted for good included.

@@ -2,7 +2,7 @@
 Contributors: tiparna
 Tags: internal comments, private comments
 Tested up to: 7.2
-Stable tag: 1.2.4
+Stable tag: 2.0.0
 Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
@@ -88,32 +88,7 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 
 <!-- Start changelog -->
 
-### 2.0.0-rc.6 - 2026-12-30
-#### Fixed
-- The comment bubble in the posts and orders lists changes color under the pointer and on keyboard focus, as WordPress's own does.
-
-### 2.0.0-rc.5 - 2026-12-27
-#### Changed
-- A click on the comment bubble in the posts and orders lists opens the quick view, where 1.x linked the bubble to the post's comments on the Comments screen, a link the quick view holds.
-
-#### Fixed
-- The Internal Comments column has a width of its own, without which WooCommerce's products list left it none.
-- The quick view has a header with the post's title and the close button, which covered the first comment in 2.0.0's earlier prereleases.
-- The quick view loads the comments of a post whose row Quick Edit has replaced.
-
-### 2.0.0-rc.4 - 2026-12-27
-#### Fixed
-- The column of the posts and orders lists shows its count in WordPress's comment bubble, as in 1.x, where 2.0.0's earlier prereleases showed a bare number.
-
-### 2.0.0-rc.3 - 2026-12-26
-#### Fixed
-- On a site with WooCommerce, the Internal Comments view of the Comments screen lists the internal comments on products, which its counts already included. The plugin now filters comments_list_table_query_args at priority 20, where it was 10.
-
-### 2.0.0-rc.2 - 2026-12-26
-#### Fixed
-- Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.
-
-### 2.0.0-rc.1 - 2026-12-25
+### 2.0.0 - 2026-12-30
 #### Added
 - A quick view of a post's internal comments from its row in the posts list, in a native popover, which a click inside never passes to WooCommerce's clickable order rows.
 - Each change to an internal comment's text is recorded and listed on its edit screen, which also lets its author change whether it is private, and Tiparna_IC_Comment::get_revisions() lists the earlier texts.
@@ -127,6 +102,7 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 - Works with WooCommerce's order tables as well as with orders stored as posts, with or without the sync between them: the meta box on the order screen and the column and quick view in the orders list.
 
 #### Changed
+- A click on the comment bubble in the posts and orders lists opens the quick view, where 1.x linked the bubble to the post's comments on the Comments screen, a link the quick view holds.
 - A comment can be made private only before anyone replies to it; once replied to, a private comment can still be made public.
 - A comment marked private where the site no longer allows private comments is refused with a message instead of posted for everyone who can see internal comments.
 - A field an extension adds through a settings group's get_group_fields filter stores in the option tiparna_ic_{group}_{id}, where the update copies its value, and names its control with a type or a render callable, where v1 called its callback, and its title as text.
@@ -185,12 +161,14 @@ Requires PHP 8.5 and WordPress 7.2. dws becomes tiparna in the comment type (tip
 - Backslashes in a new internal comment are kept.
 - Clearing every post type on the settings page saves an empty selection, where v1 kept the previous one.
 - Editing another user's internal comment also needs the capability to see internal comments, since the edit form starts from its text.
+- On a site with WooCommerce, the Internal Comments view of the Comments screen lists the internal comments on products.
 - On phones the posts list's column shows its count once.
 - On the Comments screen the type dropdown offers Internal Comments, the menu marks the Internal Comments view as current, and an order's row names it by its number, without a View link to a front end orders lack.
 - Posting or editing an internal comment longer than WordPress stores is refused with a message, instead of storing it cut short or recording a revision of an edit that then fails.
 - The comment edit screen hides WordPress's parent control for an internal comment, whose every choice saving refuses.
 - The Comments screen's general views, Trash included, neither list nor count internal comments, which their own view counts under All, Mine and Trash, without the Pending, Approved and Spam links they never reach.
 - The Comments screen shows internal comments only to users who may list them, each only where its reader may see it, and no longer offers to reply to, quick edit, approve or mark spam one.
+- The Internal Comments column has a width of its own, without which WooCommerce's products list left it none.
 - The meta box, the posts list's column and its quick view show only to users who may see internal comments, as in 1.x.
 - The meta box runs one request at a time, so a repeated Ctrl+Enter never posts twice and Escape keeps a form whose request is pending.
 - The meta box speaks its outcomes through WordPress's announcer, shows a reply's or an edit's error inside its form, tied to its field, and names each comment's author and time in its actions.
