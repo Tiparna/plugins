@@ -35,62 +35,17 @@ final class Migrations {
 	 */
 	public static function get_steps(): array {
 		return array(
-			self::rename_v1_order_type( ... ),
 			self::copy_v1_settings( ... ),
-			self::rename_v1_product_fields( ... ),
 			self::add_settings( ... ),
+			self::rename_v1_order_type( ... ),
+			self::rename_v1_order_type_in_internal_comments( ... ),
+			self::rename_v1_product_fields( ... ),
 		);
 	}
 
 	// endregion
 
 	// region HELPERS
-
-	/**
-	 * Moves v1's quotes to the plugin's order type in both order storages, which WooCommerce can keep in step with each other, and renames the type where Internal Comments lists the order types it works on.
-	 *
-	 * It changes the rows themselves, so no quote is saved, which would change its modification date and run its save hooks.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @global  \wpdb $wpdb The WordPress database connection.
-	 *
-	 * @throws  \RuntimeException Thrown when a query fails or Internal Comments' list could not be stored.
-	 *
-	 * @return  void
-	 */
-	protected static function rename_v1_order_type(): void {
-		global $wpdb;
-
-		$queries = array(
-			$wpdb->posts               => "UPDATE %i SET post_type = 'tiparna_shop_quote' WHERE post_type = 'dws_shop_quote'",
-			"{$wpdb->prefix}wc_orders" => "UPDATE %i SET type = 'tiparna_shop_quote' WHERE type = 'dws_shop_quote'",
-		);
-		foreach ( $queries as $table => $query ) {
-			$wpdb->flush();
-			$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
-			if ( ! \is_null( $listed ) ) { // Its letters can differ in case from the prefix's, since some servers store table names in lower case.
-				$wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
-			}
-
-			if ( '' !== $wpdb->last_error ) {
-				throw new \RuntimeException( "v1's quotes in the table $table could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
-		}
-
-		// WooCommerce caches orders in several groups of its own, some for as long as the cache lives, so the whole cache goes, as in WordPress's own database upgrades, even where an earlier run that failed renamed every row.
-		wp_cache_flush();
-
-		// Internal Comments copies its v1 row into its present one when it is updated itself, which can be before or after this plugin.
-		foreach ( array( 'tiparna_ic_post_types', 'dws-internal-comments_general' ) as $key ) {
-			$stored  = get_option( $key );
-			$renamed = map_deep( $stored, static fn ( mixed $value ): mixed => 'dws_shop_quote' === $value ? 'tiparna_shop_quote' : $value );
-			if ( $stored !== $renamed && ! update_option( $key, $renamed ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
-		}
-	}
 
 	/**
 	 * Copies v1's settings and email settings to the plugin's own options on a site v1 ran on, where the site has not stored them yet, and leaves v1's rows in place until the plugin is uninstalled.
@@ -154,6 +109,79 @@ final class Migrations {
 	}
 
 	/**
+	 * Stores the default of each setting a site has not stored.
+	 *
+	 * Each release that adds settings lists this step again, so that existing sites store the new defaults.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @throws  \RuntimeException Thrown when a default could not be stored.
+	 *
+	 * @return  void
+	 */
+	protected static function add_settings(): void {
+		self::add_missing_options( Options::get_defaults() );
+	}
+
+	/**
+	 * Moves v1's quotes to the plugin's order type in both order storages, which WooCommerce can keep in step with each other.
+	 *
+	 * It changes the rows themselves, so no quote is saved, which would change its modification date and run its save hooks.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @throws  \RuntimeException Thrown when a query fails.
+	 *
+	 * @return  void
+	 */
+	protected static function rename_v1_order_type(): void {
+		global $wpdb;
+
+		$queries = array(
+			$wpdb->posts               => "UPDATE %i SET post_type = 'tiparna_shop_quote' WHERE post_type = 'dws_shop_quote'",
+			"{$wpdb->prefix}wc_orders" => "UPDATE %i SET type = 'tiparna_shop_quote' WHERE type = 'dws_shop_quote'",
+		);
+		foreach ( $queries as $table => $query ) {
+			$wpdb->flush();
+			$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
+			if ( ! \is_null( $listed ) ) { // Its letters can differ in case from the prefix's, since some servers store table names in lower case.
+				$wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
+			}
+
+			if ( '' !== $wpdb->last_error ) {
+				throw new \RuntimeException( "v1's quotes in the table $table could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
+
+		// WooCommerce caches orders in several groups of its own, some for as long as the cache lives, so the whole cache goes, even where an earlier run that failed renamed every row.
+		wp_cache_flush();
+	}
+
+	/**
+	 * Renames the quotes' order type in the types Internal Comments works on, in its present option and in v1's, which it copies when it is updated itself, before or after this plugin.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @throws  \RuntimeException Thrown when an option could not be stored.
+	 *
+	 * @return  void
+	 */
+	protected static function rename_v1_order_type_in_internal_comments(): void {
+		foreach ( array( 'tiparna_ic_post_types', 'dws-internal-comments_general' ) as $key ) {
+			$stored  = get_option( $key );
+			$renamed = map_deep( $stored, static fn ( mixed $value ): mixed => 'dws_shop_quote' === $value ? 'tiparna_shop_quote' : $value );
+			if ( $stored !== $renamed && ! update_option( $key, $renamed ) ) {
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
+	}
+
+	/**
 	 * Renames v1's product fields, where v1's value for following the setting becomes no row.
 	 *
 	 * @since   2.0.0
@@ -181,22 +209,6 @@ final class Migrations {
 		}
 
 		wp_cache_flush(); // The products' meta is cached under each product's id and in WooCommerce's own groups.
-	}
-
-	/**
-	 * Stores the default of each setting a site has not stored.
-	 *
-	 * Each release that adds settings lists this step again, so that existing sites store the new defaults.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @throws  \RuntimeException Thrown when a default could not be stored.
-	 *
-	 * @return  void
-	 */
-	protected static function add_settings(): void {
-		self::add_missing_options( Options::get_defaults() );
 	}
 
 	/**

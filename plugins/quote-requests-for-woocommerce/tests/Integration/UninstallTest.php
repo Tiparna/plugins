@@ -10,7 +10,6 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
-use Tiparna\QuoteRequests\QuoteDeletion;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
@@ -87,7 +86,6 @@ final class UninstallTest extends TestCase {
 		}
 	}
 
-	// The rows a shop had after v1.0.4 stored its settings, emails and product fields.
 	#[RunInSeparateProcess]
 	public function test_a_consenting_uninstall_removes_the_rows_v1_left(): void {
 		$options = array(
@@ -106,6 +104,7 @@ final class UninstallTest extends TestCase {
 		foreach ( $options as $option ) {
 			update_option( $option, 'seeded' );
 		}
+
 		update_user_meta( self::USER, '_quote_requests_for_woocommerce_admin_notices', array( 'seeded' ) );
 		$post_id = wp_insert_post( array( 'post_title' => 'Seeded' ) );
 		update_post_meta( $post_id, '_dws-qrwc_general_is-valid-product', 'yes' );
@@ -178,13 +177,51 @@ final class UninstallTest extends TestCase {
 			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}woocommerce_order_itemmeta meta LEFT JOIN {$wpdb->prefix}woocommerce_order_items item ON item.order_item_id = meta.order_item_id WHERE meta.meta_key = 'seeded' AND item.order_item_id IS NULL" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Finds rows no API reaches.
 		} finally {
 			wp_delete_post( $product_id, true );
+			$wpdb->query( $wpdb->prepare( "UPDATE $wpdb->posts SET post_type = 'tiparna_shop_quote' WHERE ID = %d", $rows['posts'][0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WooCommerce deletes only the orders of a type it knows.
+			wp_cache_flush();
+			foreach ( $rows as $storage => list( $quote_id, , $order_id ) ) {
+				$this->use_storage( ...self::storages()[ $storage ] ); // An order is deleted from the storage it is loaded from.
+				foreach ( array( $quote_id, $order_id ) as $id ) {
+					$order = wc_get_order( $id );
+					if ( $order instanceof \WC_Order ) {
+						$order->delete( true );
+					}
+				}
+			}
+
+			$this->restore_storage();
+			self::restore_a_new_sites_data();
+		}
+	}
+
+	public static function refusals(): array {
+		return array(
+			'the-stored-setting-refuses'    => array( 'no' ),
+			'the-site-never-ran-the-update' => array( false ), // The update copies v1's consent with the other settings.
+		);
+	}
+
+	#[DataProvider( 'refusals' )]
+	#[RunInSeparateProcess]
+	public function test_an_uninstall_keeps_the_settings_without_the_plugins_own_consent_whatever_v1s_row_holds( string|false $setting ): void {
+		false === $setting ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $setting );
+		update_option( 'dws-qrwc_plugin_remove-data-uninstall', 'yes' );
+
+		try {
+			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_QRWC_FILE ) ) );
+			wp_cache_flush();
+
+			self::assertSame( $setting, get_option( Options::DELETE_DATA ) );
+			self::assertSame( 'yes', get_option( 'dws-qrwc_plugin_remove-data-uninstall' ) );
+		} finally {
+			delete_option( 'dws-qrwc_plugin_remove-data-uninstall' );
 			self::restore_a_new_sites_data();
 		}
 	}
 
 	// WooCommerce drops its tables when it is uninstalled with a constant of its own, so they can be gone before the plugin is uninstalled.
 	#[RunInSeparateProcess]
-	public function test_the_quotes_deletion_passes_over_the_tables_woocommerce_dropped(): void {
+	public function test_an_uninstall_passes_over_the_tables_woocommerce_dropped(): void {
 		global $wpdb;
 		$this->use_storage( true, true );
 		$quote_id = $this->create_quote()->get_id();
@@ -194,14 +231,16 @@ final class UninstallTest extends TestCase {
 		add_filter( 'query', $hide );
 
 		try {
-			QuoteDeletion::run();
-		} finally {
+			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_QRWC_FILE ) ) );
 			remove_filter( 'query', $hide );
 			wp_cache_flush();
-		}
 
-		self::assertNull( get_post( $quote_id ) );
-		self::assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders WHERE id = %d", $quote_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads a table the deletion was told is gone.
+			self::assertNull( get_post( $quote_id ) );
+			self::assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders WHERE id = %d", $quote_id ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads a table the deletion was told is gone.
+		} finally {
+			remove_filter( 'query', $hide );
+			self::restore_a_new_sites_data();
+		}
 	}
 
 	#[RunInSeparateProcess]
@@ -249,7 +288,6 @@ final class UninstallTest extends TestCase {
 		}
 	}
 
-	// The rows of an order or a quote in every table of both storages.
 	protected function count_rows( int $id ): int {
 		global $wpdb;
 		$columns = array(

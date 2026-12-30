@@ -7,9 +7,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Settings\Forms;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Lists the plugin's stored settings by the type each reads as, and reads them.
- *
- * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
+ * Lists the plugin's stored settings by the type each reads as.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -74,7 +72,7 @@ final class Options {
 	}
 
 	/**
-	 * Returns a setting's field with its default from the list.
+	 * Returns a setting's field with the default the list holds.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

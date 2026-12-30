@@ -56,8 +56,8 @@ final class Plugin {
 	public const array COMPONENTS = array(
 		Scheduler::class,
 		AdminNotices::class,
-		OrderType::class,
 		Settings::class,
+		OrderType::class,
 	);
 
 	/**
@@ -68,11 +68,11 @@ final class Plugin {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site_prefixes: list<non-empty-string>, user_meta_global: list<non-empty-string>, user_meta_global_prefixes: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_global: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
-		'option_prefixes'           => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'woocommerce_' . self::PREFIX . '_', 'dws-qrwc_' ),
-		'options'                   => array(
+		'option_prefixes'  => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'woocommerce_' . self::PREFIX . '_', 'dws-qrwc_' ),
+		'options'          => array(
 			'woocommerce_myaccount_quotes_endpoint',
 			'woocommerce_myaccount_view-quote_endpoint',
 			// v1's emails, by name, since other plugins share the start of their names.
@@ -86,11 +86,9 @@ final class Plugin {
 			'quote_requests_for_woocommerce_invalidation_suffix_key',
 			'_quote_requests_for_woocommerce_admin_notices',
 		),
-		'meta'                      => array( 'post' => array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), // By name, since quotes can store meta under the prefix and stay.
-		'meta_prefixes'             => array( 'post' => array( '_dws-qrwc_' ) ),
-		'user_meta_site_prefixes'   => array( self::PREFIX . '_' ),
-		'user_meta_global'          => array( '_quote_requests_for_woocommerce_admin_notices' ),
-		'user_meta_global_prefixes' => array( self::PREFIX . '_' ),
+		'meta'             => array( 'post' => array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), // By name, since quotes can store meta under the prefix and stay.
+		'meta_prefixes'    => array( 'post' => array( '_dws-qrwc_' ) ),
+		'user_meta_global' => array( '_quote_requests_for_woocommerce_admin_notices' ),
 	);
 
 	/**

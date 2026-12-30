@@ -62,7 +62,7 @@ final class QuoteDeletion {
 			return;
 		}
 
-		$is_type  = "IN ( 'tiparna_shop_quote', 'dws_shop_quote' )";
+		$is_type  = "IN ( '" . OrderType::NAME . "', 'dws_shop_quote' )";
 		$items    = "{$wpdb->prefix}woocommerce_order_items";
 		$storages = array(
 			$wpdb->posts               => array( 'ID', 'post_type' ),

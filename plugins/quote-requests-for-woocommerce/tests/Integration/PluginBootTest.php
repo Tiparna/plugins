@@ -69,6 +69,12 @@ final class PluginBootTest extends TestCase {
 		self::assertSame( '["blocked",3600]', $later['last'], $later['output'] );
 	}
 
+	public function test_the_plugin_declares_itself_compatible_with_woocommerces_order_tables(): void {
+		$plugins = \Automattic\WooCommerce\Utilities\FeaturesUtil::get_compatible_plugins_for_feature( 'custom_order_tables' );
+
+		self::assertContains( plugin_basename( TIPARNA_QRWC_FILE ), $plugins['compatible'] );
+	}
+
 	// WooCommerce fires before_woocommerce_init in releases older than FeaturesUtil, below the floor the boot checks after this file loads.
 	public function test_the_compatibility_declaration_ends_cleanly_without_features_util(): void {
 		$request = self::request( 'do_action( "before_woocommerce_init" ); echo "ended";', '--skip-plugins=woocommerce' );

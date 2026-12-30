@@ -20,13 +20,25 @@ Quotes work whether WooCommerce stores orders in its own order tables or as post
 
 == Installation ==
 
-This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower version, please update first.
+This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower version, please update first. After you made sure that you're running a supported version of WooCommerce, you may install `Quote Requests for WooCommerce` either manually or through your site's plugins page.
+
+### INSTALL FROM WITHIN WORDPRESS
 
 1. Visit the plugins page within your dashboard and select `Add New Plugin`.
 1. Search for `Quote Requests for WooCommerce` and click the `Install Now` button.
 1. Activate the plugin from within your `Plugins` page.
 
-The `Quotes` tab of the WooCommerce `Settings` page holds the plugin's settings.
+### INSTALL MANUALLY
+
+1. Download the plugin from https://wordpress.org/plugins/quote-requests-for-woocommerce/ and unzip the archive.
+1. Copy the unzipped `quote-requests-for-woocommerce` folder into your site's `wp-content/plugins` folder, through SFTP or your host's file manager.
+1. Activate the plugin through the `Plugins` menu in WordPress.
+
+### AFTER ACTIVATION
+
+If the minimum required version of WooCommerce is present, you will find a `Quotes` tab in the WooCommerce `Settings` page, which the plugin's `Settings` link on the `Plugins` page opens. There you will be able to:
+
+1. Choose whether to remove the plugin's settings when it is uninstalled.
 
 == Frequently Asked Questions ==
 

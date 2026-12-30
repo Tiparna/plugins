@@ -10,7 +10,7 @@ The entry file's headers state the floors: `Requires PHP`, `Requires at least` f
 
 ## Installation
 
-Install the plugin from the WordPress plugin directory under Plugins → Add New Plugin, where its later releases arrive too, then open the Quotes tab under WooCommerce → Settings. Each release also attaches `quote-requests-for-woocommerce.zip` to the repository's GitHub release.
+Install the plugin from the WordPress plugin directory under Plugins → Add New Plugin, where its later releases arrive too, then open the Quotes tab under WooCommerce → Settings, which the plugin's Settings link on the Plugins screen opens too. Each release also attaches `quote-requests-for-woocommerce.zip` to the repository's GitHub release.
 
 ## Extending
 
@@ -18,6 +18,7 @@ Other plugins integrate through the plugin's functions, its `Tiparna_QRWC_Quote`
 
 - `tiparna_qrwc_get_quote()` returns a quote by its id, its post or its order object as a `Tiparna_QRWC_Quote`, and null for anything else and until the plugin has booted. The model is a `WC_Order`, so WooCommerce's functions take it. `wc_get_orders()` finds quotes by the type `tiparna_shop_quote` and either the status `all` or statuses with their `wc-` prefix, such as `wc-quote-waiting`, since it looks for WooCommerce's own statuses by default.
 - The statuses are `quote-request`, `quote-waiting`, `quote-accepted`, `quote-rejected`, `quote-expired` and `quote-cancelled`, and the `quote_requests_for_woocommerce/quote/statuses` filter changes them. Only a quote that waits on the customer can be accepted, until its end date, be rejected or expire, and an accepted one keeps its status. `can_change_status_to()` answers for one quote, the `quote_requests_for_woocommerce/quote/can_change_status` filter changes its answer, and `update_status()` returns false where the quote refuses. An accepted quote names its order in the `_accepted_order_id` meta, which is stored first.
+- `quote_requests_for_woocommerce/quote/status_changed` fires with the quote, its status and the one before once a change is stored, whichever screen, job or plugin made it, with an empty text for the one before where the quote is new.
 - `get_date()` returns when a quote was accepted, rejected or cancelled, when it expired or when it ends, and `set_date_expiring()` sets the end date.
 - `tiparna_qrwc_get_plugin_slug()`, `tiparna_qrwc_get_plugin_name()` and `tiparna_qrwc_get_plugin_version()` read the plugin's header.
 - `quote_requests_for_woocommerce/boot/succeeded`, `quote_requests_for_woocommerce/boot/blocked` and `quote_requests_for_woocommerce/boot/failed` fire once the plugin's boot has an outcome.
