@@ -8,6 +8,7 @@
 		"wp-content/plugins/linked-orders-for-woocommerce": "./plugins/linked-orders-for-woocommerce",
 		"wp-content/plugins/internal-comments": "./plugins/internal-comments",
 		"wp-content/plugins/locked-payment-methods-for-woocommerce": "./plugins/locked-payment-methods-for-woocommerce",
+		"wp-content/plugins/quote-requests-for-woocommerce": "./plugins/quote-requests-for-woocommerce",
 		"wp-content/plugins/woocommerce": "./vendor/wp-plugin/woocommerce"
 	},
 	"config": {
@@ -17,6 +18,6 @@
 		"WP_ENVIRONMENT_TYPE": false
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp core update-db --network && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate woocommerce --network --context=cli && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos sync && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate linked-orders-for-woocommerce internal-comments locked-payment-methods-for-woocommerce --network --context=cli"
+		"afterStart": "node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp core update-db --network && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate woocommerce --network --context=cli && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos sync && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.multisite.json run cli wp plugin activate linked-orders-for-woocommerce internal-comments locked-payment-methods-for-woocommerce quote-requests-for-woocommerce --network --context=cli"
 	}
 }

@@ -10,6 +10,7 @@ body:
         - linked-orders-for-woocommerce
         - internal-comments
         - locked-payment-methods-for-woocommerce
+        - quote-requests-for-woocommerce
         - The monorepo's tooling (its Composer and npm scripts, wp-env and CI workflows)
         - Other or unsure
     validations:
