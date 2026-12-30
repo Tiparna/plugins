@@ -20,6 +20,7 @@ trait OrderStorageTrait {
 	}
 
 	protected function use_storage( bool $hpos, bool $sync ): void {
+		$this->restore_storage();
 		$this->storage_filters = array(
 			'pre_option_woocommerce_custom_orders_table_enabled'           => static fn (): string => $hpos ? 'yes' : 'no',
 			'pre_option_woocommerce_custom_orders_table_data_sync_enabled' => static fn (): string => $sync ? 'yes' : 'no',
@@ -49,7 +50,10 @@ trait OrderStorageTrait {
 		}
 
 		$this->orders = array();
+		$this->restore_storage();
+	}
 
+	protected function restore_storage(): void {
 		foreach ( $this->storage_filters as $hook => $filter ) {
 			remove_filter( $hook, $filter );
 		}

@@ -11,8 +11,21 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstall
 
 #[CoversNothing]
 final class FootprintTest extends TestCase {
-	// Prefix families a port keeps from its v1 names, which uninstall must still remove.
-	protected const array LEGACY_FAMILIES = array();
+	// The prefix families v1 used, which uninstall must still remove, and the names WooCommerce gives the settings of the plugin's emails and account pages.
+	protected const array LEGACY_FAMILIES = array(
+		'dws-qrwc_',
+		'_dws-qrwc_',
+		'quote_requests_for_woocommerce_',
+		'_quote_requests_for_woocommerce_',
+		'woocommerce_tiparna_qrwc_',
+		'woocommerce_myaccount_quotes_endpoint',
+		'woocommerce_myaccount_view-quote_endpoint',
+		'woocommerce_dws_new_quote_request_settings',
+		'woocommerce_dws_cancelled_quote_request_settings',
+		'woocommerce_dws_rejected_quote_settings',
+		'woocommerce_dws_customer_processing_quote_request_settings',
+		'woocommerce_dws_customer_waiting_quote_request_settings',
+	);
 
 	public function test_the_prefix_has_one_segment_after_tiparna_so_no_prefix_in_its_family_starts_with_another(): void {
 		self::assertMatchesRegularExpression( '/^tiparna_[a-z0-9]+$/', Plugin::PREFIX );

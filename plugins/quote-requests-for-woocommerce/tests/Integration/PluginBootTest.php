@@ -5,7 +5,6 @@ namespace Tiparna\QuoteRequests\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Tiparna\QuoteRequests\Greeting\GreetingFeature;
 use Tiparna\QuoteRequests\Migrations;
 use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\Recurrence;
@@ -19,11 +18,11 @@ final class PluginBootTest extends TestCase {
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
 
-	public function test_the_plugin_boots_and_skips_the_greeting_while_its_gate_is_off(): void {
+	public function test_the_plugin_boots_with_every_component(): void {
 		$plugin = tiparna_qrwc_plugin();
 
 		self::assertSame( 'succeeded', $plugin->boundary->status );
-		self::assertSame( array( GreetingFeature::class ), $plugin->kernel?->skipped );
+		self::assertSame( array(), $plugin->kernel?->skipped );
 	}
 
 	#[Group( 'changes-files' )]

@@ -11,7 +11,7 @@ use Tiparna\QuoteRequests\Options;
 final class MigrationsTest extends TestCase {
 	// The settings each seeding step adds, in the order Migrations::get_steps() lists the steps, to which a release that adds settings appends its own list.
 	protected const array SEEDED_SETTINGS = array(
-		array( 'tiparna_qrwc_delete_data', 'tiparna_qrwc_greeting', 'tiparna_qrwc_greeting_enabled', 'tiparna_qrwc_greeting_orders' ),
+		array( 'tiparna_qrwc_delete_data' ),
 	);
 
 	public function test_every_setting_belongs_to_a_seeding_step(): void {

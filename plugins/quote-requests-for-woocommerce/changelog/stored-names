@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The settings, product fields and email settings move to names that start with tiparna_qrwc_, with the values and v1's defaults a shop had, and v1's rows stay until the plugin is uninstalled.

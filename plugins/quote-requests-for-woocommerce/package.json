@@ -7,7 +7,7 @@
 		"type": "git",
 		"url": "git+https://github.com/tiparna/quote-requests-for-woocommerce.git"
 	},
-	"bugs": "https://github.com/tiparna/quote-requests-for-woocommerce/issues",
+	"bugs": "https://github.com/tiparna/plugins/issues",
 	"engines": {
 		"node": ">=26",
 		"npm": ">=12"
@@ -17,14 +17,8 @@
 		"@playwright/test": "^1.66.1",
 		"@tiparna/configs": "git+https://github.com/tiparna/configs.git#v2.1.0",
 		"@types/node": "^26.6.6",
-		"@types/react": "^19.3.4",
-		"@wordpress/block-editor": "^20.3.1",
-		"@wordpress/blocks": "^17.3.0",
-		"@wordpress/commands": "^2.3.0",
-		"@wordpress/data": "^11.3.0",
 		"@wordpress/e2e-test-utils-playwright": "^3.4.0",
 		"@wordpress/env": "^12.4.1",
-		"@wordpress/i18n": "^7.3.0",
 		"@wordpress/scripts": "^38.0.1",
 		"typescript": "^6.0.3"
 	},
@@ -55,21 +49,16 @@
 		"packages-update": "npm update",
 		"packages-update:wp": "wp-scripts packages-update",
 
-		"build": "npm run build:blocks && npm run build:assets",
-		"build:blocks": "wp-scripts build --webpack-src-dir=blocks/src --output-path=blocks/build --blocks-manifest",
-		"build:assets": "wp-scripts build editor=./assets/src/editor.ts greeting=./assets/src/greeting.scss --output-path=assets/build",
-		"start": "npm run start:blocks & blocks=$!; npm run start:assets & assets=$!; wait $blocks; status=$?; wait $assets && exit $status",
-		"start:blocks": "wp-scripts start --webpack-src-dir=blocks/src --output-path=blocks/build --blocks-manifest",
-		"start:assets": "wp-scripts start editor=./assets/src/editor.ts greeting=./assets/src/greeting.scss --output-path=assets/build",
+		"build": "exit 0",
 
 		"format": "npm run format:scripts && npm run format:styles",
-		"format:scripts": "wp-scripts format blocks/src assets/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
+		"format:scripts": "wp-scripts format tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
 		"format:styles": "npm run lint:styles -- --fix",
 		"format:all": "( composer format:php || [ $? -eq 1 ] ) && ( composer format:php:tests || [ $? -eq 1 ] ) && npm run format",
 
 		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
-		"lint:scripts": "wp-scripts lint-js blocks/src assets/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
-		"lint:styles": "wp-scripts lint-style 'blocks/src/**/*.scss' 'assets/src/**/*.scss'",
+		"lint:scripts": "wp-scripts lint-js tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
+		"lint:styles": "wp-scripts lint-style 'assets/src/**/*.scss' --allow-empty-input",
 		"lint:types": "tsc",
 		"lint:all": "composer lint:php && npm run lint",
 

@@ -8,7 +8,7 @@
 		]
 	},
 	"timeout": 180,
-	"bootstrap": "tests/Unit/bootstrap.php",
+	"bootstrap": "tests/infection-bootstrap.php",
 	"phpUnit": {
 		"configDir": "tests/Integration"
 	},

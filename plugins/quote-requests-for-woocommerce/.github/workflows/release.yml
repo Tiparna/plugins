@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The fill-in edits no workflow, so the slug comes from composer.json.
+      # The workflows read the slug the plugin declares, as the template's do, so a change to the template's applies here unedited.
       - name: Read the slug from composer.json
         id: slug
         run: |
@@ -51,5 +51,10 @@ jobs:
       wp-env-config-file: '.wp-env.tests.json'
       # Both parse every PHP file with php-parser 4, which stops at PHP 8.4 syntax such as protected(set).
       exclude-checks: 'prefixing,direct_file_access'
-      # A pull request, a dispatch on a branch or any tag on the template rehearses the release without publishing it.
-      publish: ${{ github.ref_type == 'tag' && !github.event.repository.is_template }}
+      wp-org: true
+      # A pull request or a dispatch on a branch rehearses the release without publishing it.
+      publish: ${{ github.ref_type == 'tag' }}
+    # The deploy reads both from this repository's wp-org-release environment, and a called workflow sees only the secrets its caller passes.
+    secrets:
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

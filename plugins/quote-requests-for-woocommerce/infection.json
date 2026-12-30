@@ -7,7 +7,7 @@
 			"models"
 		]
 	},
-	"bootstrap": "tests/Unit/bootstrap.php",
+	"bootstrap": "tests/infection-bootstrap.php",
 	"phpUnit": {
 		"configDir": "tests/Unit"
 	},

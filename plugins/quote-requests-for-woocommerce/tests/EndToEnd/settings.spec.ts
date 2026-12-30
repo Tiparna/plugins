@@ -20,64 +20,46 @@ const tabTo = async ( page: Page, target: Locator ): Promise< void > => {
 	throw new Error( 'Tab never reached the element.' );
 };
 
-const typeAndSave = async ( page: Page, value: string ): Promise< void > => {
-	await page.keyboard.press( 'ControlOrMeta+a' );
-	await page.keyboard.press( 'Backspace' );
-	await page.keyboard.type( value );
+const save = async ( page: Page ): Promise< void > => {
 	await tabTo( page, page.getByRole( 'button', { name: 'Save changes' } ) );
 	await page.keyboard.press( 'Enter' );
 	await page.waitForLoadState();
+	await expect( page.getByText( SAVED ) ).toBeVisible();
 };
 
 test.describe( 'Settings tab', () => {
 	let restoreOptions: () => void;
 
 	test.beforeAll( () => {
-		restoreOptions = keepOptions( { tiparna_qrwc_greeting_orders: '1' } );
-	} );
-
-	test.beforeEach( async ( { admin } ) => {
-		await admin.visitAdminPage(
-			'admin.php',
-			'page=wc-settings&tab=tiparna_qrwc'
-		);
+		restoreOptions = keepOptions( { tiparna_qrwc_delete_data: 'no' } );
 	} );
 
 	test.afterAll( () => restoreOptions() );
 
-	test( 'has no accessibility violations in its form', async ( { page } ) => {
+	test( 'saves the uninstall consent by keyboard, in a form without accessibility violations', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage(
+			'admin.php',
+			'page=wc-settings&tab=tiparna_qrwc'
+		);
+		const consent = page.getByRole( 'checkbox', {
+			name: "Delete the plugin's settings when it is uninstalled",
+		} );
+		await expect( consent ).not.toBeChecked();
+
+		await consent.focus();
+		await page.keyboard.press( 'Space' );
+		await save( page );
+		await expect( consent ).toBeChecked();
+		expect( cli( 'option', 'get', 'tiparna_qrwc_delete_data' ) ).toBe(
+			'yes'
+		);
+
 		const results = await new AxeBuilder( { page } )
 			.include( '#mainform' )
 			.analyze();
-
 		expect( results.violations ).toEqual( [] );
-	} );
-
-	test( 'saves the order threshold by keyboard, and an emptied one as the default its placeholder shows', async ( {
-		page,
-	} ) => {
-		const threshold = page.getByLabel( 'Orders before the greeting' );
-
-		await page.getByLabel( 'Message' ).focus();
-		await tabTo( page, threshold );
-		await typeAndSave( page, '3' );
-		await expect( page.getByText( SAVED ) ).toBeVisible();
-		await expect( threshold ).toHaveValue( '3' );
-
-		await threshold.focus();
-		await typeAndSave( page, '' );
-		await expect( page.getByText( SAVED ) ).toBeVisible();
-		await expect( threshold ).toHaveValue( '' );
-		await expect( threshold ).toHaveAttribute( 'placeholder', '1' );
-		expect(
-			cli(
-				'eval',
-				'var_export( get_option( "tiparna_qrwc_greeting_orders" ) );'
-			)
-		).toBe( "''" );
-		const emptied = await new AxeBuilder( { page } )
-			.include( '#mainform' )
-			.analyze();
-		expect( emptied.violations ).toEqual( [] );
 	} );
 } );

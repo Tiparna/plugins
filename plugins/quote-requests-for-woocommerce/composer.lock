@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "54f09b282151b5844770417b8272587b",
+    "content-hash": "c032fb406c5ed7e5e14bcf8a94ba242b",
     "packages": [],
     "packages-dev": [
         {
@@ -3411,6 +3411,47 @@
             ],
             "time": "2026-12-25T13:20:21+00:00",
             "published-time": "2026-12-25T13:22:23+00:00"
+        },
+        {
+            "name": "pronamic/changelog-md-to-wordpress-plugin-readme-txt",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/pronamic/pronamic-changelog-md-to-wordpress-plugin-readme-txt.git",
+                "reference": "9419cc48c0a348caeae74040c1c35e07535f63ed"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/pronamic/pronamic-changelog-md-to-wordpress-plugin-readme-txt/zipball/9419cc48c0a348caeae74040c1c35e07535f63ed",
+                "reference": "9419cc48c0a348caeae74040c1c35e07535f63ed",
+                "shasum": ""
+            },
+            "bin": [
+                "bin/pronamic-changelog-md-to-wordpress-plugin-readme-txt"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Pronamic\\ChangelogMdToWordPressPluginReadmeTxt\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Pronamic",
+                    "email": "info@pronamic.eu"
+                }
+            ],
+            "description": "Automates syncing of changelog entries from CHANGELOG.md to WordPress plugin readme.txt.",
+            "support": {
+                "issues": "https://github.com/pronamic/pronamic-changelog-md-to-wordpress-plugin-readme-txt/issues",
+                "source": "https://github.com/pronamic/pronamic-changelog-md-to-wordpress-plugin-readme-txt/tree/v1.0.0"
+            },
+            "time": "2024-10-01T13:41:34+00:00",
+            "published-time": "2024-10-02T09:31:51+00:00"
         },
         {
             "name": "psr/clock",

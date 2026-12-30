@@ -49,6 +49,7 @@
 		"php-di/php-di": "^7.1.1",
 		"php-stubs/woocommerce-stubs": "^11.4",
 		"phpunit/phpunit": "^13",
+		"pronamic/changelog-md-to-wordpress-plugin-readme-txt": "^1.0",
 		"tiparna/configs": "^2.0",
 		"tiparna/framework-bootstrap": "^2.0",
 		"tiparna/framework-core": "^2.0",
@@ -182,7 +183,10 @@
 
 		"changelog:add": "@php vendor/bin/changelogger add",
 		"changelog:validate": "@php vendor/bin/changelogger validate",
-		"changelog:write": "@php vendor/bin/changelogger write"
+		"changelog:write": [
+			"@php vendor/bin/changelogger write",
+			"@php vendor/bin/pronamic-changelog-md-to-wordpress-plugin-readme-txt"
+		]
 	},
 
 	"extra": {

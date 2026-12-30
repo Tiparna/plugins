@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The fill-in edits no workflow, so the slug comes from composer.json.
+      # The workflows read the slug the plugin declares, as the template's do, so a change to the template's applies here unedited.
       - name: Read the slug from composer.json
         id: slug
         run: |
@@ -58,3 +58,16 @@ jobs:
     with:
       php-versions: '["7.4"]'
       paths: ${{ format('["{0}.php", "uninstall.php"]', needs.slug.outputs.slug) }}
+
+  readme-lint:
+    name: readme.txt lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: thetwopct/wporg-plugin-readme-linter@1f869aba959265ecc90935b2380c6569d56646ac # v1.0.2
+        with:
+          path: readme.txt
+          fail-on: error

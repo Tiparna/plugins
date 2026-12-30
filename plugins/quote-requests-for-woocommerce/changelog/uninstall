@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Uninstalling keeps the quotes, as WooCommerce keeps its orders, and deletes the plugin's settings where the shop allows it on the settings tab; TIPARNA_QRWC_REMOVE_ALL_DATA, defined as true in wp-config.php, deletes the quotes too.

@@ -46,8 +46,9 @@ Before writing a test for a gap, make the change by hand and run both suites.
 
 ## Continuous integration
 
+These are the mirror's workflows, which run after the split, and the monorepo runs its own lanes on every pull request.
+
 - **Tests** runs Unit once, and Integration, its `multisite` group and the end-to-end suite once per WordPress branch, from the entry file's `Requires at least` up to the newest release, which WordPress's version API lists, so a new release joins without an edit. It runs Integration again behind Redis and behind SQLite on the newest WordPress, and Unit and Integration again on the newest PHP.
 - **Tests (nightly)** runs Integration, its `multisite` group and the end-to-end suite on WordPress trunk every day, outside pull requests.
-- **Release** builds the zip on every pull request as a tag would, runs Plugin Check and the archive checks, then activates the zip on a site and runs the end-to-end suite against it; it publishes only on a tag, and never on the template.
-- **Quality** runs PHPCS, PHPStan, the PHP 7.4 parse of the entry file and `uninstall.php`, the script, style and type lints, the `block.json` schema and the changelog fragments, and on the template it rehearses the fill-in at the longest prefix it accepts, then lints, unit-tests and builds the filled-in plugin.
-
+- **Release** builds the zip on a tag, runs Plugin Check and the archive checks, then activates the zip on a site and runs the end-to-end suite against it; the monorepo's Release Rehearsal does the same on every pull request without publishing.
+- **Quality** runs PHPCS, PHPStan, the PHP 7.4 parse of the entry file and `uninstall.php`, the script, style and type lints, the `block.json` schema, the `readme.txt` lint and the changelog fragments.

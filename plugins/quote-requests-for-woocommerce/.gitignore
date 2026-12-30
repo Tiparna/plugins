@@ -1,6 +1,4 @@
 vendor-prefixed
-blocks/build
-assets/build
 tests/.cache
 .wp-env*.override.json
 
@@ -46,7 +44,8 @@ composer.phar
 .LSOverride
 
 # Icon must end with two \r
-Icon
+Icon
+
 
 # Thumbnails
 ._*

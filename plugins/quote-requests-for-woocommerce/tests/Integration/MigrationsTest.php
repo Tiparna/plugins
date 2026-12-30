@@ -4,21 +4,79 @@ namespace Tiparna\QuoteRequests\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Migrations;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
+	use CreatesQuotesTrait;
 	use RestoresOptionsTrait;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
 
-	protected const array OPTIONS = array( 'tiparna_qrwc_greeting_enabled', 'tiparna_qrwc_greeting', 'tiparna_qrwc_greeting_orders', Options::DELETE_DATA );
+	protected const array OPTIONS = array( Options::DELETE_DATA, ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
+
+	// The options the second step writes, beside the uninstall consent.
+	protected const array COPIED = array(
+		'tiparna_qrwc_requests_enabled',
+		'tiparna_qrwc_requests_customers',
+		'tiparna_qrwc_requests_products',
+		'tiparna_qrwc_requests_terms_product_cat',
+		'tiparna_qrwc_requests_terms_product_tag',
+		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_linked_orders_link_quotes',
+		'tiparna_qrwc_linked_orders_quotes_as_children',
+		'tiparna_qrwc_price_disclaimer',
+		'tiparna_qrwc_request_button_text',
+		'tiparna_qrwc_removed_from_list_message',
+		'tiparna_qrwc_tracking_page',
+		'woocommerce_tiparna_qrwc_new_request_settings',
+		'woocommerce_tiparna_qrwc_cancelled_request_settings',
+		'woocommerce_tiparna_qrwc_declined_quote_settings',
+		'woocommerce_tiparna_qrwc_customer_request_received_settings',
+		'woocommerce_tiparna_qrwc_customer_quote_ready_settings',
+	);
+
+	protected const array V1 = array(
+		'dws-qrwc_requests_enabled',
+		'dws-qrwc_requests_valid-customers',
+		'dws-qrwc_requests_valid-products',
+		'dws-qrwc_requests_valid-products-categories',
+		'dws-qrwc_requests_valid-products-tags',
+		'dws-qrwc_requests_disable-shipping-fields',
+		'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking',
+		'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-as-order-children',
+		'dws-qrwc_plugin_remove-data-uninstall',
+		'dws-qrwc_request-messages_price-subject-to-change',
+		'dws-qrwc_request-lists_add-to-list-text',
+		'dws-qrwc_request-list-messages_removed-invalid-product-from-list',
+		'dws-qrwc_general_tracking-page',
+		'woocommerce_dws_new_quote_request_settings',
+		'woocommerce_dws_cancelled_quote_request_settings',
+		'woocommerce_dws_rejected_quote_settings',
+		'woocommerce_dws_customer_processing_quote_request_settings',
+		'woocommerce_dws_customer_waiting_quote_request_settings',
+	);
+
+	// What the second step stores on a site where v1 ran and nobody saved its settings.
+	protected const array V1_DEFAULTS = array(
+		'tiparna_qrwc_requests_enabled'                 => 'no',
+		'tiparna_qrwc_requests_customers'               => 'logged_in',
+		'tiparna_qrwc_requests_products'                => 'all',
+		'tiparna_qrwc_requests_terms_product_cat'       => array(),
+		'tiparna_qrwc_requests_terms_product_tag'       => array(),
+		'tiparna_qrwc_requests_ask_shipping_address'    => 'no',
+		'tiparna_qrwc_linked_orders_link_quotes'        => 'no',
+		'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
+		'tiparna_qrwc_delete_data'                      => 'no',
+	);
 
 	#[After]
 	protected function restore_the_revision(): void {
@@ -27,47 +85,310 @@ final class MigrationsTest extends TestCase {
 
 	// The runner's time budget lasts for its request, and this process's bootstrap spends it when it migrates a new site, so the row runs as a request of its own.
 	#[RunInSeparateProcess]
-	public function test_the_runner_brings_a_new_site_to_revision_one_with_every_default_autoloaded(): void {
+	public function test_the_runner_stores_only_the_defaults_on_a_new_site_and_autoloads_them(): void {
 		global $wpdb;
-		self::assertEqualsCanonicalizing( \array_keys( Options::get_defaults() ), self::OPTIONS, 'OPTIONS lists every setting in Options::SETTINGS.' );
-		foreach ( self::OPTIONS as $key ) {
-			delete_option( $key );
-		}
-
+		$this->delete_options();
 		update_option( self::REVISION, 0 );
 
 		tiparna_qrwc_plugin()->migrations?->run();
 
-		self::assertSame( 1, MigrationRunner::get_revision( self::REVISION ) );
-		foreach ( Options::get_defaults() as $key => $default ) {
-			self::assertSame( $default, get_option( $key ) );
-			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $key ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
+		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( self::REVISION ) );
+		self::assertSame( array( 'tiparna_qrwc_delete_data' => 'no' ), $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ) );
+		self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::DELETE_DATA ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
+	}
+
+	// WooCommerce stops running one of its statements between the two tables in the row that interrupts the step.
+	#[DataProvider( 'storages' )]
+	public function test_the_first_step_moves_v1s_quotes_unchanged_wherever_the_store_keeps_them( bool $hpos, bool $sync ): void {
+		global $wpdb;
+		$this->use_storage( $hpos, $sync );
+		$quotes = array();
+		foreach ( array( 'quote-request', 'quote-waiting', 'quote-accepted', 'quote-rejected', 'quote-expired', 'quote-cancelled' ) as $status ) {
+			$quote = $this->create_quote( $status );
+			$quote->add_order_note( 'Called the customer.' );
+			$quotes[ $quote->get_id() ] = $this->describe( $quote->get_id() );
+			self::assertSame( $status, $quotes[ $quote->get_id() ]['status'] );
+		}
+
+		$order = $this->create_order()->get_id();
+		$ids   = \implode( ',', \array_keys( $quotes ) );
+		$wpdb->query( "UPDATE $wpdb->posts SET post_type = 'dws_shop_quote' WHERE ID IN ( $ids ) AND post_type = 'tiparna_shop_quote'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Writes the rows as v1 left them.
+		$wpdb->query( "UPDATE {$wpdb->prefix}wc_orders SET type = 'dws_shop_quote' WHERE id IN ( $ids )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Writes the rows as v1 left them.
+		wp_cache_flush();
+		self::assertNull( tiparna_qrwc_get_quote( \array_key_first( $quotes ) ) );
+
+		$interrupt  = static fn ( string $query ): string => \str_starts_with( $query, "UPDATE `{$wpdb->prefix}wc_orders`" ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $interrupt );
+		try {
+			Migrations::get_steps()[0]();
+			self::fail( 'The step finished.' );
+		} catch ( \RuntimeException $exception ) {
+			self::assertSame( "v1's quotes in the table {$wpdb->prefix}wc_orders could not be renamed.", $exception->getMessage() );
+		} finally {
+			remove_filter( 'query', $interrupt );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		foreach ( array( 'the retry', 'a second run' ) as $run ) {
+			Migrations::get_steps()[0]();
+
+			self::assertSame( $quotes, \array_combine( \array_keys( $quotes ), \array_map( $this->describe( ... ), \array_keys( $quotes ) ) ), $run );
+			self::assertSame( 'shop_order', wc_get_order( $order )->get_type(), $run );
+			self::assertSame( '0', $wpdb->get_var( "SELECT ( SELECT COUNT(*) FROM $wpdb->posts WHERE post_type = 'dws_shop_quote' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders WHERE type = 'dws_shop_quote' )" ), $run ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads both storages, whichever WooCommerce reads.
 		}
 	}
 
-	public function test_the_first_step_keeps_the_values_a_site_stored(): void {
-		update_option( 'tiparna_qrwc_greeting_enabled', 'yes' );
-		update_option( 'tiparna_qrwc_greeting_orders', '5' );
+	public function test_the_first_step_passes_over_order_tables_a_site_does_not_have(): void {
+		global $wpdb;
+		$hide = static fn ( string $query ): string => \str_replace( "{$wpdb->prefix}wc_orders`", "{$wpdb->prefix}wc_missing`", \str_starts_with( $query, 'SHOW TABLES' ) && \str_contains( $query, 'orders' ) ? "SHOW TABLES LIKE 'missing'" : $query );
+		add_filter( 'query', $hide );
+
+		try {
+			Migrations::get_steps()[0]();
+		} finally {
+			remove_filter( 'query', $hide );
+		}
+
+		self::assertSame( '', $wpdb->last_error );
+	}
+
+	// Internal Comments copies its v1 row when its own update runs, which can be before or after this plugin's.
+	public function test_the_first_step_renames_the_type_in_internal_comments_lists(): void {
+		update_option( 'tiparna_ic_post_types', array( 'shop_order', 'dws_shop_quote' ) );
+		update_option(
+			'dws-internal-comments_general',
+			array(
+				'post-types'              => array( 'dws_shop_quote', 'page' ),
+				'enable-private-comments' => 'yes',
+			)
+		);
 
 		Migrations::get_steps()[0]();
 
-		self::assertSame( 'yes', get_option( 'tiparna_qrwc_greeting_enabled' ) );
-		self::assertSame( '5', get_option( 'tiparna_qrwc_greeting_orders' ) );
+		self::assertSame( array( 'shop_order', 'tiparna_shop_quote' ), get_option( 'tiparna_ic_post_types' ) );
+		self::assertSame(
+			array(
+				'post-types'              => array( 'tiparna_shop_quote', 'page' ),
+				'enable-private-comments' => 'yes',
+			),
+			get_option( 'dws-internal-comments_general' )
+		);
 	}
 
-	public function test_the_first_step_throws_when_a_default_cannot_be_stored(): void {
+	public static function v1_sites(): array {
+		return array(
+			'nothing-saved'     => array( array(), array() ),
+			'chosen-categories' => array(
+				array(
+					'dws-qrwc_requests_enabled'         => 'yes',
+					'dws-qrwc_requests_valid-customers' => 'logged-out',
+					'dws-qrwc_requests_valid-products'  => 'categories',
+					'dws-qrwc_requests_valid-products-categories' => array( '15', '16' ),
+					'dws-qrwc_requests_valid-products-tags' => array( '17' ), // Chosen once and out of use since.
+					'dws-qrwc_requests_disable-shipping-fields' => 'no',
+				),
+				array(
+					'tiparna_qrwc_requests_enabled'   => 'yes',
+					'tiparna_qrwc_requests_customers' => 'guests',
+					'tiparna_qrwc_requests_products'  => 'groups',
+					'tiparna_qrwc_requests_terms_product_cat' => array( 15, 16 ),
+					'tiparna_qrwc_requests_ask_shipping_address' => 'yes',
+				),
+			),
+			'chosen-tags'       => array(
+				array(
+					'dws-qrwc_requests_valid-customers' => 'all',
+					'dws-qrwc_requests_valid-products'  => 'tags',
+					'dws-qrwc_requests_valid-products-tags' => array( '17' ),
+				),
+				array(
+					'tiparna_qrwc_requests_customers' => 'all',
+					'tiparna_qrwc_requests_products'  => 'groups',
+					'tiparna_qrwc_requests_terms_product_tag' => array( 17 ),
+				),
+			),
+			'unknown-choices'   => array(
+				array(
+					'dws-qrwc_requests_valid-customers' => 'user-roles',
+					'dws-qrwc_requests_valid-products'  => 'callback',
+				),
+				array(
+					'tiparna_qrwc_requests_customers' => 'roles',
+					'tiparna_qrwc_requests_products'  => 'groups',
+				),
+			),
+			'everything-else'   => array(
+				array(
+					'dws-qrwc_requests_valid-products' => 'all',
+					'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking' => 'yes',
+					'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-as-order-children' => 'yes',
+					'dws-qrwc_plugin_remove-data-uninstall' => 'yes',
+					'dws-qrwc_request-messages_price-subject-to-change' => '<i>Not final</i>',
+					'dws-qrwc_request-lists_add-to-list-text' => 'Ask for a price',
+					'dws-qrwc_request-list-messages_removed-invalid-product-from-list' => '{product_name} is gone.',
+					'dws-qrwc_general_tracking-page'   => '42',
+				),
+				array(
+					'tiparna_qrwc_linked_orders_link_quotes' => 'yes',
+					'tiparna_qrwc_linked_orders_quotes_as_children' => 'yes',
+					'tiparna_qrwc_delete_data'         => 'yes',
+					'tiparna_qrwc_price_disclaimer'    => '<i>Not final</i>',
+					'tiparna_qrwc_request_button_text' => 'Ask for a price',
+					'tiparna_qrwc_removed_from_list_message' => '{product_name} is gone.',
+					'tiparna_qrwc_tracking_page'       => '42',
+				),
+			),
+		);
+	}
+
+	#[DataProvider( 'v1_sites' )]
+	public function test_the_second_step_copies_v1s_settings_with_v1s_defaults_and_keeps_v1s_rows( array $v1, array $expected ): void {
+		$this->delete_options();
+		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
+		foreach ( $v1 as $key => $value ) {
+			update_option( $key, $value );
+		}
+
+		Migrations::get_steps()[1]();
+
+		self::assertEquals( $expected + self::V1_DEFAULTS, $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ) );
+		self::assertEquals( $v1, $this->stored( self::V1 ) );
+	}
+
+	public function test_the_second_step_copies_each_emails_settings_without_the_one_no_quote_uses(): void {
+		$this->delete_options();
+		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
+		$emails = array(
+			'new_quote_request'                 => 'new_request',
+			'cancelled_quote_request'           => 'cancelled_request',
+			'rejected_quote'                    => 'declined_quote',
+			'customer_processing_quote_request' => 'customer_request_received',
+			'customer_waiting_quote_request'    => 'customer_quote_ready',
+		);
+		foreach ( \array_keys( $emails ) as $v1 ) {
+			update_option(
+				"woocommerce_dws_{$v1}_settings",
+				array(
+					'enabled'                => 'no',
+					'subject'                => "About $v1",
+					'send_on_unpaid_timeout' => 'yes',
+				)
+			);
+		}
+
+		Migrations::get_steps()[1]();
+
+		foreach ( $emails as $v1 => $email ) {
+			self::assertSame(
+				array(
+					'enabled' => 'no',
+					'subject' => "About $v1",
+				),
+				get_option( "woocommerce_tiparna_qrwc_{$email}_settings" )
+			);
+		}
+	}
+
+	public function test_the_settings_steps_keep_the_values_a_site_stored(): void {
+		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
+		update_option( 'dws-qrwc_requests_valid-customers', 'all' );
+		update_option( 'tiparna_qrwc_requests_customers', 'guests' );
+		update_option( Options::DELETE_DATA, 'yes' );
+
+		Migrations::get_steps()[1]();
+		Migrations::get_steps()[3]();
+
+		self::assertSame( 'guests', get_option( 'tiparna_qrwc_requests_customers' ) );
+		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
+	}
+
+	public function test_the_settings_steps_throw_when_an_option_cannot_be_stored(): void {
 		global $wpdb;
 		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_qrwc_missing" : $query;
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[0]();
+			Migrations::get_steps()[3]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
 		}
+	}
+
+	public function test_the_third_step_renames_v1s_product_fields_and_drops_those_that_follow_the_settings(): void {
+		$expected = array(
+			array( 'yes', 'guests', 'Ask for a price' ),
+			array( 'no', 'logged_in', '' ),
+			array( '', 'all', '' ),
+			array( '', 'roles', '' ),
+			array( '', '', '' ),
+		);
+		$ids      = array();
+		foreach ( array( array( 'yes', 'logged-out', 'Ask for a price' ), array( 'no', 'logged-in', '' ), array( 'global', 'all', '' ), array( 'global', 'user-roles', '' ), array( 'global', 'global', '' ) ) as $values ) {
+			$product = new \WC_Product_Simple();
+			foreach ( \array_combine( array( '_dws-qrwc_general_is-valid-product', '_dws-qrwc_general_valid-customers', '_dws-qrwc_ui_add-to-list-text' ), $values ) as $key => $value ) {
+				$product->update_meta_data( $key, $value );
+			}
+
+			$ids[] = $product->save();
+		}
+
+		try {
+			foreach ( array( 'the first run', 'a second run' ) as $run ) {
+				Migrations::get_steps()[2]();
+
+				$found = \array_map( static fn ( int $id ): array => \array_map( static fn ( string $key ): mixed => wc_get_product( $id )->get_meta( $key ), array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), $ids );
+				self::assertSame( $expected, $found, $run );
+				self::assertSame( array(), \array_filter( \array_keys( \array_merge( ...\array_map( get_post_meta( ... ), $ids ) ) ), static fn ( string $key ): bool => \str_contains( $key, 'dws' ) ), $run );
+			}
+		} finally {
+			foreach ( $ids as $id ) {
+				wp_delete_post( $id, true );
+			}
+		}
+	}
+
+	public function test_the_third_step_throws_when_a_query_fails(): void {
+		global $wpdb;
+		$fail       = static fn ( string $query ): string => \str_contains( $query, "SET meta_key = '_tiparna_qrwc_requestable'" ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		add_filter( 'query', $fail );
+
+		try {
+			$this->expectExceptionObject( new \RuntimeException( "v1's product fields could not be renamed." ) );
+			Migrations::get_steps()[2]();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+	}
+
+	protected function delete_options(): void {
+		foreach ( self::OPTIONS as $key ) {
+			delete_option( $key );
+		}
+	}
+
+	protected function stored( array $keys ): array {
+		return \array_filter( \array_combine( $keys, \array_map( 'get_option', $keys ) ), static fn ( mixed $value ): bool => false !== $value );
+	}
+
+	protected function describe( int $id ): array {
+		$quote = tiparna_qrwc_get_quote( $id );
+		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
+
+		return array(
+			'status'   => $quote->get_status(),
+			'total'    => $quote->get_total(),
+			'email'    => $quote->get_billing_email(),
+			'items'    => \array_values( \array_map( static fn ( \WC_Order_Item $item ): string => $item->get_name(), $quote->get_items( 'fee' ) ) ),
+			'dates'    => \array_map( static fn ( string $type ): ?string => $quote->get_date( $type )?->format( 'c' ), array( 'accepted', 'rejected', 'expired', 'cancelled' ) ),
+			'notes'    => \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ),
+			'modified' => $quote->get_date_modified()?->format( 'c' ),
+		);
 	}
 }

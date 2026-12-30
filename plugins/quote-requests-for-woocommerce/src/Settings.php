@@ -2,7 +2,6 @@
 
 namespace Tiparna\QuoteRequests;
 
-use Tiparna\QuoteRequests\Greeting\GreetingSettings;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsTab;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsTabDefinitionInterface;
@@ -38,7 +37,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	#[\Override]
 	public function get_settings_tab( string $tab_id ): array {
 		return array(
-			'label'    => __( 'Quote Requests for WooCommerce', 'quote-requests-for-woocommerce' ),
+			'label'    => _x( 'Quotes', 'settings', 'quote-requests-for-woocommerce' ),
 			'sections' => array( '' => __( 'General', 'quote-requests-for-woocommerce' ) ),
 		);
 	}
@@ -52,7 +51,6 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
 		return array(
-			...GreetingSettings::get_settings_fields(),
 			array(
 				'type'  => 'title',
 				'id'    => Plugin::PREFIX . '_data_options',
@@ -60,10 +58,12 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 			),
 			Options::prepare_field(
 				array(
-					'type'  => 'checkbox',
-					'id'    => Options::DELETE_DATA,
-					'title' => __( 'Remove all data on uninstallation', 'quote-requests-for-woocommerce' ),
-					'desc'  => __( 'Delete the plugin\'s data when it is uninstalled, so it must be configured again if it is installed later', 'quote-requests-for-woocommerce' ),
+					'type'     => 'checkbox',
+					'id'       => Options::DELETE_DATA,
+					'title'    => __( 'Remove settings on uninstallation', 'quote-requests-for-woocommerce' ),
+					'desc'     => __( 'Delete the plugin\'s settings when it is uninstalled, so it must be configured again if it is installed later', 'quote-requests-for-woocommerce' ),
+					/* translators: %s: the line of PHP that lets the uninstall delete the quotes too */
+					'desc_tip' => \sprintf( __( 'Quotes stay, as orders do when WooCommerce is uninstalled. To delete them too, add %s to wp-config.php first.', 'quote-requests-for-woocommerce' ), '<code>define( \'' . QuoteDeletion::CONSENT . '\', true );</code>' ),
 				)
 			),
 			array(

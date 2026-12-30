@@ -8,7 +8,6 @@ includes:
 parameters:
 	paths:
 		- quote-requests-for-woocommerce.php
-		- blocks/src
 		- functions.php
 		- uninstall.php
 		- includes

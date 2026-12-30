@@ -10,6 +10,7 @@
 
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
+use Tiparna\QuoteRequests\QuoteDeletion;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Bootstrap\Requirements;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
@@ -32,7 +33,10 @@ try {
 	require_once __DIR__ . '/vendor/autoload.php';
 	// Read here, so a class whose file is missing keeps the data through this block's catch.
 	$tiparna_qrwc_footprint  = Plugin::FOOTPRINT;
-	$tiparna_qrwc_consent    = Options::DELETE_DATA;
+	$tiparna_qrwc_consent    = array(
+		'option'   => Options::DELETE_DATA,
+		'constant' => QuoteDeletion::CONSENT,
+	);
 	$tiparna_qrwc_meta_types = MetaTypes::DEFINITIONS;
 	if ( ! class_exists( Uninstaller::class ) ) {
 		throw new RuntimeException( 'its uninstall engine is missing.' );
@@ -54,8 +58,9 @@ try {
 		$tiparna_qrwc_identity,
 		$tiparna_qrwc_footprint,
 		array(
-			'consent'    => array( 'option' => $tiparna_qrwc_consent ),
+			'consent'    => $tiparna_qrwc_consent,
 			'meta_types' => $tiparna_qrwc_meta_types,
+			'cleanup'    => QuoteDeletion::run( ... ),
 		)
 	);
 } catch ( RuntimeException $exception ) {

@@ -1,0 +1,178 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests;
+
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
+
+\defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers the quotes' order type and statuses with WooCommerce.
+ *
+ * @since   2.0.0
+ * @version 2.0.0
+ */
+final class OrderType implements ComponentInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The quotes' order type, which is also their post type.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string NAME = 'tiparna_shop_quote';
+
+	// endregion
+
+	// region INHERITED METHODS
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function register_hooks(): void {
+		add_action( 'woocommerce_after_register_post_type', array( $this, 'register_order_type' ) );
+		add_filter( 'woocommerce_register_shop_order_post_statuses', array( $this, 'add_statuses' ) );
+		add_filter( 'wp_untrash_post_status', array( $this, 'restore_status' ), 10, 3 );
+	}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns the label of each status a quote can have, by the status with its 'wc-' prefix.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<string, string>
+	 */
+	public static function get_statuses(): array {
+		/**
+		 * Filters the statuses a quote can have.
+		 *
+		 * The quote's rules bind only the plugin's own statuses, so quote_requests_for_woocommerce/quote/can_change_status sets those of another one.
+		 *
+		 * @since   1.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   array<string, string> $statuses The label of each status by the status with its 'wc-' prefix, of 20 characters at most.
+		 */
+		return apply_filters(
+			'quote_requests_for_woocommerce/quote/statuses',
+			array(
+				'wc-quote-request'   => _x( 'New request', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-quote-waiting'   => _x( 'Waiting on customer', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-quote-expired'   => _x( 'Expired', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-quote-rejected'  => _x( 'Rejected by customer', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-quote-accepted'  => _x( 'Accepted by customer', 'quote status', 'quote-requests-for-woocommerce' ),
+				'wc-quote-cancelled' => _x( 'Cancelled', 'quote status', 'quote-requests-for-woocommerce' ),
+			)
+		);
+	}
+
+	// endregion
+
+	// region HOOKS
+
+	/**
+	 * Registers the order type, whose quotes stay out of WooCommerce's orders screen, counts, reports and webhooks.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function register_order_type(): void {
+		wc_register_order_type(
+			self::NAME,
+			array(
+				'labels'                           => array(
+					'name'               => __( 'Quotes', 'quote-requests-for-woocommerce' ),
+					'singular_name'      => __( 'Quote', 'quote-requests-for-woocommerce' ),
+					'add_new'            => __( 'Add quote', 'quote-requests-for-woocommerce' ),
+					'add_new_item'       => __( 'Add new quote', 'quote-requests-for-woocommerce' ),
+					'edit_item'          => __( 'Edit quote', 'quote-requests-for-woocommerce' ),
+					'new_item'           => __( 'New quote', 'quote-requests-for-woocommerce' ),
+					'view_item'          => __( 'View quote', 'quote-requests-for-woocommerce' ),
+					'search_items'       => __( 'Search quotes', 'quote-requests-for-woocommerce' ),
+					'not_found'          => __( 'No quotes found', 'quote-requests-for-woocommerce' ),
+					'not_found_in_trash' => __( 'No quotes found in the trash', 'quote-requests-for-woocommerce' ),
+				),
+				'description'                      => __( 'This is where quotes are stored.', 'quote-requests-for-woocommerce' ),
+				'public'                           => false,
+				'show_ui'                          => true,
+				'show_in_menu'                     => current_user_can( 'edit_others_shop_orders' ) ? 'woocommerce' : true,
+				'capability_type'                  => 'shop_order',
+				'map_meta_cap'                     => true,
+				'hierarchical'                     => false,
+				'rewrite'                          => false,
+				'query_var'                        => false,
+				'supports'                         => array( 'title', 'comments', 'custom-fields' ),
+				'exclude_from_orders_screen'       => true,
+				'exclude_from_order_count'         => true,
+				'exclude_from_order_views'         => true,
+				'exclude_from_order_webhooks'      => true,
+				'exclude_from_order_reports'       => true,
+				'exclude_from_order_sales_reports' => true,
+				'class_name'                       => \Tiparna_QRWC_Quote::class,
+			)
+		);
+	}
+
+	/**
+	 * Adds the quotes' statuses to those WooCommerce registers.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, array<string, mixed>> $statuses The arguments of each status by its name.
+	 *
+	 * @return  array<string, array<string, mixed>>
+	 */
+	public function add_statuses( array $statuses ): array {
+		foreach ( self::get_statuses() as $status => $label ) {
+			$count               = "$label <span class=\"count\">(%s)</span>";
+			$statuses[ $status ] = array(
+				'label'                     => $label,
+				'public'                    => false,
+				'exclude_from_search'       => false,
+				'show_in_admin_all_list'    => true,
+				'show_in_admin_status_list' => true,
+				'label_count'               => array( // What _n_noop() returns, for a label that is translated already and may be another plugin's.
+					'singular' => $count,
+					'plural'   => $count,
+					'context'  => null,
+					'domain'   => null,
+				),
+			);
+		}
+
+		return $statuses;
+	}
+
+	/**
+	 * Restores a quote stored as a post with the status it had, where WordPress makes it a draft.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $status          The status WordPress restores.
+	 * @param   int    $post_id         The post's id.
+	 * @param   string $previous_status The status the post had.
+	 *
+	 * @return  string
+	 */
+	public function restore_status( string $status, int $post_id, string $previous_status ): string {
+		return self::NAME === get_post_type( $post_id ) ? $previous_status : $status;
+	}
+
+	// endregion
+}
