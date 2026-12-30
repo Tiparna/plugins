@@ -111,7 +111,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 */
 	#[\Override]
 	public function get_label(): string {
-		return _x( 'By group', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
+		return _x( 'Via Groups', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
 	}
 
 	/**
