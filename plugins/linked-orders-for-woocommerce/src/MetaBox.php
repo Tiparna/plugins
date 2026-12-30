@@ -134,10 +134,12 @@ final class MetaBox implements ComponentInterface {
 			return;
 		}
 
+		// The buttons other plugins add on the two hooks wrap onto lines of their own in the narrow box, so the gap covers both directions.
 		?>
-		<a class="button button-alt" href="<?php echo esc_url( ChildCreation::get_url( $node->get_order()->get_id() ) ); ?>">
-			<?php echo esc_html( OrderTypes::get_add_child_phrase( $node->get_post_type() ) ); ?>
-		</a>
+		<div class="tiparna-linked-orders__actions" style="display: flex; flex-wrap: wrap; gap: 8px;">
+			<a class="button button-alt" href="<?php echo esc_url( ChildCreation::get_url( $node->get_order()->get_id() ) ); ?>">
+				<?php echo esc_html( OrderTypes::get_add_child_phrase( $node->get_post_type() ) ); ?>
+			</a>
 		<?php
 
 		/**
@@ -160,6 +162,8 @@ final class MetaBox implements ComponentInterface {
 		 * @param   \Tiparna_LOWC_Order_Node $node The edited order's node.
 		 */
 		do_action( 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button', $node );
+
+		echo '</div>';
 	}
 
 	// endregion

@@ -141,6 +141,20 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( 'Add new child test order', \trim( (string) $box->querySelector( 'a.button' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
+	public function test_a_button_another_plugin_adds_shares_the_spaced_row_of_the_boxs_own(): void {
+		$add = static function (): void {
+			echo '<a class="button acme" href="#">Add new child quote</a>';
+		};
+		add_action( 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button', $add );
+
+		try {
+			$box = $this->render( $this->create_order()->get_id() );
+			self::assertNotNull( $box->querySelector( '.tiparna-linked-orders__actions > a.button-alt + a.acme' ) );
+		} finally {
+			remove_action( 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button', $add );
+		}
+	}
+
 	protected function register_as_holder_of( \WC_Order $order, string ...$capabilities ): ?array {
 		wp_set_current_user( $this->create_holder( 'tiparna-lowc-meta-box', ...$capabilities ) );
 
