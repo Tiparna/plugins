@@ -43,10 +43,16 @@ test.describe( 'Posts list and Comments screen', () => {
 			name: '1 internal comment on “Listed”',
 		} );
 		// WordPress's own stylesheet draws the bubble.
-		await expect( bubble.locator( '.comment-count' ) ).not.toHaveCSS(
+		const count = bubble.locator( '.comment-count' );
+		await expect( count ).not.toHaveCSS(
 			'background-color',
 			'rgba(0, 0, 0, 0)'
 		);
+		const resting = await count.evaluate(
+			( element ) => getComputedStyle( element ).backgroundColor
+		);
+		await bubble.hover();
+		await expect( count ).not.toHaveCSS( 'background-color', resting );
 
 		await bubble.click();
 		const popover = page.getByRole( 'dialog', {
