@@ -144,7 +144,7 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 */
 	#[\Override]
 	public function get_label(): string {
-		return _x( 'Orders', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
+		return _x( 'Set on the order', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
 	}
 
 	/**

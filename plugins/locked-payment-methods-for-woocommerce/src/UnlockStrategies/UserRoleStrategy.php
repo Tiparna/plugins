@@ -74,7 +74,7 @@ final class UserRoleStrategy implements ComponentInterface, ConditionalComponent
 	 */
 	#[\Override]
 	public function get_label(): string {
-		return _x( 'User roles', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
+		return _x( 'By user role', 'unlock-strategies', 'locked-payment-methods-for-woocommerce' );
 	}
 
 	/**

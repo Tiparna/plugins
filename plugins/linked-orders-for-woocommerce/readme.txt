@@ -74,6 +74,10 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the
 
 <!-- Start changelog -->
 
+### 2.0.0-rc.3 - 2026-12-30
+#### Fixed
+- The buttons in the linked orders box keep a gap between them where another plugin adds its own.
+
 ### 2.0.0-rc.2 - 2026-12-26
 #### Fixed
 - Capabilities that another plugin gives the signed-in user at run time, as Advanced Access Manager does, count in every check of what that user may do.

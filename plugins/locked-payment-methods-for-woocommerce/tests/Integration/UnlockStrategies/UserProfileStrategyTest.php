@@ -385,7 +385,7 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( '', get_user_meta( self::$users['customer'], self::key(), true ) );
 	}
 
-	public function test_the_users_screen_lists_each_users_locked_methods_with_their_state_in_text(): void {
+	public function test_the_users_screen_lists_the_methods_unlocked_for_each_user_under_what_unlocks_them(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
 
 		$columns = apply_filters(
@@ -399,8 +399,9 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( array( 'username', 'role', 'tiparna_lpmwc_unlocked_for', 'posts' ), \array_keys( $columns ) );
 		self::assertSame( 'Unlocked for', $columns['tiparna_lpmwc_unlocked_for'] );
 
-		self::assertSame( 'Cash on delivery: unlocked by User profiles<br />Direct bank transfer: locked', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
-		self::assertSame( 'Cash on delivery: unlocked by User roles<br />Direct bank transfer: unlocked by User roles', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['shop_manager'] ) );
+		self::assertSame( 'Cash on delivery<span class="howto">Set on the user profile</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
+		self::assertSame( 'Cash on delivery, Direct bank transfer<span class="howto">By user role</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['shop_manager'] ) );
+		self::assertSame( '<span aria-hidden="true">&#8212;</span><span class="screen-reader-text">None</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['editor'] ) );
 		self::assertSame( 'other', apply_filters( 'manage_users_custom_column', 'other', 'posts', self::$users['customer'] ) );
 	}
 
@@ -410,20 +411,21 @@ final class UserProfileStrategyTest extends TestCase {
 		add_filter( 'manage_users_custom_column', $echoes, 9 );
 
 		try {
-			self::assertSame( 'Cash on delivery: unlocked by User profiles<br />Direct bank transfer: locked', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
+			self::assertSame( 'Cash on delivery<span class="howto">Set on the user profile</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
 			self::assertNull( apply_filters( 'manage_users_custom_column', '', 'posts', self::$users['customer'] ) );
 		} finally {
 			remove_filter( 'manage_users_custom_column', $echoes, 9 );
 		}
 	}
 
-	public function test_the_users_screen_names_no_rule_for_a_method_a_filter_unlocks(): void {
+	public function test_the_users_screen_lists_a_method_a_filter_unlocks_apart_from_the_strategies(): void {
 		$editor = self::$users['editor'];
+		update_user_meta( $editor, self::key(), array( 'cod' ) );
 		$unlock = static fn ( mixed $lock, string $gateway_id, int $user_id ): mixed => $editor === $user_id && 'bacs' === $gateway_id ? false : $lock;
 		add_filter( 'locked_payment_methods_for_woocommerce/payment_method/should_lock', $unlock, 20, 3 );
 
 		try {
-			self::assertSame( 'Cash on delivery: locked<br />Direct bank transfer: unlocked by another rule', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', $editor ) );
+			self::assertSame( 'Cash on delivery<span class="howto">Set on the user profile</span>Direct bank transfer<span class="howto">By another rule</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', $editor ) );
 		} finally {
 			remove_filter( 'locked_payment_methods_for_woocommerce/payment_method/should_lock', $unlock, 20 );
 		}

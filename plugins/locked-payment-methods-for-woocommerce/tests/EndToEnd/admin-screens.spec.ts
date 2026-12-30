@@ -71,6 +71,32 @@ test.describe( 'Admin screens', () => {
 		expect( results.violations ).toEqual( [] );
 	} );
 
+	test( 'the Users screen’s filter sits level with the role changer', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage( 'users.php' );
+		const changer = await page.locator( '#changeit' ).boundingBox();
+		const select = await page
+			.locator( '#tiparna_lpmwc_unlocked_for_top' )
+			.boundingBox();
+		const button = await page
+			.locator( '#tiparna_lpmwc_unlocked_for_top_submit' )
+			.boundingBox();
+
+		expect( select?.y ).toBe( changer?.y );
+		expect( button?.y ).toBe( changer?.y );
+		expect( select?.x ).toBeGreaterThan(
+			( changer?.x ?? 0 ) + ( changer?.width ?? 0 )
+		);
+
+		const results = await new AxeBuilder( { page } )
+			.include( '#tiparna_lpmwc_unlocked_for_top' )
+			.include( '.column-tiparna_lpmwc_unlocked_for' )
+			.analyze();
+		expect( results.violations ).toEqual( [] );
+	} );
+
 	test( 'an order’s box passes an accessibility scan', async ( {
 		admin,
 		page,
