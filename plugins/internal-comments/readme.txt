@@ -8,7 +8,7 @@ Requires PHP: 8.5
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-Lets the people who run a site leave comments on its posts, pages, products and orders that only they can read.
+Lets the people who run a site leave comments that only they can read on its posts, orders and other content.
 
 == Description ==
 
