@@ -430,8 +430,13 @@ final class ListTable implements ComponentInterface {
 	 * @return  string|null
 	 */
 	protected function get_list_type( ?\WP_Screen $screen ): ?string {
+		// WooCommerce defines the function only in wp-admin, where its orders lists are, while another plugin may set a screen outside it.
+		if ( \is_null( $screen ) || ! \function_exists( 'wc_get_page_screen_id' ) ) {
+			return null;
+		}
+
 		foreach ( tiparna_lowc_get_supported_order_types() as $type ) {
-			if ( ! \is_null( $screen ) && ( OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type" ) === $screen->id ) {
+			if ( ( OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type" ) === $screen->id ) {
 				return $type;
 			}
 		}

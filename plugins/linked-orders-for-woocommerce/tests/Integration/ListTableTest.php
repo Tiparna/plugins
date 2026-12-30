@@ -18,6 +18,7 @@ use Tiparna\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( ListTable::class )]
 final class ListTableTest extends TestCase {
@@ -26,6 +27,7 @@ final class ListTableTest extends TestCase {
 	use OrderStorageTrait;
 	use RegistersOrderTypeTrait;
 	use RestoresOptionsTrait;
+	use RunsRequestsTrait;
 
 	protected const array OPTIONS = array( 'tiparna_lowc_max_depth' );
 
@@ -409,6 +411,14 @@ final class ListTableTest extends TestCase {
 		$actions = apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $root->get_id() ) );
 		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $root->get_id(), $list ), $actions['view_all_linked_orders']['url'] ?? null );
 		self::assertSame( 'Add new child test order', $actions['create_empty_linked_child']['name'] ?? null );
+	}
+
+	// A plugin that shows an admin screen's parts on the front end or in a REST response sets a screen there, where WooCommerce's admin functions are missing.
+	public function test_a_screen_set_outside_wp_admin_is_not_an_order_list(): void {
+		$this->use_storage( true, false );
+		$request = self::request( 'require_once ABSPATH . "wp-admin/includes/admin.php"; set_current_screen( "dashboard" ); echo wp_json_encode( array( function_exists( "wc_get_page_screen_id" ), get_current_screen()->id ) );', '--user=1' );
+
+		self::assertSame( '[false,"dashboard"]', $request['last'], $request['output'] );
 	}
 
 	protected function open_list( string $type = 'shop_order' ): string {
