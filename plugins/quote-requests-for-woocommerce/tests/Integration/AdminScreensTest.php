@@ -171,7 +171,6 @@ final class AdminScreensTest extends TestCase {
 		self::assertFalse( $shows( $this->open_list( 'shop_order' ) )[1] );
 	}
 
-	// WooCommerce binds the look of its list, and the click that opens a row, to classes only its own order type gives the page.
 	#[DataProvider( 'storages' )]
 	public function test_the_list_looks_and_works_like_the_list_of_orders( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

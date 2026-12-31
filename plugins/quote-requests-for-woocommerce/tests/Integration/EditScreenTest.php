@@ -101,19 +101,24 @@ final class EditScreenTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
 		$seen  = array();
-		$read  = static function () use ( $order, &$seen ): void {
+		$read  = static function ( mixed $filtered = null ) use ( $order, &$seen ): mixed {
 			$order->set_status( 'on-hold' );
 			$seen[] = array( $order->get_status(), wc_get_order_status_name( 'processing' ) );
 			$order->set_status( 'pending' );
+
+			return $filtered;
 		};
 		$quote = $this->create_quote();
+		$quote->set_customer_id( 1 );
+		$quote->save();
 		$this->open_editor( $quote );
 		add_action( 'woocommerce_admin_order_data_after_order_details', $read, 99 );
 		add_action( 'woocommerce_admin_order_data_header_right', $read );
+		add_filter( 'woocommerce_json_search_found_customers', $read );
 
 		$this->render_box( array( \WC_Meta_Box_Order_Data::class, 'output' ), $quote );
 
-		self::assertSame( \array_fill( 0, 2, array( 'on-hold', 'Processing' ) ), $seen );
+		self::assertSame( \array_fill( 0, 3, array( 'on-hold', 'Processing' ) ), $seen );
 	}
 
 	#[DataProvider( 'storages' )]

@@ -59,7 +59,6 @@ final class QuoteCreationTest extends TestCase {
 		self::assertNull( $button( $this->create_quote() ) );
 	}
 
-	// WooCommerce asks for the same right before it opens the editor of a new order.
 	#[DataProvider( 'storages' )]
 	public function test_the_button_is_only_for_who_may_create_orders( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -136,6 +135,28 @@ final class QuoteCreationTest extends TestCase {
 		self::assertSame( array( "No quote was created from order {$order->get_id()}: The disk is full." => 'error' ), $this->logged );
 		self::assertSame( $stored, self::get_stored_quotes() );
 		self::assertSame( array(), $this->get_note_texts( $order ) );
+	}
+
+	// WooCommerce reports an exception from the hook as a failed save, although the quote is stored by then, and a second try would make another.
+	#[DataProvider( 'storages' )]
+	public function test_a_stored_quote_is_returned_whatever_other_code_throws_after_that( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$order = $this->create_customers_order();
+		$fail  = static fn () => throw new \RuntimeException( 'The webhook failed.' );
+		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
+		add_action( 'woocommerce_new_order', $fail );
+
+		try {
+			$quote = tiparna_qrwc_create_quote_from_order( $order->get_id(), array( 'customer_note' => 'Please call.' ) );
+		} finally {
+			remove_action( 'woocommerce_new_order', $fail );
+		}
+
+		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
+		self::assertSame( array( array( $quote->get_id(), $order->get_id() ) ), $this->created );
+		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+		wp_cache_flush();
+		self::assertSame( array( 'quote-request', 'Please call.' ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_customer_note() ) );
 	}
 
 	#[DataProvider( 'storages' )]

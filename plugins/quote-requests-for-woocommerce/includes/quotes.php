@@ -83,9 +83,8 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
 	}
 
 	$quote->save();
-	$error = $quote->get_last_save_error();
-	if ( 0 === $quote->get_id() || ! is_null( $error ) ) {
-		return new WP_Error( 'tiparna_qrwc_quote_not_stored', $error?->getMessage() ?? __( 'The quote could not be stored.', 'quote-requests-for-woocommerce' ) );
+	if ( isset( $quote->get_changes()['status'] ) ) {
+		return new WP_Error( 'tiparna_qrwc_quote_not_stored', $quote->get_last_save_error()?->getMessage() ?? __( 'The quote could not be stored.', 'quote-requests-for-woocommerce' ) );
 	}
 
 	return $quote;

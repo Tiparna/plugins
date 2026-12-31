@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-Other plugins read a quote through tiparna_qrwc_get_quote(), change what may follow which status through the quote_requests_for_woocommerce/quote/can_change_status filter, and hear of each stored change on quote_requests_for_woocommerce/quote/status_changed.
+Other plugins read a quote through tiparna_qrwc_get_quote(), change what may follow which status through the quote_requests_for_woocommerce/quote/can_change_status filter, and hear of each change between statuses on quote_requests_for_woocommerce/quote/status_changed.

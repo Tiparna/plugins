@@ -215,7 +215,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			return new \WP_Error( 'tiparna_qrwc_invalid_end_date', __( 'Choose today or a later day.', 'quote-requests-for-woocommerce' ) );
 		}
 
-		// WooCommerce reads the status after this form, and the quote would go out with an end date staff did not choose. A new one is stored as a request, because WooCommerce deletes drafts.
+		// WooCommerce reads the status after this form and would send the quote with an end date staff did not choose. A new quote becomes a request, because WooCommerce deletes drafts.
 		$_POST['order_status'] = 'wc-' . ( $quote->has_status( array( OrderStatus::AUTO_DRAFT, OrderStatus::DRAFT ) ) ? OrderType::STATUS_REQUEST : $quote->get_status() );
 		return new \WP_Error( 'tiparna_qrwc_invalid_end_date', __( 'Choose today or a later day. The quote did not go to the customer.', 'quote-requests-for-woocommerce' ) );
 	}

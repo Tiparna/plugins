@@ -2,13 +2,13 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
-#[CoversNothing]
+#[CoversClass( Options::class )]
 final class OptionsTest extends TestCase {
 	use RestoresOptionsTrait;
 
@@ -25,6 +25,14 @@ final class OptionsTest extends TestCase {
 		);
 	}
 
+	public static function stored_bools(): array {
+		return array(
+			'yes'       => array( 'yes', true ),
+			'no'        => array( 'no', false ),
+			'malformed' => array( 'maybe', false ),
+		);
+	}
+
 	#[DataProvider( 'stored_days' )]
 	public function test_the_days_a_quote_is_valid_read_within_the_fields_limits( ?string $stored, int $expected ): void {
 		\is_null( $stored ) ? delete_option( 'tiparna_qrwc_validity_days' ) : update_option( 'tiparna_qrwc_validity_days', $stored );
@@ -32,14 +40,10 @@ final class OptionsTest extends TestCase {
 		self::assertSame( $expected, Options::get_int( 'tiparna_qrwc_validity_days' ) );
 	}
 
-	public function test_a_switch_reads_as_its_default_where_it_holds_neither_yes_nor_no(): void {
-		foreach ( array(
-			'yes'   => true,
-			'no'    => false,
-			'maybe' => false,
-		) as $stored => $expected ) {
-			update_option( Options::DELETE_DATA, $stored );
-			self::assertSame( $expected, Options::get_bool( Options::DELETE_DATA ) );
-		}
+	#[DataProvider( 'stored_bools' )]
+	public function test_a_bool_reads_the_stored_checkbox_value_or_its_default( string $stored, bool $expected ): void {
+		update_option( Options::DELETE_DATA, $stored );
+
+		self::assertSame( $expected, Options::get_bool( Options::DELETE_DATA ) );
 	}
 }

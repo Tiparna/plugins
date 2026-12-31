@@ -104,7 +104,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 	}
 
 	/**
-	 * Makes the new child of a quote a quote.
+	 * Sets what a new child of a quote is created with, so it is a new request in the quote's currency.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

@@ -34,7 +34,15 @@ final class QuoteTest extends TestCase {
 		self::assertFalse( $quote->needs_payment() );
 	}
 
-	// Saving another order through the model would store it as a quote.
+	public function test_a_quote_handed_over_as_an_object_keeps_what_is_not_saved_yet(): void {
+		$quote = $this->create_quote();
+		$quote->set_conditions( 'Half in advance.' );
+		$new = new \Tiparna_QRWC_Quote();
+
+		self::assertSame( $quote, tiparna_qrwc_get_quote( $quote ) );
+		self::assertSame( $new, tiparna_qrwc_get_quote( $new ) );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_no_quote_is_made_of_an_order_of_another_type( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -169,9 +177,9 @@ final class QuoteTest extends TestCase {
 
 		try {
 			$quote = $this->create_quote();
-			$quote->set_date_expiring( new \DateTimeImmutable( '2031-01-15 23:30:00', new \DateTimeZone( 'America/New_York' ) ) );
-			self::assertSame( '2031-01-16 04:30:00', $quote->get_meta( '_date_expiring' ) );
-			self::assertSame( '2031-01-16T05:30:00+01:00', $quote->get_date( 'expiring' )?->format( 'c' ) );
+			$quote->set_date_expiring( new \DateTimeImmutable( '2099-01-15 23:30:00', new \DateTimeZone( 'America/New_York' ) ) );
+			self::assertSame( '2099-01-16 04:30:00', $quote->get_meta( '_date_expiring' ) );
+			self::assertSame( '2099-01-16T05:30:00+01:00', $quote->get_date( 'expiring' )?->format( 'c' ) );
 
 			$quote->update_meta_data( '_date_expiring', 'soon' );
 			self::assertNull( $quote->get_date( 'expiring' ) );
@@ -194,7 +202,7 @@ final class QuoteTest extends TestCase {
 			'undecided'                  => array( '10', null, $default ),
 			'undecided-without-default'  => array( '0', null, '' ),
 			'no-end'                     => array( '10', '', '' ),
-			'day-to-come'                => array( '10', '2031-01-15 22:59:59', '2031-01-15 22:59:59' ),
+			'day-to-come'                => array( '10', '2099-01-15 22:59:59', '2099-01-15 22:59:59' ),
 			'passed-day'                 => array( '10', '2020-01-15 22:59:59', $default ),
 			'passed-day-without-default' => array( '0', '2020-01-15 22:59:59', '' ),
 		);
@@ -396,6 +404,29 @@ final class QuoteTest extends TestCase {
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 		self::assertSame( array( $fired[0] + 1, $fired[1] + 1 ), $count() );
 		self::assertCount( 1, \array_keys( \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ), 'Quote status changed from New request to Waiting on customer.', true ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_stored_change_is_announced_whatever_other_code_throws_after_that( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_quote();
+		$fail  = static fn () => throw new \RuntimeException( 'The webhook failed.' );
+		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
+		add_action( 'woocommerce_update_order', $fail );
+
+		try {
+			$quote->update_status( 'quote-waiting' );
+		} finally {
+			remove_action( 'woocommerce_update_order', $fail );
+		}
+
+		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+
+		$quote->save();
+		wp_cache_flush();
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+		self::assertContains( 'Quote status changed from New request to Waiting on customer.', \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
 	}
 
 	public function test_a_filter_opens_and_closes_a_change(): void {

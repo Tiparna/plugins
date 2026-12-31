@@ -41,8 +41,7 @@ final class EditScreen implements ComponentInterface {
 		add_action( 'add_meta_boxes', array( $this, 'remove_meta_boxes' ), 999, 2 );
 		add_filter( 'woocommerce_admin_order_should_render_refunds', array( $this, 'hide_refunds' ), 10, 3 );
 		add_filter( 'woocommerce_order_actions', array( $this, 'remove_order_actions' ), 10, 2 );
-		add_action( 'woocommerce_admin_order_data_after_payment_info', array( $this, 'start_status_field' ), 999 );
-		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this, 'end_status_field' ), 1 );
+		add_action( 'woocommerce_admin_order_data_after_payment_info', array( $this, 'prepare_status_field' ), 999 );
 	}
 
 	// endregion
@@ -108,7 +107,7 @@ final class EditScreen implements ComponentInterface {
 	 *
 	 * @return  void
 	 */
-	public function start_status_field( \WC_Order $order ): void {
+	public function prepare_status_field( \WC_Order $order ): void {
 		$this->printed_quote = OrderType::get_quote( $order );
 		if ( ! \is_null( $this->printed_quote ) ) {
 			add_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
@@ -116,19 +115,7 @@ final class EditScreen implements ComponentInterface {
 	}
 
 	/**
-	 * Gives WooCommerce its whole list of statuses back once it printed the status field.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  void
-	 */
-	public function end_status_field(): void {
-		remove_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
-	}
-
-	/**
-	 * Limits the statuses to the printed quote's own and those staff can give it now, which never include that the customer accepted it.
+	 * Limits the statuses, for the one read that prints the status field, to the quote's own and those staff can give it now, among them never that the customer accepted it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -138,6 +125,8 @@ final class EditScreen implements ComponentInterface {
 	 * @return  array<string, string>
 	 */
 	public function limit_statuses( array $statuses ): array {
+		remove_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
+
 		$quote = $this->printed_quote;
 		if ( \is_null( $quote ) ) {
 			return $statuses;

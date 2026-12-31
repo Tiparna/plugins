@@ -162,7 +162,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '', $wpdb->last_error );
 	}
 
-	// Internal Comments copies its v1 row when its own update runs, which can be before or after this plugin's.
 	public function test_the_type_is_renamed_in_internal_comments_lists(): void {
 		update_option( 'tiparna_ic_post_types', array( 'shop_order', 'dws_shop_quote' ) );
 		update_option(

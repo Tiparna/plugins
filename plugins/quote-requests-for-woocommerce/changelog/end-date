@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-A quote ends on a day staff choose, after the shop's number of days, counted from the day it goes to the customer, or never, and the list shows until when it is valid; a shop that updates keeps quotes without an end date until it sets a number of days.
+A quote ends on a day staff choose, after the shop's number of days, counted from the day it goes to the customer, or never, the list shows until when it is valid, and a shop that updates starts without a number of days.

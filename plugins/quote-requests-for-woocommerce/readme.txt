@@ -48,6 +48,10 @@ If the minimum required version of WooCommerce is present, you will find a `Quot
 
 == Frequently Asked Questions ==
 
+= Does it work with WooCommerce's order tables? =
+
+Yes. The quotes' list and editor and the button on an order work whether WooCommerce stores orders in its order tables or as posts, with or without the compatibility sync between the two.
+
 = What happens to my quotes when I uninstall the plugin? =
 
 They stay, as your orders do when you uninstall WooCommerce. To delete them too, add `define( 'TIPARNA_QRWC_REMOVE_ALL_DATA', true );` to `wp-config.php` before you delete the plugin. The orders made from accepted quotes stay in every case.

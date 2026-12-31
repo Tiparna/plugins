@@ -91,8 +91,6 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Sets the moment after which the quote can no longer be accepted.
 	 *
-	 * A quote that stores neither a moment nor that it never ends takes the end date the shop's settings give it once it goes to the customer.
-	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
@@ -332,7 +330,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Runs WooCommerce's hooks for a change of status, then notes the change by the quotes' own labels, which WooCommerce does not know, and announces it.
 	 *
-	 * A change that could not be stored waits for the save that stores it.
+	 * A change that could not be stored waits for the save that stores it. The status tells whether it is stored, since WooCommerce also calls a save failed when another plugin throws once the quote is written.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -341,7 +339,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	protected function status_transition(): void {
-		if ( ! is_null( $this->get_last_save_error() ) ) {
+		if ( isset( $this->get_changes()['status'] ) ) {
 			return;
 		}
 

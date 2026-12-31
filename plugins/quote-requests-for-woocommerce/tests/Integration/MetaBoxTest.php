@@ -66,12 +66,12 @@ final class MetaBoxTest extends TestCase {
 
 		// Once it went out, there is no such day to count from.
 		$sent = $this->create_quote( 'quote-waiting' );
-		$sent->set_date_expiring( new \DateTimeImmutable( '2031-01-15 23:30:00 UTC' ) );
+		$sent->set_date_expiring( new \DateTimeImmutable( '2099-01-15 23:30:00 UTC' ) );
 		$sent->save();
 		$box = $this->render_terms( $sent );
 		self::assertSame( array( 'none', 'date' ), \array_keys( self::get_choices( $box ) ) );
 		self::assertSame( 'date', self::get_checked( $box ) );
-		self::assertSame( '2031-01-16', $box->querySelector( 'input[type="date"]' )?->getAttribute( 'value' ) );
+		self::assertSame( '2099-01-16', $box->querySelector( 'input[type="date"]' )?->getAttribute( 'value' ) );
 
 		$endless = $this->create_quote();
 		$endless->update_meta_data( '_date_expiring', '' );
@@ -92,10 +92,10 @@ final class MetaBoxTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$conditions = "Half in advance.\nThe rest \"on delivery\".";
 
-		$dated = $this->submit_terms( $this->create_quote(), 'date', '2031-01-15', $conditions );
-		self::assertSame( '2031-01-15 22:59:59', $dated?->get_meta( '_date_expiring' ) );
+		$dated = $this->submit_terms( $this->create_quote(), 'date', '2099-01-15', $conditions );
+		self::assertSame( '2099-01-15 22:59:59', $dated?->get_meta( '_date_expiring' ) );
 		self::assertSame( $conditions, $dated->get_conditions() );
-		self::assertSame( '2031-07-15 21:59:59', $this->submit_terms( $this->create_quote(), 'date', '2031-07-15' )?->get_meta( '_date_expiring' ) );
+		self::assertSame( '2099-07-15 21:59:59', $this->submit_terms( $this->create_quote(), 'date', '2099-07-15' )?->get_meta( '_date_expiring' ) );
 
 		$endless = $this->submit_terms( $this->create_dated(), 'none' );
 		self::assertSame( array( true, '' ), array( $endless?->meta_exists( '_date_expiring' ), $endless?->get_meta( '_date_expiring' ) ) );
@@ -109,7 +109,7 @@ final class MetaBoxTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_day_nobody_changed_keeps_its_time_of_day( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		foreach ( array( '2031-01-15 09:30:00', '2020-01-15 09:30:00' ) as $stored ) {
+		foreach ( array( '2099-01-15 09:30:00', '2020-01-15 09:30:00' ) as $stored ) {
 			$quote = $this->create_quote( 'quote-expired' );
 			$quote->update_meta_data( '_date_expiring', $stored );
 			$quote->save();
@@ -122,12 +122,11 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( array(), $this->get_messages() );
 	}
 
-	// The customer would otherwise get the quote with an end date staff did not mean, and a new one would stay an abandoned draft, which the clean-up deletes.
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_whose_end_date_is_refused_is_saved_but_not_sent( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$yesterday = current_datetime()->modify( '-1 day' )->format( 'Y-m-d' );
-		foreach ( array( array( 'date', $yesterday ), array( 'date', '' ), array( 'date', '2031-02-30' ), array( 'date', 'tomorrow' ), array( 'soon', '' ) ) as list( $choice, $day ) ) {
+		foreach ( array( array( 'date', $yesterday ), array( 'date', '' ), array( 'date', '2099-02-30' ), array( 'date', 'tomorrow' ), array( 'soon', '' ) ) as list( $choice, $day ) ) {
 			foreach ( array( $this->create_dated(), $this->create_quote(), $this->create_quote( 'auto-draft' ) ) as $quote ) {
 				$date = array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) );
 
@@ -198,7 +197,7 @@ final class MetaBoxTest extends TestCase {
 	public function test_the_terms_of_an_accepted_quote_show_but_no_longer_change( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_quote( 'quote-accepted' );
-		$quote->update_meta_data( '_date_expiring', '2031-01-15 22:59:59' );
+		$quote->update_meta_data( '_date_expiring', '2099-01-15 22:59:59' );
 		$quote->set_conditions( 'Half in advance.' );
 		$quote->save();
 
@@ -208,12 +207,12 @@ final class MetaBoxTest extends TestCase {
 		self::assertStringContainsString( 'This quote is accepted, so its terms no longer change.', self::text( $box->body ) );
 
 		$quote = $this->submit_terms( $quote, 'none', '', 'Changed.' );
-		self::assertSame( array( '2031-01-15 22:59:59', 'Half in advance.' ), array( $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions() ) );
+		self::assertSame( array( '2099-01-15 22:59:59', 'Half in advance.' ), array( $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions() ) );
 	}
 
 	protected function create_dated(): \Tiparna_QRWC_Quote {
 		$quote = $this->create_quote();
-		$quote->update_meta_data( '_date_expiring', '2031-01-15 22:59:59' );
+		$quote->update_meta_data( '_date_expiring', '2099-01-15 22:59:59' );
 		$quote->save();
 
 		return $quote;

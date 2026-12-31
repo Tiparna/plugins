@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import type { Page } from '@playwright/test';
+import { keepOptions } from './cli';
 
 const LIST = '/wp-admin/admin.php?page=wc-orders--tiparna_shop_quote';
 
@@ -20,6 +21,13 @@ const expectAccessible = async (
 // The tests environment stores orders in WooCommerce's order tables. The Integration suite covers the posts storage.
 test.describe( 'Quotes', () => {
 	const created: number[] = [];
+	let restoreOptions: () => void;
+
+	test.beforeAll( () => {
+		restoreOptions = keepOptions( { tiparna_qrwc_validity_days: '14' } );
+	} );
+
+	test.afterAll( () => restoreOptions() );
 
 	test.afterAll( async ( { requestUtils } ) => {
 		for ( const id of created ) {
@@ -63,7 +71,7 @@ test.describe( 'Quotes', () => {
 		).toBeChecked();
 		await expect( day ).toBeHidden();
 		await terms.getByLabel( 'Until the end of this day' ).check();
-		await day.fill( '2031-01-15' );
+		await day.fill( '2099-01-15' );
 		await terms.getByLabel( 'Conditions' ).fill( 'Half in advance.' );
 		await expectAccessible( page, '#tiparna_qrwc_terms' );
 
@@ -88,7 +96,7 @@ test.describe( 'Quotes', () => {
 		await expect( page.locator( '#order_fee_line_items' ) ).toContainText(
 			'20.00'
 		);
-		await expect( day ).toHaveValue( '2031-01-15' );
+		await expect( day ).toHaveValue( '2099-01-15' );
 		await expect( terms.getByLabel( 'Conditions' ) ).toHaveValue(
 			'Half in advance.'
 		);
@@ -103,7 +111,7 @@ test.describe( 'Quotes', () => {
 		);
 		await expect(
 			row.locator( 'td.column-tiparna_qrwc_valid_until' )
-		).toHaveText( 'January 15, 2031' );
+		).toHaveText( 'January 15, 2099' );
 		await expectAccessible( page, 'td.column-tiparna_qrwc_valid_until' );
 		await expectAccessible( page, 'td.column-order_status' );
 
@@ -117,7 +125,7 @@ test.describe( 'Quotes', () => {
 		expect( getId( page ) ).toBe( created[ 0 ] );
 	} );
 
-	test( 'the button on an order stores the order and opens a quote for its customer', async ( {
+	test( 'the button on an order opens a quote for its customer and leaves a note on both', async ( {
 		page,
 		requestUtils,
 	} ) => {

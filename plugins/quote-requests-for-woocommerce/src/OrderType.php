@@ -158,7 +158,7 @@ final class OrderType implements ComponentInterface {
 			return null;
 		}
 
-		$quote = wc_get_order( $quote );
+		$quote = $quote instanceof \Tiparna_QRWC_Quote ? $quote : wc_get_order( $quote );
 		return $quote instanceof \Tiparna_QRWC_Quote ? $quote : null;
 	}
 

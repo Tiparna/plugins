@@ -134,7 +134,7 @@ final class QuoteCreation implements ComponentInterface {
 	}
 
 	/**
-	 * Opens the quote the request created in place of the order it was created from.
+	 * Replaces the address the editor returns to with that of the quote the request created from the order.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

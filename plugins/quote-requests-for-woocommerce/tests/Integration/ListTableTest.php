@@ -3,17 +3,20 @@
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
 use Automattic\WooCommerce\Internal\Admin\Orders\ListTable as WooCommerceListTable;
+use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\ListTable;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( ListTable::class )]
 final class ListTableTest extends TestCase {
 	use CreatesQuotesTrait;
 	use OpensScreensTrait;
+	use RestoresOptionsTrait;
 
 	protected const array COLUMNS = array(
 		'cb'           => '',
@@ -22,11 +25,18 @@ final class ListTableTest extends TestCase {
 		'order_total'  => 'Total',
 	);
 
+	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days' );
+
+	#[Before]
+	protected function prepare_shop(): void {
+		update_option( 'tiparna_qrwc_validity_days', '14' );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_the_end_date_follows_the_status_and_says_when_there_is_none( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$dated = $this->create_quote();
-		$dated->set_date_expiring( new \DateTimeImmutable( '2031-01-15 12:00:00' ) );
+		$dated->set_date_expiring( new \DateTimeImmutable( '2099-01-15 12:00:00' ) );
 		$dated->save();
 		$endless = $this->create_quote();
 		$endless->set_date_expiring( null );
@@ -37,7 +47,7 @@ final class ListTableTest extends TestCase {
 
 		self::assertSame( array( 'cb', 'order_number', 'order_status', 'tiparna_qrwc_valid_until', 'order_total' ), \array_keys( $columns ) );
 		self::assertSame( 'Valid until', $columns['tiparna_qrwc_valid_until'] );
-		self::assertSame( 'January 15, 2031', $this->render_cell( $dated->get_id() ) );
+		self::assertSame( 'January 15, 2099', $this->render_cell( $dated->get_id() ) );
 		self::assertSame( 'No end date', $this->render_cell( $endless->get_id() ) );
 		self::assertSame( '—Not set yet', $this->render_cell( $this->create_quote()->get_id() ) );
 		self::assertSame( '', $this->render_cell( $dated->get_id(), 'acme' ) );
@@ -55,13 +65,9 @@ final class ListTableTest extends TestCase {
 
 		self::assertSame( 'No end date', $this->render_cell( $sent->get_id() ) );
 		self::assertSame( '—Not set yet', $this->render_cell( $request->get_id() ) );
-		$never = static fn (): string => '0';
-		add_filter( 'pre_option_tiparna_qrwc_validity_days', $never );
-		try {
-			self::assertSame( 'No end date', $this->render_cell( $request->get_id() ) );
-		} finally {
-			remove_filter( 'pre_option_tiparna_qrwc_validity_days', $never );
-		}
+
+		update_option( 'tiparna_qrwc_validity_days', '0' );
+		self::assertSame( 'No end date', $this->render_cell( $request->get_id() ) );
 	}
 
 	#[DataProvider( 'storages' )]
