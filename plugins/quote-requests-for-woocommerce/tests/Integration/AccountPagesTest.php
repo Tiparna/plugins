@@ -146,7 +146,7 @@ final class AccountPagesTest extends TestCase {
 		self::assertStringEndsWith( '/angebot/12/', wc_get_endpoint_url( 'view-quote', '12', wc_get_page_permalink( 'myaccount' ) ) );
 	}
 
-	public function test_the_pages_have_titles(): void {
+	public function test_the_list_is_titled_by_its_page_and_only_the_customers_quote_by_its_number(): void {
 		$owner = $this->create_user( 'grace', 'customer' );
 		$quote = $this->create_offer( $owner );
 		$guest = $this->create_offer();

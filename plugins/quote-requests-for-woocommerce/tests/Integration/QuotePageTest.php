@@ -191,7 +191,7 @@ final class QuotePageTest extends TestCase {
 
 		$expected = self::text( $this->visit( $wrong )->querySelector( '.tiparna-quote-requests' ) );
 		self::assertStringContainsString( self::NOT_FOUND, $expected );
-		self::assertSame( \str_replace( (string) $quote->get_id(), (string) $order->get_id(), $expected ), self::text( $this->visit_with_key_of( $order )->querySelector( '.tiparna-quote-requests' ) ) );
+		self::assertSame( \str_replace( (string) $quote->get_id(), (string) $order->get_id(), $expected ), self::text( $this->visit_with_key( $order )->querySelector( '.tiparna-quote-requests' ) ) );
 		self::assertSame( $expected, self::text( $this->visit( array( 'quote_id' => 999999999 ) + $wrong )->querySelector( '.tiparna-quote-requests' ) ) );
 		foreach ( array( $this->create_offer( 0, 'quote-request' ), $this->create_offer( 0, 'quote-cancelled' ) ) as $draft ) {
 			self::assertSame( $expected, self::text( $this->visit_with_key( $draft )->querySelector( '.tiparna-quote-requests' ) ) );
@@ -292,19 +292,25 @@ final class QuotePageTest extends TestCase {
 	// A cache or a search engine that kept the page would show one customer's quote to the next.
 	public function test_the_page_is_kept_out_of_caches_and_search_engines(): void {
 		$page    = (int) get_option( 'tiparna_qrwc_tracking_page' );
-		$php     = '$run = static function ( int $page ): array { $GLOBALS["wp_query"] = new WP_Query( array( "page_id" => $page ) ); $GLOBALS["wp_the_query"] = $GLOBALS["wp_query"]; foreach ( $GLOBALS["wp_filter"]["template_redirect"]->callbacks as $callbacks ) { foreach ( $callbacks as $callback ) { if ( is_array( $callback["function"] ) && $callback["function"][0] instanceof ' . QuotePage::class . ' ) { $callback["function"](); } } } return array( defined( "DONOTCACHEPAGE" ), 10 === has_filter( "wp_robots", "wp_robots_sensitive_page" ), 10 === has_action( "wp_head", "wp_strict_cross_origin_referrer" ) ); }; echo wp_json_encode( array( $run( %d ), $run( %d ) ) );';
+		$php     = <<<'PHP'
+			$run = static function ( int $page ): array {
+				$GLOBALS['wp_query']     = new WP_Query( array( 'page_id' => $page ) );
+				$GLOBALS['wp_the_query'] = $GLOBALS['wp_query'];
+				foreach ( $GLOBALS['wp_filter']['template_redirect']->callbacks as $callbacks ) {
+					foreach ( $callbacks as $callback ) {
+						if ( is_array( $callback['function'] ) && $callback['function'][0] instanceof Tiparna\QuoteRequests\QuotePage ) {
+							$callback['function']();
+						}
+					}
+				}
+
+				return array( defined( 'DONOTCACHEPAGE' ), 10 === has_filter( 'wp_robots', 'wp_robots_sensitive_page' ), 10 === has_action( 'wp_head', 'wp_strict_cross_origin_referrer' ) );
+			};
+			echo wp_json_encode( array( $run( %d ), $run( %d ) ) );
+			PHP;
 		$request = self::request( \sprintf( $php, (int) wc_get_page_id( 'shop' ), $page ) );
 
 		self::assertSame( '[[false,false,false],[true,true,true]]', $request['last'], $request['output'] );
-	}
-
-	protected function visit_with_key_of( \WC_Order $order ): \Dom\HTMLDocument {
-		return $this->visit(
-			array(
-				'quote_id'  => $order->get_id(),
-				'quote_key' => $order->get_order_key(),
-			)
-		);
 	}
 
 	protected static function get_offered_answers( \Dom\HTMLDocument $page ): array {

@@ -171,6 +171,7 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			remove_filter( $hook, $fail );
 			Migrations::get_steps()[5]();
+			$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
 		}
 
 		self::assertNotSame( $page, get_option( 'tiparna_qrwc_tracking_page' ) );
@@ -203,6 +204,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'Your quote in en_US', get_post_field( 'post_title', $page ) );
 		wp_delete_post( $page, true );
 		$create();
+		$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
 	}
 
 	// v1 let staff take an accepted quote back and left it the number of its order.

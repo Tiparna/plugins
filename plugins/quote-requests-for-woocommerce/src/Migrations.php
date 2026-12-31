@@ -143,7 +143,9 @@ final class Migrations {
 	protected static function rename_v1_order_type(): void {
 		global $wpdb;
 
-		$orders  = "{$wpdb->prefix}wc_orders";
+		$orders = "{$wpdb->prefix}wc_orders";
+
+		// v1 left a quote that staff reopened the number of its old order, by which it would count as accepted. What a quote in the trash was before does not show in its status, so it keeps the number.
 		$queries = array(
 			$wpdb->posts => array(
 				$wpdb->prepare( "DELETE FROM %i WHERE meta_key = '_accepted_order_id' AND post_id IN ( SELECT ID FROM %i WHERE post_type = 'dws_shop_quote' AND post_status NOT IN ( 'wc-quote-accepted', 'trash' ) )", $wpdb->postmeta, $wpdb->posts ),

@@ -48,7 +48,7 @@ final class QuoteAcceptanceTest extends TestCase {
 		$order = $quote?->get_accepted_order();
 		self::assertInstanceOf( \WC_Order::class, $order );
 		self::assertSame( $order->get_edit_order_url(), $location );
-		self::assertEquals( array( $amounts, $amounts ), array( self::get_amounts( $quote ), self::get_amounts( $order ) ) );
+		self::assertSame( array( $amounts, $amounts ), array( self::get_amounts( $quote ), self::get_amounts( $order ) ) );
 		self::assertSame( array( array(), array() ), array( $this->get_messages(), $this->logged ) );
 	}
 

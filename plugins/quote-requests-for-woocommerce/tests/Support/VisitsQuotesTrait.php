@@ -19,11 +19,11 @@ trait VisitsQuotesTrait {
 		return self::parse( do_blocks( '<!-- wp:tiparna-quote-requests/quote /-->' ) );
 	}
 
-	protected function visit_with_key( \Tiparna_QRWC_Quote $quote, int $user_id = 0 ): \Dom\HTMLDocument {
+	protected function visit_with_key( \WC_Order $order, int $user_id = 0 ): \Dom\HTMLDocument {
 		return $this->visit(
 			array(
-				'quote_id'  => $quote->get_id(),
-				'quote_key' => $quote->get_order_key(),
+				'quote_id'  => $order->get_id(),
+				'quote_key' => $order->get_order_key(),
 			),
 			$user_id
 		);

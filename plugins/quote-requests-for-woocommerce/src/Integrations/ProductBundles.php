@@ -47,7 +47,7 @@ final class ProductBundles implements ComponentInterface, ConditionalComponentIn
 	// region HOOKS
 
 	/**
-	 * Loads the script and its style on the quotes' screens.
+	 * Loads the script and its style in the quotes' editor.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

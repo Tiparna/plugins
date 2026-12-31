@@ -310,10 +310,6 @@ final class QuoteCreationTest extends TestCase {
 		);
 	}
 
-	protected function get_error_code( mixed $result ): string|int|null {
-		return is_wp_error( $result ) ? $result->get_error_code() : null;
-	}
-
 	protected function get_note_texts( \WC_Order $order ): array {
 		return \array_column( wc_get_order_notes( array( 'order_id' => $order->get_id() ) ), 'content' );
 	}

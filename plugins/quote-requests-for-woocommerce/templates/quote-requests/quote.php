@@ -98,10 +98,11 @@ defined( 'ABSPATH' ) || exit;
 	<div class="tiparna-quote-requests__answer"><?php echo $answer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The output of the plugin's own template, which holds a form. ?></div>
 <?php endif; ?>
 
-<?php if ( $is_customer && array() !== $quote->get_customer_order_notes() ) : ?>
+<?php $tiparna_qrwc_notes = $is_customer ? $quote->get_customer_order_notes() : array(); ?>
+<?php if ( array() !== $tiparna_qrwc_notes ) : ?>
 	<h2><?php esc_html_e( 'Messages', 'quote-requests-for-woocommerce' ); ?></h2>
 	<ol class="woocommerce-OrderUpdates commentlist notes">
-		<?php foreach ( $quote->get_customer_order_notes() as $tiparna_qrwc_note ) : ?>
+		<?php foreach ( $tiparna_qrwc_notes as $tiparna_qrwc_note ) : ?>
 			<li class="woocommerce-OrderUpdate comment note">
 				<div class="woocommerce-OrderUpdate-inner comment_container">
 					<div class="woocommerce-OrderUpdate-text comment-text">

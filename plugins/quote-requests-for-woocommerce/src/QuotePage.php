@@ -53,7 +53,7 @@ final class QuotePage implements ComponentInterface {
 	public function register_hooks(): void {
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_action( 'template_redirect', array( $this, 'send_headers' ) );
-		add_shortcode( 'dws_qrwc_quote_tracking', array( $this, 'render' ) ); // v1's, which its shops have on their page.
+		add_shortcode( 'dws_qrwc_quote_tracking', array( $this, 'render' ) ); // The page of a shop that comes from v1 holds this one.
 	}
 
 	// endregion

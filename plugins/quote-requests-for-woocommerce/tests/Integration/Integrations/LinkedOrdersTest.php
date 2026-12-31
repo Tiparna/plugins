@@ -237,7 +237,6 @@ final class LinkedOrdersTest extends TestCase {
 		self::assertSame( 'completed', wc_get_order( $child->get_id() )->get_status() );
 	}
 
-	// v1 put the new order under the first order of the tree, which the repair began with.
 	#[DataProvider( 'storages' )]
 	public function test_the_order_from_a_quote_goes_under_the_order_the_tree_begins_with( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

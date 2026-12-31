@@ -145,7 +145,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	public function is_visible_to_customer(): bool {
 		return $this->is_valid_status( $this->get_status() )
-			&& ( 'checkout' === $this->get_created_via() || ! in_array( $this->get_customer_status(), array( OrderType::STATUS_REQUEST, OrderType::STATUS_CANCELLED ), true ) )
+			&& ( 'checkout' === $this->get_created_via() || $this->has_offer() )
 			&& 'yes' !== $this->get_meta( '_anonymized' ); // WooCommerce leaves the key of an order whose personal data it removed, and gives all of them the same email address.
 	}
 

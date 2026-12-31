@@ -58,7 +58,7 @@ Yes. The quotes' list and editor and the button on an order work whether WooComm
 
 = Who can see and answer a quote? =
 
-The customer whose account the quote belongs to, once logged in. For a customer without an account, the link to the quote, so send it only to them. Somebody who knows just the quote's number and email address sees the offer of a customer without an account, but no names or addresses, and cannot answer it.
+The customer whose account the quote belongs to, once logged in. A customer without an account answers through the link to the quote, so send it only to them. The link to a quote of an account shows its offer to anybody, but no names or addresses, and only the customer can answer it, once logged in. Somebody who knows just the quote's number and email address sees the offer of a customer without an account, but no names or addresses, and cannot answer it.
 
 = Can I change how the pages look? =
 
@@ -75,7 +75,7 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. The order type dws_shop_quote becomes tiparna_shop_quote and stored names move to tiparna_qrwc_: update code that names them. Your quotes and settings move along.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. The order type dws_shop_quote becomes tiparna_shop_quote and stored names move to tiparna_qrwc_: update code that names them. Your quotes and settings move along; a theme's copies of v1's templates are no longer used.
 
 == Changelog ==
 
