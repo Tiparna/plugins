@@ -1,0 +1,151 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@wordpress/e2e-test-utils-playwright';
+import type { Page } from '@playwright/test';
+import { cli } from './cli';
+
+const LIST = '/wp-admin/admin.php?page=wc-orders--tiparna_shop_quote';
+
+const getId = ( page: Page ): number =>
+	Number( new URL( page.url() ).searchParams.get( 'id' ) ?? 0 );
+
+const expectAccessible = async (
+	page: Page,
+	selector: string
+): Promise< void > => {
+	const results = await new AxeBuilder( { page } )
+		.include( selector )
+		.analyze();
+	expect( results.violations ).toEqual( [] );
+};
+
+// The tests environment stores orders in WooCommerce's order tables. The Integration suite covers the posts storage.
+test.describe( 'Quotes', () => {
+	const created: number[] = [];
+
+	test.afterAll( () => {
+		cli(
+			'eval',
+			`foreach ( ${ JSON.stringify(
+				created
+			) } as $id ) { wc_get_order( $id )->delete( true ); }`
+		);
+	} );
+
+	test( 'staff make a quote by hand, send it and find it in the list', async ( {
+		page,
+	} ) => {
+		await page.goto( LIST );
+		await page.getByRole( 'link', { name: 'Add quote' } ).click();
+		await expect(
+			page.getByRole( 'heading', { name: 'Add new quote' } )
+		).toBeVisible();
+
+		const customer = page.locator( '.order_data_column' ).nth( 1 );
+		await customer.locator( 'a.edit_address' ).first().click();
+		await customer.getByLabel( 'First name' ).fill( 'Ada' );
+		await customer.getByLabel( 'Last name' ).fill( 'Lovelace' );
+
+		page.once( 'dialog', ( dialog ) => dialog.accept( '20' ) );
+		await page.getByRole( 'button', { name: 'Add item(s)' } ).click();
+		await page.getByRole( 'button', { name: 'Add fee' } ).click();
+		await expect( page.locator( '#order_fee_line_items tr' ) ).toHaveCount(
+			1
+		);
+
+		const terms = page.locator( '#tiparna_qrwc_terms' );
+		const day = terms.locator( 'input[type="date"]' );
+		await expect(
+			terms.getByLabel( '14 days from the day it goes to the customer' )
+		).toBeChecked();
+		await expect( day ).toBeHidden();
+		await terms.getByLabel( 'Until the end of this day' ).check();
+		await day.fill( '2031-01-15' );
+		await terms.getByLabel( 'Conditions' ).fill( 'Half in advance.' );
+		await expectAccessible( page, '#tiparna_qrwc_terms' );
+
+		await page
+			.locator( '#order_status' )
+			.selectOption( { label: 'Waiting on customer' } );
+		await page
+			.getByRole( 'button', { name: 'Create', exact: true } )
+			.click();
+
+		await expect( page.getByText( 'Quote updated.' ) ).toBeVisible();
+		created.push( getId( page ) );
+		await expect( page.locator( '#order_status' ) ).toHaveValue(
+			'wc-quote-waiting'
+		);
+		await expect(
+			page.getByText( 'This quote is no longer editable.' )
+		).toBeVisible();
+		await expect(
+			page.getByRole( 'button', { name: 'Refund' } )
+		).toHaveCount( 0 );
+		await expect( day ).toHaveValue( '2031-01-15' );
+		await expect( page.locator( '#order_data' ) ).not.toContainText(
+			'Payment method'
+		);
+
+		await page.goto( LIST );
+		const row = page.locator( `#order-${ created[ 0 ] }` );
+		await expect( row.locator( '.column-order_number' ) ).toContainText(
+			'Ada Lovelace'
+		);
+		await expect( row.locator( 'td.column-order_status' ) ).toHaveText(
+			'Waiting on customer'
+		);
+		await expect(
+			row.locator( 'td.column-tiparna_qrwc_valid_until' )
+		).toHaveText( 'January 15, 2031' );
+		await expectAccessible( page, 'td.column-tiparna_qrwc_valid_until' );
+		await expectAccessible( page, 'td.column-order_status' );
+
+		await row.locator( 'a.order-preview' ).click();
+		const preview = page.locator( '.wc-order-preview' );
+		await expect( preview ).toContainText( 'Waiting on customer' );
+		await preview.getByRole( 'link', { name: 'Edit' } ).click();
+		await expect(
+			page.getByRole( 'heading', { name: 'Edit quote' } )
+		).toBeVisible();
+	} );
+
+	test( 'the button on an order stores the order and opens a quote for its customer', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const order = await requestUtils.rest< { id: number } >( {
+			method: 'POST',
+			path: '/wc/v3/orders',
+			data: {
+				status: 'completed',
+				billing: { first_name: 'Grace', last_name: 'Hopper' },
+			},
+		} );
+		created.push( order.id );
+		await page.goto(
+			`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ order.id }`
+		);
+		await expectAccessible( page, '#woocommerce-order-actions' );
+		await page.getByRole( 'button', { name: 'Create quote' } ).click();
+
+		await expect(
+			page.getByRole( 'heading', { name: 'Edit quote' } )
+		).toBeVisible();
+		const quote = getId( page );
+		created.push( quote );
+		expect( quote ).not.toBe( order.id );
+		await expect( page.locator( '#order_data' ) ).toContainText(
+			'Grace Hopper'
+		);
+		await expect(
+			page.getByText( `Quote created from order #${ order.id }.` )
+		).toBeVisible();
+
+		await page.goto(
+			`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ order.id }`
+		);
+		await expect(
+			page.getByText( `Quote #${ quote } created from this order.` )
+		).toBeVisible();
+	} );
+} );

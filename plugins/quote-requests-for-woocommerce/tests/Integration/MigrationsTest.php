@@ -31,6 +31,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_requests_terms_product_cat',
 		'tiparna_qrwc_requests_terms_product_tag',
 		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_validity_days',
 		'tiparna_qrwc_linked_orders_link_quotes',
 		'tiparna_qrwc_linked_orders_quotes_as_children',
 		'tiparna_qrwc_price_disclaimer',
@@ -73,6 +74,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_requests_terms_product_cat'       => array(),
 		'tiparna_qrwc_requests_terms_product_tag'       => array(),
 		'tiparna_qrwc_requests_ask_shipping_address'    => 'no',
+		'tiparna_qrwc_validity_days'                    => '0', // Its quotes had no end date.
 		'tiparna_qrwc_linked_orders_link_quotes'        => 'no',
 		'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
 		'tiparna_qrwc_delete_data'                      => 'no',
@@ -93,7 +95,15 @@ final class MigrationsTest extends TestCase {
 		tiparna_qrwc_plugin()->migrations?->run();
 
 		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( self::REVISION ) );
-		self::assertSame( array( 'tiparna_qrwc_delete_data' => 'no' ), $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ) );
+		self::assertSame(
+			array(
+				'tiparna_qrwc_delete_data'               => 'no',
+				'tiparna_qrwc_validity_days'             => '14',
+				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
+				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
+			),
+			$this->stored( array( Options::DELETE_DATA, ...self::COPIED ) )
+		);
 		self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::DELETE_DATA ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
 	}
 

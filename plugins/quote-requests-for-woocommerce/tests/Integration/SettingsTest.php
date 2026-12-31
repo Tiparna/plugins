@@ -7,12 +7,14 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Settings;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
+	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -47,6 +49,27 @@ final class SettingsTest extends TestCase {
 		\ksort( $seeded );
 
 		self::assertSame( $seeded, $defaults );
+	}
+
+	public function test_the_quotes_days_and_the_links_of_quotes_round_trip_through_woocommerces_save(): void {
+		$this->save(
+			array(
+				'tiparna_qrwc_validity_days'             => '0',
+				'tiparna_qrwc_linked_orders_link_quotes' => '1',
+			)
+		);
+
+		self::assertSame( array( '0', 'yes', 'no' ), \array_map( 'get_option', array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' ) ) );
+		$days = $this->render()->getElementById( 'tiparna_qrwc_validity_days' );
+		self::assertSame( array( 'number', '0', '0', '365' ), array( $days?->getAttribute( 'type' ), $days?->getAttribute( 'value' ), $days?->getAttribute( 'min' ), $days?->getAttribute( 'max' ) ) );
+	}
+
+	public function test_without_linked_orders_the_tab_has_no_switches_for_it(): void {
+		$request = self::request( 'echo wp_json_encode( array_column( new ' . Settings::class . '()->get_section_fields( "' . self::TAB . '", "" ), "id" ) );', '--skip-plugins=linked-orders-for-woocommerce' );
+
+		self::assertSame( 0, $request['status'], $request['output'] );
+		self::assertStringNotContainsString( 'linked_orders', $request['last'] );
+		self::assertStringContainsString( 'tiparna_qrwc_validity_days', $request['last'] );
 	}
 
 	public function test_the_uninstall_consent_round_trips_through_woocommerces_save(): void {

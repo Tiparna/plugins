@@ -4,6 +4,7 @@
 	"port": 8844,
 	"testsEnvironment": false,
 	"mappings": {
+		"wp-content/plugins/linked-orders-for-woocommerce": "./vendor/wp-plugin/linked-orders-for-woocommerce",
 		"wp-content/plugins/quote-requests-for-woocommerce": ".",
 		"wp-content/plugins/sqlite-object-cache": "./vendor/wp-plugin/sqlite-object-cache",
 		"wp-content/plugins/woocommerce": "./vendor/wp-plugin/woocommerce"
@@ -15,6 +16,6 @@
 		"WP_ENVIRONMENT_TYPE": false
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli cp wp-content/plugins/sqlite-object-cache/assets/drop-in/object-cache.php wp-content/object-cache.php && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp core update-db && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp plugin activate woocommerce --context=cli && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp wc hpos sync && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp plugin activate quote-requests-for-woocommerce --context=cli"
+		"afterStart": "node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli cp wp-content/plugins/sqlite-object-cache/assets/drop-in/object-cache.php wp-content/object-cache.php && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp core update-db && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp plugin activate woocommerce linked-orders-for-woocommerce --context=cli && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp wc hpos sync && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env --config .wp-env.sqlite.json run cli wp plugin activate quote-requests-for-woocommerce --context=cli"
 	}
 }

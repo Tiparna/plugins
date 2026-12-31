@@ -53,7 +53,7 @@ The Integration scripts set `CI=1`, which keeps wp-env's progress spinner out of
 - `.wp-env.redis.json`: the tests site behind the Redis Object Cache plugin's drop-in, on a Redis server its `afterStart` script starts on port 8845, as `production`, on port 8843, behind `wp-env:redis:*` and `composer test:integration:redis`.
 - `.wp-env.sqlite.json`: the tests site behind the SQLite Object Cache plugin's drop-in, as `production`, on port 8844, behind `wp-env:sqlite:*` and `composer test:integration:sqlite`.
 
-Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on.
+Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/` and its order tables on, and every site but the network with Linked Orders from `vendor/` too.
 
 ## Conventions
 

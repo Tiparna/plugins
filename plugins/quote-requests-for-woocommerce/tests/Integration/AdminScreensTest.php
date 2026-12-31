@@ -1,0 +1,181 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Tests\Integration;
+
+use Automattic\WooCommerce\Admin\PageController;
+use Automattic\WooCommerce\Internal\Admin\Orders\ListTable as WooCommerceListTable;
+use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\AdminScreens;
+use Tiparna\QuoteRequests\Plugin;
+use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
+
+#[CoversClass( AdminScreens::class )]
+final class AdminScreensTest extends TestCase {
+	use CreatesQuotesTrait;
+	use OpensScreensTrait;
+
+	protected const string STYLE = Plugin::SLUG . '-admin';
+
+	#[After]
+	protected function clear_request(): void {
+		unset( $_GET['page'], $_GET['action'], $_GET['id'], $_REQUEST['bulk_action'], $_REQUEST['changed'], $GLOBALS['post_type'] );
+		$GLOBALS['pagenow'] = 'index.php';
+		wp_dequeue_style( self::STYLE );
+		wp_deregister_style( self::STYLE );
+	}
+
+	// WooCommerce feeds its reports and its customers' totals from the same list of statuses.
+	#[DataProvider( 'storages' )]
+	public function test_woocommerce_knows_the_quotes_statuses_on_their_own_screens_alone( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$statuses = wc_get_order_statuses();
+		self::assertArrayNotHasKey( 'wc-quote-waiting', $statuses );
+
+		$this->open_list();
+		self::assertSame( 'Waiting on customer', wc_get_order_statuses()['wc-quote-waiting'] ?? null );
+		self::assertSame( $statuses, \array_intersect_key( wc_get_order_statuses(), $statuses ) );
+		$this->open_editor( $this->create_quote() );
+		self::assertSame( 'New request', wc_get_order_status_name( 'quote-request' ) );
+
+		$this->open_list( 'shop_order' );
+		self::assertSame( $statuses, wc_get_order_statuses() );
+		$this->open_editor( $this->create_order() );
+		self::assertSame( $statuses, wc_get_order_statuses() );
+	}
+
+	public static function locked_items(): array {
+		return array(
+			'waiting'  => array( 'quote-waiting', 'To edit this quote, change its status back to "New request".' ),
+			'accepted' => array( 'quote-accepted', 'An accepted quote no longer changes.' ),
+		);
+	}
+
+	#[DataProvider( 'locked_items' )]
+	public function test_the_item_box_says_what_makes_a_quote_editable( string $status, string $hint ): void {
+		foreach ( self::storages() as list( $hpos, $sync ) ) {
+			$this->use_storage( $hpos, $sync );
+			$quote = $this->create_quote( $status );
+			$this->open_editor( $quote );
+
+			$box = $this->render_box( array( \WC_Meta_Box_Order_Items::class, 'output' ), $quote );
+
+			self::assertStringContainsString( 'This quote is no longer editable.', self::text( $box->body ) );
+			self::assertStringContainsString( 'Quote Total', self::text( $box->body ) );
+			self::assertSame( $hint, $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
+			$this->leave_screen();
+		}
+	}
+
+	// WooCommerce prints the item box again in the AJAX request of each change to the items, which has no screen, and code in the same request may print an order's.
+	public function test_the_item_box_an_ajax_request_prints_follows_the_type_of_its_order(): void {
+		$quote = $this->create_quote( 'quote-waiting' );
+		$order = $this->create_order( array( 'status' => 'completed' ) );
+
+		self::assertStringContainsString( 'This quote is no longer editable.', $this->print_items( $quote ) );
+		self::assertStringContainsString( 'This order is no longer editable.', $this->print_items( $order ) );
+		self::assertStringContainsString( 'Order Total', $this->print_items( $order ) );
+		self::assertSame( 'Order Total', __( 'Order Total', 'woocommerce' ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_the_list_speaks_of_quotes_when_it_is_empty_and_once_an_action_ran( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->open_list();
+		$GLOBALS['pagenow']      = 'edit.php';
+		$GLOBALS['post_type']    = 'tiparna_shop_quote';
+		$_REQUEST['bulk_action'] = 'removed_personal_data';
+		$_REQUEST['changed']     = '2';
+
+		\ob_start();
+		$list = $this->woocommerce_list();
+		$list->render_blank_state();
+		$hpos ? $list->bulk_action_notices() : do_action( 'admin_notices' );
+		$text = self::text( self::parse( (string) \ob_get_clean() )->body );
+
+		self::assertStringContainsString( 'When you receive or add a quote, it will appear here.', $text );
+		self::assertStringContainsString( 'Removed personal data from 2 quotes.', $text );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_saved_or_trashed_quote_is_confirmed_as_a_quote( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->open_list();
+
+		self::assertSame( 'Quote updated.', apply_filters( $hpos ? 'woocommerce_order_updated_messages' : 'post_updated_messages', array() )['tiparna_shop_quote'][1] ?? null );
+		self::assertSame( '1 quote moved to the Trash.', $hpos ? \sprintf( _n( '%s order moved to the Trash.', '%s orders moved to the Trash.', 1, 'woocommerce' ), 1 ) : \sprintf( apply_filters( 'bulk_post_updated_messages', array(), \array_fill_keys( array( 'updated', 'locked', 'deleted', 'trashed', 'untrashed' ), 1 ) )['tiparna_shop_quote']['trashed'] ?? '', 1 ) ); // phpcs:ignore WordPress.WP.I18n -- WooCommerce's own text, as its list translates it.
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_woocommerces_header_and_the_stylesheet_load_on_the_quotes_screens( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$shows = function ( string $screen ): array {
+			$this->clear_request();
+			PageController::get_instance()->determine_current_page();
+			do_action( 'admin_enqueue_scripts', $screen );
+
+			return array( PageController::get_instance()->is_connected_page(), wp_style_is( self::STYLE ) );
+		};
+
+		self::assertSame( array( true, true ), $shows( $this->open_list() ) );
+		self::assertSame( array( true, true ), $shows( $this->open_editor( $this->create_quote() ) ) );
+		self::assertSame( array( false, false ), $shows( $this->open_screen( 'edit-post', 'post' ) ) );
+		self::assertFalse( $shows( $this->open_list( 'shop_order' ) )[1] );
+	}
+
+	// WooCommerce binds the look of its list, and the click that opens a row, to classes only its own order type gives the page.
+	#[DataProvider( 'storages' )]
+	public function test_the_list_looks_and_works_like_the_list_of_orders( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$class = $hpos ? 'woocommerce_page_wc-orders' : 'post-type-shop_order';
+
+		$this->open_list();
+		self::assertContains( $class, \explode( ' ', apply_filters( 'admin_body_class', 'acme' ) ) );
+		self::assertContains( 'acme', \explode( ' ', apply_filters( 'admin_body_class', 'acme' ) ) );
+
+		$this->open_screen( 'edit-post', 'post' );
+		self::assertNotContains( $class, \explode( ' ', apply_filters( 'admin_body_class', 'acme' ) ) );
+	}
+
+	// The preview links every order to the orders' own editor, where WooCommerce dies over a quote.
+	public function test_the_orders_editor_sends_a_quote_to_its_own(): void {
+		$this->use_storage( true, false );
+		$quote = $this->create_quote();
+		$stop  = static fn ( string $location ): never => throw new \UnexpectedValueException( $location );
+		$opens = function ( \WC_Order $order ) use ( $stop ): ?string {
+			$_GET = array(
+				'page'   => 'wc-orders',
+				'action' => 'edit',
+				'id'     => (string) $order->get_id(),
+			);
+			add_filter( 'wp_redirect', $stop );
+			try {
+				$this->open_screen( wc_get_page_screen_id( 'shop_order' ), 'shop_order' );
+			} catch ( \UnexpectedValueException $redirect ) {
+				return $redirect->getMessage();
+			} finally {
+				remove_filter( 'wp_redirect', $stop );
+			}
+
+			return null;
+		};
+
+		self::assertSame( $quote->get_edit_order_url(), $opens( $quote ) );
+		self::assertNull( $opens( $this->create_order() ) );
+	}
+
+	protected function print_items( \WC_Order $order ): string { // phpcs:ignore VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable -- The view reads it.
+		\ob_start();
+		include WC_ABSPATH . 'includes/admin/meta-boxes/views/html-order-items.php';
+
+		return self::text( self::parse( (string) \ob_get_clean() )->body );
+	}
+
+	protected function woocommerce_list(): WooCommerceListTable {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		return new WooCommerceListTable();
+	}
+}

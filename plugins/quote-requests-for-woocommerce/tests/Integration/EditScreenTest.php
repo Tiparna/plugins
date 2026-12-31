@@ -1,0 +1,151 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Tests\Integration;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\EditScreen;
+use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
+
+#[CoversClass( EditScreen::class )]
+final class EditScreenTest extends TestCase {
+	use CreatesQuotesTrait;
+	use OpensScreensTrait;
+
+	protected const array ACTIONS = array(
+		'send_order_details'              => 'Send order details to customer',
+		'send_order_details_admin'        => 'Resend new order notification',
+		'regenerate_download_permissions' => 'Regenerate download permissions',
+	);
+
+	#[DataProvider( 'storages' )]
+	public function test_the_boxes_that_cannot_apply_to_a_quote_are_gone( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$for_orders = array( 'woocommerce-order-downloads', 'woocommerce-order-source-data' );
+
+		$quote = $this->get_boxes( $this->create_quote() );
+		$order = $this->get_boxes( $this->create_order() );
+
+		self::assertSame( array(), \array_intersect( $for_orders, \array_keys( $quote ) ) );
+		self::assertSame( array(), \array_diff( array( 'woocommerce-order-data', 'woocommerce-order-items', 'woocommerce-order-notes', 'woocommerce-order-actions' ), \array_keys( $quote ) ) );
+		self::assertSame( 'Quote data', $quote['woocommerce-order-data']['title'] );
+		self::assertContains( 'woocommerce-order-downloads', \array_keys( $order ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_has_no_refund_button_and_none_of_woocommerces_order_actions( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$acme  = static fn ( array $actions ): array => $actions + array( 'acme' => 'Acme' );
+		$items = array( \WC_Meta_Box_Order_Items::class, 'output' );
+		$quote = $this->create_quote( 'quote-waiting' );
+		$order = $this->create_order( array( 'status' => 'completed' ) );
+		$order->set_total( '20' );
+		$order->save();
+		$this->open_editor( $quote );
+		add_filter( 'woocommerce_order_actions', $acme );
+
+		$options = $this->render_box( array( \WC_Meta_Box_Order_Actions::class, 'output' ), $quote )->querySelectorAll( 'select[name="wc_order_action"] option' );
+
+		self::assertSame( array( '', 'acme' ), \array_map( static fn ( \Dom\Element $option ): ?string => $option->getAttribute( 'value' ), \iterator_to_array( $options ) ) );
+		self::assertNull( $this->render_box( $items, $quote )->querySelector( '.refund-items' ) );
+		self::assertNotNull( $this->render_box( $items, $order )->querySelector( '.refund-items' ) );
+		self::assertSame( self::ACTIONS, \array_intersect_key( apply_filters( 'woocommerce_order_actions', self::ACTIONS, $order ), self::ACTIONS ) );
+	}
+
+	public static function offered_statuses(): array {
+		return array(
+			'new quote'   => array( 'auto-draft', array( 'wc-quote-request', 'wc-quote-waiting' ), null ),
+			'new request' => array( 'quote-request', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ), 'wc-quote-request' ),
+			'waiting'     => array( 'quote-waiting', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-rejected', 'wc-quote-cancelled' ), 'wc-quote-waiting' ),
+			'expired'     => array( 'quote-expired', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-cancelled' ), 'wc-quote-expired' ),
+			'rejected'    => array( 'quote-rejected', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-rejected', 'wc-quote-cancelled' ), 'wc-quote-rejected' ),
+			'accepted'    => array( 'quote-accepted', array( 'wc-quote-accepted' ), 'wc-quote-accepted' ),
+			'cancelled'   => array( 'quote-cancelled', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ), 'wc-quote-cancelled' ),
+			'leftover'    => array( 'pending', array( 'wc-pending', 'wc-quote-request', 'wc-quote-waiting' ), 'wc-pending' ),
+		);
+	}
+
+	// Accepting a quote makes its order, so no status field offers it.
+	#[DataProvider( 'offered_statuses' )]
+	public function test_the_status_field_offers_the_statuses_the_quote_can_take_now( string $status, array $expected, ?string $selected ): void {
+		foreach ( self::storages() as list( $hpos, $sync ) ) {
+			$this->use_storage( $hpos, $sync );
+			$quote = $this->create_quote();
+			if ( 'quote-request' !== $status ) {
+				$quote->set_props( array( 'status' => $status ) );
+				$quote->save();
+			}
+
+			$options = $this->render_statuses( $quote );
+
+			self::assertSame( $expected, \array_keys( $options ) );
+			self::assertSame( \is_null( $selected ) ? array() : array( $selected ), \array_keys( $options, true, true ) );
+			$this->leave_screen();
+		}
+	}
+
+	public function test_the_status_field_offers_another_plugins_status(): void {
+		$add = static fn ( array $statuses ): array => $statuses + array( 'wc-quote-workshop' => 'In the workshop' );
+		add_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+
+		try {
+			self::assertContains( 'wc-quote-workshop', \array_keys( $this->render_statuses( $this->create_quote() ) ) );
+			self::assertContains( 'wc-quote-workshop', \array_keys( $this->render_statuses( $this->create_quote( 'auto-draft' ) ) ) );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+		}
+	}
+
+	// Other plugins' boxes read or change orders while the page prints.
+	#[DataProvider( 'storages' )]
+	public function test_an_order_handled_on_the_quotes_screen_keeps_its_own_statuses( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$order = $this->create_order();
+		$seen  = array();
+		$read  = static function () use ( $order, &$seen ): void {
+			$order->set_status( 'on-hold' );
+			$seen[] = array( $order->get_status(), wc_get_order_status_name( 'processing' ) );
+			$order->set_status( 'pending' );
+		};
+		$quote = $this->create_quote();
+		$this->open_editor( $quote );
+		add_action( 'woocommerce_admin_order_data_after_order_details', $read, 99 );
+		add_action( 'woocommerce_admin_order_data_header_right', $read );
+
+		$this->render_box( array( \WC_Meta_Box_Order_Data::class, 'output' ), $quote );
+
+		self::assertSame( \array_fill( 0, 2, array( 'on-hold', 'Processing' ) ), $seen );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_the_form_saves_a_new_quote_and_sends_it( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_quote( 'auto-draft' );
+
+		$this->submit(
+			$quote,
+			array(
+				'order_status'        => 'wc-quote-waiting',
+				'_billing_first_name' => 'Ada',
+				'customer_note'       => 'Please call first.',
+			)
+		);
+
+		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+		self::assertSame( array( 'quote-waiting', 'Ada', 'Please call first.' ), array( $quote?->get_status(), $quote?->get_billing_first_name(), $quote?->get_customer_note() ) );
+		self::assertFalse( $quote->is_editable() );
+	}
+
+	protected function render_statuses( \Tiparna_QRWC_Quote $quote ): array {
+		$this->open_editor( $quote );
+		$box     = $this->render_box( array( \WC_Meta_Box_Order_Data::class, 'output' ), $quote );
+		$options = array();
+		foreach ( $box->querySelectorAll( 'select[name="order_status"] option' ) as $option ) {
+			$options[ (string) $option->getAttribute( 'value' ) ] = $option->hasAttribute( 'selected' );
+		}
+
+		return $options;
+	}
+}

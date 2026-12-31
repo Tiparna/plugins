@@ -4,6 +4,7 @@
 	"port": 8840,
 	"testsEnvironment": false,
 	"mappings": {
+		"wp-content/plugins/linked-orders-for-woocommerce": "./vendor/wp-plugin/linked-orders-for-woocommerce",
 		"wp-content/plugins/quote-requests-for-woocommerce": ".",
 		"wp-content/plugins/woocommerce": "./vendor/wp-plugin/woocommerce"
 	},
@@ -14,6 +15,6 @@
 		"WP_ENVIRONMENT_TYPE": "local"
 	},
 	"lifecycleScripts": {
-		"afterStart": "node_modules/.bin/wp-env run cli wp core update-db && node_modules/.bin/wp-env run cli wp plugin activate woocommerce --context=cli && node_modules/.bin/wp-env run cli wp wc hpos sync && node_modules/.bin/wp-env run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env run cli wp plugin activate quote-requests-for-woocommerce --context=cli"
+		"afterStart": "node_modules/.bin/wp-env run cli wp core update-db && node_modules/.bin/wp-env run cli wp plugin activate woocommerce linked-orders-for-woocommerce --context=cli && node_modules/.bin/wp-env run cli wp wc hpos sync && node_modules/.bin/wp-env run cli wp wc hpos enable --ignore-plugin-compatibility && node_modules/.bin/wp-env run cli wp plugin activate quote-requests-for-woocommerce --context=cli"
 	}
 }

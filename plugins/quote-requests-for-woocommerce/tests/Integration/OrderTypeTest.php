@@ -28,6 +28,37 @@ final class OrderTypeTest extends TestCase {
 		self::assertNotContains( $id, wc_get_orders( $query ) );
 	}
 
+	// With order tables on, WooCommerce empties the trash and drops abandoned drafts itself, and only of the types its lists of orders show.
+	#[DataProvider( 'storages' )]
+	public function test_woocommerces_clean_up_deletes_old_trashed_quotes_and_abandoned_drafts( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$age   = static fn ( bool $is_old ): int => \time() - ( $is_old ? ( EMPTY_TRASH_DAYS + 1 ) * DAY_IN_SECONDS : HOUR_IN_SECONDS );
+		$ids   = array();
+		$types = wc_get_order_types( 'view-orders' );
+		foreach ( array( true, false ) as $is_old ) {
+			$draft = $this->create_quote( 'auto-draft' );
+			$draft->set_date_created( $age( $is_old ) );
+			$draft->save();
+			$ids[] = $draft->get_id();
+
+			$trashed = $this->create_quote();
+			$id      = $trashed->get_id();
+			$trashed->delete();
+			$trashed = tiparna_qrwc_get_quote( $id );
+			$trashed?->update_meta_data( '_wp_trash_meta_time', (string) $age( $is_old ) ); // WordPress goes by this date and WooCommerce by the change.
+			$trashed?->set_date_modified( $age( $is_old ) );
+			$trashed?->save();
+			$ids[] = $id;
+		}
+
+		do_action( 'wp_scheduled_delete' );
+		do_action( 'wp_scheduled_auto_draft_delete' );
+		wp_cache_flush();
+
+		self::assertSame( array( false, false, true, true ), \array_map( static fn ( int $id ): bool => ! \is_null( tiparna_qrwc_get_quote( $id ) ), $ids ) );
+		self::assertSame( $types, wc_get_order_types( 'view-orders' ) );
+	}
+
 	public function test_only_a_quote_is_returned_as_one(): void {
 		self::assertNull( tiparna_qrwc_get_quote( $this->create_order() ) );
 		self::assertNull( tiparna_qrwc_get_quote( \PHP_INT_MAX ) );

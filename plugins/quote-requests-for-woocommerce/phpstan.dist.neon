@@ -19,6 +19,8 @@ parameters:
 	# The scoped packages load through vendor-prefixed/scoper-autoload.php, which PHPStan does not read.
 	scanDirectories:
 		- vendor-prefixed
+		- vendor/wp-plugin/linked-orders-for-woocommerce/includes
+		- vendor/wp-plugin/linked-orders-for-woocommerce/models
 	# wp-compat reads the floor from the entry's Requires at least only while requiresAtLeast, which configs' profile sets, is null.
 	WPCompat:
 		pluginFile: quote-requests-for-woocommerce.php

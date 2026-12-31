@@ -7,10 +7,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
 final class QuoteTest extends TestCase {
 	use CreatesQuotesTrait;
+	use RestoresOptionsTrait;
+
+	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days' );
 
 	protected const array DATES = array( 'accepted', 'rejected', 'expired', 'cancelled' );
 
@@ -173,10 +177,145 @@ final class QuoteTest extends TestCase {
 			self::assertNull( $quote->get_date( 'expiring' ) );
 
 			$quote->set_date_expiring( null );
-			self::assertFalse( $quote->meta_exists( '_date_expiring' ) );
+			self::assertNull( $quote->get_date( 'expiring' ) );
 			self::assertFalse( $quote->has_ended() );
 		} finally {
 			remove_filter( 'pre_option_timezone_string', $timezone );
+		}
+	}
+
+	public static function end_dates(): array {
+		return array(
+			'nobody chose one'             => array( '10', null, '+10 days' ),
+			'nobody chose one, no default' => array( '0', null, '' ),
+			'no end'                       => array( '10', '', '' ),
+			'a day to come'                => array( '10', '2031-01-15 22:59:59', '2031-01-15 22:59:59' ),
+			'a day that has passed'        => array( '10', '2020-01-15 22:59:59', '+10 days' ),
+			'a passed day, no default'     => array( '0', '2020-01-15 22:59:59', '' ),
+		);
+	}
+
+	// The shop's number of days counts from the day the quote goes out, however long the request lay before.
+	#[DataProvider( 'end_dates' )]
+	public function test_a_quote_goes_to_the_customer_with_the_chosen_end_date_or_the_shops( string $days, ?string $chosen, string $expected ): void {
+		update_option( 'tiparna_qrwc_validity_days', $days );
+		$expected = \str_starts_with( $expected, '+' ) ? \gmdate( 'Y-m-d H:i:s', current_datetime()->modify( $expected )->setTime( 23, 59, 59 )->getTimestamp() ) : $expected;
+		foreach ( self::storages() as list( $hpos, $sync ) ) {
+			$this->use_storage( $hpos, $sync );
+			$quote = $this->create_quote();
+			if ( ! \is_null( $chosen ) ) {
+				$quote->update_meta_data( '_date_expiring', $chosen );
+				$quote->save();
+			}
+
+			self::assertSame( ! \is_null( $chosen ), tiparna_qrwc_get_quote( $quote->get_id() )?->meta_exists( '_date_expiring' ) );
+			self::assertTrue( $quote->update_status( 'quote-waiting' ) );
+			self::assertFalse( $quote->has_ended() );
+
+			$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+			self::assertSame( array( true, $expected ), array( $quote?->meta_exists( '_date_expiring' ), $quote?->get_meta( '_date_expiring' ) ) );
+		}
+	}
+
+	// v1's free edition stored no end date, and going to the trash and back is no reason for one.
+	#[DataProvider( 'storages' )]
+	public function test_a_waiting_quote_gets_no_end_date_by_being_saved_or_restored( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_quote( 'quote-waiting' );
+		$id    = $quote->get_id();
+		$quote->delete_meta_data( '_date_expiring' );
+		$quote->set_status( 'quote-waiting' );
+		$quote->save();
+		$quote->delete();
+		self::assertTrue( tiparna_qrwc_get_quote( $id )?->untrash() );
+
+		self::assertFalse( tiparna_qrwc_get_quote( $id )?->meta_exists( '_date_expiring' ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_the_conditions_keep_their_lines_and_can_be_emptied( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_quote();
+		self::assertSame( '', $quote->get_conditions() );
+
+		foreach ( array( "Half in advance.\nThe rest on delivery.", '' ) as $conditions ) {
+			$quote->set_conditions( $conditions );
+			$quote->save();
+			self::assertSame( $conditions, tiparna_qrwc_get_quote( $quote->get_id() )?->get_conditions() );
+		}
+	}
+
+	// A quote is an offer, so a coupon that can be used once is still there for the order.
+	#[DataProvider( 'storages' )]
+	public function test_a_coupon_on_a_quote_does_not_count_as_used( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$coupon = new \WC_Coupon();
+		$coupon->set_code( 'tiparna-qrwc-once' );
+		$coupon->set_usage_limit( 1 );
+		$coupon->save();
+		$uses = static fn (): int => new \WC_Coupon( $coupon->get_id() )->get_usage_count();
+
+		try {
+			foreach ( array( 'auto-draft', 'quote-request' ) as $status ) {
+				$quote = $this->create_quote( $status );
+				self::assertTrue( $quote->apply_coupon( 'tiparna-qrwc-once' ) );
+				self::assertSame( array( 'tiparna-qrwc-once' ), tiparna_qrwc_get_quote( $quote->get_id() )?->get_coupon_codes() );
+				self::assertSame( 0, $uses() );
+				foreach ( array( 'quote-waiting', 'quote-rejected', 'quote-cancelled', 'quote-request' ) as $next ) {
+					self::assertTrue( $quote->update_status( $next ) );
+					self::assertSame( 0, $uses() );
+				}
+			}
+
+			$order = $this->create_order();
+			self::assertTrue( $order->apply_coupon( 'tiparna-qrwc-once' ) );
+			self::assertSame( 1, $uses() );
+
+			self::assertTrue( $quote->remove_coupon( 'tiparna-qrwc-once' ) );
+			self::assertSame( 1, $uses() );
+		} finally {
+			$coupon->delete( true );
+		}
+	}
+
+	// WooCommerce moves stock when an order changes its status and when staff change its items.
+	#[DataProvider( 'storages' )]
+	public function test_no_quote_moves_stock_in_any_status( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
+		$product = new \WC_Product_Simple();
+		$product->set_regular_price( '20' );
+		$product->set_manage_stock( true );
+		$product->set_stock_quantity( 10 );
+		$product->save();
+		$stock = static fn (): int|float|null => wc_get_product( $product->get_id() )->get_stock_quantity();
+
+		try {
+			$quote   = $this->create_quote();
+			$item_id = $quote->add_product( $product, 2 );
+			$quote->update_meta_data( '_accepted_order_id', '1' );
+			$quote->save();
+			foreach ( array( 'quote-request', 'quote-waiting', 'quote-expired', 'quote-waiting', 'quote-rejected', 'quote-cancelled', 'quote-waiting', 'quote-accepted' ) as $step => $status ) {
+				$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+				self::assertTrue( 'quote-request' === $status || $quote?->update_status( $status ) );
+				self::assertSame( 10, $stock(), "$status by its change" );
+
+				wc_save_order_items(
+					$quote->get_id(),
+					array(
+						'order_item_id'  => array( $item_id ),
+						'order_item_qty' => array( $item_id => (string) ( 3 + $step ) ),
+						'line_total'     => array( $item_id => '60' ),
+						'line_subtotal'  => array( $item_id => '60' ),
+					)
+				);
+				self::assertSame( 10, $stock(), "$status by its items" );
+			}
+
+			tiparna_qrwc_get_quote( $quote->get_id() )?->delete();
+			self::assertSame( 10, $stock() );
+		} finally {
+			$product->delete( true );
 		}
 	}
 
