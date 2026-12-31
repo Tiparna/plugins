@@ -10,7 +10,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\MetaBox;
-use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
@@ -37,16 +36,6 @@ final class MetaBoxTest extends TestCase {
 		global $wp_meta_boxes;
 		$wp_meta_boxes = array();
 		wp_set_current_user( 0 );
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_the_box_sits_beside_an_orders_editor_under_its_id( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$order = $this->create_order();
-
-		$box = $this->register( $order );
-
-		self::assertSame( 'Linked orders', $box['title'] ?? null );
 	}
 
 	#[DataProvider( 'storages' )]

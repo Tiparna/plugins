@@ -56,8 +56,7 @@ final class ListTable implements ComponentInterface {
 		add_action( 'current_screen', array( $this, 'add_depth_column' ) );
 		add_action( 'restrict_manage_posts', array( $this, 'render_filters' ), 20 );
 		add_action( 'woocommerce_order_list_table_restrict_manage_orders', array( $this, 'render_filters' ), 20 );
-		add_filter( 'request', array( $this, 'filter_posts_query' ), 999 );
-		add_action( 'parse_query', array( $this, 'filter_posts_search' ), 999 );
+		add_action( 'pre_get_posts', array( $this, 'filter_posts_query' ), 999 );
 		add_filter( 'woocommerce_order_list_table_prepare_items_query_args', array( $this, 'filter_orders_query' ), 999 );
 		add_filter( 'woocommerce_admin_order_actions', array( $this, 'add_row_actions' ), 999, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -182,29 +181,27 @@ final class ListTable implements ComponentInterface {
 	 * Prints the depth filter, up to the deepest level stored or allowed, and keeps the guest and tree filters across the list's form.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   string $type The listed order type.
 	 *
 	 * @return  void
 	 */
 	public function render_filters( string $type ): void {
-		$post_type = \in_array( $type, tiparna_lowc_get_supported_order_types(), true ) ? get_post_type_object( $type ) : null;
-		if ( ! $this->can_see() || \is_null( $post_type ) ) {
+		if ( ! $this->can_see() || ! \in_array( $type, tiparna_lowc_get_supported_order_types(), true ) ) {
 			return;
 		}
 
-		// The order tables take a key only in a meta query, which the posts store refuses, so WP_Query gets it as a top-level key, which also lets it order by the key's value.
-		$has_depth = OrderUtil::custom_orders_table_usage_is_enabled() ? array( 'meta_query' => array( array( 'key' => Linking::META_DEPTH ) ) ) : array( 'meta_key' => Linking::META_DEPTH ); // phpcs:ignore WordPress.DB.SlowDBQuery -- The query reads one row.
-		// The Trash view lists trashed orders, and another plugin's order type may register its statuses only as post statuses, so the deepest stored order is read in every status.
+		// The Trash view lists trashed orders, and another plugin's order type may have statuses of its own, so the deepest stored order counts in any status.
 		$ids      = wc_get_orders(
-			$has_depth + array(
-				'type'    => $type,
-				'status'  => \array_values( get_post_stati() ),
-				'limit'   => 1,
-				'return'  => 'ids',
-				'orderby' => 'meta_value_num',
-				'order'   => 'DESC',
+			array(
+				'type'     => $type,
+				'status'   => 'all',
+				'limit'    => 1,
+				'return'   => 'ids',
+				'meta_key' => Linking::META_DEPTH, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- The query reads one row.
+				'orderby'  => 'meta_value_num',
+				'order'    => 'DESC',
 			)
 		);
 		$stored   = \is_array( $ids ) && array() !== $ids ? tiparna_lowc_get_order_node( \reset( $ids ) )?->get_depth() : null;
@@ -234,11 +231,10 @@ final class ListTable implements ComponentInterface {
 		}
 
 		if ( ! \is_null( $pivot ) ) {
-			$order                             = wc_get_order( $pivot );
 			$lines['_tiparna_linked_order_id'] = \sprintf(
 				/* translators: %s: The order number. */
 				__( 'Linked to #%s.', 'linked-orders-for-woocommerce' ),
-				$order instanceof \WC_Order ? $order->get_order_number() : $pivot
+				OrderTypes::get_order( $pivot )?->get_order_number() ?? $pivot
 			);
 		}
 
@@ -253,19 +249,18 @@ final class ListTable implements ComponentInterface {
 	}
 
 	/**
-	 * Narrows the posts list of a supported order type by the depth, guest and tree filters.
+	 * Narrows the posts list of a supported order type by the depth, guest and tree filters, once WooCommerce has set the ids of the orders a search found.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
-	 * @param   array<string, mixed> $query_vars The list's query variables.
+	 * @param   \WP_Query $query The query about to run, which is the request's main one where it is the list's.
 	 *
-	 * @return  array<string, mixed>
+	 * @return  void
 	 */
-	public function filter_posts_query( array $query_vars ): array {
-		$type = $GLOBALS['typenow'] ?? null;
-		if ( ! $this->can_see() || ! \in_array( $type, tiparna_lowc_get_supported_order_types(), true ) ) {
-			return $query_vars;
+	public function filter_posts_query( \WP_Query $query ): void {
+		if ( ! $query->is_main_query() || ! $this->can_see() || ! \in_array( $GLOBALS['typenow'] ?? null, tiparna_lowc_get_supported_order_types(), true ) ) {
+			return;
 		}
 
 		$clauses = $this->get_depth_clauses();
@@ -277,44 +272,18 @@ final class ListTable implements ComponentInterface {
 			);
 		}
 
-		if ( array() !== $clauses ) {
-			$query_vars['meta_query'] = $this->add_meta_clauses( $query_vars['meta_query'] ?? null, $clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
-		}
-
-		$tree = $this->get_tree_filter( $query_vars['post__in'] ?? null );
-		if ( ! \is_null( $tree ) ) {
-			$query_vars['post__in'] = $tree;
-		}
-
-		return $query_vars;
-	}
-
-	/**
-	 * Narrows a search of the posts list by the tree filter, since WooCommerce replaces the query's ids with those of the orders it found.
-	 *
-	 * @since   2.1.0
-	 * @version 2.1.0
-	 *
-	 * @param   \WP_Query $query The query, which WooCommerce has marked as a search of its orders list.
-	 *
-	 * @return  void
-	 */
-	public function filter_posts_search( \WP_Query $query ): void {
-		$tree = true === $query->get( 'shop_order_search' ) && $this->can_see() ? $this->get_tree_filter( $query->get( 'post__in' ) ) : null;
-		if ( ! \is_null( $tree ) ) {
-			$query->set( 'post__in', $tree );
-		}
+		$query->query_vars = $this->narrow_query( $query->query_vars, $clauses, 'post__in' );
 	}
 
 	/**
 	 * Narrows the order-tables list of a supported order type by the depth, guest and tree filters.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
-	 * @param   array<string, mixed> $args The list's order query arguments.
+	 * @param   array<int|string, mixed> $args The list's order query arguments.
 	 *
-	 * @return  array<string, mixed>
+	 * @return  array<int|string, mixed>
 	 */
 	public function filter_orders_query( array $args ): array {
 		if ( ! $this->can_see() || ! \in_array( $args['type'] ?? 'shop_order', tiparna_lowc_get_supported_order_types(), true ) ) {
@@ -326,25 +295,14 @@ final class ListTable implements ComponentInterface {
 			$args['billing_email'] = $email;
 		}
 
-		// WooCommerce counts the list from its cache only when the query holds none but its own arguments, so an unfiltered list gets no meta query.
-		$clauses = $this->get_depth_clauses();
-		if ( array() !== $clauses ) {
-			$args['meta_query'] = $this->add_meta_clauses( $args['meta_query'] ?? null, $clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
-		}
-
-		$tree = $this->get_tree_filter( $args['id'] ?? null );
-		if ( ! \is_null( $tree ) ) {
-			$args['id'] = $tree;
-		}
-
-		return $args;
+		return $this->narrow_query( $args, $this->get_depth_clauses(), 'id' );
 	}
 
 	/**
 	 * Adds the actions that list the customer's orders, list the order's tree, and create a child, before the row's other actions.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   array<string, array<string, string>> $actions The row's actions, keyed by id.
 	 * @param   \WC_Order                            $order   The row's order.
@@ -352,11 +310,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  array<string, array<string, string>>
 	 */
 	public function add_row_actions( array $actions, \WC_Order $order ): array {
-		if ( ! $this->can_see() ) {
-			return $actions;
-		}
-
-		$node = tiparna_lowc_get_order_node( $order );
+		$node = $this->can_see() ? tiparna_lowc_get_order_node( $order ) : null;
 		if ( \is_null( $node ) ) {
 			return $actions;
 		}
@@ -466,19 +420,12 @@ final class ListTable implements ComponentInterface {
 	 * Returns the depth the list is filtered by, or null when it is not filtered by depth.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  int|null
 	 */
 	protected function get_depth_filter(): ?int {
-		return \filter_var(
-			wp_unslash( $_GET['_tiparna_lowc_depth'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
-			\FILTER_VALIDATE_INT,
-			array(
-				'options' => array( 'min_range' => 0 ),
-				'flags'   => \FILTER_NULL_ON_FAILURE,
-			)
-		);
+		return \filter_var( wp_unslash( $_GET['_tiparna_lowc_depth'] ?? '' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
 	}
 
 	/**
@@ -512,68 +459,51 @@ final class ListTable implements ComponentInterface {
 	}
 
 	/**
-	 * Returns a meta query that requires the query in place and each of the list's clauses.
+	 * Returns a list's query narrowed by the clauses of its filters and, where it is filtered by a tree, to the orders of the tree.
 	 *
-	 * Joining both under AND holds whatever relation the query in place uses.
+	 * A search or another plugin may have narrowed the query already, so its meta query stays a clause of its own, whatever relation it uses, and the tree keeps only the ids it found.
 	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @since   2.1.0
+	 * @version 2.1.0
 	 *
-	 * @param   mixed                          $meta_query The meta query already in place, if any.
-	 * @param   list<array<int|string, mixed>> $clauses    The list's clauses.
+	 * @param   array<int|string, mixed>       $query   The list's query.
+	 * @param   list<array<int|string, mixed>> $clauses The meta query clauses of the list's filters.
+	 * @param   string                         $id_key  The key under which the query takes the ids to list.
 	 *
 	 * @return  array<int|string, mixed>
 	 */
-	protected function add_meta_clauses( mixed $meta_query, array $clauses ): array {
-		return \array_merge( array( 'relation' => 'AND' ), \is_array( $meta_query ) && array() !== $meta_query ? array( $meta_query ) : array(), $clauses );
-	}
-
-	/**
-	 * Returns the ids of the tree the list is filtered by, or null when the list is not filtered by tree.
-	 *
-	 * The ids narrow to those a search found, and an order without a node yields none.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   mixed $found The ids a search already narrowed the list to, if any.
-	 *
-	 * @return  list<int>|null
-	 */
-	protected function get_tree_filter( mixed $found ): ?array {
-		$pivot = $this->get_tree_pivot();
-		if ( \is_null( $pivot ) ) {
-			return null;
+	protected function narrow_query( array $query, array $clauses, string $id_key ): array {
+		// WooCommerce counts the order tables' list from its cache only when the query holds none but its own arguments, so an unfiltered list gets no meta query.
+		if ( array() !== $clauses ) {
+			$query['meta_query'] = array( $query['meta_query'] ?? array(), ...$clauses ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- The filters are meta values.
 		}
 
-		$root  = tiparna_lowc_get_root_order( $pivot );
-		$tree  = \is_null( $root ) ? array() : tiparna_lowc_get_orders_tree( $root->get_order() ) ?? array();
-		$found = \is_array( $found ) ? \filter_var( $found, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ) : null;
+		$pivot = $this->get_tree_pivot();
+		if ( \is_null( $pivot ) ) {
+			return $query;
+		}
+
+		$tree  = tiparna_lowc_get_orders_tree( tiparna_lowc_get_root_order( $pivot )?->get_order() ) ?? array();
+		$found = $query[ $id_key ] ?? null;
 		if ( \is_array( $found ) && array() !== $found ) {
-			$tree = \array_intersect( $tree, $found );
+			$tree = \array_intersect( $tree, wp_parse_id_list( $found ) );
 		}
 
 		// An empty list would drop the filter, so an id no order has keeps the list empty.
-		return array() === $tree ? array( 0 ) : \array_values( $tree );
+		$query[ $id_key ] = $tree ?: array( 0 );
+		return $query;
 	}
 
 	/**
 	 * Returns the id of the order whose tree the list is filtered by, or null when it is not filtered by a tree.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  int|null
 	 */
 	protected function get_tree_pivot(): ?int {
-		return \filter_var(
-			wp_unslash( $_GET['_tiparna_linked_order_id'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
-			\FILTER_VALIDATE_INT,
-			array(
-				'options' => array( 'min_range' => 1 ),
-				'flags'   => \FILTER_NULL_ON_FAILURE,
-			)
-		);
+		return \filter_var( wp_unslash( $_GET['_tiparna_linked_order_id'] ?? '' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
 	}
 
 	/**
