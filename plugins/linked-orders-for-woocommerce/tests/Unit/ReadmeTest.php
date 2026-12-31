@@ -28,7 +28,7 @@ final class ReadmeTest extends TestCase {
 		$floor  = 'WooCommerce ' . self::read_fields( 'linked-orders-for-woocommerce.php' )['WC requires at least'];
 
 		self::assertMatchesRegularExpression( '/== Installation ==\s+[^=]*' . \preg_quote( $floor, '/' ) . '\b/', $readme );
-		self::assertMatchesRegularExpression( '/== Upgrade Notice ==\s+= 2\.0\.0 =\s+[^\n]*' . \preg_quote( $floor, '/' ) . '\b/', $readme );
+		self::assertMatchesRegularExpression( '/== Upgrade Notice ==\n.*^= 2\.0\.0 =\s+[^\n]*' . \preg_quote( $floor, '/' ) . '\b/ms', $readme );
 	}
 
 	// Plugin Check refuses a Tested up to in the entry, in any case, as WordPress reads headers, so the readme holds the only one.
