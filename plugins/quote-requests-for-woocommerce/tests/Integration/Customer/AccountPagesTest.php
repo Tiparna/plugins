@@ -23,11 +23,23 @@ final class AccountPagesTest extends TestCase {
 
 	protected const string VIEW = 'woocommerce_myaccount_view-quote_endpoint';
 
-	protected const array OPTIONS = array( self::LIST, self::VIEW );
+	protected const array OPTIONS = array( self::LIST, self::VIEW, 'tiparna_qrwc_tracking_page' );
+
+	protected const string LAYOUT = '<!-- wp:paragraph --><p>Welcome.</p><!-- /wp:paragraph --><!-- wp:tiparna-quote-requests/quote --><!-- wp:heading --><h2 class="wp-block-heading">Our offer</h2><!-- /wp:heading --><!-- wp:tiparna-quote-requests/quote-items /--><!-- wp:tiparna-quote-requests/quote-status /--><!-- wp:tiparna-quote-requests/quote-lookup /--><!-- /wp:tiparna-quote-requests/quote -->';
+
+	protected ?int $page_id = null;
 
 	#[After]
 	protected function leave_the_account(): void {
 		unset( $GLOBALS['wp']->query_vars['quotes'], $GLOBALS['wp']->query_vars['view-quote'] );
+	}
+
+	#[After]
+	protected function delete_the_page(): void {
+		if ( ! \is_null( $this->page_id ) ) {
+			wp_delete_post( $this->page_id, true );
+			$this->page_id = null;
+		}
 	}
 
 	#[DataProvider( 'storages' )]
@@ -121,6 +133,46 @@ final class AccountPagesTest extends TestCase {
 
 		$_GET['quote_key'] = $guest->get_order_key(); // The account shows what belongs to the account.
 		self::assertSame( $refused, self::text( $this->open( 'view-quote', (string) $guest->get_id(), $owner )->body ) );
+	}
+
+	public static function pages(): array {
+		return array(
+			'published'       => array( array(), true ),
+			'draft'           => array( array( 'post_status' => 'draft' ), false ),
+			'with-a-password' => array( array( 'post_password' => 'secret' ), false ),
+			'without-a-quote' => array( array( 'post_content' => '<!-- wp:paragraph --><p>Welcome.</p><!-- /wp:paragraph -->' ), false ),
+			'deleted'         => array( null, false ),
+		);
+	}
+
+	// Visitors may not see what a draft or a page with a password holds, so a customer gets the plugin's own order of blocks there.
+	#[DataProvider( 'pages' )]
+	public function test_a_quote_shows_as_the_shop_arranged_it_on_its_page( ?array $page, bool $is_arranged ): void {
+		$owner = $this->create_user( 'grace', 'customer' );
+		$quote = $this->create_offer( $owner );
+		if ( ! \is_null( $page ) ) {
+			$this->page_id = wp_insert_post(
+				$page + array(
+					'post_type'    => 'page',
+					'post_status'  => 'publish',
+					'post_content' => self::LAYOUT,
+				)
+			);
+		}
+		update_option( 'tiparna_qrwc_tracking_page', $this->page_id ?? 999999999 );
+
+		$text = self::text( $this->open( 'view-quote', (string) $quote->get_id(), $owner )->body );
+
+		self::assertStringContainsString( 'Engine', $text );
+		self::assertStringNotContainsString( 'Welcome.', $text );
+		self::assertStringNotContainsString( 'Quote number', $text );
+		self::assertSame( $is_arranged, \str_starts_with( $text, 'Our offer Quote details' ) );
+		self::assertSame( ! $is_arranged, \str_contains( $text, 'Half in advance.' ) );
+
+		$refused = self::text( $this->open( 'view-quote', (string) $quote->get_id(), $this->create_user( 'mallory', 'customer' ) )->body );
+		self::assertStringContainsString( 'We could not find this quote.', $refused );
+		self::assertStringNotContainsString( 'Quote number', $refused );
+		self::assertStringNotContainsString( 'Engine', $refused );
 	}
 
 	public function test_the_menu_shows_the_list_after_the_orders_while_it_has_an_address(): void {

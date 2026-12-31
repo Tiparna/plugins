@@ -22,6 +22,8 @@ final class QuotePageTest extends TestCase {
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_tracking_page' );
 
+	protected const string BLOCK = '.wp-block-tiparna-quote-requests-quote-';
+
 	protected const string NOT_FOUND = 'We could not find this quote.';
 
 	protected const string LOG_IN_TO_SEE = 'Please log in to your account to see this quote.';
@@ -116,7 +118,7 @@ final class QuotePageTest extends TestCase {
 
 		self::assertSame( \is_null( $label ), \str_contains( $text, self::NOT_FOUND ) );
 		self::assertSame( ! \is_null( $label ), \str_contains( $text, 'Engine' ) );
-		self::assertStringContainsString( $label ?? '', self::text( $page->querySelector( '.tiparna-quote-requests__status' ) ) );
+		self::assertStringContainsString( $label ?? '', self::text( $page->querySelector( self::BLOCK . 'status' ) ) );
 		foreach ( array( '301.50', '333.33', '9.99', '20.00' ) as $amount ) {
 			self::assertSame( $has_amounts, \str_contains( $text, $amount ), $amount );
 		}
@@ -136,7 +138,7 @@ final class QuotePageTest extends TestCase {
 
 		$page = $this->visit_with_key( $quote );
 
-		self::assertStringContainsString( 'Expired', self::text( $page->querySelector( '.tiparna-quote-requests__status' ) ) );
+		self::assertStringContainsString( 'Expired', self::text( $page->querySelector( self::BLOCK . 'status' ) ) );
 		self::assertSame( array(), self::get_offered_answers( $page ) );
 	}
 
@@ -151,20 +153,106 @@ final class QuotePageTest extends TestCase {
 		$quote->save();
 
 		$page = $this->visit_with_key( $quote );
-		self::assertStringContainsString( 'Accepted', self::text( $page->querySelector( '.tiparna-quote-requests__status' ) ) );
+		self::assertStringContainsString( 'Accepted', self::text( $page->querySelector( self::BLOCK . 'status' ) ) );
 		self::assertSame( array(), self::get_offered_answers( $page ) );
-		self::assertSame( array( $order->get_checkout_payment_url() ), self::get_links( $page, '.tiparna-quote-requests__answer' ) );
+		self::assertSame( array( $order->get_checkout_payment_url() ), self::get_links( $page, self::BLOCK . 'answer' ) );
 
 		$order->payment_complete();
-		self::assertSame( array( $order->get_checkout_order_received_url() ), self::get_links( $this->visit_with_key( $quote ), '.tiparna-quote-requests__answer' ) );
+		self::assertSame( array( $order->get_checkout_order_received_url() ), self::get_links( $this->visit_with_key( $quote ), self::BLOCK . 'answer' ) );
 
 		$page = $this->look_up( (string) $quote->get_id(), 'grace@example.com' );
 		self::assertStringNotContainsString( $order->get_order_key(), $page->saveHtml() );
 
 		$order->delete( true );
 		$page = $this->visit_with_key( $quote );
-		self::assertStringContainsString( 'Accepted', self::text( $page->querySelector( '.tiparna-quote-requests__status' ) ) );
-		self::assertSame( array(), self::get_links( $page, '.tiparna-quote-requests__answer' ) );
+		self::assertStringContainsString( 'Accepted', self::text( $page->querySelector( self::BLOCK . 'status' ) ) );
+		self::assertSame( array(), self::get_links( $page, self::BLOCK . 'answer' ) );
+	}
+
+	public static function account_forms(): array {
+		return array(
+			'to-see'    => array( false, self::LOG_IN_TO_SEE ),
+			'to-answer' => array( true, self::LOG_IN_TO_ANSWER ),
+		);
+	}
+
+	// A login from the page of an account's quote leads to the quote in the account, where the key would only stay behind in the address.
+	#[DataProvider( 'account_forms' )]
+	public function test_a_visitor_can_log_in_to_an_accounts_quote_from_its_page( bool $has_key, string $message ): void {
+		$quote = $this->create_offer( $this->create_user( 'grace', 'customer' ) );
+		$visit = fn ( int $user_id ): \Dom\HTMLDocument => $has_key ? $this->visit_with_key( $quote, $user_id ) : $this->look_up( (string) $quote->get_id(), 'grace@example.com', $user_id );
+
+		$page = $visit( 0 );
+		$form = $page->querySelector( '.tiparna-quote-requests form.login' );
+		self::assertStringContainsString( $message, self::text( $page->body ) );
+		self::assertNotNull( $form );
+		self::assertSame( $quote->get_view_order_url(), $this->get_fields( $form )['redirect'] ?? null );
+		self::assertNotNull( $form->querySelector( 'input[name="username"]' ) );
+		self::assertCount( 1, $page->querySelectorAll( 'form.login' ) );
+
+		$page = $visit( $this->create_user( 'mallory', 'customer' ) );
+		self::assertStringContainsString( $message, self::text( $page->body ) );
+		self::assertNull( $page->querySelector( 'form.login' ) );
+		self::assertNull( $this->look_up( (string) $this->create_offer()->get_id(), 'grace@example.com' )->querySelector( 'form.login' ) );
+	}
+
+	public function test_a_quote_without_blocks_of_its_own_shows_them_all_in_their_order(): void {
+		$quote = $this->create_offer();
+		$quote->add_order_note( 'We found the part.', 1 );
+
+		self::assertSame( array( 'status', 'items', 'conditions', 'answer', 'messages', 'addresses' ), self::get_blocks( $this->visit_with_key( $quote ) ) );
+		self::assertSame( array( 'lookup' ), self::get_blocks( $this->visit() ) );
+	}
+
+	// The shop arranges the page in the editor, in columns and synced patterns too, and what it shows to whom stays the plugin's.
+	public function test_the_page_shows_the_blocks_the_shop_left_where_the_shop_put_them(): void {
+		$quote   = $this->create_offer();
+		$pattern = wp_insert_post(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:tiparna-quote-requests/quote-addresses /-->',
+			)
+		);
+		$content = '<!-- wp:tiparna-quote-requests/quote {"backgroundColor":"contrast"} --><!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column"><!-- wp:tiparna-quote-requests/quote-answer /--></div><!-- /wp:column --></div><!-- /wp:columns --><!-- wp:paragraph --><p>Write to us.</p><!-- /wp:paragraph --><!-- wp:block {"ref":' . $pattern . '} /--><!-- wp:tiparna-quote-requests/quote-items {"textColor":"base"} /--><!-- /wp:tiparna-quote-requests/quote -->';
+
+		try {
+			$customer = $this->visit_with_key( $quote, 0, $content );
+			$stranger = $this->visit(
+				array(
+					'quote_id'  => $quote->get_id(),
+					'quote_key' => 'wrong',
+				),
+				0,
+				$content
+			);
+		} finally {
+			wp_delete_post( $pattern, true );
+		}
+
+		self::assertSame( array( 'answer', 'addresses', 'items' ), self::get_blocks( $customer ) );
+		self::assertSame( array( 'accept', 'reject' ), self::get_offered_answers( $customer ) );
+		self::assertStringContainsString( 'Arlington', self::text( $customer->body ) );
+		self::assertStringNotContainsString( 'Half in advance.', self::text( $customer->body ) );
+		self::assertNotNull( $customer->querySelector( '.tiparna-quote-requests.has-contrast-background-color' ) );
+		self::assertNotNull( $customer->querySelector( self::BLOCK . 'items.has-base-color' ) );
+
+		self::assertSame( array(), self::get_blocks( $stranger ) );
+		self::assertStringContainsString( self::NOT_FOUND, self::text( $stranger->body ) );
+		self::assertStringContainsString( 'Write to us.', self::text( $stranger->body ) );
+	}
+
+	// Only the block around them knows the quote and what the visitor may see of it.
+	public function test_the_blocks_show_nothing_outside_of_a_quote(): void {
+		$quote = $this->create_offer();
+		$quote->add_order_note( 'We found the part.', 1 );
+		$blocks = '';
+		foreach ( array( 'status', 'items', 'conditions', 'answer', 'messages', 'addresses', 'lookup' ) as $name ) {
+			$blocks .= "<!-- wp:tiparna-quote-requests/quote-$name /-->";
+		}
+
+		self::assertSame( '', self::text( $this->visit_with_key( $quote, 0, $blocks )->body ) );
+		self::assertSame( array( 'status' ), self::get_blocks( $this->visit_with_key( $quote, 0, "$blocks<!-- wp:tiparna-quote-requests/quote --><!-- wp:tiparna-quote-requests/quote-status /--><!-- /wp:tiparna-quote-requests/quote -->$blocks" ) ) );
 	}
 
 	public function test_a_quote_is_found_however_its_email_address_is_written(): void {
@@ -265,8 +353,8 @@ final class QuotePageTest extends TestCase {
 		$page = $this->visit_with_key( $quote );
 
 		self::assertNull( $page->querySelector( '[onerror]' ) );
-		self::assertStringContainsString( '5 < 6', self::text( $page->querySelector( '.tiparna-quote-requests__conditions' ) ) );
-		self::assertNotNull( $page->querySelector( '.tiparna-quote-requests__conditions br' ) );
+		self::assertStringContainsString( '5 < 6', self::text( $page->querySelector( self::BLOCK . 'conditions' ) ) );
+		self::assertNotNull( $page->querySelector( self::BLOCK . 'conditions br' ) );
 	}
 
 	public function test_the_text_on_the_end_date_is_the_shops(): void {
@@ -315,6 +403,10 @@ final class QuotePageTest extends TestCase {
 		$request = self::request( \sprintf( $php, (int) wc_get_page_id( 'shop' ), $page ) );
 
 		self::assertSame( '[[false,false,false],[true,true,true]]', $request['last'], $request['output'] );
+	}
+
+	protected static function get_blocks( \Dom\HTMLDocument $page ): array {
+		return \array_map( static fn ( \Dom\Element $block ): string => (string) \preg_replace( '/.*\bwp-block-tiparna-quote-requests-quote-(\w+).*/', '$1', (string) $block->getAttribute( 'class' ) ), \iterator_to_array( $page->querySelectorAll( '[class*="wp-block-tiparna-quote-requests-quote-"]' ), false ) );
 	}
 
 	protected static function get_offered_answers( \Dom\HTMLDocument $page ): array {

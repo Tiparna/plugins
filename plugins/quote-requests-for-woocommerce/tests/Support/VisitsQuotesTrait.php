@@ -9,23 +9,24 @@ use Tiparna\QuoteRequests\Customer\CustomerAnswers;
 trait VisitsQuotesTrait {
 	use ReadsPagesTrait;
 
-	protected function visit( array $query = array(), int $user_id = 0 ): \Dom\HTMLDocument {
+	protected function visit( array $query = array(), int $user_id = 0, string $content = '<!-- wp:tiparna-quote-requests/quote /-->' ): \Dom\HTMLDocument {
 		wp_set_current_user( $user_id );
 		$_SERVER['REQUEST_METHOD'] = array() === $_POST ? 'GET' : 'POST'; // phpcs:ignore WordPress.Security.NonceVerification -- The row's own request.
 
 		$_GET     = wp_slash( \array_map( 'strval', $query ) );
 		$_REQUEST = $_POST + $_GET; // phpcs:ignore WordPress.Security.NonceVerification -- The row's own request.
 
-		return self::parse( do_blocks( '<!-- wp:tiparna-quote-requests/quote /-->' ) );
+		return self::parse( do_blocks( $content ) );
 	}
 
-	protected function visit_with_key( \WC_Order $order, int $user_id = 0 ): \Dom\HTMLDocument {
+	protected function visit_with_key( \WC_Order $order, int $user_id = 0, string ...$content ): \Dom\HTMLDocument {
 		return $this->visit(
 			array(
 				'quote_id'  => $order->get_id(),
 				'quote_key' => $order->get_order_key(),
 			),
-			$user_id
+			$user_id,
+			...$content
 		);
 	}
 

@@ -31,6 +31,7 @@ final class PartialDeployTest extends TestCase {
 	public static function missing_build_files(): array {
 		return array(
 			'bootstrap-package' => array( 'vendor-prefixed/tiparna/framework-bootstrap/load.php' ),
+			'blocks-manifest'   => array( 'blocks/build/blocks-manifest.php' ),
 			'style-build'       => array( 'assets/build/quotes-screens.asset.php' ),
 		);
 	}
