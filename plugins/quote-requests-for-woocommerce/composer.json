@@ -41,10 +41,12 @@
 	"require-dev": {
 		"automattic/jetpack-changelogger": "^7",
 		"composer/semver": "^3.4",
+		"dompdf/dompdf": "^3.1.6",
 		"humbug/php-scoper": "^0.18",
 		"infection/infection": "^0.35",
 		"johnpbloch/wordpress-core": "^7.2",
 		"laravel/serializable-closure": "^2.2",
+		"masterminds/html5": "^2.15",
 		"nikic/php-parser": "^5",
 		"php-di/php-di": "^7.1.1",
 		"php-stubs/woocommerce-stubs": "^11.4",

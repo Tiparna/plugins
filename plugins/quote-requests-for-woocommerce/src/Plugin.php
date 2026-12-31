@@ -60,6 +60,7 @@ final class Plugin {
 		Quotes\OrderType::class,
 		Quotes\Permissions::class,
 		Quotes\PersonalData::class,
+		Pdf\PdfDownload::class,
 		Admin\AdminScreens::class,
 		Admin\ListTable::class,
 		Admin\EditScreen::class,

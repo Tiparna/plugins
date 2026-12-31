@@ -21,8 +21,8 @@ final class QuotePdfTest extends TestCase {
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'woocommerce_email_header_image' );
 
-	// One pixel.
-	protected const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+	// One pixel without transparency, for which the PDF library would need ImageMagick's formats, which the container lacks.
+	protected const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 
 	protected array $images = array();
 

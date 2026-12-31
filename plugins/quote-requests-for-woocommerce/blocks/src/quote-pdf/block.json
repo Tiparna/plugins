@@ -1,0 +1,37 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "tiparna-quote-requests/quote-pdf",
+	"version": "2.0.0",
+	"title": "Quote PDF",
+	"category": "woocommerce",
+	"icon": "pdf",
+	"description": "Shows customers the link to a PDF of the quote.",
+	"ancestor": [
+		"tiparna-quote-requests/quote"
+	],
+	"usesContext": [
+		"tiparna-quote-requests/view"
+	],
+	"supports": {
+		"autoRegister": true,
+		"html": false,
+		"multiple": false,
+		"color": {
+			"background": true,
+			"link": true,
+			"text": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"visibility": false
+	},
+	"textdomain": "quote-requests-for-woocommerce",
+	"render": "file:./render.php"
+}

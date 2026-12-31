@@ -40,6 +40,9 @@
 				}
 			},
 			{
+				"name": "tiparna-quote-requests/quote-pdf"
+			},
+			{
 				"name": "tiparna-quote-requests/quote-messages"
 			},
 			{
