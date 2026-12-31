@@ -269,7 +269,7 @@ final class QuoteTest extends TestCase {
 		try {
 			foreach ( array( 'auto-draft', 'quote-request' ) as $status ) {
 				$quote = $this->create_quote( $status );
-				self::assertTrue( $quote->apply_coupon( 'tiparna-qrwc-once' ) );
+				self::assertTrue( $quote->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) ) );
 				self::assertSame( array( 'tiparna-qrwc-once' ), tiparna_qrwc_get_quote( $quote->get_id() )?->get_coupon_codes() );
 				self::assertSame( 0, $uses() );
 				foreach ( array( 'quote-waiting', 'quote-rejected', 'quote-cancelled', 'quote-request' ) as $next ) {
@@ -279,7 +279,7 @@ final class QuoteTest extends TestCase {
 			}
 
 			$order = $this->create_order();
-			self::assertTrue( $order->apply_coupon( 'tiparna-qrwc-once' ) );
+			self::assertTrue( $order->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) ) );
 			self::assertSame( 1, $uses() );
 			self::assertFalse( has_filter( 'woocommerce_update_coupon_usage_invalid_statuses' ) );
 
@@ -298,13 +298,13 @@ final class QuoteTest extends TestCase {
 		$quote = new \Tiparna_QRWC_Quote();
 		$apply = static function ( \WC_Coupon $applied, \WC_Order $to ) use ( $quote, $order ): void {
 			if ( $quote === $to ) {
-				$order->apply_coupon( 'tiparna-qrwc-once' );
+				$order->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) );
 			}
 		};
 		add_action( 'woocommerce_order_applied_coupon', $apply, 10, 2 );
 
 		try {
-			self::assertTrue( $quote->apply_coupon( 'tiparna-qrwc-once' ) );
+			self::assertTrue( $quote->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) ) );
 			$this->orders[] = $quote->get_id();
 			self::assertSame( 1, new \WC_Coupon( $coupon->get_id() )->get_usage_count() );
 		} finally {
@@ -319,7 +319,7 @@ final class QuoteTest extends TestCase {
 		$coupon->save();
 		$quote = $this->create_quote();
 		$order = $this->create_order();
-		$order->apply_coupon( 'tiparna-qrwc-once' );
+		$order->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) );
 		$cancel = static function ( \WC_Order $saved ) use ( $quote, $order ): void {
 			if ( $quote === $saved && ! $order->has_status( 'cancelled' ) ) {
 				$order->update_status( 'cancelled' );
@@ -328,7 +328,7 @@ final class QuoteTest extends TestCase {
 		add_action( 'woocommerce_before_order_object_save', $cancel );
 
 		try {
-			self::assertTrue( $quote->apply_coupon( 'tiparna-qrwc-once' ) );
+			self::assertTrue( $quote->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) ) );
 			self::assertTrue( $order->has_status( 'cancelled' ) );
 			self::assertSame( 0, new \WC_Coupon( $coupon->get_id() )->get_usage_count() );
 		} finally {

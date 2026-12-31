@@ -38,7 +38,7 @@ final class EditScreen implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		add_action( 'add_meta_boxes', array( $this, 'remove_meta_boxes' ), 999, 2 );
+		add_action( 'add_meta_boxes', array( $this, 'remove_meta_boxes' ), 999 );
 		add_filter( 'woocommerce_admin_order_should_render_refunds', array( $this, 'hide_refunds' ), 10, 3 );
 		add_filter( 'woocommerce_order_actions', array( $this, 'remove_order_actions' ), 10, 2 );
 		add_action( 'woocommerce_admin_order_data_after_payment_info', array( $this, 'prepare_status_field' ), 999 );
@@ -54,13 +54,12 @@ final class EditScreen implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $screen_id     The editor's screen id, which is the post type where orders are stored as posts.
-	 * @param   mixed  $post_or_order The edited post or order.
+	 * @param   string $screen_id The editor's screen id, which is the post type where orders are stored as posts.
 	 *
 	 * @return  void
 	 */
-	public function remove_meta_boxes( string $screen_id, mixed $post_or_order ): void {
-		if ( ! \is_null( OrderType::get_quote( $post_or_order ) ) ) {
+	public function remove_meta_boxes( string $screen_id ): void {
+		if ( ( AdminScreens::get_screen_ids( OrderType::NAME )['editor'] ?? null ) === $screen_id ) {
 			remove_meta_box( 'woocommerce-order-downloads', $screen_id, 'normal' );
 			remove_meta_box( 'woocommerce-order-source-data', $screen_id, 'side' );
 		}

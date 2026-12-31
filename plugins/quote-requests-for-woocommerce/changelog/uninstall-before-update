@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Uninstalling keeps the settings of a site that never ran 2.0.0 while the plugin was active, such as one updated while deactivated and then deleted, since its consent moves with its other settings when 2.0.0 first runs there.
+Unless TIPARNA_QRWC_REMOVE_ALL_DATA is defined as true, uninstalling keeps the settings of a site that never ran 2.0.0 while the plugin was active, such as one updated while deactivated and then deleted, since its consent moves with its other settings when 2.0.0 first runs there.
