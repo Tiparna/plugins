@@ -42,7 +42,7 @@ If the minimum required version of WooCommerce is present, you will find a secti
 
 1. Choose the maximum depth level you want to allow.
 1. Choose whether to autocomplete descendant orders upon completion of a parent order, except drafts and orders that are trashed, cancelled, refunded or not paid, which a note on the parent order names.
-1. Choose whether to autocomplete the descendant orders that have not been paid too, such as where customers pay at the counter and staff complete only the parent order.
+1. Choose whether to autocomplete the descendant orders that have not been paid too.
 1. Choose whether to remove the plugin's data, the links between orders included, when it is uninstalled.
 
 == Frequently Asked Questions ==
@@ -67,6 +67,9 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 4. Creating a linked child order from the orders list.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+Autocompletion no longer completes linked orders that are drafts or have not been paid. To keep completing the unpaid ones, turn on Autocomplete unpaid orders under WooCommerce → Settings → Advanced → Linked Orders.
 
 = 2.0.0 =
 Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the order meta (_tiparna_lowc_), the created_via source and the capabilities: update code that names them. Old functions and most hooks work, deprecated; settings hooks, accessors and CSS classes go.

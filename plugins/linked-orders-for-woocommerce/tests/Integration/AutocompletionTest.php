@@ -311,7 +311,7 @@ final class AutocompletionTest extends TestCase {
 		}
 	}
 
-	// A shop whose customers pay at the counter completes the parent alone, and an order nobody placed or the shop gave up is no more paid there than elsewhere.
+	// The setting is about money that is due, so an order nobody placed or the shop gave up stays as it is with it too.
 	public function test_the_unpaid_setting_completes_the_descendants_whose_money_is_due_and_no_others(): void {
 		update_option( 'tiparna_lowc_autocomplete_unpaid', 'yes' );
 		$root     = $this->create_order();

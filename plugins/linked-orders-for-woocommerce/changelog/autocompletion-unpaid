@@ -1,4 +1,4 @@
 Significance: minor
 Type: changed
 
-Autocompletion leaves drafts as they are, and orders pending payment, failed or on hold with a total above 0, where it had completed them and emailed their customers. A shop that relied on it, such as one whose customers pay at the counter while staff complete only the parent order, turns on Autocomplete unpaid orders under WooCommerce > Settings > Advanced > Linked Orders. linked_orders_for_woocommerce/autocompletion/should_autocomplete still has the last word.
+Autocompletion leaves drafts as they are, and orders pending payment, failed or on hold with a total above 0, where it had completed them and emailed their customers. A shop that relied on it for unpaid orders turns on Autocomplete unpaid orders under WooCommerce > Settings > Advanced > Linked Orders. linked_orders_for_woocommerce/autocompletion/should_autocomplete still has the last word.

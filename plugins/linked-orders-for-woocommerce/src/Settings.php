@@ -96,7 +96,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 							'type'  => 'checkbox',
 							'id'    => 'tiparna_lowc_autocomplete_unpaid',
 							'title' => __( 'Autocomplete unpaid orders', 'linked-orders-for-woocommerce' ),
-							'desc'  => __( 'Also complete the descendants that are pending payment, failed or on hold with an amount due, such as where customers pay at the counter', 'linked-orders-for-woocommerce' ),
+							'desc'  => __( 'Also complete the descendants that are pending payment, failed or on hold with an amount due', 'linked-orders-for-woocommerce' ),
 						)
 					),
 				)
