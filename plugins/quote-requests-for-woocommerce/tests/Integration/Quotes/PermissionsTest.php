@@ -61,6 +61,8 @@ final class PermissionsTest extends TestCase {
 					self::assertStringNotContainsString( $part, $shown, "$storage $status" );
 				}
 			}
+
+			$this->delete_orders_and_restore_storage(); // The next storage does not find them.
 		}
 	}
 
