@@ -13,20 +13,6 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @version 2.0.0
  */
 final class QuotePage implements ComponentInterface {
-	// region FIELDS AND CONSTANTS
-
-	/**
-	 * The nonce action of the form that looks up a quote.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     string
-	 */
-	public const string LOOKUP_ACTION = 'tiparna-qrwc-lookup';
-
-	// endregion
-
 	// region INHERITED METHODS
 
 	/**
@@ -102,30 +88,30 @@ final class QuotePage implements ComponentInterface {
 	 * @return  string
 	 */
 	public function render(): string {
-		if ( \is_null( WC()->session ) ) { // The editor's preview has no visitor.
-			return $this->wrap( Templates::render( 'quote-lookup', $this->get_lookup_args( '', '' ) ) );
-		}
-
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- A link carries the quote's key in place of a nonce.
-		$is_lookup = \is_string( $_POST['_wpnonce'] ?? null ) && false !== wp_verify_nonce( sanitize_key( $_POST['_wpnonce'] ), self::LOOKUP_ACTION );
-		$request   = $is_lookup ? $_POST : $_GET;
-		$number    = \is_string( $request['quote_id'] ?? null ) ? \ltrim( sanitize_text_field( wp_unslash( $request['quote_id'] ) ), '#' ) : '';
-		$email     = \is_string( $request['quote_email'] ?? null ) ? sanitize_email( sanitize_text_field( wp_unslash( $request['quote_email'] ) ) ) : '';
+		// phpcs:disable WordPress.Security.NonceVerification -- A look-up changes nothing, and a link carries the quote's key.
+		$is_lookup = isset( $_POST['quote_email'] );
+		$number    = \is_string( $_REQUEST['quote_id'] ?? null ) ? \ltrim( sanitize_text_field( wp_unslash( $_REQUEST['quote_id'] ) ), '#' ) : '';
+		$email     = \is_string( $_REQUEST['quote_email'] ?? null ) ? sanitize_email( sanitize_text_field( wp_unslash( $_REQUEST['quote_email'] ) ) ) : '';
 		$key       = \is_string( $_GET['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['quote_key'] ) ) : null;
 		// phpcs:enable
 
-		$quote  = OrderType::get_quote( $is_lookup ? $this->find_quote_id( $number ) : \filter_var( $number, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0 );
-		$access = $is_lookup ? Permissions::get_access( $quote, '', $email ) : Permissions::get_access( $quote, $key ?? '' );
-		$output = wc_print_notices( true );
+		$quote  = OrderType::get_quote( $is_lookup ? $this->find_quote_id( $number ) : $number );
+		$access = Permissions::get_access( $quote, $key ?? '', $is_lookup ? $email : '' );
+		$output = \is_null( WC()->session ) ? '' : wc_print_notices( true ); // The Site Editor and scheduled jobs render the page too, where WooCommerce loads neither a session nor its notices.
 		if ( $is_lookup || ! \is_null( $key ) || QuoteAccess::None !== $access ) {
 			$output .= Templates::render_quote( $quote, $access );
 		}
 
 		if ( QuoteAccess::None === $access ) {
-			$output .= Templates::render( 'quote-lookup', $this->get_lookup_args( $number, $email ) );
+			$args    = array(
+				'number'       => $number,
+				'email'        => $email,
+				'button_class' => Templates::get_button_class(),
+			);
+			$output .= Templates::render( 'quote-lookup', $args );
 		}
 
-		return $this->wrap( $output );
+		return '<div class="woocommerce tiparna-quote-requests">' . $output . '</div>';
 	}
 
 	// endregion
@@ -153,39 +139,6 @@ final class QuotePage implements ComponentInterface {
 		 * @param   string $number   The number the customer entered, without a leading #.
 		 */
 		return (int) apply_filters( 'quote_requests_for_woocommerce/quote_lookup/quote_id', \filter_var( $number, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0, $number );
-	}
-
-	/**
-	 * Returns the variables of the form's template.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $number The number that fills in the form.
-	 * @param   string $email  The email address that fills in the form.
-	 *
-	 * @return  array<string, string>
-	 */
-	protected function get_lookup_args( string $number, string $email ): array {
-		return array(
-			'number'       => $number,
-			'email'        => $email,
-			'button_class' => Templates::get_button_class(),
-		);
-	}
-
-	/**
-	 * Returns a page's contents in the element that WooCommerce's styles and the plugin's class names start from.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $contents The contents.
-	 *
-	 * @return  string
-	 */
-	protected function wrap( string $contents ): string {
-		return '<div class="woocommerce tiparna-quote-requests">' . $contents . '</div>';
 	}
 
 	// endregion

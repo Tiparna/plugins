@@ -44,14 +44,11 @@ final class AccountPages implements ComponentInterface {
 	 *
 	 * @param   array<string, string> $endpoints The address of each endpoint, by its name.
 	 *
-	 * @return  array<string, string>
+	 * @return  array<string, mixed>
 	 */
 	public function add_endpoints( array $endpoints ): array {
-		foreach ( array( 'quotes', 'view-quote' ) as $endpoint ) {
-			$address                = get_option( "woocommerce_myaccount_{$endpoint}_endpoint", $endpoint );
-			$endpoints[ $endpoint ] = \is_string( $address ) ? $address : $endpoint;
-		}
-
+		$endpoints['quotes']     = get_option( 'woocommerce_myaccount_quotes_endpoint', 'quotes' );
+		$endpoints['view-quote'] = get_option( 'woocommerce_myaccount_view-quote_endpoint', 'view-quote' );
 		return $endpoints;
 	}
 
@@ -144,8 +141,10 @@ final class AccountPages implements ComponentInterface {
 			return;
 		}
 
-		$page                       = \max( 1, \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1 );
-		list( $quotes, $max_pages ) = $this->get_quotes( $page );
+		$page     = \max( 1, \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1 );
+		$per_page = \max( 1, \filter_var( get_option( 'posts_per_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 10 ); // As many rows as WooCommerce's list of orders.
+		$pages    = \array_chunk( $this->get_quotes(), $per_page );
+		$quotes   = $pages[ $page - 1 ] ?? array();
 
 		/**
 		 * Filters the columns of the list of quotes in the customer's account.
@@ -195,7 +194,7 @@ final class AccountPages implements ComponentInterface {
 			'columns'      => $columns,
 			'actions'      => $actions,
 			'current_page' => $page,
-			'max_pages'    => $max_pages,
+			'max_pages'    => \count( $pages ),
 			'button_class' => Templates::get_button_class(),
 		);
 		echo Templates::render( 'quotes', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The template escapes what it prints.
@@ -212,7 +211,7 @@ final class AccountPages implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_quote( string $value ): void {
-		$quote = OrderType::get_quote( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0 );
+		$quote = OrderType::get_quote( $value );
 		echo '<div class="tiparna-quote-requests">' . Templates::render_quote( $quote, Permissions::get_access( $quote ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The templates escape what they print.
 	}
 
@@ -221,45 +220,27 @@ final class AccountPages implements ComponentInterface {
 	// region HELPERS
 
 	/**
-	 * Returns a page of the current customer's quotes, without those the customer may not know of, and the number of pages.
+	 * Returns the current customer's quotes that they may know of, from the newest on.
+	 *
+	 * It reads all of them, since no query leaves out the others on both order storages.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   int $page The page's number, from 1.
-	 *
-	 * @return  array{list<\Tiparna_QRWC_Quote>, int}
+	 * @return  array<\Tiparna_QRWC_Quote>
 	 */
-	protected function get_quotes( int $page ): array {
-		$query  = array(
-			'type'     => OrderType::NAME,
-			'customer' => get_current_user_id(),
-		);
-		$hidden = array();
-		$drafts = wc_get_orders(
+	protected function get_quotes(): array {
+		$quotes = wc_get_orders(
 			array(
-				'status' => array( 'wc-' . OrderType::STATUS_REQUEST, 'wc-' . OrderType::STATUS_CANCELLED ),
-				'limit'  => -1,
-			) + $query
-		);
-		foreach ( \is_array( $drafts ) ? $drafts : array() as $draft ) {
-			if ( $draft instanceof \Tiparna_QRWC_Quote && ! $draft->is_visible_to_customer() ) {
-				$hidden[] = $draft->get_id();
-			}
-		}
-
-		$result = wc_get_orders(
-			array(
+				'type'     => OrderType::NAME,
+				'customer' => get_current_user_id(),
 				'status'   => \array_keys( OrderType::get_statuses() ),
-				'exclude'  => $hidden,
 				'orderby'  => 'ID',
 				'order'    => 'DESC',
-				'page'     => $page,
-				'paginate' => true,
-			) + $query
+				'limit'    => -1,
+			)
 		);
-		$quotes = \is_array( $result ) ? array() : \array_filter( (array) $result->orders, static fn ( mixed $quote ): bool => $quote instanceof \Tiparna_QRWC_Quote );
-		return array( \array_values( $quotes ), \is_array( $result ) || ! \is_int( $result->max_num_pages ) ? 1 : $result->max_num_pages );
+		return \array_filter( (array) $quotes, static fn ( mixed $quote ): bool => $quote instanceof \Tiparna_QRWC_Quote && $quote->is_visible_to_customer() );
 	}
 
 	// endregion

@@ -9,7 +9,6 @@ use Tiparna\QuoteRequests\CustomerAnswers;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
-use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
 #[CoversClass( CustomerAnswers::class )]
@@ -17,7 +16,6 @@ final class CustomerAnswersTest extends TestCase {
 	use CreatesOffersTrait;
 	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
-	use RunsRequestsTrait;
 	use VisitsQuotesTrait;
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_require_decline_reason' );
@@ -51,7 +49,6 @@ final class CustomerAnswersTest extends TestCase {
 		self::assertSame( $order->get_checkout_order_received_url(), $location );
 	}
 
-	// WooCommerce does not load its notices there.
 	public static function forgeries(): array {
 		return array(
 			'no-nonce'                  => array( false, 'nobody', '_wpnonce', null ),

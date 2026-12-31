@@ -224,18 +224,6 @@ final class QuotePageTest extends TestCase {
 		self::assertNull( $page->querySelector( 'script' ) );
 	}
 
-	public function test_a_form_that_did_not_come_from_the_page_shows_no_quote(): void {
-		$quote = $this->create_offer();
-		$_POST = array(
-			'quote_id'    => (string) $quote->get_id(),
-			'quote_email' => 'grace@example.com',
-		);
-
-		$page = $this->visit();
-		self::assertNotNull( $page->querySelector( 'input[name="quote_email"]' ) );
-		self::assertStringNotContainsString( 'Engine', self::text( $page->body ) );
-	}
-
 	public function test_requests_with_lists_in_place_of_texts_show_the_form(): void {
 		$_GET     = array(
 			'quote_id'    => array( '1' ),
@@ -246,6 +234,13 @@ final class QuotePageTest extends TestCase {
 		$_REQUEST = $_GET; // phpcs:ignore WordPress.Security.NonceVerification -- The row's own request.
 
 		self::assertNotNull( self::parse( do_blocks( '<!-- wp:tiparna-quote-requests/quote /-->' ) )->querySelector( 'input[name="quote_email"]' ) );
+	}
+
+	// The editor's preview renders the block in wp-admin, where WooCommerce loads neither a session nor its notices.
+	public function test_the_block_shows_the_form_in_wp_admin(): void {
+		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ) ) );', '--context=admin' );
+
+		self::assertSame( '[true,false,true]', $request['last'], $request['output'] );
 	}
 
 	public function test_the_old_shortcode_shows_the_same_as_the_block(): void {

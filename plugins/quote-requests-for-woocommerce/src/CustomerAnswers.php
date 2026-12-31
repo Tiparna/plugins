@@ -84,7 +84,6 @@ final class CustomerAnswers implements ComponentInterface {
 			return;
 		}
 
-		wc_nocache_headers();
 		$quote_id = \filter_var( wp_unslash( $_POST['quote_id'] ?? '' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
 		$key      = \is_string( $_POST['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['quote_key'] ) ) : '';
 		$args     = array(
@@ -94,8 +93,15 @@ final class CustomerAnswers implements ComponentInterface {
 		$nonce    = \is_string( $_POST['_wpnonce'] ?? null ) ? sanitize_key( $_POST['_wpnonce'] ) : '';
 		// phpcs:enable
 
-		$quote = OrderType::get_quote( $quote_id );
-		$error = false === wp_verify_nonce( $nonce, self::ACTION . $quote_id ) ? __( 'Your answer was not sent because the page was open for too long. Please try again.', 'quote-requests-for-woocommerce' ) : $this->get_refusal( $answer, $quote, $key, $args['reason'] );
+		$quote  = OrderType::get_quote( $quote_id );
+		$access = Permissions::get_access( $quote, $key );
+		$error  = match ( true ) {
+			false === wp_verify_nonce( $nonce, self::ACTION . $quote_id ) => __( 'Your answer was not sent because the page was open for too long. Please try again.', 'quote-requests-for-woocommerce' ),
+			QuoteAccess::Full !== $access => $access->get_message(),
+			'cancel' === $answer && true === $quote?->has_offer() => __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ),
+			'reject' === $answer && '' === $args['reason'] && Options::get_bool( 'tiparna_qrwc_require_decline_reason' ) => __( 'Please tell us why you decline this quote.', 'quote-requests-for-woocommerce' ),
+			default => '',
+		};
 		if ( \is_null( $quote ) || '' !== $error ) {
 			wc_add_notice( esc_html( $error ), 'error' );
 			return;
@@ -120,33 +126,6 @@ final class CustomerAnswers implements ComponentInterface {
 			wp_safe_redirect( $url );
 			exit;
 		}
-	}
-
-	// endregion
-
-	// region HELPERS
-
-	/**
-	 * Returns why the visitor cannot give an answer, or an empty string.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   'accept'|'reject'|'cancel' $answer The answer.
-	 * @param   \Tiparna_QRWC_Quote|null   $quote  The quote, or null where there is none.
-	 * @param   string                     $key    The key the visitor has.
-	 * @param   string                     $reason The reason the visitor gives.
-	 *
-	 * @return  string
-	 */
-	protected function get_refusal( string $answer, ?\Tiparna_QRWC_Quote $quote, string $key, string $reason ): string {
-		$access = ! \is_null( $quote ) && $quote->key_is_valid( $key ) ? Permissions::get_access( $quote, $key ) : QuoteAccess::None;
-		return match ( true ) {
-			QuoteAccess::Full !== $access => $access->get_message(),
-			'cancel' === $answer && ! \in_array( $quote?->get_customer_status(), array( OrderType::STATUS_REQUEST, OrderType::STATUS_CANCELLED ), true ) => __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ),
-			'reject' === $answer && '' === $reason && Options::get_bool( 'tiparna_qrwc_require_decline_reason' ) => __( 'Please tell us why you decline this quote.', 'quote-requests-for-woocommerce' ),
-			default => '',
-		};
 	}
 
 	// endregion

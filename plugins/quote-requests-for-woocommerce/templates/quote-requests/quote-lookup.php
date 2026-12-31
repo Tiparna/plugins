@@ -14,8 +14,6 @@
  * @var     string $button_class The class of the theme's buttons with a space before it, or an empty string.
  */
 
-use Tiparna\QuoteRequests\QuotePage;
-
 defined( 'ABSPATH' ) || exit;
 
 ?>
@@ -30,6 +28,5 @@ defined( 'ABSPATH' ) || exit;
 		<input type="email" id="tiparna-qrwc-email" class="input-text" name="quote_email" value="<?php echo esc_attr( $email ); ?>" autocomplete="email" required />
 	</p>
 	<div class="clear"></div>
-	<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( QuotePage::LOOKUP_ACTION ) ); ?>" />
 	<p class="form-row"><button type="submit" class="button<?php echo esc_attr( $button_class ); ?>"><?php esc_html_e( 'Show quote', 'quote-requests-for-woocommerce' ); ?></button></p>
 </form>
