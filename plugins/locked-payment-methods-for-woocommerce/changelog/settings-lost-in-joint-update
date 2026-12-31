@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+An update from 1.x that runs together with an update of WooCommerce keeps the settings, where it had put back the defaults and so unlocked every payment method.

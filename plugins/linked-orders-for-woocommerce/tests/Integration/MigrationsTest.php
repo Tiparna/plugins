@@ -19,6 +19,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 
@@ -26,6 +27,7 @@ use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 final class MigrationsTest extends TestCase {
 	use CreatesUsersTrait;
 	use OrderStorageTrait;
+	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
@@ -72,6 +74,33 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame( array( '3', 'yes', 'yes', 'kept' ), \array_map( 'get_option', array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA, 'tiparna_lowc_general_extra' ) ) );
 		self::assertSame( $v1, \array_combine( self::V1_OPTIONS, \array_map( 'get_option', self::V1_OPTIONS ) ) );
+	}
+
+	// WooCommerce stores the default of each setting it lists when it is updated, which comes before the migrations where one run updates both plugins.
+	public function test_v1s_settings_are_copied_after_an_update_of_woocommerce_stored_its_defaults(): void {
+		foreach ( self::OPTIONS as $key ) {
+			delete_option( $key );
+		}
+
+		update_option( 'dws-lowc_general_max-depth', '3' );
+		update_option( 'dws-lowc_general_extra', 'kept' );
+		$extra = static fn ( array $fields ): array => $fields + array(
+			'extra' => array(
+				'type'    => 'text',
+				'default' => 'new',
+			),
+		);
+		add_filter( 'linked_orders_for_woocommerce/general_settings/get_group_fields', $extra );
+
+		try {
+			new \ReflectionMethod( \WC_Install::class, 'create_options' )->invoke( null );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/general_settings/get_group_fields', $extra );
+		}
+
+		Migrations::get_steps()[1]();
+
+		self::assertSame( array( '3', 'kept' ), \array_map( 'get_option', array( 'tiparna_lowc_max_depth', 'tiparna_lowc_general_extra' ) ) );
 	}
 
 	public function test_the_settings_steps_keep_the_values_a_site_stored(): void {

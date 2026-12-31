@@ -13,11 +13,13 @@ use Tiparna\LockedPaymentMethods\Options;
 use Tiparna\LockedPaymentMethods\Plugin;
 use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
+use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
 	use CreatesUsersTrait;
+	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( ...self::KEYS, ...self::V1_KEYS, 'locked_payment_methods_for_woocommerce_version', 'tiparna_lpmwc_capabilities' );
@@ -116,6 +118,33 @@ final class MigrationsTest extends TestCase {
 			self::assertFalse( get_option( 'tiparna_lpmwc_groups-settings_7' ) );
 		} finally {
 			\array_map( 'delete_option', array( 'dws-wc-lpm_groups-settings_7', 'dws-wc-lpm_plugin_extra', 'tiparna_lpmwc_plugin_extra' ) );
+		}
+	}
+
+	// WooCommerce stores the default of each setting it lists when it is updated, which comes before the migrations where one run updates both plugins.
+	public function test_v1s_settings_are_copied_after_an_update_of_woocommerce_stored_its_defaults(): void {
+		foreach ( self::KEYS as $key ) {
+			delete_option( $key );
+		}
+
+		update_option( 'dws-wc-lpm_general_locked-payment-methods', array( 'bacs' ) );
+		update_option( 'dws-wc-lpm_plugin_extra', 'kept' );
+		$extra = static fn ( array $fields ): array => $fields + array(
+			'extra' => array(
+				'type'    => 'text',
+				'default' => 'new',
+			),
+		);
+		add_filter( 'locked_payment_methods_for_woocommerce/plugin_settings/get_group_fields', $extra );
+
+		try {
+			new \ReflectionMethod( \WC_Install::class, 'create_options' )->invoke( null );
+			Migrations::get_steps()[1]();
+
+			self::assertSame( array( array( 'bacs' ), 'kept' ), \array_map( 'get_option', array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_plugin_extra' ) ) );
+		} finally {
+			remove_filter( 'locked_payment_methods_for_woocommerce/plugin_settings/get_group_fields', $extra );
+			\array_map( 'delete_option', array( 'dws-wc-lpm_plugin_extra', 'tiparna_lpmwc_plugin_extra' ) );
 		}
 	}
 
