@@ -63,6 +63,7 @@ final class DataGuardsTest extends TestCase {
 		);
 	}
 
+	// A plugin can have WordPress notify a post's author of every comment, approved or not.
 	#[DataProvider( 'status_changes' )]
 	public function test_a_status_change_leaves_an_internal_comment_internal_and_notifies_no_one( string $status ): void {
 		$comment = $this->comment();
@@ -71,8 +72,7 @@ final class DataGuardsTest extends TestCase {
 			$mailed[] = $mail['subject'];
 			return true;
 		};
-		$notify  = get_option( 'comments_notify' );
-		update_option( 'comments_notify', '1' );
+		add_filter( 'notify_post_author', '__return_true' );
 		add_filter( 'pre_wp_mail', $record, 10, 2 );
 
 		try {
@@ -87,7 +87,7 @@ final class DataGuardsTest extends TestCase {
 			wp_set_comment_status( $held, 'approve' );
 		} finally {
 			remove_filter( 'pre_wp_mail', $record );
-			update_option( 'comments_notify', $notify );
+			remove_filter( 'notify_post_author', '__return_true' );
 		}
 
 		self::assertSame( Comments::STATUS, get_comment( $comment )?->comment_approved );

@@ -113,7 +113,7 @@ final class Comments implements ComponentInterface {
 		// Before any other listener reads the reply's thread or privacy.
 		add_action( 'wp_insert_comment', array( $this, 'restore_reply_parent' ), 1 );
 		add_action( 'wp_insert_comment', array( $this, 'keep_inserted_internal' ), 10, 2 );
-		// Before wp_new_comment_notify_postauthor(), which wp_set_comment_status() hooks to mail an approved comment to the post's author.
+		// Before any other listener reads the comment's status.
 		add_action( 'wp_set_comment_status', array( $this, 'keep_internal' ), 1 );
 		// After every listener of WordPress's own announcement of the change the plugin undoes.
 		add_action( 'transition_comment_status', array( $this, 'announce_kept_internal' ), \PHP_INT_MAX, 3 );
@@ -349,13 +349,7 @@ final class Comments implements ComponentInterface {
 			return;
 		}
 
-		$moved = $wpdb->update( $wpdb->comments, array( 'comment_approved' => self::STATUS ), array( 'comment_ID' => (int) $comment->comment_ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_set_comment_status() refuses a status of its own, and the cache is cleaned below.
-		if ( false === $moved ) {
-			// WordPress has already approved the comment it is about to mail the post's author about.
-			remove_action( 'wp_set_comment_status', 'wp_new_comment_notify_postauthor' );
-			return;
-		}
-
+		$wpdb->update( $wpdb->comments, array( 'comment_approved' => self::STATUS ), array( 'comment_ID' => (int) $comment->comment_ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_set_comment_status() refuses a status of its own, and the cache is cleaned below.
 		clean_comment_cache( (int) $comment->comment_ID );
 		wp_update_comment_count( (int) $comment->comment_post_ID );
 	}

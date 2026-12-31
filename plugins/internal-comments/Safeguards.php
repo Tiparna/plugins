@@ -5,7 +5,7 @@ namespace Tiparna\InternalComments;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Holds the plugin's safeguards, the restrictions that hold even when the rest of the plugin fails to load: WordPress's own actions on internal comments stay refused unless the booted plugin relaxes them, and WooCommerce's note routes, comment queries and feeds and core's REST and XML-RPC listings stay off them.
+ * Holds the plugin's safeguards, the restrictions that hold even when the rest of the plugin fails to load: WordPress's own actions on internal comments stay refused unless the booted plugin relaxes them, and WooCommerce's note routes, comment queries and feeds, core's REST and XML-RPC listings and the mail to a post's author stay off them.
  *
  * The entry requires it by path before the floor gate, so it parses on PHP 7.4 and calls only what the oldest WordPress the bootstrap package runs on provides.
  *
@@ -119,6 +119,16 @@ final class Safeguards {
 				}
 			},
 			-10
+		);
+
+		// WordPress mails the author of a post the text of a comment that is approved, or of any comment where another plugin asks it to.
+		add_filter(
+			'notify_post_author',
+			static function ( $notify, int $comment_id ) {
+				return self::is_internal( get_comment( $comment_id ) ) ? false : $notify;
+			},
+			\PHP_INT_MAX,
+			2
 		);
 
 		// 1.2.4 stored internal comments approved, and a query for any status lists them too, so their type keeps them out.
