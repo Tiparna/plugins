@@ -12,7 +12,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Settings\Forms;
  * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @phpstan-import-type Field from Forms
  *
@@ -32,16 +32,17 @@ final class Options {
 	public const string DELETE_DATA = 'tiparna_lowc_delete_data';
 
 	/**
-	 * Each setting's option by the type it reads as, with its default, which v1 stored too, in the form the option stores it and the limits of a number that has any.
+	 * Each setting's option by the type it reads as, with its default, which v1 stored too for each setting it had, in the form the option stores it and the limits of a number that has any.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, int: array<string, array{default: numeric-string, min?: int, max?: int}>}
 	 */
 	public const array SETTINGS = array(
 		'bool' => array(
 			'tiparna_lowc_autocomplete_descendants' => array( 'default' => 'no' ),
+			'tiparna_lowc_autocomplete_unpaid'      => array( 'default' => 'no' ),
 			self::DELETE_DATA                       => array( 'default' => 'no' ),
 		),
 		'int'  => array(

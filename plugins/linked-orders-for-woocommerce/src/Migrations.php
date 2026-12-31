@@ -11,7 +11,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigratio
  * Holds the plugin's migration steps, which bring its stored data to the revision its code expects.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @phpstan-import-type Name from Options
  */
@@ -56,7 +56,7 @@ final class Migrations {
 	 * Returns the migration steps, append-only, where index 0 brings the data to revision 1.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  list<(callable(): void)|BatchedMigrationStepInterface>
 	 */
@@ -67,6 +67,7 @@ final class Migrations {
 			self::add_settings( ... ),
 			self::rename_v1_order_links( ... ),
 			new LinkRepair(),
+			self::add_settings( ... ),
 		);
 	}
 

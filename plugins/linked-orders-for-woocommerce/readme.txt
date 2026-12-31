@@ -42,6 +42,7 @@ If the minimum required version of WooCommerce is present, you will find a secti
 
 1. Choose the maximum depth level you want to allow.
 1. Choose whether to autocomplete descendant orders upon completion of a parent order, except drafts and orders that are trashed, cancelled, refunded or not paid, which a note on the parent order names.
+1. Choose whether to autocomplete the descendant orders that have not been paid too, such as where customers pay at the counter and staff complete only the parent order.
 1. Choose whether to remove the plugin's data, the links between orders included, when it is uninstalled.
 
 == Frequently Asked Questions ==

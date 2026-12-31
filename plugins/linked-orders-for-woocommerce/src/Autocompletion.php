@@ -47,7 +47,7 @@ final class Autocompletion implements ComponentInterface {
 	/**
 	 * Completes an order's descendants.
 	 *
-	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is a draft, trashed, cancelled, refunded or not paid, or a filter decides otherwise. The completed order itself changes only through a filter, and gets a note that names each order left alone for its own state and says why.
+	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is a draft, trashed, cancelled or refunded, or it is not paid and the site did not turn on the setting for those, or a filter decides otherwise. The completed order itself changes only through a filter, and gets a note that names each order left alone for its own state and says why.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
@@ -79,7 +79,7 @@ final class Autocompletion implements ComponentInterface {
 					$order->has_status( 'refunded' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has been refunded.', 'linked-orders-for-woocommerce' ),
 					$order->has_status( array( 'auto-draft', 'draft', 'checkout-draft' ) ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is a draft.', 'linked-orders-for-woocommerce' ),
 					// WC_Order::needs_payment() answers whether the customer can pay now, so it leaves out an order on hold, and shops filter it for the payment page.
-					$order->has_status( array( 'pending', 'failed', 'on-hold' ) ) && 0 < $order->get_total() => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has not been paid.', 'linked-orders-for-woocommerce' ),
+					$order->has_status( array( 'pending', 'failed', 'on-hold' ) ) && 0 < $order->get_total() && ! Options::get_bool( 'tiparna_lowc_autocomplete_unpaid' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has not been paid.', 'linked-orders-for-woocommerce' ),
 					default => null,
 				};
 
@@ -89,7 +89,7 @@ final class Autocompletion implements ComponentInterface {
 				 * @since   1.0.0
 				 * @version 2.1.0
 				 *
-				 * @param   bool $should_autocomplete Whether the order is completed, which is false for a draft, for a trashed, cancelled or refunded order, and for one that is pending payment, failed or on hold with a total above 0.
+				 * @param   bool $should_autocomplete Whether the order is completed, which is false for a draft, for a trashed, cancelled or refunded order, and, unless the site completes unpaid orders too, for one that is pending payment, failed or on hold with a total above 0.
 				 * @param   int  $descendant_id       The order's id.
 				 */
 				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', \is_null( $note ), $descendant_id );

@@ -14,7 +14,7 @@ src/                         the plugin's classes, each named for its concept
 ├── Plugin.php               SLUG, PREFIX (tiparna_lowc), COMPONENTS, FOOTPRINT, the identity, the logger, the scheduler, the migration runner and the kernel
 ├── Options.php              the settings by the type each reads as, with their defaults in stored form and their limits, and the typed readers, which pass v1's filters
 ├── Capabilities.php         the four capabilities, the roles CapabilityGrants gives them and v1's names for them
-├── Migrations.php           get_steps() over the steps, append-only: v1's capabilities and settings, the defaults, v1's links, then their repair; and the option each of v1's settings lives in
+├── Migrations.php           get_steps() over the steps, append-only: v1's capabilities and settings, the defaults, v1's links, then their repair, and the defaults of the settings each later release added; and the option each of v1's settings lives in
 ├── Migrations/              LinkRepair, the batched step that repairs v1's links
 ├── Linking.php              links and unlinks under the linking lock, firing link/created and link/removed: the link meta keys, rerooting, depths, the queries by link and the maximum depth
 ├── OrderTypes.php           reads orders and statuses only once the plugin has booted, and words the order types: their names, add-child phrase and admin lists
