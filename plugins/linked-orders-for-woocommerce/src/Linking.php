@@ -205,6 +205,7 @@ final class Linking {
 		$owner = wp_generate_uuid4();
 		$lock  = self::acquire_lock( $owner );
 		try {
+			self::refresh_links( $order );
 			$children = self::read_children( $order );
 			foreach ( $children as $child ) {
 				self::store_depths( $child );
@@ -310,7 +311,6 @@ final class Linking {
 	 * @return  list<\WC_Order>
 	 */
 	protected static function read_children( \WC_Order $order ): array {
-		self::refresh_links( $order );
 		$children = array();
 		foreach ( self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) as $child_id ) {
 			$child = OrderTypes::get_order( $child_id );
