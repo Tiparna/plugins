@@ -473,12 +473,14 @@ final class MigrationsTest extends TestCase {
 		$queries = array(
 			'parent' => array( 0, 'SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \()' ),
 			'child'  => array( 1, 'SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \()' ),
-			'row'    => array( 1, 'SELECT (\* FROM \S+ WHERE id =|o\.id as o_id.+ IN \()' ),
+			'row'    => array( 1, 'SELECT o\.id as o_id.+ IN \(' ),
 			'links'  => array( 0, 'SELECT [^*]+\sFROM \S+meta\s+WHERE (post|order)_id (=|in \()' ),
 		);
 		foreach ( $queries as $query => $arguments ) {
 			foreach ( self::storages() as $storage => $setup ) {
-				$rows[ "$query-$storage" ] = array( ...$setup, ...$arguments );
+				if ( 'row' !== $query || $setup[0] ) { // The posts have no row beside the one that tells the type.
+					$rows[ "$query-$storage" ] = array( ...$setup, ...$arguments );
+				}
 			}
 		}
 
