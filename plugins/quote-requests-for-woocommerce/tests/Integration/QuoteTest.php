@@ -6,17 +6,17 @@ use Automattic\WooCommerce\Internal\DataStores\Orders\DataSynchronizer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
 final class QuoteTest extends TestCase {
-	use CreatesQuotesTrait;
+	use CreatesOffersTrait;
 	use InterruptsHooksTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days' );
+	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_tracking_page', 'woocommerce_myaccount_view-quote_endpoint' );
 
 	protected const array DATES = array( 'accepted', 'rejected', 'expired', 'cancelled' );
 
@@ -335,6 +335,69 @@ final class QuoteTest extends TestCase {
 			remove_action( 'woocommerce_before_order_object_save', $cancel );
 			$coupon->delete( true );
 		}
+	}
+
+	public static function parts_of_an_offer(): array {
+		$item = static fn ( \Closure $change ): \Closure => static fn ( \Tiparna_QRWC_Quote $quote ): array => \array_map( $change, $quote->get_items() );
+
+		return array(
+			'quantity'          => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_quantity( 2 ) ), true ),
+			'line-total'        => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_total( '250.24' ) ), true ),
+			'line-tax'          => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_taxes( array( 'total' => array( 7 => '47.56' ) ) ) ), true ),
+			'line-meta'         => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->update_meta_data( 'Colour', 'Red' ) ), true ),
+			'new-line'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->add_item( new \WC_Order_Item_Fee() ), true ),
+			'removed-line'      => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->remove_order_items( 'shipping' ), true ),
+			'total'             => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_total( '333.34' ), true ),
+			'currency'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_currency( 'EUR' ), true ),
+			'tax-in-the-prices' => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_prices_include_tax( false ), true ),
+			'customer'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_customer_id( 1 ), true ),
+			'billing-address'   => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_city( 'Berlin' ), true ),
+			'shipping-address'  => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_shipping_city( 'Berlin' ), true ),
+			'checkout-field'    => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->update_meta_data( '_wc_other/acme/reference', 'PO-78' ), true ),
+			'conditions'        => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_conditions( 'All in advance.' ), true ),
+			'end-date'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_date_expiring( new \DateTimeImmutable( '2099-01-01' ) ), true ),
+			'note'              => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->add_order_note( 'Called the customer.', 1 ), false ),
+			'other-meta'        => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->update_meta_data( '_acme_seen', '1' ), false ),
+			'nothing'           => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_date_modified( \time() + 60 ), false ),
+		);
+	}
+
+	// What a customer accepts is what the page showed, so each part they agree to changes the hash and nothing else does.
+	#[DataProvider( 'parts_of_an_offer' )]
+	public function test_the_hash_of_an_offer_changes_with_each_of_its_parts_alone( \Closure $change, bool $expected ): void {
+		$this->use_storage( true, false );
+		$quote  = $this->create_offer();
+		$before = $quote->get_offer_hash();
+		self::assertSame( $before, tiparna_qrwc_get_quote( $quote->get_id() )?->get_offer_hash() );
+
+		$change( $quote );
+		$quote->save();
+		wp_cache_flush();
+
+		self::assertSame( $expected, tiparna_qrwc_get_quote( $quote->get_id() )?->get_offer_hash() !== $before );
+	}
+
+	public function test_a_quotes_address_is_the_accounts_page_or_the_shops_page_with_its_key(): void {
+		$guest   = $this->create_offer();
+		$account = $this->create_offer( 1 );
+		$page    = (string) get_permalink( (int) get_option( 'tiparna_qrwc_tracking_page' ) );
+		$linked  = static fn ( \Tiparna_QRWC_Quote $quote ): string => add_query_arg(
+			array(
+				'quote_id'  => $quote->get_id(),
+				'quote_key' => $quote->get_order_key(),
+			),
+			$page
+		);
+		self::assertNotSame( '', $page );
+
+		self::assertSame( $linked( $guest ), $guest->get_view_order_url() );
+		self::assertSame( wc_get_endpoint_url( 'view-quote', (string) $account->get_id(), wc_get_page_permalink( 'myaccount' ) ), $account->get_view_order_url() );
+
+		update_option( 'woocommerce_myaccount_view-quote_endpoint', '' );
+		self::assertSame( $linked( $account ), $account->get_view_order_url() );
+
+		update_option( 'tiparna_qrwc_tracking_page', '' );
+		self::assertSame( '', $account->get_view_order_url() );
 	}
 
 	// WooCommerce moves stock when an order changes its status and when staff change its items.

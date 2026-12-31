@@ -1,0 +1,111 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Tests\Support;
+
+use PHPUnit\Framework\Attributes\After;
+use Tiparna\QuoteRequests\CustomerAnswers;
+
+// A visitor's request to the pages of quotes. A form goes back with the fields the page printed, as a browser sends it.
+trait VisitsQuotesTrait {
+	use ReadsPagesTrait;
+
+	protected function visit( array $query = array(), int $user_id = 0 ): \Dom\HTMLDocument {
+		wp_set_current_user( $user_id );
+		$_GET     = wp_slash( \array_map( 'strval', $query ) );
+		$_REQUEST = $_POST + $_GET; // phpcs:ignore WordPress.Security.NonceVerification -- The row's own request.
+
+		return self::parse( do_blocks( '<!-- wp:tiparna-quote-requests/quote /-->' ) );
+	}
+
+	protected function visit_with_key( \Tiparna_QRWC_Quote $quote, int $user_id = 0 ): \Dom\HTMLDocument {
+		return $this->visit(
+			array(
+				'quote_id'  => $quote->get_id(),
+				'quote_key' => $quote->get_order_key(),
+			),
+			$user_id
+		);
+	}
+
+	protected function look_up( string $number, string $email, int $user_id = 0 ): \Dom\HTMLDocument {
+		$_POST = wp_slash(
+			array(
+				'quote_id'    => $number,
+				'quote_email' => $email,
+			) + $this->get_fields( $this->visit( array(), $user_id )->querySelector( 'form' ) )
+		);
+
+		try {
+			return $this->visit( array(), $user_id );
+		} finally {
+			$_POST = array();
+		}
+	}
+
+	protected function get_fields( ?\Dom\Element $form ): array {
+		self::assertNotNull( $form );
+		$fields = array();
+		foreach ( $form->querySelectorAll( 'input, textarea' ) as $field ) {
+			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) $field->getAttribute( 'value' );
+		}
+
+		return $fields;
+	}
+
+	// The page's form for an answer with its button, whose value names the answer.
+	protected function get_answer( \Dom\HTMLDocument $page, string $answer ): array {
+		$button = $page->querySelector( "button[value='$answer']" );
+		self::assertNotNull( $button, "The page offers no $answer." );
+
+		return array( (string) $button->getAttribute( 'name' ) => $answer ) + $this->get_fields( $button->closest( 'form' ) );
+	}
+
+	// Returns the address an answer leads to, or null where the visitor stays on the page.
+	protected function send( array $fields, int $user_id = 0 ): ?string {
+		wp_set_current_user( $user_id );
+		wc_clear_notices();
+		$_POST    = wp_slash( $fields );
+		$_REQUEST = $_POST; // phpcs:ignore WordPress.Security.NonceVerification -- The row's own request.
+		$leave    = static fn ( string $location ) => throw new \UnexpectedValueException( $location );
+		add_filter( 'wp_redirect', $leave );
+
+		try {
+			$this->run_hooked( 'wp_loaded', CustomerAnswers::class );
+			return null;
+		} catch ( \UnexpectedValueException $left ) {
+			return $left->getMessage();
+		} finally {
+			remove_filter( 'wp_redirect', $leave );
+			$_POST    = array();
+			$_REQUEST = array();
+		}
+	}
+
+	// Firing a hook of the page load again would run what WordPress and WooCommerce hook to it too.
+	protected function run_hooked( string $hook, string $component, mixed ...$args ): void {
+		$ran = 0;
+		foreach ( $GLOBALS['wp_filter'][ $hook ]->callbacks ?? array() as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				if ( \is_array( $callback['function'] ) && $callback['function'][0] instanceof $component ) {
+					++$ran;
+					$callback['function']( ...$args );
+				}
+			}
+		}
+
+		self::assertSame( 1, $ran, "$component is not hooked to $hook." );
+	}
+
+	protected function get_errors(): array {
+		return \array_map( 'wp_strip_all_tags', \array_column( wc_get_notices( 'error' ), 'notice' ) );
+	}
+
+	#[After]
+	protected function leave(): void {
+		wp_set_current_user( 0 );
+		wc_clear_notices();
+		$_GET     = array();
+		$_POST    = array();
+		$_REQUEST = array();
+	}
+}

@@ -16,7 +16,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -64,7 +64,41 @@ final class SettingsTest extends TestCase {
 		\ksort( $defaults );
 		\ksort( $seeded );
 
-		self::assertSame( $seeded, $defaults );
+		self::assertSame( $seeded, \array_intersect_key( $defaults, $seeded ) );
+		self::assertSame( array( 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_tracking_page' ), \array_keys( \array_diff_key( $defaults, $seeded ) ) );
+	}
+
+	public function test_the_customers_side_round_trips_through_woocommerces_save(): void {
+		$page = (int) wc_get_page_id( 'myaccount' );
+		$this->save(
+			array(
+				'tiparna_qrwc_tracking_page'          => (string) $page,
+				'tiparna_qrwc_require_decline_reason' => '1',
+				'tiparna_qrwc_end_date_message'       => 'Until <strong>{expiration_date}</strong><script>x</script>',
+			)
+		);
+
+		$form = $this->render();
+		self::assertSame( (string) $page, $form->querySelector( '#tiparna_qrwc_tracking_page option[selected]' )?->getAttribute( 'value' ) );
+		self::assertTrue( $form->getElementById( 'tiparna_qrwc_require_decline_reason' )?->hasAttribute( 'checked' ) );
+		self::assertSame( 'Until <strong>{expiration_date}</strong>x', get_option( 'tiparna_qrwc_end_date_message' ) );
+
+		$this->save( array( 'tiparna_qrwc_end_date_message' => '' ) );
+		self::assertSame( array( '', 'no' ), array( get_option( 'tiparna_qrwc_end_date_message' ), get_option( 'tiparna_qrwc_require_decline_reason' ) ) );
+	}
+
+	// The text follows the site's language until the shop writes its own.
+	public function test_the_text_on_the_end_date_shows_its_default_until_the_shop_changes_it(): void {
+		delete_option( 'tiparna_qrwc_end_date_message' );
+
+		self::assertStringContainsString( '{expiration_date}', (string) $this->render()->getElementById( 'tiparna_qrwc_end_date_message' )?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+	}
+
+	public function test_the_account_addresses_stand_among_woocommerces_own(): void {
+		$fields = apply_filters( 'woocommerce_settings_pages', array( array( 'id' => 'woocommerce_myaccount_view_order_endpoint' ), array( 'id' => 'woocommerce_myaccount_downloads_endpoint' ) ) );
+
+		self::assertSame( array( 'woocommerce_myaccount_view_order_endpoint', 'woocommerce_myaccount_quotes_endpoint', 'woocommerce_myaccount_view-quote_endpoint', 'woocommerce_myaccount_downloads_endpoint' ), \array_column( $fields, 'id' ) );
+		self::assertSame( array( 'quotes', 'view-quote' ), \array_column( $fields, 'default' ) );
 	}
 
 	public function test_the_quotes_days_and_the_links_of_quotes_round_trip_through_woocommerces_save(): void {

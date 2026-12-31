@@ -1,0 +1,70 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Tests\Integration;
+
+use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\OrderPayment;
+use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\ReadsPagesTrait;
+
+#[CoversClass( OrderPayment::class )]
+final class OrderPaymentTest extends TestCase {
+	use CreatesOffersTrait;
+	use ReadsPagesTrait;
+
+	#[After]
+	protected function leave_the_pay_page(): void {
+		$_GET = array();
+		unset( $GLOBALS['wp']->query_vars['order-pay'] );
+		wp_set_current_user( 0 );
+	}
+
+	public static function stocks(): array {
+		return array(
+			'none-left' => array( 0 ),
+			'too-few'   => array( 2 ),
+		);
+	}
+
+	// WooCommerce checks the stock again once a payment has failed.
+	#[DataProvider( 'stocks' )]
+	public function test_an_order_from_a_quote_is_paid_after_a_failed_payment_whatever_is_in_stock( int $stock ): void {
+		$quote = $this->create_offer( 1 );
+		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
+		self::assertInstanceOf( \WC_Order::class, $order );
+		$order->update_status( 'failed' );
+		wc_update_product_stock( $this->products[0], $stock );
+
+		$other = $this->create_order(
+			array(
+				'customer_id' => 1,
+				'status'      => 'pending',
+			)
+		);
+		$other->add_product( wc_get_product( $this->products[0] ), 3 );
+		$other->calculate_totals();
+		$other->update_status( 'failed' );
+
+		self::assertStringContainsString( 'in stock', self::text( $this->open_pay_page( $other )->body ) );
+		$page = $this->open_pay_page( $order );
+		self::assertStringNotContainsString( 'in stock', self::text( $page->body ) );
+		self::assertNotNull( $page->querySelector( '#order_review' ) );
+		self::assertStringContainsString( '333.33', self::text( $page->querySelector( '#order_review' ) ) );
+	}
+
+	protected function open_pay_page( \WC_Order $order ): \Dom\HTMLDocument {
+		wp_set_current_user( 1 );
+		$_GET                                   = array(
+			'pay_for_order' => 'true',
+			'key'           => $order->get_order_key(),
+		);
+		$GLOBALS['wp']->query_vars['order-pay'] = (string) $order->get_id();
+		\ob_start();
+		\WC_Shortcode_Checkout::output( array() );
+
+		return self::parse( (string) \ob_get_clean() );
+	}
+}

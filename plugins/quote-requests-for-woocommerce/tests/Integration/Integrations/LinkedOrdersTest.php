@@ -237,6 +237,61 @@ final class LinkedOrdersTest extends TestCase {
 		self::assertSame( 'completed', wc_get_order( $child->get_id() )->get_status() );
 	}
 
+	// v1 put the new order under the first order of the tree, which the repair began with.
+	#[DataProvider( 'storages' )]
+	public function test_the_order_from_a_quote_goes_under_the_order_the_tree_begins_with( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		update_option( self::AS_CHILDREN, 'yes' );
+		update_option( 'tiparna_lowc_max_depth', '3' );
+		$root  = $this->create_order();
+		$child = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		$under_child = $this->create_quote( 'quote-waiting' );
+		self::assertTrue( tiparna_lowc_link_orders( $child->get_id(), $under_child->get_id() ) );
+
+		self::assertSame( $root->get_id(), $this->get_parent_of_an_order_from( $under_child ) );
+		self::assertNull( $this->get_parent_of_an_order_from( $this->create_quote( 'quote-waiting' ) ) );
+
+		$under_quote = $this->create_quote( 'quote-waiting' );
+		update_option( self::LINK, 'yes' );
+		self::assertTrue( tiparna_lowc_link_orders( $this->create_quote()->get_id(), $under_quote->get_id() ) );
+		self::assertNull( $this->get_parent_of_an_order_from( $under_quote ) );
+
+		$without_setting = $this->create_quote( 'quote-waiting' );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $without_setting->get_id() ) );
+		update_option( self::AS_CHILDREN, 'no' );
+		self::assertNull( $this->get_parent_of_an_order_from( $without_setting ) );
+		self::assertSame( array( array(), array() ), array( $this->get_messages(), $this->logged ) );
+	}
+
+	// The customer has accepted by then, so a missing link is for staff to add.
+	public function test_an_order_that_cannot_be_linked_stays_the_quotes_order(): void {
+		update_option( self::AS_CHILDREN, 'yes' );
+		$quote = $this->create_quote( 'quote-waiting' );
+		self::assertTrue( tiparna_lowc_link_orders( $this->create_order()->get_id(), $quote->get_id() ) );
+		$refuse = static fn ( array $order_types ): array => doing_action( 'quote_requests_for_woocommerce/order_from_quote/created' ) ? array( 'tiparna_shop_quote' ) : $order_types;
+		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+		wp_set_current_user( 0 );
+
+		try {
+			self::assertNull( $this->get_parent_of_an_order_from( $quote ) );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+		}
+
+		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() );
+		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+		self::assertSame( array(), $this->get_messages() );
+	}
+
+	protected function get_parent_of_an_order_from( \Tiparna_QRWC_Quote $quote ): ?int {
+		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
+		self::assertInstanceOf( \WC_Order::class, $order );
+		$this->orders[] = $order->get_id();
+
+		return tiparna_lowc_get_order_node( $order->get_id() )?->get_parent()?->get_order()->get_id();
+	}
+
 	protected function get_parent_of_a_quote_from( \WC_Order $order ): ?int {
 		$quote = tiparna_qrwc_create_quote_from_order( $order->get_id() );
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );

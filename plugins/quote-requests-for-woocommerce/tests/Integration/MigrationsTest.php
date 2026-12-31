@@ -102,9 +102,40 @@ final class MigrationsTest extends TestCase {
 				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
 				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
 			),
-			$this->stored( array( Options::DELETE_DATA, ...self::COPIED ) )
+			\array_diff_key( $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ), array( 'tiparna_qrwc_tracking_page' => null ) )
 		);
 		self::assertSame( \array_fill( 0, \count( Options::get_defaults() ), 'on' ), $wpdb->get_col( $wpdb->prepare( "SELECT autoload FROM $wpdb->options WHERE option_name IN ( " . \implode( ', ', \array_fill( 0, \count( Options::get_defaults() ), '%s' ) ) . ' )', \array_keys( Options::get_defaults() ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Reads the stored autoload flags.
+	}
+
+	public function test_a_shop_gets_one_page_for_its_quotes_and_keeps_the_one_it_has(): void {
+		$create = Migrations::get_steps()[ \count( Migrations::get_steps() ) - 1 ];
+		$before = (int) get_option( 'tiparna_qrwc_tracking_page' );
+		self::assertSame( array( 'publish', '<!-- wp:tiparna-quote-requests/quote /-->' ), array( get_post_status( $before ), get_post_field( 'post_content', $before ) ) );
+
+		// v1's page holds the old shortcode, which still works.
+		$old = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_title'   => 'Angebot',
+				'post_content' => '[dws_qrwc_quote_tracking]',
+			)
+		);
+		update_option( 'tiparna_qrwc_tracking_page', (string) $old );
+		$pages = static fn (): int => (int) wp_count_posts( 'page' )->publish;
+		$count = $pages();
+
+		try {
+			$create();
+			self::assertSame( array( (string) $old, $count, '[dws_qrwc_quote_tracking]' ), array( (string) get_option( 'tiparna_qrwc_tracking_page' ), $pages(), get_post_field( 'post_content', $old ) ) );
+
+			delete_option( 'tiparna_qrwc_tracking_page' );
+			$create();
+			self::assertSame( array( $before, $count ), array( (int) get_option( 'tiparna_qrwc_tracking_page' ), $pages() ) );
+			self::assertSame( 'yes', get_option( 'woocommerce_queue_flush_rewrite_rules' ) );
+		} finally {
+			wp_delete_post( $old, true );
+		}
 	}
 
 	#[DataProvider( 'storages' )]
