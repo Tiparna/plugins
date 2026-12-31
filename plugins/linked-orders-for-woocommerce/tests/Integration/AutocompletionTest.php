@@ -244,7 +244,7 @@ final class AutocompletionTest extends TestCase {
 			'pending'        => 'it has not been paid',
 			'failed'         => 'it has not been paid',
 			'on-hold'        => 'it has not been paid',
-		) + ( $hpos ? array() : array( 'draft' => 'it is a draft' ) ); // WooCommerce sets only the statuses it lists, but WordPress makes any post a draft.
+		) + ( $hpos ? array() : \array_fill_keys( array( 'draft', 'new' ), 'it is a draft' ) ); // WooCommerce sets only the statuses it lists, but WordPress gives a post any.
 		foreach ( $reasons as $status => $reason ) {
 			list( $root, $child, $grandchild ) = $this->create_tree();
 			$child_id                          = $child->get_id(); // An order in the trash forgets its id.
@@ -252,10 +252,10 @@ final class AutocompletionTest extends TestCase {
 			$child->save();
 			match ( $status ) {
 				'trash' => $child->delete(),
-				'draft' => wp_update_post(
+				'draft', 'new' => wp_update_post(
 					array(
 						'ID'          => $child_id,
-						'post_status' => 'draft',
+						'post_status' => $status,
 					)
 				),
 				default => $child->update_status( $status ),
@@ -309,7 +309,7 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( array( 'completed', 'completed', 'completed', 'checkout-draft', 'cancelled', 'refunded' ), \array_map( static fn ( \WC_Order $child ): string => wc_get_order( $child->get_id() )->get_status(), $children ) );
 	}
 
-	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do.
+	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do. A shop can show another total than the one that is due.
 	public function test_one_note_names_each_descendant_the_plugin_left_alone_and_no_other(): void {
 		$root      = $this->create_order();
 		$unpaid    = $this->create_due_order( 'pending' );
@@ -329,12 +329,15 @@ final class AutocompletionTest extends TestCase {
 			$kept_back->get_id() => false,
 			default => $should,
 		};
+		$total = static fn (): string => '0';
 		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide, 10, 2 );
+		add_filter( 'woocommerce_order_get_total', $total );
 
 		try {
 			wc_get_order( $root->get_id() )->update_status( 'completed' );
 		} finally {
 			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide );
+			remove_filter( 'woocommerce_order_get_total', $total );
 		}
 
 		self::assertSame( array( 'completed', 'pending' ), array( wc_get_order( $forced->get_id() )->get_status(), wc_get_order( $kept_back->get_id() )->get_status() ) );
