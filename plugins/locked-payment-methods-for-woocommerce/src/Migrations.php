@@ -162,7 +162,7 @@ final class Migrations {
 	/**
 	 * Moves v1's user grants, one global 'yes' row per payment method, into every site's list beside the grants it holds.
 	 *
-	 * Every site receives them, so they keep v1's reach across a network. A run that stops part way converges on the next, since v1's rows for a payment method go only once every user's lists hold it.
+	 * Every site receives them, so they keep v1's reach across a network. A run that stops part way converges on the next, since v1's rows go only once every user's lists hold them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.3
@@ -176,30 +176,38 @@ final class Migrations {
 	protected static function move_user_grants(): void {
 		global $wpdb;
 
-		$prefix  = 'dws_wc_lpm_grant_access_';
-		$v1_keys = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT meta_key FROM %i WHERE meta_key LIKE %s', $wpdb->usermeta, $wpdb->esc_like( $prefix ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- v1's keys carry the payment method's id, so no metadata API lists them.
-		$sites   = is_multisite() ? get_sites(
+		// One query reads every row before the first write, since another site of the network can move and delete them at the same moment.
+		$prefix   = 'dws_wc_lpm_grant_access_';
+		$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id, meta_key, meta_value FROM %i WHERE meta_key LIKE %s', $wpdb->usermeta, $wpdb->esc_like( $prefix ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- v1's keys carry the payment method's id, so no metadata API lists them.
+		$grants   = array();
+
+		list( $v1_keys, $values ) = array( $wpdb->get_col( null, 1 ), $wpdb->get_col( null, 2 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- The other two columns of the same result.
+		foreach ( $v1_keys as $row => $v1_key ) {
+			if ( 'yes' === $values[ $row ] ) {
+				$grants[ (int) $user_ids[ $row ] ][] = \substr( (string) $v1_key, \strlen( $prefix ) );
+			}
+		}
+
+		$sites = is_multisite() ? get_sites(
 			array(
 				'fields' => 'ids',
 				'number' => 0,
 			)
 		) : array( get_current_blog_id() );
-		foreach ( $v1_keys as $v1_key ) {
-			$v1_key     = (string) $v1_key;
-			$gateway_id = \substr( $v1_key, \strlen( $prefix ) );
-			$user_ids   = $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM %i WHERE meta_key = %s AND meta_value = 'yes'", $wpdb->usermeta, $v1_key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Another plugin's callback can hide users from a user query.
-			foreach ( wp_parse_id_list( $user_ids ) as $user_id ) {
-				foreach ( $sites as $site_id ) {
-					$key     = $wpdb->get_blog_prefix( $site_id ) . 'tiparna_lpmwc_unlocked_payment_methods';
-					$stored  = get_user_meta( $user_id, $key, true );
-					$granted = \is_array( $stored ) ? $stored : array();
-					if ( ! \in_array( $gateway_id, $granted, true ) && false === update_user_meta( $user_id, $key, wp_slash( array( ...$granted, $gateway_id ) ) ) ) {
-						throw new \RuntimeException( "The payment methods unlocked for user $user_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-					}
+		foreach ( $grants as $user_id => $ids ) {
+			foreach ( $sites as $site_id ) {
+				$key     = $wpdb->get_blog_prefix( $site_id ) . 'tiparna_lpmwc_unlocked_payment_methods';
+				$stored  = get_user_meta( $user_id, $key, true );
+				$stored  = \is_array( $stored ) ? \array_filter( $stored, 'is_string' ) : array();
+				$missing = \array_diff( $ids, $stored );
+				if ( array() !== $missing && false === update_user_meta( $user_id, $key, wp_slash( array( ...$stored, ...$missing ) ) ) ) {
+					throw new \RuntimeException( "The payment methods unlocked for user $user_id could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 				}
 			}
+		}
 
-			delete_metadata( 'user', 0, $v1_key, '', true );
+		foreach ( \array_unique( $v1_keys ) as $v1_key ) {
+			delete_metadata( 'user', 0, (string) $v1_key, '', true );
 		}
 	}
 

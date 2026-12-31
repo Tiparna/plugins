@@ -335,6 +335,28 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", 'dws\_wc\_lpm\_grant\_access\_%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts the rows the step deletes.
 	}
 
+	// Every site of a network moves the same rows, and two of them can do so at the same moment.
+	public function test_a_grants_step_that_another_site_overtakes_keeps_every_grant(): void {
+		$user = self::$users['customer'];
+		update_user_meta( $user, 'dws_wc_lpm_grant_access_cod', 'yes' );
+		update_user_meta( $user, 'dws_wc_lpm_grant_access_bacs', 'yes' );
+		$overtake = static function ( mixed $check ) use ( &$overtake ): mixed {
+			remove_filter( 'update_user_metadata', $overtake );
+			Migrations::get_steps()[3]();
+			return $check;
+		};
+		add_filter( 'update_user_metadata', $overtake );
+
+		try {
+			Migrations::get_steps()[3]();
+		} catch ( \RuntimeException $error ) {
+			self::assertStringContainsString( 'could not be stored', $error->getMessage() ); // The other site has stored the same list.
+		}
+
+		wp_cache_flush();
+		self::assertEqualsCanonicalizing( array( 'cod', 'bacs' ), get_user_meta( $user, self::key(), true ) );
+	}
+
 	public function test_the_grants_step_throws_when_a_users_grants_cannot_be_stored(): void {
 		$user = self::$users['customer'];
 		update_user_meta( $user, 'dws_wc_lpm_grant_access_cod', 'yes' );
