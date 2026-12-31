@@ -64,7 +64,7 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns whether a setting is on, or its default where its option holds neither yes nor no.
+	 * Returns whether a setting is on, or its default where the site has stored none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.2
