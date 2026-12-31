@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+A customer accepts or declines a quote, or cancels their request, from the quote's page: on an account's quote after logging in, and without an account through the link with the quote's key, while the quote's number and email address only show the offer.

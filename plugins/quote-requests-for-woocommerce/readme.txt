@@ -16,9 +16,11 @@ A WooCommerce extension for quotes that staff prepare or customers request, and 
 
 Not every product has a fixed price. Prices can change too often to keep up with, or depend on what the customer needs. A quote looks and works like an order in the admin area, waits on the customer's answer, and becomes an order once the customer accepts it.
 
+Customers see their quotes in their account, or without an account through a link, and accept or decline them there. The order takes over the quote's amounts as they stand, so a price or tax rate that changed since does not change them, and the customer pays it like any other order. Staff can accept a quote for a customer who calls.
+
 Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
 
-With [Linked Orders for WooCommerce](https://wordpress.org/plugins/linked-orders-for-woocommerce/) active, a quote can have child quotes, and a quote created from an order can become its child.
+With [Linked Orders for WooCommerce](https://wordpress.org/plugins/linked-orders-for-woocommerce/) active, a quote can have child quotes, a quote created from an order can become its child, and the order of an accepted quote joins them. Staff can put the bundles of Product Bundles and the composites of Composite Products on a quote, and customers can look up a quote by the number that Sequential Order Numbers Pro gave it.
 
 Quotes work whether WooCommerce stores orders in its own order tables or as posts.
 
@@ -42,7 +44,9 @@ This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower
 
 If the minimum required version of WooCommerce is present, you will find a `Quotes` tab in the WooCommerce `Settings` page, which the plugin's `Settings` link on the `Plugins` page opens. There you will be able to:
 
-1. Set for how many days a quote is valid.
+1. Set for how many days a quote is valid, and what customers read about it.
+1. Choose the page on which customers without an account see their quotes. The plugin creates one with the `Quote` block.
+1. Choose whether customers must give a reason when they decline a quote.
 1. Choose how quotes are linked to each other and to orders, if Linked Orders for WooCommerce is active.
 1. Choose whether to remove the plugin's settings when it is uninstalled.
 
@@ -51,6 +55,14 @@ If the minimum required version of WooCommerce is present, you will find a `Quot
 = Does it work with WooCommerce's order tables? =
 
 Yes. The quotes' list and editor and the button on an order work whether WooCommerce stores orders in its order tables or as posts, with or without the compatibility sync between the two.
+
+= Who can see and answer a quote? =
+
+The customer whose account the quote belongs to, once logged in. For a customer without an account, the link to the quote, so send it only to them. Somebody who knows just the quote's number and email address sees the offer of a customer without an account, but no names or addresses, and cannot answer it.
+
+= Can I change how the pages look? =
+
+Yes. Copy a file from the plugin's `templates/quote-requests` folder to `woocommerce/quote-requests` in your theme and change the copy. Copies made for version 1 are no longer used.
 
 = What happens to my quotes when I uninstall the plugin? =
 

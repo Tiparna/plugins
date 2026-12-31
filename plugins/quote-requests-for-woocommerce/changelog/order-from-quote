@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Accepting a quote makes exactly one order, however often or at the same moment it is accepted, with every amount, discount and tax as it stands on the quote, and leaves neither changed where one cannot be stored; the order starts as pending payment and can be paid for although a product is out of stock.

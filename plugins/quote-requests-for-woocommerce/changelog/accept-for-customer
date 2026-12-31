@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Staff accept a waiting quote for a customer with a button in the quote's actions, which opens the order; the status field no longer offers it.
