@@ -40,6 +40,8 @@ require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
 $tiparna_qrwc_loaded = true;
 
+add_filter( 'pre_wp_mail', '__return_true', 1 ); // The site has no mail server, and most rows that change a quote's status make an email go out.
+
 // Every row calls the plugin's functions, which an aborted run of UninstallTest's floor row keeps from loading by leaving the entry's Requires PHP header raised. PluginBootTest reports a boot that fails once they have loaded.
 if ( ! function_exists( 'tiparna_qrwc_plugin' ) ) {
 	fwrite( STDERR, "The plugin's functions did not load; activate it, restore the entry file's Requires headers and complete the build, then run the suite again.\n" );

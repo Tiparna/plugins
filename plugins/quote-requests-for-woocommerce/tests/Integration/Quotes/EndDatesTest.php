@@ -1,0 +1,145 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Tests\Integration\Quotes;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Quotes\Answering;
+use Tiparna\QuoteRequests\Quotes\EndDates;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\ScheduledHook;
+use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
+
+#[CoversClass( EndDates::class )]
+#[CoversClass( Answering::class )]
+final class EndDatesTest extends TestCase {
+	use CreatesOffersTrait;
+	use RecordsEmailsTrait;
+
+	protected const string JOB = 'quote_requests_for_woocommerce/quotes/check_end_dates';
+
+	protected const array REMINDER = array( 'tiparna_qrwc_customer_quote_reminder', 'grace@example.com' );
+
+	#[DataProvider( 'storages' )]
+	public function test_a_customer_is_reminded_once_of_each_end_date( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_offer();
+		$this->set_end( $quote, '+4 days' );
+		self::assertSame( array(), $this->run_job( 2 ) );
+
+		$this->set_end( $quote, '+2 days' );
+		self::assertSame( array( self::REMINDER ), $this->run_job( 2 ) );
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+
+		$this->set_end( $quote, '+1 day' );
+		self::assertSame( array( self::REMINDER ), $this->run_job( 2 ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_expires_once_its_end_date_has_passed( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_offer();
+		$this->set_end( $quote, '-1 second' );
+
+		self::assertSame( array( array( 'tiparna_qrwc_customer_quote_expired', 'grace@example.com' ) ), $this->run_job( 2 ) );
+		$stored = tiparna_qrwc_get_quote( $quote->get_id() );
+		self::assertSame( 'quote-expired', $stored?->get_status() );
+		self::assertNotNull( $stored->get_date( 'expired' ) );
+	}
+
+	public static function quotes_left_alone(): array {
+		return array(
+			'without-an-end-date'      => array( 'quote-waiting', null, null ),
+			'declined'                 => array( 'quote-rejected', '-1 second', null ),
+			'refused-by-the-shop'      => array( 'quote-waiting', '-1 second', static fn ( int $id ) => add_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' ) ),
+			'being-answered'           => array( 'quote-waiting', '-1 second', static fn ( int $id ) => add_option( "wc_store_api_order_lock_$id", \number_format( \microtime( true ) + 60, 6, '.', '' ), '', false ) ),
+			'reminder-switched-off'    => array( 'quote-waiting', '+1 day', static fn ( int $id ) => add_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_reminder', '__return_false' ) ),
+			'answered-in-the-meantime' => array( 'quote-waiting', '-1 second', static fn ( int $id ) => add_filter( 'woocommerce_order_query', $GLOBALS['tiparna_qrwc_answer'] = static fn ( array $ids ): array => array( tiparna_qrwc_reject_quote( $id ), $ids )[1] ) ),
+		);
+	}
+
+	#[DataProvider( 'quotes_left_alone' )]
+	public function test_the_job_leaves_a_quote_alone( string $status, ?string $end, ?\Closure $prepare ): void {
+		$quote = $this->create_offer( 0, $status );
+		$this->set_end( $quote, $end );
+		$modified = tiparna_qrwc_get_quote( $quote->get_id() )?->get_date_modified()?->getTimestamp();
+		$id       = $quote->get_id();
+
+		try {
+			\is_null( $prepare ) || $prepare( $id );
+			$emails = \array_column( $this->run_job( 2 ), 0 );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' );
+			remove_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_reminder', '__return_false' );
+			remove_filter( 'woocommerce_order_query', $GLOBALS['tiparna_qrwc_answer'] ?? '' );
+			delete_option( "wc_store_api_order_lock_$id" );
+			unset( $GLOBALS['tiparna_qrwc_answer'] );
+		}
+
+		$stored = tiparna_qrwc_get_quote( $id );
+		self::assertSame( array(), \array_diff( $emails, array( 'tiparna_qrwc_declined_quote' ) ) );
+		self::assertNotSame( 'quote-expired', $stored?->get_status() );
+		self::assertSame( $modified, $stored?->get_date_modified()?->getTimestamp() );
+	}
+
+	// The email with the offer already names the date.
+	public function test_no_reminder_follows_a_quote_that_goes_out_shortly_before_its_end(): void {
+		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote->set_date_expiring( new \DateTimeImmutable( '+2 days' ) );
+		$quote->update_status( 'quote-waiting' );
+
+		self::assertSame( array( array( 'tiparna_qrwc_customer_quote_ready', 'grace@example.com' ) ), $this->run_job( 2 ) );
+	}
+
+	public function test_one_quote_that_fails_does_not_keep_the_job_from_the_others(): void {
+		$quotes = array( $this->create_offer(), $this->create_offer() );
+		foreach ( $quotes as $quote ) {
+			$this->set_end( $quote, '-1 second' );
+		}
+
+		$ran  = 0;
+		$fail = static function () use ( &$ran ): void {
+			if ( 1 === ++$ran ) {
+				throw new \TypeError( 'A broken plugin.' );
+			}
+		};
+		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $fail, 1 );
+		try {
+			$this->run_job( 2 );
+		} finally {
+			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $fail, 1 );
+		}
+
+		self::assertSame( array( 'quote-expired', 'quote-expired' ), \array_map( static fn ( \Tiparna_QRWC_Quote $quote ): ?string => tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), $quotes ) );
+	}
+
+	public function test_the_job_is_scheduled(): void {
+		$scheduler = tiparna_qrwc_plugin()->scheduler;
+		$scheduler->unschedule_hook( self::JOB );
+		delete_transient( EndDates::ENSURED );
+
+		foreach ( $GLOBALS['wp_filter']['wp_loaded']->callbacks as $callbacks ) {
+			foreach ( $callbacks as $callback ) {
+				\is_array( $callback['function'] ) && $callback['function'][0] instanceof EndDates && $callback['function']();
+			}
+		}
+
+		self::assertTrue( $scheduler->is_scheduled( new ScheduledHook( self::JOB ) ) );
+	}
+
+	protected function set_end( \Tiparna_QRWC_Quote $quote, ?string $end ): void {
+		$quote->set_date_expiring( \is_null( $end ) ? null : new \DateTimeImmutable( $end ) );
+		$quote->save();
+		$this->take_emails();
+	}
+
+	protected function run_job( int $times ): array {
+		for ( $i = 0; $i < $times; $i++ ) {
+			wp_cache_flush(); // Each run is a request of its own.
+			do_action( self::JOB );
+		}
+
+		return $this->take_emails();
+	}
+}

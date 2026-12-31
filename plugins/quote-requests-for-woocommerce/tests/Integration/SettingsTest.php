@@ -16,7 +16,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -53,8 +53,8 @@ final class SettingsTest extends TestCase {
 		self::assertFalse( $this->render()->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 	}
 
-	public function test_the_tab_shows_its_three_groups(): void {
-		self::assertSame( array( 'General settings', 'Integrations settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $this->render()->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+	public function test_the_tab_shows_its_groups(): void {
+		self::assertSame( array( 'General settings', 'PDF settings', 'Integrations settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $this->render()->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
 	public function test_each_setting_has_a_field_with_the_seeded_default_but_for_the_page_and_the_end_dates_text(): void {
@@ -85,6 +85,20 @@ final class SettingsTest extends TestCase {
 
 		$this->save( array( 'tiparna_qrwc_end_date_message' => '' ) );
 		self::assertSame( array( '', 'no' ), array( get_option( 'tiparna_qrwc_end_date_message' ), get_option( 'tiparna_qrwc_require_decline_reason' ) ) );
+	}
+
+	public function test_the_pdfs_settings_round_trip_through_woocommerces_save(): void {
+		$this->save(
+			array(
+				'tiparna_qrwc_pdf_logo'   => ' https://example.org/logo.png ',
+				'tiparna_qrwc_pdf_footer' => "Acme Ltd.\nIBAN DE00<script></script>",
+				'tiparna_qrwc_pdf_paper'  => 'letter',
+			)
+		);
+
+		$form = $this->render();
+		self::assertSame( array( 'https://example.org/logo.png', "Acme Ltd.\nIBAN DE00", 'letter' ), array( get_option( 'tiparna_qrwc_pdf_logo' ), get_option( 'tiparna_qrwc_pdf_footer' ), get_option( 'tiparna_qrwc_pdf_paper' ) ) );
+		self::assertSame( 'letter', $form->querySelector( '#tiparna_qrwc_pdf_paper option[selected]' )?->getAttribute( 'value' ) );
 	}
 
 	// The text follows the site's language until the shop writes its own.

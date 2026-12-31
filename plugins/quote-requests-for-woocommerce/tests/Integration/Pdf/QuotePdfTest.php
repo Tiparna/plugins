@@ -1,0 +1,173 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Tests\Integration\Pdf;
+
+use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Pdf\QuotePdf;
+use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
+use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+
+#[CoversClass( QuotePdf::class )]
+final class QuotePdfTest extends TestCase {
+	use CreatesOffersTrait;
+	use RecordsEmailsTrait;
+	use RecordsMessagesTrait;
+	use RestoresOptionsTrait;
+
+	protected const array OPTIONS = array( 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'woocommerce_email_header_image' );
+
+	// One pixel.
+	protected const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+	protected array $images = array();
+
+	#[After]
+	protected function delete_images(): void {
+		foreach ( $this->images as $id ) {
+			wp_delete_attachment( $id, true );
+		}
+	}
+
+	public function test_the_pdf_holds_the_offer_and_the_shops_footer(): void {
+		update_option( 'tiparna_qrwc_pdf_footer', "Acme Ltd.\nIBAN <DE00>" );
+		$quote = $this->create_offer();
+
+		list( $html, $pdf ) = $this->make( $quote );
+
+		foreach ( array( 'Engine', '333.33', 'Colour', 'The rest on delivery.', 'Navy Yard', 'Please call first.', $quote->get_order_number(), 'IBAN &lt;DE00&gt;' ) as $text ) {
+			self::assertStringContainsString( $text, $html );
+		}
+
+		self::assertStringStartsWith( '%PDF-', (string) $pdf );
+		self::assertSame( array(), $this->logged );
+	}
+
+	public static function papers(): array {
+		return array(
+			'a4'      => array( 'a4', '595.280 841.890' ),
+			'letter'  => array( 'letter', '612.000 792.000' ),
+			'unknown' => array( 'napkin', '595.280 841.890' ),
+		);
+	}
+
+	#[DataProvider( 'papers' )]
+	public function test_the_shop_chooses_the_paper( string $paper, string $size ): void {
+		update_option( 'tiparna_qrwc_pdf_paper', $paper );
+
+		self::assertStringContainsString( "/MediaBox [0.000 0.000 $size]", (string) $this->make( $this->create_offer() )[1] );
+	}
+
+	// The PDF is made on the server, so an address in it would read the server's files or its network.
+	public function test_only_an_image_of_the_media_library_becomes_the_logo(): void {
+		$quote = $this->create_offer();
+		$image = $this->create_image();
+		update_option( 'tiparna_qrwc_pdf_logo', '' );
+		update_option( 'woocommerce_email_header_image', '' );
+		self::assertSame( 0, $this->count_images( $quote ) );
+
+		update_option( 'woocommerce_email_header_image', $image );
+		self::assertSame( 1, $this->count_images( $quote ) );
+
+		update_option( 'woocommerce_email_header_image', '' );
+		update_option( 'tiparna_qrwc_pdf_logo', $image );
+		self::assertSame( 1, $this->count_images( $quote ) );
+
+		foreach ( array( WC()->plugin_path() . '/assets/images/icons/credit-cards/visa.png', 'file://' . WC()->plugin_path() . '/assets/images/icons/credit-cards/visa.png', includes_url( 'images/media/default.png' ) ) as $address ) {
+			update_option( 'tiparna_qrwc_pdf_logo', $address );
+			self::assertSame( 0, $this->count_images( $quote ), $address );
+		}
+	}
+
+	public static function addresses(): array {
+		return array(
+			'file'       => array( '<img src="%s">' ),
+			'file-url'   => array( '<img src="file://%s">' ),
+			'style'      => array( '<style>body { background: url("%s"); }</style>' ),
+			'stylesheet' => array( '<link rel="stylesheet" href="%s">' ), // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- The template of a PDF.
+		);
+	}
+
+	#[DataProvider( 'addresses' )]
+	public function test_what_a_themes_template_names_is_not_loaded( string $html ): void {
+		$path     = WC()->plugin_path() . '/assets/images/icons/credit-cards/visa.png';
+		$template = get_temp_dir() . 'tiparna-qrwc-pdf.php';
+		\file_put_contents( $template, '<html><body>' . \sprintf( $html, $path ) . 'Offer</body></html>' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A theme's template of this row.
+		$replace = static fn ( string $found, string $name ): string => \str_ends_with( $name, '/pdf.php' ) ? $template : $found;
+		add_filter( 'wc_get_template', $replace, 10, 2 );
+
+		try {
+			$pdf = (string) $this->make( $this->create_offer() )[1];
+		} finally {
+			remove_filter( 'wc_get_template', $replace );
+			wp_delete_file( $template );
+		}
+
+		self::assertStringStartsWith( '%PDF-', $pdf );
+		self::assertStringNotContainsString( '/Subtype /Image', $pdf );
+	}
+
+	public static function replacements(): array {
+		return array(
+			'another-library' => array( '%PDF-1.4 of another library', '%PDF-1.4 of another library' ),
+			'nothing'         => array( null, null ),
+			'no-pdf'          => array( '<html></html>', null ),
+		);
+	}
+
+	#[DataProvider( 'replacements' )]
+	public function test_another_library_can_make_the_pdf( ?string $contents, ?string $expected ): void {
+		$replace = static fn (): ?string => $contents;
+		add_filter( 'quote_requests_for_woocommerce/quote_pdf/contents', $replace );
+		try {
+			$pdf = $this->get_pdf()->make( $this->create_offer() );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote_pdf/contents', $replace );
+		}
+
+		\is_null( $expected ) ? self::assertStringContainsString( '%%EOF', (string) $pdf ) : self::assertSame( $expected, $pdf );
+	}
+
+	// The HTML the PDF is made from, and the PDF.
+	protected function make( \Tiparna_QRWC_Quote $quote ): array {
+		$html = '';
+		$read = static function ( ?string $pdf, string $contents ) use ( &$html ): ?string {
+			$html = $contents;
+			return $pdf;
+		};
+		add_filter( 'quote_requests_for_woocommerce/quote_pdf/contents', $read, 10, 2 );
+		try {
+			$pdf = $this->get_pdf()->make( $quote );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote_pdf/contents', $read );
+		}
+
+		return array( $html, $pdf );
+	}
+
+	protected function get_pdf(): QuotePdf {
+		return new QuotePdf( new \Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommerceLogger( new \Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity( TIPARNA_QRWC_FILE, 'quote-requests-for-woocommerce', 'tiparna_qrwc' ) ) );
+	}
+
+	protected function count_images( \Tiparna_QRWC_Quote $quote ): int {
+		return \substr_count( (string) $this->make( $quote )[1], '/Subtype /Image' );
+	}
+
+	protected function create_image(): string {
+		$upload = wp_upload_bits( 'logo.png', null, (string) \base64_decode( self::PNG, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- An image.
+		$id     = wp_insert_attachment(
+			array(
+				'post_mime_type' => 'image/png',
+				'post_status'    => 'inherit',
+			),
+			$upload['file']
+		);
+		self::assertIsInt( $id );
+		$this->images[] = $id;
+		return $upload['url'];
+	}
+}
