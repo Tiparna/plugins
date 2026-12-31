@@ -123,9 +123,9 @@ final class Safeguards {
 
 		// WordPress mails the author of a post the text of a comment that is approved, or of any comment where another plugin asks it to.
 		add_filter(
-			'notify_post_author',
-			static function ( $notify, int $comment_id ) {
-				return self::is_internal( get_comment( $comment_id ) ) ? false : $notify;
+			'comment_notification_recipients',
+			static function ( $recipients, int $comment_id ) {
+				return self::is_internal( get_comment( $comment_id ) ) ? array() : $recipients;
 			},
 			\PHP_INT_MAX,
 			2

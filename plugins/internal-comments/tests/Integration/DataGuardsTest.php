@@ -63,7 +63,7 @@ final class DataGuardsTest extends TestCase {
 		);
 	}
 
-	// A plugin can have WordPress notify a post's author of every comment, approved or not.
+	// A plugin can have WordPress notify a post's author of every comment, approved or not, or ask for the mail itself.
 	#[DataProvider( 'status_changes' )]
 	public function test_a_status_change_leaves_an_internal_comment_internal_and_notifies_no_one( string $status ): void {
 		$comment = $this->comment();
@@ -77,6 +77,7 @@ final class DataGuardsTest extends TestCase {
 
 		try {
 			wp_set_comment_status( $comment, $status );
+			wp_notify_postauthor( $comment );
 			$internal = $mailed;
 			$held     = (int) wp_insert_comment(
 				array(
