@@ -339,14 +339,18 @@ final class LinkingTest extends TestCase {
 		$imported = $this->create_order();
 		$stranger = $this->create_order();
 		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $stranger->get_id() ) );
-		self::store_links( $imported, 1, $parent->get_id(), array( $imported->get_id(), $stranger->get_id() ) );
+		$own  = $this->create_order();
+		$gone = $this->create_order();
+		self::store_links( $own, 2, $imported->get_id(), array() );
+		self::store_links( $imported, 1, $parent->get_id(), array( $gone->get_id(), $imported->get_id(), $stranger->get_id(), $own->get_id() ) );
+		$gone->delete( true );
 
-		self::assertSame( array( $imported->get_id(), $stranger->get_id() ), tiparna_lowc_get_orders_tree( $imported->get_id() ) );
+		self::assertSame( array( $imported->get_id(), $stranger->get_id(), $own->get_id() ), tiparna_lowc_get_orders_tree( $imported->get_id() ) );
 		self::assertTrue( tiparna_lowc_unlink_order( $imported->get_id() ) );
 
 		self::assertTrue( tiparna_lowc_is_root_order( $imported->get_id() ) );
 		self::assertSame( $parent->get_id(), tiparna_lowc_get_root_order( $stranger->get_id() )?->get_id() );
-		self::assertSame( '1', (string) wc_get_order( $stranger->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( array( '1', '1' ), array( wc_get_order( $stranger->get_id() )->get_meta( '_tiparna_lowc_depth' ), wc_get_order( $own->get_id() )->get_meta( '_tiparna_lowc_depth' ) ) );
 	}
 
 	// An unlink takes an order out of its tree with its subtree, so the order can join another tree.

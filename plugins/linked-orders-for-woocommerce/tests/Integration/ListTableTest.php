@@ -137,6 +137,9 @@ final class ListTableTest extends TestCase {
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_guest_customer_user"]' ) );
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_tiparna_linked_order_id"]' ) );
 
+		$_GET['_tiparna_lowc_depth'] = '0';
+		self::assertSame( '0', $this->parse_filters()->querySelector( 'select[name="_tiparna_lowc_depth"] option[selected]' )?->getAttribute( 'value' ) );
+
 		update_option( 'tiparna_lowc_max_depth', '5' );
 		self::assertSame( array( '', '0', '1', '2', '3', '4', '5' ), \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $this->parse_filters()->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) ) ) );
 	}
