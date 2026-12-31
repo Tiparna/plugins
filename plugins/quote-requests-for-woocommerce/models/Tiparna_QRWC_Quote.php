@@ -278,7 +278,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Applies a coupon without counting it as used, since a quote is only an offer and its order uses the coupon.
 	 *
-	 * WooCommerce counts no use for an order in one of its unpaid ends, so for this call alone the quote's status is the one it counts none for.
+	 * WooCommerce counts no use for an order in one of its unpaid ends, so the quote's status joins those for this call alone.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -289,12 +289,12 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function apply_coupon( $raw_coupon ): true|WP_Error {
-		$get_statuses = fn (): array => array( $this->get_status() );
-		add_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $get_statuses );
+		$add_status = fn ( array $statuses ): array => array( ...$statuses, $this->get_status() );
+		add_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
 		try {
 			return parent::apply_coupon( $raw_coupon );
 		} finally {
-			remove_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $get_statuses );
+			remove_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
 		}
 	}
 
@@ -352,6 +352,8 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Runs WooCommerce's hooks for a change of status, then notes the change by the quotes' own labels, which WooCommerce does not know, and announces it.
 	 *
+	 * A change that could not be stored waits for the save that stores it.
+	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
@@ -359,6 +361,10 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	protected function status_transition(): void {
+		if ( ! is_null( $this->get_last_save_error() ) ) {
+			return;
+		}
+
 		/**
 		 * The change WooCommerce recorded.
 		 *
@@ -371,7 +377,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 
 		parent::status_transition();
 
-		if ( false === $change || in_array( $change['from'], array( OrderStatus::TRASH, $change['to'] ), true ) || ! $this->is_valid_status( $change['to'] ) || ! is_null( $this->get_last_save_error() ) ) {
+		if ( false === $change || in_array( $change['from'], array( OrderStatus::TRASH, $change['to'] ), true ) || ! $this->is_valid_status( $change['to'] ) ) {
 			return;
 		}
 

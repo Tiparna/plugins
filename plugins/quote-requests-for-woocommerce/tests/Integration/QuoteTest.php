@@ -283,6 +283,30 @@ final class QuoteTest extends TestCase {
 		}
 	}
 
+	public function test_an_order_cancelled_while_a_quote_takes_a_coupon_gives_its_own_use_back(): void {
+		$coupon = new \WC_Coupon();
+		$coupon->set_code( 'tiparna-qrwc-once' );
+		$coupon->save();
+		$quote = $this->create_quote();
+		$order = $this->create_order();
+		$order->apply_coupon( 'tiparna-qrwc-once' );
+		$cancel = static function ( \WC_Order $saved ) use ( $quote, $order ): void {
+			if ( $quote === $saved && ! $order->has_status( 'cancelled' ) ) {
+				$order->update_status( 'cancelled' );
+			}
+		};
+		add_action( 'woocommerce_before_order_object_save', $cancel );
+
+		try {
+			self::assertTrue( $quote->apply_coupon( 'tiparna-qrwc-once' ) );
+			self::assertTrue( $order->has_status( 'cancelled' ) );
+			self::assertSame( 0, new \WC_Coupon( $coupon->get_id() )->get_usage_count() );
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $cancel );
+			$coupon->delete( true );
+		}
+	}
+
 	// WooCommerce moves stock when an order changes its status and when staff change its items.
 	#[DataProvider( 'storages' )]
 	public function test_no_quote_moves_stock_in_any_status( bool $hpos, bool $sync ): void {
@@ -354,10 +378,11 @@ final class QuoteTest extends TestCase {
 		self::assertSame( array( 'Sent by email. Quote status changed from New request to Waiting on customer.' ), \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ) );
 	}
 
-	public function test_a_change_that_could_not_be_stored_is_not_announced(): void {
+	public function test_a_change_that_could_not_be_stored_is_announced_once_it_is(): void {
 		$quote = $this->create_quote();
 		$fail  = static fn () => throw new \RuntimeException( 'The disk is full.' );
-		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
+		$count = static fn (): array => \array_map( did_action( ... ), array( 'quote_requests_for_woocommerce/quote/status_changed', 'woocommerce_order_status_quote-waiting' ) );
+		$fired = $count();
 		add_action( 'woocommerce_before_order_object_save', $fail );
 
 		try {
@@ -367,7 +392,14 @@ final class QuoteTest extends TestCase {
 		}
 
 		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-		self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+		self::assertSame( $fired, $count() );
+
+		$quote->save();
+		$quote->save();
+
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+		self::assertSame( array( $fired[0] + 1, $fired[1] + 1 ), $count() );
+		self::assertCount( 1, \array_keys( \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ), 'Quote status changed from New request to Waiting on customer.', true ) );
 	}
 
 	public function test_a_filter_opens_and_closes_a_change(): void {

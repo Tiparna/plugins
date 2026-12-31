@@ -70,12 +70,12 @@ final class AdminScreensTest extends TestCase {
 		);
 	}
 
-	// A text WooCommerce rewords would say order again without any error.
+	// A text WooCommerce rewords or translates with a context would say order again without any error.
 	#[DataProvider( 'replaced_texts' )]
 	public function test_a_text_woocommerce_prints_about_an_order_speaks_of_a_quote( string $text, string $file ): void {
 		$plural = \str_replace( 'order', 'orders', $text );
 		$get    = static fn (): array => array( apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ), apply_filters( 'ngettext_woocommerce', $plural, $text, $plural, 2, 'woocommerce' ) );
-		self::assertStringContainsString( "'$text'", (string) \file_get_contents( WC()->plugin_path() . "/$file" ) );
+		self::assertMatchesRegularExpression( "/_[_en]\(\s*'" . \preg_quote( $text, '/' ) . "'/", (string) \file_get_contents( WC()->plugin_path() . "/$file" ) );
 		self::assertSame( array( $text, $plural ), $get() );
 
 		$this->open_list();
