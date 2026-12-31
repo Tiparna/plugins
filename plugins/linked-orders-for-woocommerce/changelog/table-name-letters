@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+An update from 1.x carries the links between orders over in WooCommerce's order tables also where the database server stores table names in lower case and the table prefix has capitals.

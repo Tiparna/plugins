@@ -235,7 +235,7 @@ final class Migrations {
 	 * It changes the rows themselves, so no order is saved, which would change its modification date and run its save hooks.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
@@ -257,7 +257,7 @@ final class Migrations {
 		foreach ( $queries as list( $table, $query ) ) {
 			$wpdb->flush();
 			$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
-			if ( '' === $wpdb->last_error && $table === $listed ) {
+			if ( ! \is_null( $listed ) ) { // Its letters can differ in case from the prefix's, since some servers store table names in lower case.
 				$wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
 			}
 
