@@ -43,7 +43,7 @@ Staff work with quotes on WooCommerce's own list and editor of orders, which Woo
 - `MetaBox` holds the end date, which has three states: a date, an empty value for a quote that never ends, and no value, which becomes the date the shop's settings give once the quote goes to the customer. A refused date keeps the quote from going to the customer, and the rest of the form is saved.
 - `QuoteCreation` prints the button in an order's editor as one of WooCommerce's order actions, so WooCommerce saves the order before `tiparna_qrwc_create_quote_from_order()` creates the quote.
 - `Integrations\LinkedOrders` loads only beside Linked Orders. As its two settings allow, it lets quotes have child quotes and makes a quote created from an order that order's child. A quote created from an order stays where it cannot be linked, the reason is logged, and staff see it in a notice. Linked Orders itself creates a quote's child, and deletes it again where the link fails. The order of an accepted quote joins the order at the top of the quote's tree.
-- `QuoteAcceptance` prints the button that accepts a waiting quote for the customer, as another of WooCommerce's order actions, and leads on to the order.
+- `QuoteAcceptance` prints the button that accepts a waiting quote for the customer, and leads on to the order. It is a request of its own, because WooCommerce's editor saves its whole form before an order action, which works out the totals again and puts back the status from when the editor was opened.
 - `Integrations\ProductBundles` and `Integrations\CompositeProducts` load those plugins' order scripts in a quote's editor, which they load on WooCommerce's own order screens alone.
 
 ## Customers' pages

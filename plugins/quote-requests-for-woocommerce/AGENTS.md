@@ -30,7 +30,8 @@ src/                         the plugin's classes, each named for its concept
 ├── AccountPages.php         the account's list of quotes and the page of one
 ├── CustomerAnswers.php      takes the answers the customers' forms send
 ├── Templates.php            renders the plugin's templates, and its own where a theme's copy fails
-├── OrderPayment.php         lets the order of a quote be paid although a product is out of stock
+├── OrderPayment.php         lets the order of a quote be paid although a product is out of stock, and with the amounts of the quote
+├── AgreedOrder.php          the order of a quote while the Store API pays it: WooCommerce cannot work out its amounts again
 ├── PersonalData.php         quotes in WordPress's tools for exporting and erasing personal data
 ├── Integrations/            LinkedOrders, SequentialOrderNumbersPro, ProductBundles and CompositeProducts, each gated on a symbol of its plugin
 └── QuoteDeletion.php        deletes the quotes on uninstall, by SQL, only where the constant asks for it
@@ -98,7 +99,7 @@ Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/`
 
 ## Contract
 
-The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its order type and statuses, its option and meta names, the order actions that create and accept a quote, its block, v1's shortcode, its templates' names and variables, and the constants a site defines, `TIPARNA_QRWC_DEBUG` and `TIPARNA_QRWC_REMOVE_ALL_DATA`. Each stored or checked name is written whole on the `src/` class that owns it, a setting's option in `Options::SETTINGS` and any other name as a constant, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release. A release that renames, moves or removes a public method registered on a hook, or changes that hook or its priority, says so in its changelog, since a site may have unhooked it.
+The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its order type and statuses, its option and meta names, the order action that creates a quote, the admin action that accepts one, its block, v1's shortcode, its templates' names and variables, and the constants a site defines, `TIPARNA_QRWC_DEBUG` and `TIPARNA_QRWC_REMOVE_ALL_DATA`. Each stored or checked name is written whole on the `src/` class that owns it, a setting's option in `Options::SETTINGS` and any other name as a constant, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release. A release that renames, moves or removes a public method registered on a hook, or changes that hook or its priority, says so in its changelog, since a site may have unhooked it.
 
 ## Tests
 
