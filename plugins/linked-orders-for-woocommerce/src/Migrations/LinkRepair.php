@@ -57,7 +57,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 					continue;
 				}
 
-				Linking::refresh_links( $order );
+				$this->refresh( $order );
 				$order_id  = $order->get_id();
 				$parent_id = $this->get_parent_id( $order, $this->get_depth( $order ) );
 				$parent    = $this->load( $parent_id );
@@ -67,13 +67,13 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 
 				$depth = 0;
 				if ( ! \is_null( $parent ) ) {
-					Linking::refresh_links( $parent );
+					$this->refresh( $parent );
 					$depth     = $this->get_depth( $parent ) + 1;
 					$child_ids = $this->get_child_ids( $parent );
 					// Two of v1's links at a time could lose a child from its parent's list.
 					if ( ! \in_array( $order_id, $child_ids, true ) ) {
 						$this->save( $parent, $this->get_depth( $parent ), array( ...$child_ids, $order_id ) );
-						Linking::refresh_links( $parent );
+						$this->refresh( $parent );
 						if ( ! \in_array( $order_id, $this->get_child_ids( $parent ), true ) ) {
 							throw new \RuntimeException( "The order $order_id could not be listed among its parent's children." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 						}
@@ -146,14 +146,36 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	}
 
 	/**
-	 * Returns what a callback reads of an order, or null where the database holds nothing.
-	 *
-	 * A failed query finds nothing either, and the repair would then pass over the order or drop the links to it for good.
+	 * Reads an order's links again from the database.
 	 *
 	 * @since   2.1.0
 	 * @version 2.1.0
 	 *
-	 * @global  \wpdb $wpdb The WordPress database connection.
+	 * @param   \WC_Order $order The order.
+	 *
+	 * @throws  \RuntimeException Thrown when the links cannot be read.
+	 *
+	 * @return  void
+	 */
+	protected function refresh( \WC_Order $order ): void {
+		$this->read(
+			$order->get_id(),
+			static function () use ( $order ): null {
+				Linking::refresh_links( $order );
+				return null;
+			}
+		);
+	}
+
+	/**
+	 * Returns what a callback reads of an order, or null where the database holds nothing.
+	 *
+	 * A failed query finds nothing either, and the repair would then pass over the order or drop links for good.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @global  array<mixed>|null $EZSQL_ERROR The errors of this request's queries.
 	 *
 	 * @template TValue
 	 *
@@ -165,11 +187,11 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @return  TValue|null
 	 */
 	protected function read( int $id, \Closure $read ): mixed {
-		global $wpdb;
+		global $EZSQL_ERROR;
 
-		$wpdb->flush();
-		$value = $read( $id );
-		if ( \is_null( $value ) && '' !== $wpdb->last_error ) {
+		$errors = \count( (array) $EZSQL_ERROR ); // WooCommerce can log a failed read into the database, which clears the connection's last error.
+		$value  = $read( $id );
+		if ( \is_null( $value ) && \count( (array) $EZSQL_ERROR ) > $errors ) {
 			throw new \RuntimeException( "The order $id could not be read." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 		}
 
@@ -251,7 +273,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 				continue;
 			}
 
-			Linking::refresh_links( $order );
+			$this->refresh( $order );
 			$child_ids   = $this->get_child_ids( $order );
 			$tree[ $id ] = array( $order, $child_ids );
 			foreach ( $child_ids as $child_id ) {
@@ -264,7 +286,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 
 		foreach ( \array_reverse( $tree, true ) as $id => list( $order, $child_ids ) ) {
 			$this->save( $order, $depths[ $id ], $child_ids );
-			Linking::refresh_links( $order );
+			$this->refresh( $order );
 			if ( $this->get_depth( $order ) !== $depths[ $id ] ) {
 				throw new \RuntimeException( "The order $id could not be stored at depth {$depths[ $id ]}." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}

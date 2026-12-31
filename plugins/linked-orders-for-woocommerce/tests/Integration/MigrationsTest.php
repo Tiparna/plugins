@@ -469,10 +469,17 @@ final class MigrationsTest extends TestCase {
 	}
 
 	public static function unread_orders(): array {
-		$rows = array();
-		foreach ( self::storages() as $storage => $arguments ) {
-			$rows[ "parent-$storage" ] = array( ...$arguments, 0 );
-			$rows[ "child-$storage" ]  = array( ...$arguments, 1 );
+		$rows    = array();
+		$queries = array(
+			'parent' => array( 0, 'SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \()' ),
+			'child'  => array( 1, 'SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \()' ),
+			'row'    => array( 1, 'SELECT (\* FROM \S+ WHERE id =|o\.id as o_id.+ IN \()' ),
+			'links'  => array( 0, 'SELECT [^*]+\sFROM \S+meta\s+WHERE (post|order)_id (=|in \()' ),
+		);
+		foreach ( $queries as $query => $arguments ) {
+			foreach ( self::storages() as $storage => $setup ) {
+				$rows[ "$query-$storage" ] = array( ...$setup, ...$arguments );
+			}
 		}
 
 		return $rows;
@@ -480,19 +487,25 @@ final class MigrationsTest extends TestCase {
 
 	// A failed read finds no order either, as if it had been deleted or its type switched off.
 	#[DataProvider( 'unread_orders' )]
-	public function test_the_link_repair_throws_and_keeps_the_link_when_an_order_cannot_be_read( bool $hpos, bool $sync, int $unread ): void {
+	public function test_the_link_repair_throws_and_keeps_the_link_when_an_order_cannot_be_read( bool $hpos, bool $sync, int $unread, string $query ): void {
 		global $wpdb;
 		$this->use_storage( $hpos, $sync );
-		$parent = $this->create_order();
-		$child  = $this->create_order();
-		self::store_links( $parent, 0, 0, array( $child->get_id() ) );
+		$parent   = $this->create_order();
+		$child    = $this->create_order();
+		$children = array( $this->create_order()->get_id(), $child->get_id() );
+		self::store_links( $parent, 0, 0, $children );
 		self::store_links( $child, 1, $parent->get_id(), array() );
 		wp_cache_flush();
 		$unread_id  = array( $parent, $child )[ $unread ]->get_id();
-		$fail       = static fn ( string $query ): string => 1 === \preg_match( "~^\s*SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \() $unread_id\b~i", $query ) ? 'broken' : $query;
+		$fail       = static fn ( string $sql ): string => 1 === \preg_match( "~^\s*$query ?$unread_id\b~is", $sql ) ? 'broken' : $sql;
+		$log        = static function ( mixed $message ) use ( $wpdb ): mixed {
+			$wpdb->query( 'SELECT 1' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- As WooCommerce's log in the database does.
+			return $message;
+		};
 		$suppressed = $wpdb->suppress_errors();
 		$message    = '';
 		add_filter( 'query', $fail );
+		add_filter( 'woocommerce_logger_log_message', $log );
 
 		try {
 			new LinkRepair()->process_batch( $parent->get_id() );
@@ -500,10 +513,13 @@ final class MigrationsTest extends TestCase {
 			$message = $error->getMessage();
 		} finally {
 			remove_filter( 'query', $fail );
+			remove_filter( 'woocommerce_logger_log_message', $log );
 			$wpdb->suppress_errors( $suppressed );
 		}
 
+		wp_cache_flush();
 		self::assertSame( "The order $unread_id could not be read.", $message );
+		self::assertSame( $children, wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( (string) $parent->get_id(), wc_get_order( $child->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
 	}
 
