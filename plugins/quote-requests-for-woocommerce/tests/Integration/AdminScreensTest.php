@@ -137,26 +137,16 @@ final class AdminScreensTest extends TestCase {
 		} finally {
 			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' );
 		}
-
-		$request = $this->create_quote();
-		add_filter( 'wc_order_is_editable', '__return_false' );
-		try {
-			$box = $this->render_box( array( \WC_Meta_Box_Order_Items::class, 'output' ), $request );
-			self::assertSame( self::HINTS['quote-accepted'], $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
-		} finally {
-			remove_filter( 'wc_order_is_editable', '__return_false' );
-		}
 	}
 
-	// WooCommerce prints the item box again in the AJAX request of each change to the items, which has no screen, and code in the same request may print an order's.
-	public function test_the_item_box_printed_without_a_screen_follows_the_type_of_its_order(): void {
+	// WooCommerce prints the item box again in the AJAX request of each change to the items, which has no screen.
+	public function test_the_item_box_speaks_of_a_quote_away_from_the_quotes_screens_too(): void {
 		$quote = $this->create_quote( 'quote-waiting' );
 		$order = $this->create_order( array( 'status' => 'completed' ) );
+		$this->open_list( 'shop_order' );
 
-		self::assertStringContainsString( 'The items of this quote are no longer editable.', $this->print_items( $quote ) );
 		self::assertStringContainsString( 'This order is no longer editable.', $this->print_items( $order ) );
-		self::assertStringContainsString( 'Order Total', $this->print_items( $order ) );
-		self::assertSame( 'Order Total', __( 'Order Total', 'woocommerce' ) );
+		self::assertStringContainsString( 'The items of this quote are no longer editable.', $this->print_items( $quote ) );
 	}
 
 	#[DataProvider( 'storages' )]

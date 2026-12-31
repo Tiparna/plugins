@@ -64,34 +64,6 @@ final class AdminScreens implements ComponentInterface {
 
 	// endregion
 
-	// region METHODS
-
-	/**
-	 * Returns the ids of the screens that list and edit an order type on the active order storage, or none outside wp-admin.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $order_type The order type.
-	 *
-	 * @return  array{list?: string, editor?: string}
-	 */
-	public static function get_screen_ids( string $order_type ): array {
-		// WooCommerce defines the function only in wp-admin, where its screens are, while another plugin may set a screen outside it.
-		if ( ! \function_exists( 'wc_get_page_screen_id' ) ) {
-			return array();
-		}
-
-		$editor = wc_get_page_screen_id( $order_type );
-
-		return array(
-			'list'   => OrderUtil::custom_orders_table_usage_is_enabled() ? $editor : "edit-$order_type",
-			'editor' => $editor,
-		);
-	}
-
-	// endregion
-
 	// region HOOKS
 
 	/**
@@ -100,12 +72,10 @@ final class AdminScreens implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \WP_Screen $screen The current screen.
-	 *
 	 * @return  void
 	 */
-	public function open_quote( \WP_Screen $screen ): void {
-		if ( ! OrderUtil::custom_orders_table_usage_is_enabled() || ! \in_array( $screen->id, self::get_screen_ids( 'shop_order' ), true ) ) {
+	public function open_quote(): void {
+		if ( ! OrderUtil::is_order_edit_screen() ) {
 			return;
 		}
 
@@ -129,7 +99,8 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function set_up_screen( \WP_Screen $screen ): void {
-		if ( ! \in_array( $screen->id, self::get_screen_ids( OrderType::NAME ), true ) ) {
+		// WooCommerce defines the function only in wp-admin, where its screens are, while another plugin may set a screen outside it. The list of quotes stored as posts has an id of its own.
+		if ( ! \function_exists( 'wc_get_page_screen_id' ) || ! \in_array( $screen->id, array( 'edit-' . OrderType::NAME, wc_get_page_screen_id( OrderType::NAME ) ), true ) ) {
 			return;
 		}
 
@@ -153,7 +124,7 @@ final class AdminScreens implements ComponentInterface {
 	}
 
 	/**
-	 * Words a quote's items for a quote also where an AJAX request, which has no screen, prints them, and any other order's as WooCommerce does.
+	 * Words a quote's items for a quote also where an AJAX request, which has no screen, prints them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -163,10 +134,8 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function set_up_items( \WC_Order $order ): void {
-		$this->printed_quote = $order instanceof \Tiparna_QRWC_Quote ? $order : null;
-		if ( \is_null( $this->printed_quote ) ) {
-			remove_filter( 'gettext_woocommerce', array( $this, 'replace_text' ) );
-		} else {
+		if ( $order instanceof \Tiparna_QRWC_Quote ) {
+			$this->printed_quote = $order;
 			add_filter( 'gettext_woocommerce', array( $this, 'replace_text' ), 10, 2 );
 		}
 	}
@@ -323,9 +292,9 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  string
 	 */
 	protected function get_locked_hint(): string {
-		return ! \is_null( $this->printed_quote ) && ! $this->printed_quote->has_status( OrderType::STATUS_REQUEST ) && $this->printed_quote->can_change_status_to( OrderType::STATUS_REQUEST )
+		return true === $this->printed_quote?->can_change_status_to( OrderType::STATUS_REQUEST )
 			/* translators: %s: The name of the status of a new request. */
-			? \sprintf( __( 'To edit the items, change the quote\'s status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] ?? '' )
+			? \sprintf( __( 'To edit the items, change the quote\'s status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] )
 			: __( 'The items cannot be changed while the quote has this status.', 'quote-requests-for-woocommerce' );
 	}
 

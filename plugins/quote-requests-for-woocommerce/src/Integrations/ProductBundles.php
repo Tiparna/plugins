@@ -2,7 +2,6 @@
 
 namespace Tiparna\QuoteRequests\Integrations;
 
-use Tiparna\QuoteRequests\AdminScreens;
 use Tiparna\QuoteRequests\OrderType;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
@@ -55,7 +54,7 @@ final class ProductBundles implements ComponentInterface, ConditionalComponentIn
 	 * @return  void
 	 */
 	public function enqueue_order_script(): void {
-		if ( get_current_screen()?->id !== ( AdminScreens::get_screen_ids( OrderType::NAME )['editor'] ?? null ) ) {
+		if ( wc_get_page_screen_id( OrderType::NAME ) !== get_current_screen()?->id ) {
 			return;
 		}
 

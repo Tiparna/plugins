@@ -174,15 +174,6 @@ final class MetaBoxTest extends TestCase {
 		}
 	}
 
-	// WooCommerce takes a status without its prefix too, and strips tags from it.
-	public function test_a_quote_is_not_sent_with_a_refused_end_date_in_whatever_form_its_status_comes(): void {
-		foreach ( array( 'quote-waiting', '<b>wc-quote-waiting</b>' ) as $status ) {
-			$quote = $this->submit_terms( $this->create_quote(), 'date', '2020-01-15', 'Changed.', $status );
-
-			self::assertSame( array( 'quote-request', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_conditions(), $this->sent ), $status );
-		}
-	}
-
 	// Sent again as it stands, the quote would get the shop's end date in place of the one the form showed.
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_whose_day_has_passed_is_sent_again_only_with_another_choice( bool $hpos, bool $sync ): void {

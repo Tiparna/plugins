@@ -52,6 +52,7 @@ final class ListTableTest extends TestCase {
 		self::assertSame( 'No end date', $this->render_cell( $endless->get_id() ) );
 		self::assertSame( '—Not set yet', $this->render_cell( $this->create_quote()->get_id() ) );
 		self::assertSame( '', $this->render_cell( $dated->get_id(), 'acme' ) );
+		self::assertSame( array(), apply_filters( 'manage_' . $this->open_editor( $dated ) . '_columns', array() ) );
 	}
 
 	// WooCommerce shows its empty state by a count that it keeps with the statuses it knows at that moment.

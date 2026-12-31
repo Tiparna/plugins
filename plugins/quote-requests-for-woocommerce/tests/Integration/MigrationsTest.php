@@ -152,7 +152,7 @@ final class MigrationsTest extends TestCase {
 		$user = get_user_by( 'id', 1 );
 		update_user_meta( 1, 'locale', 'de_DE' );
 		wp_set_current_user( 1 );
-		set_current_screen( 'dashboard' );
+		$GLOBALS['current_screen'] = \WP_Screen::get( 'dashboard' ); // Only is_admin() has to be true, so no screen hooks run.
 		add_filter( 'gettext_quote-requests-for-woocommerce', $name, 10, 2 );
 
 		try {
@@ -365,7 +365,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( $v1, $kept );
 	}
 
-	public function test_each_emails_settings_are_copied_without_the_one_no_quote_uses(): void {
+	public function test_each_emails_settings_are_copied(): void {
 		$this->delete_options();
 		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
 		$emails = array(
@@ -379,9 +379,8 @@ final class MigrationsTest extends TestCase {
 			update_option(
 				"woocommerce_dws_{$v1}_settings",
 				array(
-					'enabled'                => 'no',
-					'subject'                => "About $v1",
-					'send_on_unpaid_timeout' => 'yes',
+					'enabled' => 'no',
+					'subject' => "About $v1",
 				)
 			);
 		}

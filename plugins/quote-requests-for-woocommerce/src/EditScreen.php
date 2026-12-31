@@ -17,14 +17,14 @@ final class EditScreen implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The quote whose status field WooCommerce prints, if any.
+	 * The quote whose status field WooCommerce prints.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     \Tiparna_QRWC_Quote|null
+	 * @var     \Tiparna_QRWC_Quote
 	 */
-	protected ?\Tiparna_QRWC_Quote $printed_quote = null;
+	protected \Tiparna_QRWC_Quote $printed_quote;
 
 	// endregion
 
@@ -59,7 +59,7 @@ final class EditScreen implements ComponentInterface {
 	 * @return  void
 	 */
 	public function remove_meta_boxes( string $screen_id ): void {
-		if ( ( AdminScreens::get_screen_ids( OrderType::NAME )['editor'] ?? null ) === $screen_id ) {
+		if ( wc_get_page_screen_id( OrderType::NAME ) === $screen_id ) {
 			remove_meta_box( 'woocommerce-order-downloads', $screen_id, 'normal' );
 			remove_meta_box( 'woocommerce-order-source-data', $screen_id, 'side' );
 		}
@@ -107,8 +107,8 @@ final class EditScreen implements ComponentInterface {
 	 * @return  void
 	 */
 	public function prepare_status_field( \WC_Order $order ): void {
-		$this->printed_quote = $order instanceof \Tiparna_QRWC_Quote ? $order : null;
-		if ( ! \is_null( $this->printed_quote ) ) {
+		if ( $order instanceof \Tiparna_QRWC_Quote ) {
+			$this->printed_quote = $order;
 			add_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
 		}
 	}
@@ -126,25 +126,23 @@ final class EditScreen implements ComponentInterface {
 	public function limit_statuses( array $statuses ): array {
 		remove_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
 
-		$quote = $this->printed_quote;
-		if ( \is_null( $quote ) ) {
-			return $statuses;
+		$present  = "wc-{$this->printed_quote->get_status( 'edit' )}";
+		$quotes   = OrderType::get_statuses();
+		$offered  = array();
+		$withheld = array( OrderType::STATUS_ACCEPTED );
+		if ( ! isset( $quotes[ $present ] ) ) { // A new quote has yet to go to a customer, so nothing can have ended it.
+			$offered  = \array_intersect_key( $statuses, array( $present => '' ) );
+			$withheld = array( OrderType::STATUS_ACCEPTED, OrderType::STATUS_EXPIRED, OrderType::STATUS_REJECTED, OrderType::STATUS_CANCELLED );
 		}
 
-		// A new quote has yet to go to a customer, so nothing can have ended it.
-		$present = "wc-{$quote->get_status( 'edit' )}";
-		$quotes  = OrderType::get_statuses();
-		$endings = isset( $quotes[ $present ] ) ? array() : array( OrderType::STATUS_EXPIRED, OrderType::STATUS_REJECTED, OrderType::STATUS_CANCELLED );
-		$offered = \array_filter(
-			$quotes,
-			static function ( string $status ) use ( $quote, $present, $endings ): bool {
-				$name = OrderUtil::remove_status_prefix( $status );
-				return $present === $status || ( ! \in_array( $name, array( OrderType::STATUS_ACCEPTED, ...$endings ), true ) && $quote->can_change_status_to( $name ) );
-			},
-			\ARRAY_FILTER_USE_KEY
-		);
+		foreach ( $quotes as $status => $label ) {
+			$name = OrderUtil::remove_status_prefix( $status );
+			if ( $present === $status || ( ! \in_array( $name, $withheld, true ) && $this->printed_quote->can_change_status_to( $name ) ) ) {
+				$offered[ $status ] = $label;
+			}
+		}
 
-		return \array_diff_key( \array_intersect_key( $statuses, array( $present => '' ) ), $offered ) + $offered;
+		return $offered;
 	}
 
 	// endregion

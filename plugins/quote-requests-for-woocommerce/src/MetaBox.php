@@ -3,7 +3,6 @@
 namespace Tiparna\QuoteRequests;
 
 use Automattic\WooCommerce\Enums\OrderStatus;
-use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
@@ -208,8 +207,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			return null;
 		}
 
-		$status  = OrderUtil::remove_status_prefix( \is_string( $_POST['order_status'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['order_status'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form checked its nonce.
-		$is_sent = OrderType::STATUS_WAITING === $status && ! $quote->has_status( OrderType::STATUS_WAITING );
+		$is_sent = isset( $_POST['order_status'] ) && 'wc-' . OrderType::STATUS_WAITING === $_POST['order_status'] && ! $quote->has_status( OrderType::STATUS_WAITING ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form checked its nonce.
 		$day     = \is_array( $raw ) && 'date' === $choice && \is_string( $raw['day'] ?? null ) ? $raw['day'] : '';
 		$stored  = $quote->get_date( 'expiring' );
 		if ( ! \is_null( $stored ) && $stored->date( 'Y-m-d' ) === $day && ! ( $is_sent && $quote->has_ended() ) ) {

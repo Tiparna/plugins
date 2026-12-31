@@ -59,7 +59,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  void
 	 */
 	public function set_up_list( \WP_Screen $screen ): void {
-		if ( ( AdminScreens::get_screen_ids( OrderType::NAME )['list'] ?? null ) !== $screen->id ) {
+		if ( ! OrderUtil::is_order_list_table_screen( OrderType::NAME ) ) {
 			return;
 		}
 
