@@ -30,10 +30,10 @@ src/                         the plugin's classes, each named for its concept
 ├── AccountPages.php         the account's list of quotes and the page of one
 ├── CustomerAnswers.php      takes the answers the customers' forms send
 ├── Templates.php            renders the plugin's templates, or a theme's copies of them
-├── OrderPayment.php         lets the order of a quote be paid although a product is out of stock, and with the amounts of the quote, also through the Store API and PayPal Standard
+├── OrderPayment.php         lets the order of a quote be paid although a product is out of stock, and with the amounts of the quote, also through the Store API
 ├── AgreedOrder.php          the order of a quote while the Store API pays it: WooCommerce cannot work out its amounts again
 ├── PersonalData.php         quotes in WordPress's tools for exporting and erasing personal data
-├── Integrations/            LinkedOrders, SequentialOrderNumbersPro, ProductBundles and CompositeProducts, each gated on a symbol of its plugin
+├── Integrations/            LinkedOrders, SequentialOrderNumbersPro, ProductBundles and CompositeProducts, each gated on a symbol of its plugin, and PayPalStandard, which keeps the agreed shipping with WooCommerce's own gateway
 └── QuoteDeletion.php        deletes the quotes on uninstall, by SQL, only where the constant asks for it
 models/Tiparna_QRWC_Quote.php   the global quote class on the classmap: an order of the plugin's own type, with its dates, its conditions and the rules on what may follow which status, firing quote/status_changed
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped

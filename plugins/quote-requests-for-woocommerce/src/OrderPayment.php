@@ -45,7 +45,6 @@ final class OrderPayment implements ComponentInterface {
 		add_filter( 'rest_request_before_callbacks', array( $this, 'note_paid_order' ), 10, 3 );
 		add_filter( 'woocommerce_order_class', array( $this, 'keep_amounts' ), 10, 3 );
 		add_filter( 'rest_request_after_callbacks', array( $this, 'forget_paid_order' ) );
-		add_filter( 'woocommerce_order_needs_shipping', array( $this, 'keep_shipping' ), 10, 2 );
 	}
 
 	// endregion
@@ -124,26 +123,6 @@ final class OrderPayment implements ComponentInterface {
 		}
 
 		return $response;
-	}
-
-	/**
-	 * Tells WooCommerce's PayPal Standard that an unpaid order made from a quote needs no shipping, since it would otherwise let the customer choose another address at PayPal and replace the agreed shipping with a rate of the shop.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   bool               $needs_shipping Whether the order needs shipping.
-	 * @param   \WC_Abstract_Order $order          The order.
-	 *
-	 * @return  bool
-	 */
-	public function keep_shipping( bool $needs_shipping, \WC_Abstract_Order $order ): bool {
-		if ( $order->get_id() === $this->paid_id && ! doing_action( 'woocommerce_rest_checkout_process_payment_with_context' ) ) {
-			return $needs_shipping; // The Store API asks before it takes the payment, to refuse another address.
-		}
-
-		$keeps_shipping = $order instanceof \WC_Order && \WC_Gateway_Paypal::ID === $order->get_payment_method() && ! $order->is_paid() && $order->meta_exists( Answering::META_ORIGIN );
-		return $needs_shipping && ! $keeps_shipping;
 	}
 
 	// endregion

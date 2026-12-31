@@ -74,6 +74,7 @@ final class Plugin {
 		Integrations\SequentialOrderNumbersPro::class,
 		Integrations\ProductBundles::class,
 		Integrations\CompositeProducts::class,
+		Integrations\PayPalStandard::class,
 	);
 
 	/**
