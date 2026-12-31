@@ -92,6 +92,20 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( 'none', self::get_checked( $box ) );
 	}
 
+	public function test_a_stored_time_of_day_is_named_in_the_sites_language(): void {
+		$quote = $this->create_quote();
+		$quote->set_date_expiring( new \DateTimeImmutable( '2099-01-15 11:00:00 UTC' ) );
+		$quote->save();
+		$month                             = $GLOBALS['wp_locale']->month['01'];
+		$GLOBALS['wp_locale']->month['01'] = 'janvier';
+
+		try {
+			self::assertStringContainsString( 'As saved, the quote ends on janvier 15, 2099 at 12:00 pm.', self::text( $this->render_terms( $quote )->body ) );
+		} finally {
+			$GLOBALS['wp_locale']->month['01'] = $month;
+		}
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_the_form_stores_the_choice_and_the_conditions( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -160,16 +174,21 @@ final class MetaBoxTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_whose_day_has_passed_is_sent_again_only_with_another_choice( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$quote = $this->create_quote( 'quote-expired' );
-		$quote->update_meta_data( '_date_expiring', '2020-01-15 22:59:59' );
-		$quote->save();
+		$quotes = array();
+		foreach ( array( 'date', 'default' ) as $choice ) {
+			$quote = $this->create_quote( 'quote-expired' );
+			$quote->update_meta_data( '_date_expiring', '2020-01-15 22:59:59' );
+			$quote->save();
 
-		$quote = $this->submit_terms( $quote, 'date', '2020-01-15', 'Changed.', 'wc-quote-waiting' );
-		self::assertSame( array( 'quote-expired', '2020-01-15 22:59:59', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions(), $this->sent ) );
-		self::assertStringContainsString( 'The quote did not go to the customer.', $this->get_messages()[0] ?? '' );
+			$quotes[] = $this->submit_terms( $quote, $choice, '2020-01-15', 'Changed.', 'wc-quote-waiting' );
+		}
 
-		$quote = $this->submit_terms( $quote, 'default', '', 'Changed.', 'wc-quote-waiting' );
-		self::assertSame( array( 'quote-waiting', current_datetime()->modify( '+10 days' )->format( 'Y-m-d' ), 1 ), array( $quote?->get_status(), $quote?->get_date( 'expiring' )?->date( 'Y-m-d' ), $this->sent ) );
+		list( $refused, $sent ) = $quotes;
+		self::assertSame( array( 'quote-expired', '2020-01-15 22:59:59', 'Changed.' ), array( $refused?->get_status(), $refused?->get_meta( '_date_expiring' ), $refused?->get_conditions() ) );
+		self::assertSame( array( 'quote-waiting', current_datetime()->modify( '+10 days' )->format( 'Y-m-d' ), 'Changed.' ), array( $sent?->get_status(), $sent?->get_date( 'expiring' )?->date( 'Y-m-d' ), $sent?->get_conditions() ) );
+		self::assertSame( 1, $this->sent );
+		self::assertCount( 1, $this->get_messages() );
+		self::assertStringContainsString( 'The quote did not go to the customer.', $this->get_messages()[0] );
 	}
 
 	#[DataProvider( 'storages' )]

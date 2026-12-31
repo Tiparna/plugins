@@ -152,6 +152,20 @@ final class QuoteCreationTest extends TestCase {
 		self::assertSame( array( 'quote-request', 'Please call.' ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_customer_note() ) );
 	}
 
+	public function test_a_quote_whose_next_status_other_code_has_set_but_not_saved_is_kept(): void {
+		$next = static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_status( 'quote-waiting' );
+		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $next );
+
+		try {
+			$quote = tiparna_qrwc_create_quote();
+		} finally {
+			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $next );
+		}
+
+		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
+		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+	}
+
 	// The order tables take a quote in several rows, and a second try would make another beside a half-stored one.
 	public function test_a_quote_stored_only_in_part_is_not_kept(): void {
 		foreach ( array( false, true ) as $sync ) {

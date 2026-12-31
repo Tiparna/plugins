@@ -72,6 +72,20 @@ final class OrderTypeTest extends TestCase {
 		self::assertSame( $types, wc_get_order_types( 'view-orders' ) );
 	}
 
+	// WordPress prints a status's count into its label with sprintf().
+	public function test_a_statuss_label_can_hold_a_percent_sign(): void {
+		$add = static fn ( array $statuses ): array => $statuses + array( 'wc-quote-deposit' => '50% deposit' );
+		add_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+
+		try {
+			$status = apply_filters( 'woocommerce_register_shop_order_post_statuses', array() )['wc-quote-deposit'];
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+		}
+
+		self::assertSame( '50% deposit <span class="count">(2)</span>', \sprintf( translate_nooped_plural( $status['label_count'], 2 ), 2 ) );
+	}
+
 	public function test_only_a_quote_is_returned_as_one(): void {
 		self::assertNull( tiparna_qrwc_get_quote( $this->create_order() ) );
 		self::assertNull( tiparna_qrwc_get_quote( \PHP_INT_MAX ) );

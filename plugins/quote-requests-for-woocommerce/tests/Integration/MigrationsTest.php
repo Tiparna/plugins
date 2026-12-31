@@ -306,6 +306,18 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
+	// WooCommerce stores the default of each setting it lists when it is updated, which comes before the migrations where one run updates both plugins.
+	public function test_v1s_settings_are_copied_after_an_update_of_woocommerce_stored_its_defaults(): void {
+		$this->delete_options();
+		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
+		update_option( 'dws-qrwc_plugin_remove-data-uninstall', 'yes' );
+
+		new \ReflectionMethod( \WC_Install::class, 'create_options' )->invoke( null );
+		Migrations::get_steps()[0]();
+
+		self::assertSame( array( 'yes', '0' ), \array_map( 'get_option', array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days' ) ) );
+	}
+
 	public function test_the_settings_steps_keep_the_values_a_site_stored(): void {
 		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
 		update_option( 'dws-qrwc_requests_valid-customers', 'all' );

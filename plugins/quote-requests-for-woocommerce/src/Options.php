@@ -129,7 +129,10 @@ final class Options {
 			$field['placeholder']     ??= $number['default'];
 		}
 
-		return array( 'default' => \array_column( self::SETTINGS, $field['id'] )[0]['default'] ) + $field;
+		return array(
+			'default'           => \array_column( self::SETTINGS, $field['id'] )[0]['default'],
+			'skip_initial_save' => true, // An update of WooCommerce can come before the migrations, and its defaults would then keep them from copying v1's settings.
+		) + $field;
 	}
 
 	// endregion

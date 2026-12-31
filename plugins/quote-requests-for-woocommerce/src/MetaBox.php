@@ -168,8 +168,9 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 		$day      = $has_date && \is_string( $value ) ? get_date_from_gmt( $value, 'Y-m-d' ) : current_datetime()->modify( '+' . Options::get_int( 'tiparna_qrwc_validity_days' ) . ' days' )->format( 'Y-m-d' );
 		$saved    = '';
 		if ( $has_date && \is_string( $value ) && '23:59:59' !== get_date_from_gmt( $value, 'H:i:s' ) ) {
+			$time = (int) get_date_from_gmt( $value, 'U' );
 			/* translators: 1: A date. 2: A time of day. */
-			$saved = '<p class="description">' . esc_html( \sprintf( __( 'As saved, the quote ends on %1$s at %2$s.', 'quote-requests-for-woocommerce' ), get_date_from_gmt( $value, wc_date_format() ), get_date_from_gmt( $value, wc_time_format() ) ) ) . '</p>';
+			$saved = '<p class="description">' . esc_html( \sprintf( __( 'As saved, the quote ends on %1$s at %2$s.', 'quote-requests-for-woocommerce' ), wp_date( wc_date_format(), $time ), wp_date( wc_time_format(), $time ) ) ) . '</p>';
 		}
 
 		return Forms::render_control( $field, $choice, "{$name}[choice]", $id ) . \sprintf(

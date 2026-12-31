@@ -83,7 +83,7 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
 	}
 
 	$quote->save();
-	if ( isset( $quote->get_changes()['status'] ) ) {
+	if ( ( $quote->get_changes()['status'] ?? null ) === $status ) { // Another status is one a callback set once the quote was stored.
 		$quote->delete( true ); // The order tables can hold its first rows.
 		return new WP_Error( 'tiparna_qrwc_quote_not_stored', $quote->get_last_save_error()?->getMessage() ?? __( 'The quote could not be stored.', 'quote-requests-for-woocommerce' ) );
 	}

@@ -256,7 +256,7 @@ final class OrderType implements ComponentInterface {
 	 */
 	public function add_statuses( array $statuses ): array {
 		foreach ( self::get_statuses() as $status => $label ) {
-			$count               = "$label <span class=\"count\">(%s)</span>";
+			$count               = \str_replace( '%', '%%', $label ) . ' <span class="count">(%s)</span>';
 			$statuses[ $status ] = array(
 				'label'                     => $label,
 				'public'                    => false,
