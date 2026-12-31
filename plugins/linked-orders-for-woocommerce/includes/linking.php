@@ -88,7 +88,7 @@ function tiparna_lowc_unlink_order( int $child_id ): true|WP_Error {
 }
 
 /**
- * Creates an order linked as the child of a supported order, with the parent's customer and addresses, and returns its id.
+ * Creates an order linked as the child of a supported order, with the parent's customer, addresses and currency, and returns its id.
  *
  * The creator must create a new order, because a refused link deletes what it returned, so the function refuses the parent and any order with a parent or children before it changes them. An existing order without links that a creator returns is still deleted when the link gives up waiting for another request's.
  *
@@ -97,7 +97,7 @@ function tiparna_lowc_unlink_order( int $child_id ): true|WP_Error {
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @param   int                  $parent_id The id of the parent order.
  * @param   array<string, mixed> $args      Optional. The creator's arguments, which also name the creator under 'create_function'. Default is a pending order for the parent's customer, created by wc_create_order().
@@ -162,6 +162,7 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 
 	$child->set_address( $parent->get_address( 'billing' ), 'billing' );
 	$child->set_address( $parent->get_address( 'shipping' ), 'shipping' );
+	$child->set_currency( $parent->get_currency( 'edit' ) ); // The stored one, since WooCommerce throws for a currency the shop does not list, which a filter can return.
 	$child->add_meta_data( Linking::META_CREATED_BY, (string) get_current_user_id() );
 
 	/**

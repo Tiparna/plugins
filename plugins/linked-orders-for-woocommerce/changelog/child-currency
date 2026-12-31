@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+A linked child takes its parent's currency, where it had taken the shop's.
