@@ -2,6 +2,8 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
+use Automattic\WooCommerce\Caching\WPCacheEngine;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -127,12 +129,12 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( (string) $orders[0]->get_id(), 'quote-accepted', $orders[0]->get_id() ), array( $answers[0], $stored?->get_status(), $stored?->get_accepted_order()?->get_id() ) );
 	}
 
-	// PHP can end at any line, by a time limit or a restart, and the customer then clicks again.
+	// PHP can end at any line, by a time limit or a restart, and the customer then clicks again. A site can switch off the transactions of WooCommerce's own checkout.
 	#[DataProvider( 'storages' )]
 	public function test_a_request_that_dies_between_the_order_and_the_quote_leaves_no_order( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$quote   = $this->create_offer();
-		$request = self::request( $this->on_this_storage( \sprintf( 'add_action( "quote_requests_for_woocommerce/order_from_quote/before_save", static function (): void { add_action( "woocommerce_after_order_object_save", static function ( $order ): void { echo $order->get_id(); exit( 3 ); } ); } ); tiparna_qrwc_accept_quote( %d );', $quote->get_id() ) ) );
+		$request = self::request( $this->on_this_storage( \sprintf( 'Automattic\Jetpack\Constants::set_constant( "WC_USE_TRANSACTIONS", false ); add_action( "quote_requests_for_woocommerce/order_from_quote/before_save", static function (): void { add_action( "woocommerce_after_order_object_save", static function ( $order ): void { echo $order->get_id(); exit( 3 ); } ); } ); tiparna_qrwc_accept_quote( %d );', $quote->get_id() ) ) );
 
 		self::assertSame( 3, $request['status'], $request['output'] );
 		self::assertGreaterThan( $quote->get_id(), (int) $request['last'] );
@@ -144,6 +146,39 @@ final class AnsweringTest extends TestCase {
 		delete_option( self::get_lock_name( $quote ) ); // The dead request's lock ends by itself after half a minute.
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
 		self::assertCount( 1, self::get_orders_from( $quote ) );
+	}
+
+	public static function losses_of_the_connection(): array {
+		$rows = array();
+		foreach ( self::storages() as $storage => $arguments ) {
+			$rows[ "before-the-page-$storage" ] = array( ...$arguments, false );
+			$rows[ "after-it-began-$storage" ]  = array( ...$arguments, true );
+		}
+
+		return $rows;
+	}
+
+	// The database forgets the order with the connection, and WordPress would write the quote through a new one. It ends the request instead, but for one whose page has begun.
+	#[DataProvider( 'losses_of_the_connection' )]
+	public function test_a_connection_lost_between_the_order_and_the_quote_leaves_the_quote_waiting( bool $hpos, bool $sync, bool $goes_on ): void {
+		global $wpdb;
+		if ( ! $wpdb->dbh instanceof \mysqli ) {
+			self::markTestSkipped( 'This database has no connection to lose.' );
+		}
+
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_offer();
+		$php   = 'add_action( "woocommerce_before_order_object_save", static function ( $order ): void { if ( $order instanceof Tiparna_QRWC_Quote ) { echo "lost "; $GLOBALS["wpdb"]->query( "KILL CONNECTION_ID()" ); } } ); $answer = tiparna_qrwc_accept_quote( %d ); echo is_wp_error( $answer ) ? $answer->get_error_code() : "accepted", " ", $GLOBALS["wpdb"]->reconnect_retries;';
+		\exec( self::command( $this->on_this_storage( ( $goes_on ? '$GLOBALS["wp_actions"]["template_redirect"] = 1; ' : '' ) . \sprintf( $php, $quote->get_id() ) ) ) . ' 2>/dev/null', $output ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- The request loses its connection, which this one needs.
+
+		self::assertStringContainsString( 'lost', \implode( '', $output ) );
+		self::assertSame( $goes_on, \str_ends_with( \implode( '', $output ), 'tiparna_qrwc_answer_not_stored 5' ), \implode( "\n", $output ) );
+		wp_cache_flush();
+		self::assertSame( array(), self::get_orders_from( $quote ) );
+		self::assertSame( array( 'quote-waiting', '' ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_meta( '_accepted_order_id' ) ) );
+
+		delete_option( self::get_lock_name( $quote ) );
+		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
 	}
 
 	// A database without transactions keeps the order of a request that died.
@@ -161,38 +196,44 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( 'quote-accepted', $left->get_id() ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_id() ) );
 	}
 
-	public static function losses(): array {
-		$rows   = array();
-		$losses = array(
-			'line' => static fn ( \WC_Order $order ) => $order->remove_order_items( 'fee' ),
-			'meta' => static function ( \WC_Order $order ): void {
+	public static function differences(): array {
+		$rows        = array();
+		$differences = array(
+			'line'   => static fn ( \WC_Order $order ) => $order->remove_order_items( 'fee' ),
+			'meta'   => static function ( \WC_Order $order ): void {
 				foreach ( $order->get_items() as $item ) {
 					$item->delete_meta_data( '_acme_parts' );
 					$item->save();
 				}
 			},
+			'status' => static fn ( \WC_Order $order ) => $order->set_status( 'cancelled' ),
 		);
-		foreach ( $losses as $loss => $lose ) {
+		foreach ( $differences as $difference => $change ) {
 			foreach ( self::storages() as $storage => $arguments ) {
-				$rows[ "$loss-$storage" ] = array( ...$arguments, $lose );
+				$rows[ "$difference-$storage" ] = array( ...$arguments, $change );
 			}
 		}
 
 		return $rows;
 	}
 
-	#[DataProvider( 'losses' )]
-	public function test_an_incomplete_order_left_by_a_request_that_died_is_never_the_quotes_order( bool $hpos, bool $sync, \Closure $lose ): void {
+	// A quote that v1 let staff reopen has such an order too, which the customer may have cancelled.
+	#[DataProvider( 'differences' )]
+	public function test_an_earlier_order_that_differs_from_the_quote_stays_as_it_is_beside_a_new_one( bool $hpos, bool $sync, \Closure $change ): void {
 		$this->use_storage( $hpos, $sync );
-		$quote = $this->create_offer();
-		$left  = $this->leave_order( $quote );
-		$lose( $left );
+		$quote   = $this->create_offer();
+		$amounts = self::get_amounts( $quote );
+		$left    = $this->leave_order( $quote );
+		$change( $left );
 		$left->save();
 
-		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id() ) ) );
-		self::assertCount( 1, self::get_orders_from( $quote ) );
-		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-		self::assertCount( 1, $this->logged );
+		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertNotSame( $left->get_id(), $order->get_id() );
+		self::assertSame( array( 'pending', $amounts ), array( $order->get_status(), self::get_amounts( $order ) ) );
+		self::assertSame( $left->get_status(), wc_get_order( $left->get_id() )->get_status() );
+		self::assertSame( $order->get_id(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_id() );
 	}
 
 	public static function failures(): array {
@@ -241,6 +282,55 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array(), \array_filter( \array_diff( $this->orders, $before ), 'wc_get_order' ) );
 
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_decline_that_is_not_stored_is_not_announced( bool $hpos, bool $sync ): void {
+		global $wpdb;
+		$this->use_storage( $hpos, $sync );
+		$quote      = $this->create_offer();
+		$fired      = did_action( 'quote_requests_for_woocommerce/quote/rejected' );
+		$suppressed = $wpdb->suppress_errors();
+		$fail       = static fn ( string $query ): string => 1 === \preg_match( '/^\s*(UPDATE|INSERT) .*wc-quote-rejected/s', $query ) ? 'UPDATE missing_table SET id = 1' : $query;
+
+		try {
+			$result = self::interrupt( 'query', $fail, static fn (): bool|\WP_Error => tiparna_qrwc_reject_quote( $quote->get_id() ) );
+		} finally {
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
+		self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/rejected' ) );
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+	}
+
+	// Another plugin can give orders items of its own, and drops out of WooCommerce's list of them where it is switched off half-way.
+	public function test_a_quote_with_an_item_that_no_order_takes_is_not_accepted(): void {
+		$quote = $this->create_quote( 'quote-waiting' );
+		wc_add_order_item(
+			$quote->get_id(),
+			array(
+				'order_item_name' => 'Deposit',
+				'order_item_type' => 'deposit',
+			)
+		);
+		$add_type  = static fn ( array $groups ): array => $groups + array( 'deposit' => 'deposit_lines' );
+		$set_class = static fn ( string $class_name, string $type ): string => 'deposit' === $type ? \WC_Order_Item::class : $class_name;
+		add_filter( 'woocommerce_order_type_to_group', $add_type );
+		add_filter( 'woocommerce_get_order_item_classname', $set_class, 10, 2 );
+		add_filter( 'doing_it_wrong_trigger_error', '__return_false' ); // WooCommerce wants a class of the item's own.
+
+		try {
+			self::assertCount( 1, tiparna_qrwc_get_quote( $quote->get_id() )?->get_items( 'deposit' ) ?? array() );
+			self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id() ) ) );
+		} finally {
+			remove_filter( 'woocommerce_order_type_to_group', $add_type );
+			remove_filter( 'woocommerce_get_order_item_classname', $set_class );
+			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
+		}
+
+		self::assertSame( array(), self::get_orders_from( $quote ) );
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 	}
 
 	// No job has marked the quote as expired.
@@ -296,6 +386,21 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array(), self::get_orders_from( $quote ) );
 	}
 
+	// A cache can drop a quote's row and keep its meta, which WooCommerce then leaves in place.
+	public function test_an_answer_goes_past_the_cache_of_the_order_tables(): void {
+		global $wpdb;
+		$this->use_storage( true, false );
+		remove_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $this->storage_filters['pre_option_woocommerce_hpos_datastore_caching_enabled'] );
+		$this->storage_filters['pre_option_woocommerce_hpos_datastore_caching_enabled'] = static fn (): string => 'yes';
+		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $this->storage_filters['pre_option_woocommerce_hpos_datastore_caching_enabled'] );
+		$quote = $this->create_offer();
+		$shown = tiparna_qrwc_get_quote( $quote->get_id() )?->get_offer_hash();
+		$wpdb->update( "{$wpdb->prefix}wc_orders_meta", array( 'meta_value' => 'All in advance.' ), array( 'order_id' => $quote->get_id(), 'meta_key' => '_conditions' ) ); // phpcs:ignore WordPress.DB, WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Another server's write, which this one's cache does not know.
+		wc_get_container()->get( WPCacheEngine::class )->delete_cached_object( (string) $quote->get_id(), 'orders_data' );
+
+		self::assertSame( 'tiparna_qrwc_quote_changed', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id(), array( 'offer_hash' => $shown ) ) ) );
+	}
+
 	public function test_an_answer_waits_five_seconds_for_another_one_to_the_same_quote_alone(): void {
 		$quote = $this->create_offer();
 		$other = $this->create_offer();
@@ -348,6 +453,21 @@ final class AnsweringTest extends TestCase {
 		self::assertInstanceOf( \WC_Order::class, $order );
 		self::assertSame( array( '0.00', false ), array( $order->get_total(), $order->needs_payment() ) );
 		self::assertNotNull( wc_get_order( $order->get_id() )->get_date_paid() );
+	}
+
+	// A shop that sends invoices can tell WooCommerce that no order is to be paid on its pages.
+	public function test_an_order_with_an_amount_never_counts_as_paid_by_itself(): void {
+		add_filter( 'woocommerce_order_needs_payment', '__return_false' );
+
+		try {
+			$order = tiparna_qrwc_accept_quote( $this->create_offer()->get_id() );
+		} finally {
+			remove_filter( 'woocommerce_order_needs_payment', '__return_false' );
+		}
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertSame( array( 'pending', null ), array( $order->get_status(), $order->get_date_paid() ) );
+		self::assertSame( 5, wc_get_product( $this->products[0] )->get_stock_quantity() );
 	}
 
 	// The quote's own line says that its stock is taken, as v1 could store it, which would keep the order from taking any.
@@ -428,6 +548,22 @@ final class AnsweringTest extends TestCase {
 		}
 	}
 
+	#[DataProvider( 'storages' )]
+	public function test_the_order_takes_the_address_fields_of_other_plugins_which_can_add_more( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_offer();
+		$quote->update_meta_data( '_billing_vat_number', 'DE123456789' );
+		$quote->update_meta_data( '_shipping_floor', '3' );
+		$quote->update_meta_data( '_acme_margin', '12' );
+		$quote->save();
+		$add = static fn ( \WC_Data $order ) => $order instanceof \Tiparna_QRWC_Quote ? null : $order->update_meta_data( '_billing_score', 'A' );
+
+		$order = self::interrupt( 'woocommerce_before_order_object_save', $add, static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertSame( array( 'DE123456789', '3', 'A', '' ), array( $order->get_meta( '_billing_vat_number' ), $order->get_meta( '_shipping_floor' ), $order->get_meta( '_billing_score' ), $order->get_meta( '_acme_margin' ) ) );
+	}
+
 	public function test_other_code_adds_to_the_order_before_it_is_stored(): void {
 		$quote = $this->create_offer();
 		$add   = static function ( \WC_Order $order, \Tiparna_QRWC_Quote $source ): void {
@@ -455,6 +591,18 @@ final class AnsweringTest extends TestCase {
 
 		self::assertInstanceOf( \WC_Order::class, $order );
 		self::assertSame( $order->get_id(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_id() );
+		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+	}
+
+	public function test_an_error_that_follows_the_orders_note_does_not_keep_the_order_from_being_announced(): void {
+		$quote = $this->create_offer();
+		$fired = did_action( 'quote_requests_for_woocommerce/order_from_quote/created' );
+		$fail  = static fn ( int $id ) => 'shop_order' === OrderUtil::get_order_type( (int) get_comment( $id )?->comment_post_ID ) ? throw new \RuntimeException( 'The webhook failed.' ) : null;
+
+		$order = self::interrupt( 'woocommerce_order_note_added', $fail, static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/order_from_quote/created' ) );
 		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
 	}
 

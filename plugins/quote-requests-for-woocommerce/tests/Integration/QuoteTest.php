@@ -370,9 +370,11 @@ final class QuoteTest extends TestCase {
 			'billing-address'   => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_city( 'Berlin' ), true ),
 			'shipping-address'  => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_shipping_city( 'Berlin' ), true ),
 			'checkout-field'    => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->update_meta_data( '_wc_other/acme/reference', 'PO-78' ), true ),
+			'address-field'     => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->update_meta_data( '_billing_vat_number', 'DE1' ), true ),
 			'conditions'        => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_conditions( 'All in advance.' ), true ),
 			'end-date'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_date_expiring( new \DateTimeImmutable( '2099-01-01' ) ), true ),
 			'note'              => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->add_order_note( 'Called the customer.', 1 ), false ),
+			'search-text'       => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->update_meta_data( '_billing_address_index', 'Hopper Grace' ), false ),
 			'other-meta'        => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->update_meta_data( '_acme_seen', '1' ), false ),
 			'nothing'           => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_date_modified( \time() + 60 ), false ),
 		);
