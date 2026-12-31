@@ -421,6 +421,10 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 			return $is_new && OrderStatus::AUTO_DRAFT === $status;
 		}
 
+		if ( $is_new && OrderType::STATUS_REQUEST === $status ) { // A new quote needs one status to be stored with.
+			return true;
+		}
+
 		$can_change = match ( true ) {
 			$is_new => true,
 			OrderType::STATUS_ACCEPTED === $from => false,
@@ -430,7 +434,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		};
 
 		/**
-		 * Filters whether a quote may take a status.
+		 * Filters whether a quote may take a status, where a new quote may always be a request.
 		 *
 		 * @since   2.0.0
 		 * @version 2.0.0

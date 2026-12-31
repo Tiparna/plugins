@@ -95,6 +95,16 @@ final class AdminScreensTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/order/i', $get() );
 	}
 
+	// No quote takes anything from the stock, so nothing is to be put back.
+	public function test_a_product_removed_from_a_quote_brings_no_advice_on_stock(): void {
+		$text = "You may need to manually restore the item's stock.";
+		self::assertStringContainsString( "__( \"$text\", 'woocommerce' )", (string) \file_get_contents( WC()->plugin_path() . '/includes/admin/class-wc-admin-assets.php' ) );
+
+		$this->open_editor( $this->create_quote() );
+
+		self::assertSame( '', apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ) );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_the_item_box_says_what_makes_a_quote_editable( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -209,13 +219,12 @@ final class AdminScreensTest extends TestCase {
 		$stop  = static fn ( string $location ): never => throw new \UnexpectedValueException( $location );
 		$opens = function ( \WC_Order $order ) use ( $stop ): ?string {
 			$_GET = array(
-				'page'   => 'wc-orders',
-				'action' => 'edit',
-				'id'     => (string) $order->get_id(),
+				'page' => 'wc-orders',
+				'id'   => (string) $order->get_id(),
 			);
 			add_filter( 'wp_redirect', $stop );
 			try {
-				$this->open_screen( wc_get_page_screen_id( 'shop_order' ), 'shop_order' );
+				$this->open_screen( wc_get_page_screen_id( 'shop_order' ), 'shop_order', 'edit' );
 			} catch ( \UnexpectedValueException $redirect ) {
 				return $redirect->getMessage();
 			} finally {

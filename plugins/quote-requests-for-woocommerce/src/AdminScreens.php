@@ -214,6 +214,7 @@ final class AdminScreens implements ComponentInterface {
 			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
 			'Order note added.' => __( 'Quote note added.', 'quote-requests-for-woocommerce' ),
 			'Order note added and emailed to the customer.' => __( 'Quote note added and emailed to the customer.', 'quote-requests-for-woocommerce' ),
+			"You may need to manually restore the item's stock." => '', // No quote takes anything from the stock.
 			'Could not load order notes.' => __( 'Could not load quote notes.', 'quote-requests-for-woocommerce' ),
 			'Amounts are before tax, and percentages apply to the order items after discounts.' => __( 'Amounts are before tax, and percentages apply to the quote items after discounts.', 'quote-requests-for-woocommerce' ),
 			'This action cannot be reversed. Are you sure you wish to erase personal data from the selected orders?' => __( 'This action cannot be reversed. Are you sure you wish to erase personal data from the selected quotes?', 'quote-requests-for-woocommerce' ),

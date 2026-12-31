@@ -460,6 +460,7 @@ final class QuoteTest extends TestCase {
 		try {
 			self::assertFalse( $quote->update_status( 'quote-waiting' ) );
 			self::assertTrue( $quote->update_status( 'quote-expired' ) );
+			self::assertSame( 'quote-request', $this->create_quote()->get_status() ); // A new quote needs one status to be stored with.
 		} finally {
 			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', $invert );
 		}
