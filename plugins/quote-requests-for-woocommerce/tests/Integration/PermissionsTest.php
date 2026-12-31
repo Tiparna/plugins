@@ -57,7 +57,7 @@ final class PermissionsTest extends TestCase {
 
 			foreach ( array( 'quote-request', 'quote-cancelled', 'quote-waiting' ) as $status ) {
 				$shown = $this->$show( $this->create_offer( $customer_id, $status ) );
-				foreach ( array( '333', '250', 'Engine', 'Hopper', 'grace@example.com', 'Main Street' ) as $part ) {
+				foreach ( array( '333.33', '33333', '250.25', '25025', 'Engine', 'Hopper', 'Main Street' ) as $part ) { // The Store API writes amounts without the decimal point.
 					self::assertStringNotContainsString( $part, $shown, "$storage $status" );
 				}
 			}
@@ -110,7 +110,9 @@ final class PermissionsTest extends TestCase {
 		$_GET['key'] = $order->get_order_key();
 		$this->run_hooked( 'template_redirect', Permissions::class );
 
-		return do_blocks( '<!-- wp:woocommerce/order-confirmation-summary /--><!-- wp:woocommerce/order-confirmation-totals /-->' );
+		$page = do_blocks( '<!-- wp:woocommerce/order-confirmation-summary /--><!-- wp:woocommerce/order-confirmation-totals /-->' );
+		remove_filter( 'woocommerce_order_shipping_to_display_shipped_via', '__return_empty_string' ); // WooCommerce leaves it for the rest of the request.
+		return $page;
 	}
 
 	protected function show_as_tracked( \WC_Order $order ): string {

@@ -139,7 +139,7 @@ final class CustomerAnswersTest extends TestCase {
 
 		self::assertSame( $quote->get_view_order_url(), $this->send( array( 'reason' => "It's too <b>much</b>." ) + $fields ) );
 		self::assertSame( 'quote-rejected', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-		self::assertStringContainsString( "It's too much.", \implode( ' ', \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) ) );
+		self::assertStringContainsString( 'Reason given: It&#039;s too much.', \implode( ' ', \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) ) );
 
 		update_option( 'tiparna_qrwc_require_decline_reason', 'no' );
 		$quote = $this->create_offer();

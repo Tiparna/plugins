@@ -78,7 +78,6 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_validity_days'                    => '0',
 		'tiparna_qrwc_linked_orders_link_quotes'        => 'no',
 		'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
-		'tiparna_qrwc_require_decline_reason'           => 'no',
 		'tiparna_qrwc_delete_data'                      => 'no',
 	);
 

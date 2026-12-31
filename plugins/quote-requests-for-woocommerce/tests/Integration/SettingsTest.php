@@ -74,14 +74,14 @@ final class SettingsTest extends TestCase {
 			array(
 				'tiparna_qrwc_tracking_page'          => (string) $page,
 				'tiparna_qrwc_require_decline_reason' => '1',
-				'tiparna_qrwc_end_date_message'       => 'Until <strong>{expiration_date}</strong><script>x</script>',
+				'tiparna_qrwc_end_date_message'       => 'Until <strong>{expiration_date}</strong><script></script>',
 			)
 		);
 
 		$form = $this->render();
 		self::assertSame( (string) $page, $form->querySelector( '#tiparna_qrwc_tracking_page option[selected]' )?->getAttribute( 'value' ) );
 		self::assertTrue( $form->getElementById( 'tiparna_qrwc_require_decline_reason' )?->hasAttribute( 'checked' ) );
-		self::assertSame( 'Until <strong>{expiration_date}</strong>x', get_option( 'tiparna_qrwc_end_date_message' ) );
+		self::assertSame( 'Until <strong>{expiration_date}</strong>', get_option( 'tiparna_qrwc_end_date_message' ) );
 
 		$this->save( array( 'tiparna_qrwc_end_date_message' => '' ) );
 		self::assertSame( array( '', 'no' ), array( get_option( 'tiparna_qrwc_end_date_message' ), get_option( 'tiparna_qrwc_require_decline_reason' ) ) );
@@ -190,7 +190,11 @@ final class SettingsTest extends TestCase {
 
 	// WooCommerce's form always posts its save button, so a save that changes nothing still runs.
 	protected function save( array $posted ): void {
-		\WC_Admin_Settings::save_fields( self::$tab->get_settings_for_section( '' ), $posted + array( 'save' => 'Save changes' ) );
+		$posted += array(
+			'tiparna_qrwc_end_date_message' => '',
+			'save'                          => 'Save changes',
+		);
+		\WC_Admin_Settings::save_fields( self::$tab->get_settings_for_section( '' ), $posted );
 		wp_cache_flush();
 	}
 

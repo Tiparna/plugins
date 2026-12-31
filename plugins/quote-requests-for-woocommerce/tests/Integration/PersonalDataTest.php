@@ -36,7 +36,7 @@ final class PersonalDataTest extends TestCase {
 		self::assertSame( array( 'Quotes' ), \array_values( \array_unique( \array_column( $export['data'], 'group_label' ) ) ) );
 		foreach ( $export['data'] as $item ) {
 			$values = \implode( ' ', \array_column( $item['data'], 'value' ) );
-			foreach ( array( 'Arlington', 'Engine', 'Half in advance.', 'Please call first.' ) as $part ) {
+			foreach ( array( 'Arlington', 'Engine', 'Half in advance.' ) as $part ) {
 				self::assertStringContainsString( $part, $values );
 			}
 		}

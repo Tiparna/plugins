@@ -41,6 +41,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	#[\Override]
 	public function register_hooks(): void {
 		new SettingsTab( self::TAB, $this )->register_hooks();
+		add_filter( 'woocommerce_settings_pages', array( $this, 'add_endpoint_fields' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( TIPARNA_QRWC_FILE ), array( $this, 'add_settings_link' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'add_support_link' ), 10, 2 );
 	}
@@ -110,6 +111,33 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 				)
 			),
 			array(
+				'type'              => 'textarea',
+				'id'                => 'tiparna_qrwc_end_date_message',
+				'title'             => __( 'Text on the end date', 'quote-requests-for-woocommerce' ),
+				'desc'              => __( 'Customers read it on a quote they can still accept. {expiration_date} and {expiration_time} stand for the end date. Leave it empty to show none.', 'quote-requests-for-woocommerce' ),
+				'default'           => Options::get_default_end_date_message(),
+				'css'               => 'min-width: 400px; height: 75px;',
+				'skip_initial_save' => true, // An update of WooCommerce would keep the text in the language of the moment.
+			),
+			array(
+				'type'              => 'single_select_page',
+				'id'                => 'tiparna_qrwc_tracking_page',
+				'title'             => __( 'Page for quotes', 'quote-requests-for-woocommerce' ),
+				'desc'              => __( 'Customers without an account see their quotes here. The page needs the Quote block.', 'quote-requests-for-woocommerce' ),
+				'default'           => '',
+				'class'             => 'wc-enhanced-select-nostd',
+				'css'               => 'min-width: 300px;',
+				'skip_initial_save' => true,
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_require_decline_reason',
+					'title' => __( 'Reason for declining', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Customers must give a reason when they decline a quote', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			array(
 				'type' => 'sectionend',
 				'id'   => 'tiparna_qrwc_general',
 			),
@@ -139,6 +167,44 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	// endregion
 
 	// region HOOKS
+
+	/**
+	 * Adds the addresses of the account's two pages of quotes to WooCommerce's settings for its own, after the orders'.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   list<array<string, mixed>> $fields The fields.
+	 *
+	 * @return  list<array<string, mixed>>
+	 */
+	public function add_endpoint_fields( array $fields ): array {
+		$position = \array_search( 'woocommerce_myaccount_view_order_endpoint', \array_column( $fields, 'id' ), true );
+		\array_splice(
+			$fields,
+			false === $position ? \count( $fields ) : $position + 1,
+			0,
+			array(
+				array(
+					'type'     => 'text',
+					'id'       => 'woocommerce_myaccount_quotes_endpoint',
+					'title'    => __( 'Quotes', 'quote-requests-for-woocommerce' ),
+					'desc'     => __( 'Endpoint for the "My account &rarr; Quotes" page.', 'quote-requests-for-woocommerce' ),
+					'desc_tip' => true,
+					'default'  => 'quotes',
+				),
+				array(
+					'type'     => 'text',
+					'id'       => 'woocommerce_myaccount_view-quote_endpoint',
+					'title'    => __( 'View quote', 'quote-requests-for-woocommerce' ),
+					'desc'     => __( 'Endpoint for the "My account &rarr; View quote" page.', 'quote-requests-for-woocommerce' ),
+					'desc_tip' => true,
+					'default'  => 'view-quote',
+				),
+			)
+		);
+		return $fields;
+	}
 
 	/**
 	 * Adds the link to the plugin's tab first in its row on the Plugins screen, under v1's settings key.

@@ -117,7 +117,7 @@ final class QuotePageTest extends TestCase {
 		self::assertSame( \is_null( $label ), \str_contains( $text, self::NOT_FOUND ) );
 		self::assertSame( ! \is_null( $label ), \str_contains( $text, 'Engine' ) );
 		self::assertStringContainsString( $label ?? '', self::text( $page->querySelector( '.tiparna-quote-requests__status' ) ) );
-		foreach ( array( '250.25', '333.33', '9.99', '20.00' ) as $amount ) {
+		foreach ( array( '301.50', '333.33', '9.99', '20.00' ) as $amount ) {
 			self::assertSame( $has_amounts, \str_contains( $text, $amount ), $amount );
 		}
 

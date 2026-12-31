@@ -91,6 +91,13 @@ final class AccountPagesTest extends TestCase {
 		self::assertStringContainsString( 'There are no quotes yet.', self::text( $page->body ) );
 	}
 
+	// Every guest's quote belongs to the customer 0, which is also who a logged-out visitor is.
+	public function test_a_logged_out_visitor_gets_no_list(): void {
+		$this->create_offer();
+
+		self::assertSame( '', self::text( $this->open( 'quotes', '', 0 )->body ) );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_customer_opens_only_their_own_quotes( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

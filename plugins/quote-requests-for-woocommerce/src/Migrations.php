@@ -40,6 +40,7 @@ final class Migrations {
 			self::rename_v1_order_type( ... ),
 			self::rename_v1_order_type_in_internal_comments( ... ),
 			self::rename_v1_product_fields( ... ),
+			self::create_quote_page( ... ),
 		);
 	}
 
@@ -231,6 +232,20 @@ final class Migrations {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
+	}
+
+	/**
+	 * Creates the page on which customers without an account see their quotes, unless the shop has one, and lets WordPress learn the addresses of the account's pages.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	protected static function create_quote_page(): void {
+		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
+		wc_create_page( _x( 'your-quote', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_tracking_page', __( 'Your quote', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/quote /-->' );
+		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
 	}
 
 	// endregion
