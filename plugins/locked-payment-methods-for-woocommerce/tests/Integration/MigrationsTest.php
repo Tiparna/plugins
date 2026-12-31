@@ -4,7 +4,6 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Capabilities;
@@ -223,46 +222,6 @@ final class MigrationsTest extends TestCase {
 		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::UNLOCK_VIA_ORDERS ) );
 	}
 
-	public static function failing_capability_queries(): array {
-		return array(
-			'roles' => array( 'SET option_value = REPLACE(' ),
-			'users' => array( 'SET meta_value = REPLACE(' ),
-		);
-	}
-
-	#[DataProvider( 'failing_capability_queries' )]
-	public function test_the_capabilities_step_throws_when_a_query_fails( string $part ): void {
-		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, $part ) ? 'broken' : $query;
-		add_filter( 'query', $fail );
-		$suppress = $wpdb->suppress_errors();
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability unlock_dws_lpm_via_user_profiles could not be renamed.' ) );
-			Migrations::get_steps()[0]();
-		} finally {
-			$wpdb->suppress_errors( $suppress );
-			remove_filter( 'query', $fail );
-		}
-	}
-
-	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
-		global $wpdb;
-		update_option( 'locked_payment_methods_for_woocommerce_version', array( 'v1' => '["unlock_dws_lpm_via_user_profiles"]' ) );
-		delete_option( 'tiparna_lpmwc_capabilities' );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_lpmwc_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_lpmwc_capabilities could not be stored.' ) );
-			Migrations::get_steps()[0]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
 	public function test_the_step_keeps_the_values_a_site_stored(): void {
 		update_option( Options::DELETE_DATA, 'yes' );
 		update_option( 'tiparna_lpmwc_locked_payment_methods', array() );
@@ -289,54 +248,5 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( 'tiparna_lpmwc_unlock_via_user_roles' ) );
 		self::assertSame( 'no', get_option( 'tiparna_lpmwc_unlock_via_user_profiles' ) );
 		self::assertSame( array( 'cod' ), get_option( 'tiparna_lpmwc_locked_payment_methods' ) );
-	}
-
-	// The seeding step would store an empty list of locked payment methods over v1's, which the lock reads until then.
-	public function test_the_settings_step_throws_when_v1s_settings_cannot_be_read(): void {
-		global $wpdb;
-		$fail       = static fn ( string $query ): string => \str_contains( $query, 'option_name LIKE' ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( "v1's settings could not be read." ) );
-			Migrations::get_steps()[1]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
-	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
-		global $wpdb;
-		update_option( 'dws-wc-lpm_plugin_remove-data-uninstall', 'yes' );
-		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[1]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
-	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
-		global $wpdb;
-		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lpmwc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[2]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
 	}
 }

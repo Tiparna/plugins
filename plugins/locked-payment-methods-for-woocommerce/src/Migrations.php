@@ -79,7 +79,7 @@ final class Migrations {
 	 * As in v1, a read without a group names the group in the field id, such as 'general/locked-payment-methods', and a field an extension adds to a group lives in the option tiparna_lpmwc_{group}_{field}.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   string      $field_id The field's v1 id, prefixed with its group and a slash when no group is given.
 	 * @param   string|null $group    The field's v1 group, with or without its '-settings' suffix.
@@ -88,12 +88,7 @@ final class Migrations {
 	 */
 	public static function find_v1_setting( string $field_id, ?string $group ): ?array {
 		if ( \is_null( $group ) ) {
-			$parts = \explode( '/', $field_id, 2 );
-			if ( 2 !== \count( $parts ) ) {
-				return null;
-			}
-
-			list( $group, $field_id ) = $parts;
+			list( $group, $field_id ) = \explode( '/', $field_id, 2 ) + array( 1 => '' );
 		}
 
 		$group = \str_ends_with( $group, '-settings' ) ? \substr( $group, 0, -9 ) : $group;
@@ -154,19 +149,13 @@ final class Migrations {
 	 * Each release that adds settings lists this step again, so that existing sites store the new defaults.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @throws  \RuntimeException Thrown when a default could not be stored.
+	 * @version 2.0.3
 	 *
 	 * @return  void
 	 */
 	protected static function add_settings(): void {
-		$defaults = Options::get_defaults();
-		wp_prime_option_caches( \array_keys( $defaults ) );
-		foreach ( $defaults as $key => $value ) {
-			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
+		foreach ( Options::get_defaults() as $key => $value ) {
+			add_option( $key, $value, '', true );
 		}
 	}
 

@@ -9,10 +9,8 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
 /**
  * Lists the plugin's stored settings by the type each reads as, and reads them.
  *
- * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
- *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  *
  * @phpstan-import-type Field from Forms
  *
@@ -114,14 +112,14 @@ final class Options {
 	 * Returns a setting's field with the default the list holds.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   Field&array{id: Name} $field The field, whose id is the setting's option.
 	 *
 	 * @return  Field
 	 */
 	public static function prepare_field( array $field ): array {
-		return array( 'default' => \array_column( self::SETTINGS, $field['id'] )[0]['default'] ) + $field;
+		return array( 'default' => self::get_defaults()[ $field['id'] ] ) + $field;
 	}
 
 	/**
@@ -201,7 +199,7 @@ final class Options {
 	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
 	 * @param   mixed                          $value The value, or null for none.
@@ -209,8 +207,7 @@ final class Options {
 	 * @return  bool
 	 */
 	protected static function validate_bool( string $name, mixed $value ): bool {
-		$default = self::SETTINGS['bool'][ $name ]['default'];
-		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
+		return \filter_var( $value ?? self::SETTINGS['bool'][ $name ]['default'], \FILTER_VALIDATE_BOOL );
 	}
 
 	/**

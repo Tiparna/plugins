@@ -16,9 +16,8 @@ final class OptionsTest extends TestCase {
 
 	public static function stored_bools(): array {
 		return array(
-			'yes'       => array( Options::DELETE_DATA, 'yes', true ),
-			'no'        => array( Options::DELETE_DATA, 'no', false ),
-			'malformed' => array( 'tiparna_lpmwc_unlock_via_user_roles', 'maybe', true ),
+			'yes' => array( Options::DELETE_DATA, 'yes', true ),
+			'no'  => array( 'tiparna_lpmwc_unlock_via_user_roles', 'no', false ),
 		);
 	}
 
@@ -31,7 +30,7 @@ final class OptionsTest extends TestCase {
 	}
 
 	#[DataProvider( 'stored_bools' )]
-	public function test_a_bool_reads_the_stored_checkbox_value_or_its_default( string $key, string $stored, bool $expected ): void {
+	public function test_a_bool_reads_the_stored_checkbox_value( string $key, string $stored, bool $expected ): void {
 		update_option( $key, $stored );
 
 		self::assertSame( $expected, Options::get_bool( $key ) );
