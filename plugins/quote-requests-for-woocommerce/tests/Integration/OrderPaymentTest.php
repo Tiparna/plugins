@@ -59,6 +59,60 @@ final class OrderPaymentTest extends TestCase {
 		self::assertSame( $stock - 3, wc_get_product( $this->products[0] )->get_stock_quantity() );
 	}
 
+	public static function coupons(): array {
+		return array(
+			'none-in-the-shop' => array( false, 200, 'on-hold' ),
+			'used-up-since'    => array( true, 409, 'pending' ),
+		);
+	}
+
+	// The wallet buttons of the pay page send this request, on which WooCommerce works out an order's taxes and coupons again.
+	#[DataProvider( 'coupons' )]
+	public function test_paying_through_the_store_api_leaves_every_amount_as_agreed( bool $is_used_up, int $answer, string $status ): void {
+		$quote  = $this->create_offer();
+		$coupon = new \WC_Coupon();
+		$coupon->set_props(
+			array(
+				'code'        => 'spring',
+				'amount'      => 1,
+				'usage_limit' => 1,
+				'usage_count' => 1,
+			)
+		);
+		$is_used_up && $coupon->save();
+		$product = wc_get_product( $this->products[0] );
+		$product->set_manage_stock( false ); // WooCommerce notes the stock it took on the order's line.
+		$product->save();
+		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
+		self::assertInstanceOf( \WC_Order::class, $order );
+		$request = new \WP_REST_Request( 'POST', "/WC/Store/checkout/{$order->get_id()}" );
+		$request->set_body_params(
+			array(
+				'id'              => "{$order->get_id()}x",
+				'key'             => $order->get_order_key(),
+				'billing_email'   => $order->get_billing_email(),
+				'billing_address' => $order->get_address(),
+				'payment_method'  => 'bacs',
+			)
+		);
+		$gateways = static fn (): array => array( 'bacs' => new \WC_Gateway_BACS() );
+		add_filter( 'woocommerce_available_payment_gateways', $gateways );
+		add_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
+
+		try {
+			$response = rest_do_request( $request );
+		} finally {
+			remove_filter( 'woocommerce_available_payment_gateways', $gateways );
+			remove_filter( 'woocommerce_store_api_disable_nonce_check', '__return_true' );
+			$coupon->delete( true );
+		}
+
+		wp_cache_flush();
+		self::assertSame( $answer, $response->get_status(), (string) wp_json_encode( $response->get_data() ) );
+		self::assertSame( $status, wc_get_order( $order->get_id() )->get_status() );
+		self::assertEquals( self::get_amounts( $quote ), self::get_amounts( wc_get_order( $order->get_id() ) ) );
+	}
+
 	protected function open_pay_page( \WC_Order $order ): \Dom\HTMLDocument {
 		wp_set_current_user( 1 );
 		$_GET                                   = array(
