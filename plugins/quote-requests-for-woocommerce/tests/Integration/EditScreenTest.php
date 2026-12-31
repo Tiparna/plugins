@@ -56,8 +56,8 @@ final class EditScreenTest extends TestCase {
 
 	public static function offered_statuses(): array {
 		return array(
-			'new quote'   => array( 'auto-draft', array( 'wc-quote-request', 'wc-quote-waiting' ), null ),
-			'new request' => array( 'quote-request', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ), 'wc-quote-request' ),
+			'new-quote'   => array( 'auto-draft', array( 'wc-quote-request', 'wc-quote-waiting' ), null ),
+			'new-request' => array( 'quote-request', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ), 'wc-quote-request' ),
 			'waiting'     => array( 'quote-waiting', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-rejected', 'wc-quote-cancelled' ), 'wc-quote-waiting' ),
 			'expired'     => array( 'quote-expired', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-cancelled' ), 'wc-quote-expired' ),
 			'rejected'    => array( 'quote-rejected', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-rejected', 'wc-quote-cancelled' ), 'wc-quote-rejected' ),
@@ -83,6 +83,7 @@ final class EditScreenTest extends TestCase {
 			self::assertSame( $expected, \array_keys( $options ) );
 			self::assertSame( \is_null( $selected ) ? array() : array( $selected ), \array_keys( $options, true, true ) );
 			$this->leave_screen();
+			$this->delete_orders_and_restore_storage();
 		}
 	}
 
@@ -136,6 +137,21 @@ final class EditScreenTest extends TestCase {
 		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
 		self::assertSame( array( 'quote-waiting', 'Ada', 'Please call first.' ), array( $quote?->get_status(), $quote?->get_billing_first_name(), $quote?->get_customer_note() ) );
 		self::assertFalse( $quote->is_editable() );
+	}
+
+	// A request can name a status the field does not offer.
+	#[DataProvider( 'storages' )]
+	public function test_the_form_neither_accepts_a_quote_nor_changes_an_accepted_one( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$waiting  = $this->create_quote( 'quote-waiting' );
+		$accepted = $this->create_quote( 'quote-accepted' );
+
+		$this->submit( $waiting, array( 'order_status' => 'wc-quote-accepted' ) );
+		$this->submit( $accepted, array( 'order_status' => 'wc-quote-cancelled' ) );
+
+		$waiting = tiparna_qrwc_get_quote( $waiting->get_id() );
+		self::assertSame( array( 'quote-waiting', '' ), array( $waiting?->get_status(), $waiting?->get_meta( '_accepted_order_id' ) ) );
+		self::assertSame( 'quote-accepted', tiparna_qrwc_get_quote( $accepted->get_id() )?->get_status() );
 	}
 
 	protected function render_statuses( \Tiparna_QRWC_Quote $quote ): array {

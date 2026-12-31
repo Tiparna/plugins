@@ -52,9 +52,11 @@ final class LinkedOrdersTest extends TestCase {
 
 	public function test_the_plugin_boots_without_linked_orders(): void {
 		self::assertTrue( LinkedOrders::should_load() );
-		$request = self::request( 'echo wp_json_encode( array( ' . LinkedOrders::class . '::should_load(), did_action( "quote_requests_for_woocommerce/boot/succeeded" ), is_wp_error( tiparna_qrwc_create_quote_from_order( 1 ) ) ) );', '--skip-plugins=linked-orders-for-woocommerce' );
+		$order   = $this->create_order()->get_id();
+		$request = self::request( "\$quote = tiparna_qrwc_create_quote_from_order( $order ); echo wp_json_encode( array( " . LinkedOrders::class . '::should_load(), $quote->get_type(), $quote->delete( true ) ) );', '--skip-plugins=linked-orders-for-woocommerce' );
 
-		self::assertSame( '[false,1,true]', $request['last'], $request['output'] );
+		self::assertSame( 0, $request['status'], $request['output'] );
+		self::assertSame( '[false,"tiparna_shop_quote",true]', $request['last'], $request['output'] );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -110,7 +112,10 @@ final class LinkedOrdersTest extends TestCase {
 		$order = $this->create_order();
 
 		self::assertNull( $this->get_parent_of_a_quote_from( $order ) );
+		update_option( self::LINK, 'yes' );
+		self::assertNull( $this->get_parent_of_a_quote_from( $order ) );
 
+		update_option( self::LINK, 'no' );
 		update_option( self::AS_CHILDREN, 'yes' );
 		self::assertSame( $order->get_id(), $this->get_parent_of_a_quote_from( $order ) );
 		self::assertSame( array(), $this->get_messages() );
@@ -121,6 +126,7 @@ final class LinkedOrdersTest extends TestCase {
 		update_option( self::AS_CHILDREN, 'yes' );
 		update_option( 'tiparna_lowc_max_depth', '3' );
 		$quote = $this->create_quote();
+		self::assertTrue( tiparna_lowc_link_orders( $this->create_order()->get_id(), $quote->get_id() ) );
 
 		self::assertFalse( tiparna_lowc_get_order_node( $quote->get_id() )?->can_create_child() );
 		update_option( self::LINK, 'yes' );
@@ -146,6 +152,8 @@ final class LinkedOrdersTest extends TestCase {
 		} finally {
 			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', $refuse );
 		}
+
+		self::assertStringContainsString( "was not linked to order #{$root->get_id()}", \implode( '', $this->get_messages() ) );
 	}
 
 	#[DataProvider( 'storages' )]

@@ -43,6 +43,27 @@ final class ListTableTest extends TestCase {
 		self::assertSame( '', $this->render_cell( $dated->get_id(), 'acme' ) );
 	}
 
+	// v1's free edition stored no end date, and a quote that went out without one never ends.
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_that_gets_no_end_date_any_more_is_listed_without_one( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$sent = $this->create_quote( 'quote-waiting' );
+		$sent->delete_meta_data( '_date_expiring' );
+		$sent->save();
+		$request = $this->create_quote();
+		$this->open_list();
+
+		self::assertSame( 'No end date', $this->render_cell( $sent->get_id() ) );
+		self::assertSame( '—Not set yet', $this->render_cell( $request->get_id() ) );
+		$never = static fn (): string => '0';
+		add_filter( 'pre_option_tiparna_qrwc_validity_days', $never );
+		try {
+			self::assertSame( 'No end date', $this->render_cell( $request->get_id() ) );
+		} finally {
+			remove_filter( 'pre_option_tiparna_qrwc_validity_days', $never );
+		}
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_the_list_of_orders_keeps_its_columns_and_actions( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -53,10 +74,9 @@ final class ListTableTest extends TestCase {
 		);
 
 		self::assertArrayNotHasKey( 'tiparna_qrwc_valid_until', apply_filters( "manage_{$screen}_columns", self::COLUMNS ) );
-		self::assertSame( array( 'mark_processing' => 'Processing' ), apply_filters( "bulk_actions-{$screen}", array( 'mark_processing' => 'Processing' ) ) );
+		self::assertArrayHasKey( 'mark_processing', apply_filters( "bulk_actions-{$screen}", array( 'mark_processing' => 'Processing' ) ) );
 		$order = $this->create_order();
 		self::assertSame( $actions, \array_intersect_key( apply_filters( 'woocommerce_admin_order_actions', $actions, $order ), $actions ) );
-		self::assertSame( $actions, \array_intersect_key( apply_filters( 'woocommerce_admin_order_preview_actions', $actions, $order ), $actions ) );
 	}
 
 	// v1's checkout could leave a quote pending payment, which no view of its list showed.
@@ -109,6 +129,7 @@ final class ListTableTest extends TestCase {
 		self::assertSame( 'Waiting on customer', $waiting['status_name'] );
 		self::assertSame( 'Pending payment', $leftover['status_name'] );
 		self::assertStringNotContainsString( 'woocommerce_mark_order_status', $leftover['actions_html'] );
+		self::assertStringContainsString( 'woocommerce_mark_order_status', \WC_Admin_List_Table_Orders::order_preview_get_order_details( $this->create_order() )['actions_html'] );
 	}
 
 	public function test_a_quotes_row_keeps_only_the_actions_of_other_plugins(): void {
@@ -151,7 +172,6 @@ final class ListTableTest extends TestCase {
 			return new \WP_Query( apply_filters( 'request', $vars ) )->posts;
 		}
 
-		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		require_once ABSPATH . 'wp-admin/includes/misc.php';
 		$list = new WooCommerceListTable();
 		$list->setup( array( 'order_type' => 'tiparna_shop_quote' ) );

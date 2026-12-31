@@ -26,6 +26,8 @@ final class QuoteCreationTest extends TestCase {
 
 	protected const string ACTION = 'tiparna_qrwc_create_quote';
 
+	protected const array ITEMS = array( 'line_item', 'fee' );
+
 	protected AdminNotices $notices;
 
 	protected array $logged = array();
@@ -100,7 +102,8 @@ final class QuoteCreationTest extends TestCase {
 		self::assertCount( 1, $this->created );
 		$quote = tiparna_qrwc_get_quote( $this->created[0][0] );
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
-		self::assertSame( array( 'quote-request', 1, 'JPY', array() ), array( $quote->get_status(), $quote->get_customer_id(), $quote->get_currency(), $quote->get_items() ) );
+		self::assertSame( array( 'quote-request', 1, 'JPY', array() ), array( $quote->get_status(), $quote->get_customer_id(), $quote->get_currency(), $quote->get_items( self::ITEMS ) ) );
+		self::assertCount( 2, wc_get_order( $order->get_id() )->get_items( self::ITEMS ) );
 		self::assertSame( array( 'King', 'ada@example.com', 'London' ), array( $quote->get_billing_last_name(), $quote->get_billing_email(), $quote->get_shipping_city() ) );
 		self::assertFalse( $quote->meta_exists( '_date_expiring' ) );
 		self::assertSame( $quote->get_edit_order_url(), $location );
@@ -112,8 +115,9 @@ final class QuoteCreationTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_that_could_not_be_made_leaves_the_order_open_with_the_reason( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$order = $this->create_customers_order();
-		$fail  = static function ( \WC_Data $data ): void {
+		$order  = $this->create_customers_order();
+		$stored = self::get_stored_quotes();
+		$fail   = static function ( \WC_Data $data ): void {
 			if ( $data instanceof \Tiparna_QRWC_Quote ) {
 				throw new \RuntimeException( 'The disk is full.' );
 			}
@@ -129,8 +133,9 @@ final class QuoteCreationTest extends TestCase {
 		self::assertSame( 'order', $hpos ? apply_filters( 'woocommerce_redirect_order_location', 'order', $order->get_id(), $order ) : apply_filters( 'redirect_post_location', 'order', $order->get_id() ) );
 		self::assertSame( array(), $this->created );
 		self::assertCount( 1, $this->get_messages() );
-		self::assertStringStartsWith( 'No quote was created from this order: ', $this->get_messages()[0] );
-		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+		self::assertSame( 'No quote was created from this order: The disk is full.', $this->get_messages()[0] );
+		self::assertSame( array( "No quote was created from order {$order->get_id()}: The disk is full." => 'error' ), $this->logged );
+		self::assertSame( $stored, self::get_stored_quotes() );
 		self::assertSame( array(), $this->get_note_texts( $order ) );
 	}
 
@@ -164,8 +169,9 @@ final class QuoteCreationTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_takes_the_shops_currency_and_tax_setting_and_the_given_arguments( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$gross = static fn (): string => 'yes';
-		add_filter( 'pre_option_woocommerce_prices_include_tax', $gross );
+		$yes = static fn (): string => 'yes';
+		add_filter( 'pre_option_woocommerce_calc_taxes', $yes );
+		add_filter( 'pre_option_woocommerce_prices_include_tax', $yes );
 
 		try {
 			$default = tiparna_qrwc_create_quote();
@@ -179,7 +185,8 @@ final class QuoteCreationTest extends TestCase {
 				)
 			);
 		} finally {
-			remove_filter( 'pre_option_woocommerce_prices_include_tax', $gross );
+			remove_filter( 'pre_option_woocommerce_calc_taxes', $yes );
+			remove_filter( 'pre_option_woocommerce_prices_include_tax', $yes );
 		}
 
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $default );
@@ -220,10 +227,22 @@ final class QuoteCreationTest extends TestCase {
 		$order->set_billing_last_name( 'Lovelace' );
 		$order->set_billing_email( 'ada@example.com' );
 		$order->set_shipping_city( 'London' );
+		$order->add_item( new \WC_Order_Item_Product() );
 		$order->add_item( new \WC_Order_Item_Fee() );
 		$order->save();
 
 		return $order;
+	}
+
+	protected static function get_stored_quotes(): array {
+		return wc_get_orders(
+			array(
+				'type'   => 'tiparna_shop_quote',
+				'status' => 'all',
+				'return' => 'ids',
+				'limit'  => -1,
+			)
+		);
 	}
 
 	protected function get_error_code( mixed $result ): string|int|null {

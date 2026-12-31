@@ -44,6 +44,7 @@ test.describe( 'Quotes', () => {
 		await customer.locator( 'a.edit_address' ).first().click();
 		await customer.getByLabel( 'First name' ).fill( 'Ada' );
 		await customer.getByLabel( 'Last name' ).fill( 'Lovelace' );
+		await expect( page.locator( '#_payment_method' ) ).toBeHidden();
 
 		page.once( 'dialog', ( dialog ) => dialog.accept( '20' ) );
 		await page.getByRole( 'button', { name: 'Add item(s)' } ).click();
@@ -51,6 +52,9 @@ test.describe( 'Quotes', () => {
 		await expect( page.locator( '#order_fee_line_items tr' ) ).toHaveCount(
 			1
 		);
+		await expect(
+			page.locator( '#woocommerce-order-items' )
+		).toContainText( 'Quote Total' );
 
 		const terms = page.locator( '#tiparna_qrwc_terms' );
 		const day = terms.locator( 'input[type="date"]' );
@@ -81,9 +85,12 @@ test.describe( 'Quotes', () => {
 		await expect(
 			page.getByRole( 'button', { name: 'Refund' } )
 		).toHaveCount( 0 );
+		await expect( page.locator( '#order_fee_line_items' ) ).toContainText(
+			'20.00'
+		);
 		await expect( day ).toHaveValue( '2031-01-15' );
-		await expect( page.locator( '#order_data' ) ).not.toContainText(
-			'Payment method'
+		await expect( terms.getByLabel( 'Conditions' ) ).toHaveValue(
+			'Half in advance.'
 		);
 
 		await page.goto( LIST );
@@ -107,6 +114,7 @@ test.describe( 'Quotes', () => {
 		await expect(
 			page.getByRole( 'heading', { name: 'Edit quote' } )
 		).toBeVisible();
+		expect( getId( page ) ).toBe( created[ 0 ] );
 	} );
 
 	test( 'the button on an order stores the order and opens a quote for its customer', async ( {
@@ -125,7 +133,7 @@ test.describe( 'Quotes', () => {
 		await page.goto(
 			`/wp-admin/admin.php?page=wc-orders&action=edit&id=${ order.id }`
 		);
-		await expectAccessible( page, '#woocommerce-order-actions' );
+		await expectAccessible( page, '[value="tiparna_qrwc_create_quote"]' );
 		await page.getByRole( 'button', { name: 'Create quote' } ).click();
 
 		await expect(

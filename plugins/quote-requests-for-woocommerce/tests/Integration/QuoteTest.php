@@ -177,6 +177,7 @@ final class QuoteTest extends TestCase {
 			self::assertNull( $quote->get_date( 'expiring' ) );
 
 			$quote->set_date_expiring( null );
+			self::assertSame( array( true, '' ), array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) ) );
 			self::assertNull( $quote->get_date( 'expiring' ) );
 			self::assertFalse( $quote->has_ended() );
 		} finally {
@@ -186,12 +187,12 @@ final class QuoteTest extends TestCase {
 
 	public static function end_dates(): array {
 		return array(
-			'nobody chose one'             => array( '10', null, '+10 days' ),
-			'nobody chose one, no default' => array( '0', null, '' ),
-			'no end'                       => array( '10', '', '' ),
-			'a day to come'                => array( '10', '2031-01-15 22:59:59', '2031-01-15 22:59:59' ),
-			'a day that has passed'        => array( '10', '2020-01-15 22:59:59', '+10 days' ),
-			'a passed day, no default'     => array( '0', '2020-01-15 22:59:59', '' ),
+			'undecided'                  => array( '10', null, '+10 days' ),
+			'undecided-without-default'  => array( '0', null, '' ),
+			'no-end'                     => array( '10', '', '' ),
+			'day-to-come'                => array( '10', '2031-01-15 22:59:59', '2031-01-15 22:59:59' ),
+			'passed-day'                 => array( '10', '2020-01-15 22:59:59', '+10 days' ),
+			'passed-day-without-default' => array( '0', '2020-01-15 22:59:59', '' ),
 		);
 	}
 
@@ -203,10 +204,12 @@ final class QuoteTest extends TestCase {
 		foreach ( self::storages() as list( $hpos, $sync ) ) {
 			$this->use_storage( $hpos, $sync );
 			$quote = $this->create_quote();
+			$quote->set_date_created( \time() - 3 * DAY_IN_SECONDS );
 			if ( ! \is_null( $chosen ) ) {
 				$quote->update_meta_data( '_date_expiring', $chosen );
-				$quote->save();
 			}
+
+			$quote->save();
 
 			self::assertSame( ! \is_null( $chosen ), tiparna_qrwc_get_quote( $quote->get_id() )?->meta_exists( '_date_expiring' ) );
 			self::assertTrue( $quote->update_status( 'quote-waiting' ) );
@@ -214,6 +217,7 @@ final class QuoteTest extends TestCase {
 
 			$quote = tiparna_qrwc_get_quote( $quote->get_id() );
 			self::assertSame( array( true, $expected ), array( $quote?->meta_exists( '_date_expiring' ), $quote?->get_meta( '_date_expiring' ) ) );
+			$this->delete_orders_and_restore_storage();
 		}
 	}
 

@@ -104,7 +104,7 @@ final class MigrationsTest extends TestCase {
 			),
 			$this->stored( array( Options::DELETE_DATA, ...self::COPIED ) )
 		);
-		self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::DELETE_DATA ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
+		self::assertSame( \array_fill( 0, \count( Options::get_defaults() ), 'on' ), $wpdb->get_col( $wpdb->prepare( "SELECT autoload FROM $wpdb->options WHERE option_name IN ( " . \implode( ', ', \array_fill( 0, \count( Options::get_defaults() ), '%s' ) ) . ' )', \array_keys( Options::get_defaults() ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Reads the stored autoload flags.
 	}
 
 	#[DataProvider( 'storages' )]

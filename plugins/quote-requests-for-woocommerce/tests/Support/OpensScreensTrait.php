@@ -7,7 +7,7 @@ use Automattic\WooCommerce\Utilities\OrderUtil;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 
-// A screen hooks what it changes for the rest of its request, which the suite's process outlives, so a closing screen takes back the hooks added since it opened.
+// A screen hooks what it changes for the rest of its request, which the suite's process outlives, so a closing screen takes back the hooks added since it opened. What WordPress's own admin pages add around a screen is covered by the EndToEnd suite.
 trait OpensScreensTrait {
 	use LoadsAdminScreensTrait;
 
@@ -19,16 +19,19 @@ trait OpensScreensTrait {
 		wp_set_current_user( 1 );
 	}
 
+	#[After]
+	protected function log_out(): void {
+		wp_set_current_user( 0 );
+	}
+
 	protected function open_list( string $type = 'tiparna_shop_quote' ): string {
 		return $this->open_screen( OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type", $type );
 	}
 
-	// WooCommerce hooks its boxes and their saves in admin requests only.
 	protected function open_editor( \WC_Order $order ): string {
-		$screen = $this->open_screen( wc_get_page_screen_id( $order->get_type() ), $order->get_type() );
-		require_once WC_ABSPATH . 'includes/admin/wc-meta-box-functions.php';
-		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-meta-boxes.php';
-		new \WC_Admin_Meta_Boxes();
+		$screen          = $this->open_screen( wc_get_page_screen_id( $order->get_type() ), $order->get_type() );
+		$edited          = self::get_edited( $order );
+		$GLOBALS['post'] = $edited instanceof \WP_Post ? $edited : null;
 
 		return $screen;
 	}
@@ -37,6 +40,16 @@ trait OpensScreensTrait {
 		$this->leave_screen();
 		$this->hooks        = \array_map( static fn ( \WP_Hook $hook ): array => $hook->callbacks, $GLOBALS['wp_filter'] );
 		$GLOBALS['typenow'] = $type;
+
+		// WooCommerce hooks these in admin requests only, each from the file's own last line when it is first loaded.
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once WC_ABSPATH . 'includes/admin/wc-meta-box-functions.php';
+		foreach ( array( \WC_Admin_Meta_Boxes::class, \WC_Admin_Post_Types::class ) as $class ) {
+			if ( true === require_once WC_ABSPATH . 'includes/admin/class-' . \strtolower( \str_replace( '_', '-', $class ) ) . '.php' ) {
+				new $class();
+			}
+		}
+
 		set_current_screen( $screen );
 
 		return $screen;
@@ -49,6 +62,7 @@ trait OpensScreensTrait {
 		}
 
 		do_action( 'add_meta_boxes', $screen, self::get_edited( $order ) );
+		do_action( "add_meta_boxes_$screen", self::get_edited( $order ) );
 
 		$boxes = array();
 		foreach ( $GLOBALS['wp_meta_boxes'][ $screen ] ?? array() as $context ) {
@@ -61,7 +75,7 @@ trait OpensScreensTrait {
 	protected function render_box( callable $box, \WC_Order $order ): \Dom\HTMLDocument {
 		$edited              = self::get_edited( $order );
 		$GLOBALS['post']     = $edited instanceof \WP_Post ? $edited : null;
-		$GLOBALS['theorder'] = null;
+		$GLOBALS['theorder'] = $edited instanceof \WC_Order ? $edited : null;
 		\ob_start();
 		$box( $edited );
 
@@ -101,9 +115,10 @@ trait OpensScreensTrait {
 			}
 		}
 
-		$this->hooks              = null;
-		$_POST                    = array();
-		$GLOBALS['wp_meta_boxes'] = array();
+		$this->hooks                  = null;
+		$_POST                        = array();
+		$GLOBALS['wp_meta_boxes']     = array();
+		$GLOBALS['wp_current_filter'] = array(); // A hook left through an exception never ends.
 		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $GLOBALS['post'], $GLOBALS['theorder'], $GLOBALS['thepostid'] );
 	}
 }

@@ -32,21 +32,21 @@ final class OrderTypeTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_woocommerces_clean_up_deletes_old_trashed_quotes_and_abandoned_drafts( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$age   = static fn ( bool $is_old ): int => \time() - ( $is_old ? ( EMPTY_TRASH_DAYS + 1 ) * DAY_IN_SECONDS : HOUR_IN_SECONDS );
 		$ids   = array();
 		$types = wc_get_order_types( 'view-orders' );
 		foreach ( array( true, false ) as $is_old ) {
 			$draft = $this->create_quote( 'auto-draft' );
-			$draft->set_date_created( $age( $is_old ) );
+			$draft->set_date_created( \time() - ( $is_old ? 8 : 6 ) * DAY_IN_SECONDS ); // Both keep a draft for seven days.
 			$draft->save();
 			$ids[] = $draft->get_id();
 
+			$deleted = \time() - ( EMPTY_TRASH_DAYS + ( $is_old ? 1 : -1 ) ) * DAY_IN_SECONDS;
 			$trashed = $this->create_quote();
 			$id      = $trashed->get_id();
 			$trashed->delete();
 			$trashed = tiparna_qrwc_get_quote( $id );
-			$trashed?->update_meta_data( '_wp_trash_meta_time', (string) $age( $is_old ) ); // WordPress goes by this date and WooCommerce by the change.
-			$trashed?->set_date_modified( $age( $is_old ) );
+			$trashed?->update_meta_data( '_wp_trash_meta_time', (string) $deleted ); // WordPress goes by this date and WooCommerce by the change.
+			$trashed?->set_date_modified( $deleted );
 			$trashed?->save();
 			$ids[] = $id;
 		}

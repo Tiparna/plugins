@@ -76,7 +76,7 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( '2031-01-16', $box->querySelector( 'input[type="date"]' )?->getAttribute( 'value' ) );
 
 		$endless = $this->create_quote();
-		$endless->set_date_expiring( null );
+		$endless->update_meta_data( '_date_expiring', '' );
 		$endless->save();
 		self::assertSame( 'none', self::get_checked( $this->render_terms( $endless ) ) );
 
@@ -94,10 +94,10 @@ final class MetaBoxTest extends TestCase {
 		$dated = $this->submit_terms( $this->create_quote(), 'date', '2031-01-15', $conditions );
 		self::assertSame( '2031-01-15 22:59:59', $dated?->get_meta( '_date_expiring' ) );
 		self::assertSame( $conditions, $dated->get_conditions() );
+		self::assertSame( '2031-07-15 21:59:59', $this->submit_terms( $this->create_quote(), 'date', '2031-07-15' )?->get_meta( '_date_expiring' ) );
 
 		$endless = $this->submit_terms( $this->create_dated(), 'none' );
-		self::assertTrue( $endless?->meta_exists( '_date_expiring' ) );
-		self::assertNull( $endless->get_date( 'expiring' ) );
+		self::assertSame( array( true, '' ), array( $endless?->meta_exists( '_date_expiring' ), $endless?->get_meta( '_date_expiring' ) ) );
 
 		$undecided = $this->submit_terms( $this->create_dated(), 'default' );
 		self::assertFalse( $undecided?->meta_exists( '_date_expiring' ) );
@@ -124,10 +124,10 @@ final class MetaBoxTest extends TestCase {
 	public static function refused(): array {
 		return array(
 			'yesterday'      => array( 'date', '-1 day' ),
-			'no day'         => array( 'date', '' ),
-			'no such day'    => array( 'date', '2031-02-30' ),
+			'no-day'         => array( 'date', '' ),
+			'no-such-day'    => array( 'date', '2031-02-30' ),
 			'words'          => array( 'date', 'tomorrow' ),
-			'unknown choice' => array( 'soon', '' ),
+			'unknown-choice' => array( 'soon', '' ),
 		);
 	}
 
@@ -136,16 +136,23 @@ final class MetaBoxTest extends TestCase {
 	public function test_a_quote_whose_end_date_is_refused_is_saved_but_not_sent( string $choice, string $day ): void {
 		foreach ( self::storages() as list( $hpos, $sync ) ) {
 			$this->use_storage( $hpos, $sync );
-			$quote = $this->create_dated();
+			foreach ( array( $this->create_dated(), $this->create_quote() ) as $quote ) {
+				$date    = array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) );
+				$changes = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
 
-			$quote = $this->submit_terms( $quote, $choice, '-1 day' === $day ? current_datetime()->modify( $day )->format( 'Y-m-d' ) : $day, 'Changed.', 'wc-quote-waiting' );
+				$quote = $this->submit_terms( $quote, $choice, '-1 day' === $day ? current_datetime()->modify( $day )->format( 'Y-m-d' ) : $day, 'Changed.', 'wc-quote-waiting' );
 
-			self::assertSame( array( 'quote-request', '2031-01-15 22:59:59', 'Changed.' ), array( $quote?->get_status(), $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions() ) );
-			self::assertCount( 1, $this->get_messages() );
-			self::assertStringContainsString( 'Valid until was not saved', $this->get_messages()[0] );
-			self::assertStringContainsString( 'Choose today or a later day.', $this->get_messages()[0] );
-			$this->remove_notices();
+				self::assertSame( array( 'quote-request', 'Changed.' ), array( $quote?->get_status(), $quote?->get_conditions() ) );
+				self::assertSame( $date, array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) ) );
+				self::assertSame( $changes, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+				self::assertCount( 1, $this->get_messages() );
+				self::assertStringContainsString( 'Valid until was not saved', $this->get_messages()[0] );
+				self::assertStringContainsString( 'Choose today or a later day. The quote did not go to the customer.', $this->get_messages()[0] );
+				$this->remove_notices();
+			}
+
 			$this->leave_screen();
+			$this->delete_orders_and_restore_storage();
 		}
 	}
 
@@ -160,7 +167,7 @@ final class MetaBoxTest extends TestCase {
 
 		self::assertSame( \array_fill( 0, 3, 'quote-waiting' ), array( $dated?->get_status(), $endless?->get_status(), $undecided?->get_status() ) );
 		self::assertSame( "$today 23:59:59", $dated->get_date( 'expiring' )?->date( 'Y-m-d H:i:s' ) );
-		self::assertNull( $endless->get_date( 'expiring' ) );
+		self::assertSame( array( true, '' ), array( $endless->meta_exists( '_date_expiring' ), $endless->get_meta( '_date_expiring' ) ) );
 		self::assertSame( current_datetime()->modify( '+10 days' )->format( 'Y-m-d' ) . ' 23:59:59', $undecided->get_date( 'expiring' )?->date( 'Y-m-d H:i:s' ) );
 	}
 

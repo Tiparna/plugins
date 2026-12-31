@@ -67,11 +67,12 @@ final class AdminScreensTest extends TestCase {
 			self::assertStringContainsString( 'Quote Total', self::text( $box->body ) );
 			self::assertSame( $hint, $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
 			$this->leave_screen();
+			$this->delete_orders_and_restore_storage();
 		}
 	}
 
 	// WooCommerce prints the item box again in the AJAX request of each change to the items, which has no screen, and code in the same request may print an order's.
-	public function test_the_item_box_an_ajax_request_prints_follows_the_type_of_its_order(): void {
+	public function test_the_item_box_printed_without_a_screen_follows_the_type_of_its_order(): void {
 		$quote = $this->create_quote( 'quote-waiting' );
 		$order = $this->create_order( array( 'status' => 'completed' ) );
 
@@ -103,10 +104,17 @@ final class AdminScreensTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_saved_or_trashed_quote_is_confirmed_as_a_quote( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$this->open_list();
-
+		$this->open_editor( $this->create_quote() );
 		self::assertSame( 'Quote updated.', apply_filters( $hpos ? 'woocommerce_order_updated_messages' : 'post_updated_messages', array() )['tiparna_shop_quote'][1] ?? null );
-		self::assertSame( '1 quote moved to the Trash.', $hpos ? \sprintf( _n( '%s order moved to the Trash.', '%s orders moved to the Trash.', 1, 'woocommerce' ), 1 ) : \sprintf( apply_filters( 'bulk_post_updated_messages', array(), \array_fill_keys( array( 'updated', 'locked', 'deleted', 'trashed', 'untrashed' ), 1 ) )['tiparna_shop_quote']['trashed'] ?? '', 1 ) ); // phpcs:ignore WordPress.WP.I18n -- WooCommerce's own text, as its list translates it.
+
+		$this->open_list();
+		$_REQUEST['bulk_action'] = 'trashed';
+		$_REQUEST['changed']     = '1';
+		\ob_start();
+		$this->woocommerce_list()->bulk_action_notices();
+		$printed  = self::text( self::parse( (string) \ob_get_clean() )->body );
+		$messages = apply_filters( 'bulk_post_updated_messages', array(), \array_fill_keys( array( 'updated', 'locked', 'deleted', 'trashed', 'untrashed' ), 1 ) );
+		self::assertSame( '1 quote moved to the Trash.', $hpos ? $printed : \sprintf( $messages['tiparna_shop_quote']['trashed'] ?? '', 1 ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -115,7 +123,9 @@ final class AdminScreensTest extends TestCase {
 		$shows = function ( string $screen ): array {
 			$this->clear_request();
 			PageController::get_instance()->determine_current_page();
+			\ob_start(); // WooCommerce prints its preload links here.
 			do_action( 'admin_enqueue_scripts', $screen );
+			\ob_end_clean();
 
 			return array( PageController::get_instance()->is_connected_page(), wp_style_is( self::STYLE ) );
 		};
@@ -175,7 +185,6 @@ final class AdminScreensTest extends TestCase {
 	}
 
 	protected function woocommerce_list(): WooCommerceListTable {
-		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		return new WooCommerceListTable();
 	}
 }

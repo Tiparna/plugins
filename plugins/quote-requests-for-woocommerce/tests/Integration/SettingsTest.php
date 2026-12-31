@@ -59,9 +59,18 @@ final class SettingsTest extends TestCase {
 			)
 		);
 
-		self::assertSame( array( '0', 'yes', 'no' ), \array_map( 'get_option', array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' ) ) );
+		$names = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' );
+		self::assertSame( array( '0', 'yes', 'no' ), \array_map( 'get_option', $names ) );
 		$days = $this->render()->getElementById( 'tiparna_qrwc_validity_days' );
 		self::assertSame( array( 'number', '0', '0', '365' ), array( $days?->getAttribute( 'type' ), $days?->getAttribute( 'value' ), $days?->getAttribute( 'min' ), $days?->getAttribute( 'max' ) ) );
+
+		$this->save(
+			array(
+				'tiparna_qrwc_validity_days' => '30',
+				'tiparna_qrwc_linked_orders_quotes_as_children' => '1',
+			)
+		);
+		self::assertSame( array( '30', 'no', 'yes' ), \array_map( 'get_option', $names ) );
 	}
 
 	public function test_without_linked_orders_the_tab_has_no_switches_for_it(): void {
