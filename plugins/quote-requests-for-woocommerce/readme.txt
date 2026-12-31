@@ -58,7 +58,7 @@ Yes. The quotes' list and editor and the button on an order work whether WooComm
 
 = Who can see and answer a quote? =
 
-The customer whose account the quote belongs to, once logged in. A customer without an account answers through the link to the quote, so send it only to them. The link to a quote of an account shows its offer to anybody, but no names or addresses, and only the customer can answer it, once logged in. Somebody who knows just the quote's number and email address sees the offer of a customer without an account, but no names or addresses, and cannot answer it.
+The customer whose account the quote belongs to, once logged in. A customer without an account answers through the quote's link, which carries a key, so send it only to them. Where a quote with such a link belongs to an account, the link shows the offer to anybody, but no names or addresses, and only the customer can answer it, once logged in. Somebody who knows just the quote's number and email address sees the offer of a customer without an account, but no names or addresses, and cannot answer it.
 
 = Can I change how the pages look? =
 

@@ -127,7 +127,7 @@ final class OrderPayment implements ComponentInterface {
 	}
 
 	/**
-	 * Tells WooCommerce's PayPal Standard that an order made from a quote needs no shipping, since it would otherwise let the customer choose another address at PayPal and replace the agreed shipping with a rate of the shop.
+	 * Tells WooCommerce's PayPal Standard that an unpaid order made from a quote needs no shipping, since it would otherwise let the customer choose another address at PayPal and replace the agreed shipping with a rate of the shop.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -138,7 +138,7 @@ final class OrderPayment implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function keep_shipping( bool $needs_shipping, \WC_Abstract_Order $order ): bool {
-		if ( ! $order instanceof \WC_Order || \WC_Gateway_Paypal::ID !== $order->get_payment_method() || ! $order->meta_exists( Answering::META_ORIGIN ) ) {
+		if ( ! $order instanceof \WC_Order || \WC_Gateway_Paypal::ID !== $order->get_payment_method() || $order->is_paid() || ! $order->meta_exists( Answering::META_ORIGIN ) ) {
 			return $needs_shipping;
 		}
 
