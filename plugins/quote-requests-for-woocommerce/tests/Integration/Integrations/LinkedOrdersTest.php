@@ -269,14 +269,15 @@ final class LinkedOrdersTest extends TestCase {
 		update_option( self::AS_CHILDREN, 'yes' );
 		$quote = $this->create_quote( 'quote-waiting' );
 		self::assertTrue( tiparna_lowc_link_orders( $this->create_order()->get_id(), $quote->get_id() ) );
-		$refuse = static fn ( array $order_types ): array => doing_action( 'quote_requests_for_woocommerce/order_from_quote/created' ) ? array( 'tiparna_shop_quote' ) : $order_types;
-		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+		$other = $this->create_order();
+		$link  = static fn ( \WC_Order $order ): true|\WP_Error => tiparna_lowc_link_orders( $other->get_id(), $order->get_id() );
+		add_action( 'quote_requests_for_woocommerce/order_from_quote/created', $link, 0 );
 		wp_set_current_user( 0 );
 
 		try {
-			self::assertNull( $this->get_parent_of_an_order_from( $quote ) );
+			self::assertSame( $other->get_id(), $this->get_parent_of_an_order_from( $quote ) );
 		} finally {
-			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+			remove_action( 'quote_requests_for_woocommerce/order_from_quote/created', $link, 0 );
 		}
 
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() );

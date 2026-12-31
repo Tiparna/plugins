@@ -58,12 +58,22 @@ final class Plugin {
 		AdminNotices::class,
 		Settings::class,
 		OrderType::class,
+		Permissions::class,
 		AdminScreens::class,
 		ListTable::class,
 		EditScreen::class,
 		MetaBox::class,
 		QuoteCreation::class,
+		QuoteAcceptance::class,
+		QuotePage::class,
+		AccountPages::class,
+		CustomerAnswers::class,
+		OrderPayment::class,
+		PersonalData::class,
 		Integrations\LinkedOrders::class,
+		Integrations\SequentialOrderNumbersPro::class,
+		Integrations\ProductBundles::class,
+		Integrations\CompositeProducts::class,
 	);
 
 	/**

@@ -62,24 +62,23 @@ final class QuoteAcceptanceTest extends TestCase {
 	}
 
 	public function test_who_may_not_edit_the_quote_or_create_orders_accepts_nothing(): void {
-		$quote  = $this->create_offer();
-		$button = fn (): ?\Dom\Element => $this->render_box( array( \WC_Meta_Box_Order_Actions::class, 'output' ), $quote )->querySelector( 'button[value="' . self::ACTION . '"]' );
-		$deny   = static fn ( array $capabilities ): array => array(
+		$quote = $this->create_offer();
+		$deny  = static fn ( array $capabilities ): array => array(
 			'publish_shop_orders' => false,
 			'manage_woocommerce'  => false,
 		) + $capabilities;
-		$this->open_editor( $quote );
-		self::assertNotNull( $button() );
 		add_filter( 'user_has_cap', $deny );
 
 		try {
-			$hidden = $button();
+			$this->open_editor( $quote );
+			$box = $this->render_box( array( \WC_Meta_Box_Order_Actions::class, 'output' ), $quote );
 			$this->submit( $quote, array( 'wc_order_action' => self::ACTION ) );
 		} finally {
 			remove_filter( 'user_has_cap', $deny );
 		}
 
-		self::assertNull( $hidden );
+		self::assertNotNull( $box->querySelector( '.save_order' ) );
+		self::assertNull( $box->querySelector( 'button[value="' . self::ACTION . '"]' ) );
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 		self::assertSame( array(), self::get_orders_from( $quote ) );
 	}
