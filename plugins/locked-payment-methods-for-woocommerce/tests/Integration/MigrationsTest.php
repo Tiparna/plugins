@@ -121,8 +121,8 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// WooCommerce stores the default of each setting it lists when it is updated, which comes before the migrations where one run updates both plugins.
-	public function test_v1s_settings_are_copied_after_an_update_of_woocommerce_stored_its_defaults(): void {
+	// When WooCommerce is updated, it stores the default of each setting whose field does not opt out, which comes before the migrations where one run updates both plugins.
+	public function test_v1s_settings_are_copied_where_woocommerce_was_updated_first(): void {
 		foreach ( self::KEYS as $key ) {
 			delete_option( $key );
 		}

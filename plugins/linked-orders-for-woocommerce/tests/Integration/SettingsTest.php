@@ -58,7 +58,6 @@ final class SettingsTest extends TestCase {
 		self::assertSame( 'Linked Orders', self::$advanced->get_sections()[ self::SECTION ] ?? null );
 	}
 
-	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first.
 	public function test_the_section_has_a_field_for_each_setting_with_the_default_the_migrations_seed(): void {
 		$fields   = \array_filter( self::$advanced->get_settings_for_section( self::SECTION ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
 		$defaults = \array_column( $fields, 'default', 'id' );
