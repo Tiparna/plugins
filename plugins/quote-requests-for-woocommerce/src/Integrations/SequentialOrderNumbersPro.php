@@ -12,7 +12,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInte
 /**
  * Lets a customer look up a quote by the number that WooCommerce Sequential Order Numbers Pro gave it, and has that plugin number the order of an accepted quote.
  *
- * That plugin finds orders alone by their number, and before its version 1.21.7 it numbered no order that other code makes.
+ * That plugin finds only orders by their number, no quotes, and its versions before 1.21.7 do not number an order when code creates it.
  *
  * @since   2.0.0
  * @version 2.0.0
