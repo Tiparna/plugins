@@ -119,8 +119,8 @@ final class Autocompletion implements ComponentInterface {
 				 */
 				$status = apply_filters( 'linked_orders_for_woocommerce/autocompletion/completed_status', 'completed', $node->get_order() );
 
-				// WooCommerce sets an order to pending payment for a status it does not know.
-				if ( \is_string( $status ) && $node->get_order()->is_valid_status( $status ) ) {
+				// WooCommerce sets an order to pending payment for a status it does not know, and announces the status an order has once more where a shop shows another one.
+				if ( \is_string( $status ) && $node->get_order()->is_valid_status( $status ) && $status !== $node->get_order()->get_status( 'edit' ) ) {
 					$node->get_order()->update_status( $status, __( 'Status set by Linked Orders\' autocompletion.', 'linked-orders-for-woocommerce' ) );
 				}
 			}

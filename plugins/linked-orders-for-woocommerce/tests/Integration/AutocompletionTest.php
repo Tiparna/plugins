@@ -330,7 +330,12 @@ final class AutocompletionTest extends TestCase {
 			default => $should,
 		};
 		$number = static fn ( int|string $number, \WC_Order $order ): int|string => $beneath->get_id() === $order->get_id() ? 'A-7' : $number;
-		$status = static fn ( string $status, \WC_Order $order ): string => $cancelled->get_id() === $order->get_id() ? 'processing' : $status;
+		$status = static fn ( string $status, \WC_Order $order ): string => match ( $order->get_id() ) {
+			$cancelled->get_id() => 'processing',
+			$completed->get_id() => 'on-hold',
+			default => $status,
+		};
+		$fired  = did_action( 'woocommerce_order_status_completed' );
 		$total  = static fn (): string => '0';
 		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide, 10, 2 );
 		add_filter( 'woocommerce_order_number', $number, 10, 2 );
@@ -346,6 +351,7 @@ final class AutocompletionTest extends TestCase {
 			remove_filter( 'woocommerce_order_get_total', $total );
 		}
 
+		self::assertSame( 2, did_action( 'woocommerce_order_status_completed' ) - $fired );
 		self::assertSame( array( 'completed', 'pending' ), array( wc_get_order( $forced->get_id() )->get_status(), wc_get_order( $kept_back->get_id() )->get_status() ) );
 		self::assertSame(
 			array(
