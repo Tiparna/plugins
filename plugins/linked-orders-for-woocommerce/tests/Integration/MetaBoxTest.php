@@ -143,7 +143,7 @@ final class MetaBoxTest extends TestCase {
 
 	public function test_a_button_another_plugin_adds_shares_the_spaced_row_of_the_boxs_own(): void {
 		$add = static function (): void {
-			echo '<a class="button acme" href="#">Add new child quote</a>';
+			echo '<a class="button acme" href="#">Add new child subscription</a>';
 		};
 		add_action( 'linked_orders_for_woocommerce/meta_box/after_add_new_child_button', $add );
 

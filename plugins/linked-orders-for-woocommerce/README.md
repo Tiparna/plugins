@@ -24,7 +24,7 @@ Other plugins integrate through the plugin's functions, its `Tiparna_LOWC_Order_
 - A new child opens through `admin-post.php` with the `tiparna_lowc_create_linked_child` action, at the URL `Tiparna_LOWC_Order_Node::get_create_child_url()` returns, whose nonce serves that order alone.
 - The settings are the options `tiparna_lowc_max_depth`, `tiparna_lowc_autocomplete_descendants`, `tiparna_lowc_autocomplete_unpaid` and `tiparna_lowc_delete_data`, which `get_option()` reads, a checkbox as `yes` or `no`, and the capabilities are `create_tiparna_linked_children`, `see_tiparna_order_links`, `see_tiparna_linked_orders_metabox` and `see_tiparna_linked_orders_column`.
 
-A child takes the type its creator makes, so an order type whose registrant swaps in a creator through `linked_orders_for_woocommerce/linked_order/creation_args` also words the add-child phrase through the `linked_orders_for_woocommerce_add_new_child` label it registers, such as "Add new child quote"; without it the plugin says "Add new child order".
+A child takes the type its creator makes, so an order type whose registrant swaps in a creator through `linked_orders_for_woocommerce/linked_order/creation_args` also words the add-child phrase through the `linked_orders_for_woocommerce_add_new_child` label it registers, such as "Add new child subscription"; without it the plugin says "Add new child order".
 
 ## Development
 
