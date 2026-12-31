@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Deleting an order for good makes its children roots, which can have children of their own, also while the order's type is switched off, such as a quote's while its plugin is inactive.

@@ -188,16 +188,19 @@ final class Linking {
 	 *
 	 * The children's and their descendants' stored depths decide the depth column, the depth filter and the maximum depth, so the rewrite holds the linking lock, and runs without it only once another request has held it for five seconds. The order is being deleted, so its own list of children stays as it is.
 	 *
+	 * An order of a type that is switched off can be deleted too, so the children's ids come from its meta rather than from a node, and from its post's meta where nobody registers the type, since WooCommerce loads no such order.
+	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   int $order_id The id of the order.
 	 *
 	 * @return  void
 	 */
 	public static function reroot_children( int $order_id ): void {
-		$node = tiparna_lowc_get_order_node( $order_id );
-		if ( \is_null( $node ) || ! $node->has_children() ) {
+		$order         = OrderTypes::get_order( $order_id );
+		$get_child_ids = static fn (): array => self::parse_child_ids( \is_null( $order ) ? get_post_meta( $order_id, self::META_CHILDREN, true ) : $order->get_meta( self::META_CHILDREN ) );
+		if ( array() === $get_child_ids() ) {
 			return;
 		}
 
@@ -205,16 +208,14 @@ final class Linking {
 		$lock     = self::acquire_lock( $owner );
 		$rerooted = array();
 		try {
-			$node = tiparna_lowc_get_order_node( $order_id );
-			if ( \is_null( $node ) ) {
-				return;
+			if ( ! \is_null( $order ) ) {
+				self::refresh_links( $order );
 			}
 
-			self::refresh_links( $node->get_order() );
-			foreach ( $node->get_children() as $child ) {
-				$parent = $child->get_parent();
-				if ( ! \is_null( $parent ) && $order_id === $parent->get_order()->get_id() && self::store_as_root( $child->get_order()->get_id() ) ) {
-					$rerooted[] = $child->get_order()->get_id();
+			foreach ( $get_child_ids() as $child_id ) {
+				$child = tiparna_lowc_get_order_node( $child_id )?->get_order();
+				if ( (string) $order_id === $child?->get_meta( self::META_PARENT ) && self::store_as_root( $child_id ) ) {
+					$rerooted[] = $child_id;
 				}
 			}
 		} finally {
