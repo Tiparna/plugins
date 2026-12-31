@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * @api
  *
  * @since   1.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @mixin   WP_Comment
  */
@@ -85,7 +85,7 @@ final class Tiparna_IC_Comment {
 	 * Calls a method of the wrapped comment, or returns null for a method it does not have.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   string       $name      The method's name.
 	 * @param   array<mixed> $arguments The method's arguments.
@@ -93,7 +93,8 @@ final class Tiparna_IC_Comment {
 	 * @return  mixed
 	 */
 	public function __call( string $name, array $arguments ): mixed {
-		return method_exists( $this->comment, $name ) ? $this->comment->$name( ...$arguments ) : null; // @phpstan-ignore method.dynamicName (v1 forwards every method of the comment by name.)
+		$method = array( $this->comment, $name );
+		return is_callable( $method ) ? $method( ...$arguments ) : null;
 	}
 
 	// endregion
@@ -106,18 +107,15 @@ final class Tiparna_IC_Comment {
 	 * The caller checks whether the user may read them, through can_see() or can_edit().
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @return  list<array{content: string, user_id: int, time: int}>
 	 */
 	public function get_revisions(): array {
 		$comment_id = (int) $this->comment->comment_ID;
+		$change_ids = array_filter( (array) get_comment_meta( $comment_id, Comments::META_CHANGE_ID, false ), 'is_string' );
 		$revisions  = array();
-		foreach ( array_reverse( (array) get_comment_meta( $comment_id, Comments::META_CHANGE_ID, false ) ) as $change_id ) {
-			if ( ! is_string( $change_id ) || ! metadata_exists( 'comment', $comment_id, Comments::META_PREVIOUS_CONTENT . $change_id ) ) {
-				continue;
-			}
-
+		foreach ( array_reverse( $change_ids ) as $change_id ) {
 			$content     = get_comment_meta( $comment_id, Comments::META_PREVIOUS_CONTENT . $change_id, true );
 			$revisions[] = array(
 				'content' => is_string( $content ) ? $content : '',
@@ -133,13 +131,12 @@ final class Tiparna_IC_Comment {
 	 * Returns the link to the comment's edit screen, or null when the current user cannot edit it.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @return  string|null
 	 */
 	public function get_edit_comment_link(): ?string {
-		$link = get_edit_comment_link( (int) $this->comment->comment_ID );
-		return is_string( $link ) ? $link : null;
+		return get_edit_comment_link( (int) $this->comment->comment_ID );
 	}
 
 	// endregion

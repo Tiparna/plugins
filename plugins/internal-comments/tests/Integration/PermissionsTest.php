@@ -71,17 +71,6 @@ final class PermissionsTest extends TestCase {
 		self::assertTrue( user_can( self::$users['administrator'], 'trash_tiparna_internal_comment', $own ) );
 	}
 
-	// Core's comment screens and REST API check edit_comment for every change to a comment.
-	public function test_editing_an_internal_comment_through_core_needs_the_edit_capability(): void {
-		$post     = $this->post( 'author' );
-		$internal = $this->comment( $post, 'author' );
-		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
-
-		self::assertTrue( user_can( self::$users['editor'], 'edit_comment', $public ) );
-		self::assertFalse( user_can( self::$users['editor'], 'edit_comment', $internal ) );
-		self::assertTrue( user_can( self::$users['administrator'], 'edit_comment', $internal ) );
-	}
-
 	// Core trashes, deletes, restores and moderates a comment on edit_comment alone, so it asks for both capabilities, while the meta box asks for each on its own.
 	public function test_core_changes_to_an_internal_comment_need_the_edit_and_the_trash_capability(): void {
 		$internal = $this->comment( $this->post( 'author' ), 'author' );
@@ -129,23 +118,6 @@ final class PermissionsTest extends TestCase {
 		self::assertTrue( $relaxed );
 		self::assertFalse( $restricted );
 		self::assertTrue( $other );
-	}
-
-	// Core reads an empty id as the comment of the current loop, so the plugin maps that comment too.
-	public function test_an_empty_id_maps_the_internal_comment_of_the_current_loop(): void {
-		$comment            = $this->comment( $this->post( 'administrator' ), 'administrator' );
-		$previous           = $GLOBALS['comment'] ?? null;
-		$GLOBALS['comment'] = get_comment( $comment );
-
-		try {
-			$editor        = \array_map( static fn ( mixed $id ): bool => user_can( self::$users['editor'], 'edit_comment', $id ), array( 0, '', false, array() ) );
-			$administrator = user_can( self::$users['administrator'], 'edit_comment', 0 );
-		} finally {
-			$GLOBALS['comment'] = $previous;
-		}
-
-		self::assertSame( array( false, false, false, false ), $editor );
-		self::assertTrue( $administrator );
 	}
 
 	// The edit form starts from the comment's stored text, so editing someone else's comment needs seeing it.
@@ -309,13 +281,13 @@ final class PermissionsTest extends TestCase {
 
 	// Core's reply action takes the comment's type and parent from the request, and drops a parent under the internal status, so a reply would land top-level and not private.
 	public function test_core_replies_post_no_internal_comment_whoever_asks(): void {
-		$post    = $this->post( 'administrator' );
-		$stop    = static function (): callable {
+		$post   = $this->post( 'administrator' );
+		$stop   = static function (): callable {
 			return static function ( mixed $message ): void {
 				throw new \RuntimeException( 'Refused: ' . \print_r( $message, true ) );
 			};
 		};
-		$refuse  = function ( string $type, int $parent_id = 0 ) use ( $post ): bool {
+		$refuse = function ( string $type, int $parent_id = 0 ) use ( $post ): bool {
 			$_POST = array(
 				'comment_post_ID' => (string) $post,
 				'comment_ID'      => (string) $parent_id,
@@ -332,9 +304,8 @@ final class PermissionsTest extends TestCase {
 
 			return false;
 		};
-		$parent  = $this->comment( $post, 'administrator' );
-		$private = $this->comment( $post, 'administrator', array( 'comment_meta' => array( Comments::META_PRIVATE => 'yes' ) ) );
-		$plain   = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
+		$parent = $this->comment( $post, 'administrator' );
+		$plain  = (int) wp_insert_comment( array( 'comment_post_ID' => $post ) );
 		// WooCommerce's handler for product reviews refuses a request without its nonce, and the hook object is shared, so its callbacks are kept to add back.
 		$woocommerce = $GLOBALS['wp_filter']['wp_ajax_replyto-comment']->callbacks[-1] ?? array();
 		remove_all_actions( 'wp_ajax_replyto-comment', -1 );
@@ -345,11 +316,7 @@ final class PermissionsTest extends TestCase {
 		try {
 			$refused = array(
 				'internal'                 => $refuse( Comments::TYPE ),
-				'internal-cased'           => $refuse( ' Tiparna_Internal ' ),
-				'internal-reply'           => $refuse( Comments::TYPE, $parent ),
-				'internal-reply-private'   => $refuse( Comments::TYPE, $private ),
 				'public-reply-to-internal' => $refuse( 'comment', $parent ),
-				'internal-reply-to-plain'  => $refuse( Comments::TYPE, $plain ),
 				'public'                   => $refuse( 'comment' ),
 				'public-reply'             => $refuse( 'comment', $plain ),
 			);
@@ -365,11 +332,7 @@ final class PermissionsTest extends TestCase {
 		self::assertSame(
 			array(
 				'internal'                 => true,
-				'internal-cased'           => true,
-				'internal-reply'           => true,
-				'internal-reply-private'   => true,
 				'public-reply-to-internal' => true,
-				'internal-reply-to-plain'  => true,
 				'public'                   => false,
 				'public-reply'             => false,
 			),

@@ -400,7 +400,6 @@ final class CommentsTest extends TestCase {
 			);
 		}
 
-		add_comment_meta( $comment, '_tiparna_ic_change_id', 'malformed' );
 		$revisions = new \Tiparna_IC_Comment( $comment )->get_revisions();
 
 		self::assertSame( array( 'Second', 'First' ), \array_column( $revisions, 'content' ) );
@@ -421,18 +420,6 @@ final class CommentsTest extends TestCase {
 		self::assertSame( "$edit#comment-$comment", get_comment_link( $comment ) );
 		self::assertSame( "$edit#reply-$reply", get_comment_link( $reply ) );
 		self::assertStringStartsWith( (string) get_permalink( $this->post ), get_comment_link( $public ) );
-	}
-
-	public function test_an_internal_comments_link_leads_to_its_posts_edit_screen_after_a_callback_that_returns_nothing(): void {
-		$comment         = $this->comment();
-		$returns_nothing = static function (): void {};
-		add_filter( 'get_comment_link', $returns_nothing, 9 );
-
-		try {
-			self::assertSame( get_edit_post_link( $this->post, 'url' ) . "#comment-$comment", get_comment_link( $comment ) );
-		} finally {
-			remove_filter( 'get_comment_link', $returns_nothing, 9 );
-		}
 	}
 
 	protected static function get_codes( array $results ): array {

@@ -3,7 +3,7 @@
  * Creates and reads internal comments: comments of their own type, stored under a status of their own that WordPress's queries, counts, feeds and REST API leave out.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @package Tiparna\InternalComments
  */
@@ -70,7 +70,7 @@ function tiparna_ic_is_selected_post_type( ?int $post_id = null ): bool {
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @param   array<string, mixed> $args   Optional. The comment's fields, as wp_insert_comment() takes them unslashed, and its comment_meta. Default is an empty comment on the current post.
  * @param   WP_User|null         $author Optional. The comment's author. Default is the current user.
@@ -119,13 +119,11 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 
 	// A reply under anything but an internal comment of its own post shows in no thread and takes its privacy from that parent, while '' and false mean no parent.
 	$parent    = $data['comment_parent'] ?? 0;
-	$parent_id = in_array( $parent, array( '', false ), true ) ? 0 : filter_var( $parent, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
-	$post_id   = filter_var( $data['comment_post_ID'] ?? 0, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
-	if ( 0 !== $parent_id && ( is_null( $parent_id ) || is_null( $post_id ) || ! Comments::is_valid_parent( $parent_id, $post_id ) ) ) {
+	$parent_id = in_array( $parent, array( '', false ), true ) ? 0 : filter_var( $parent, FILTER_VALIDATE_INT );
+	$post_id   = (int) filter_var( $data['comment_post_ID'] ?? 0, FILTER_VALIDATE_INT );
+	if ( 0 !== $parent_id && ! Comments::is_valid_parent( (int) $parent_id, $post_id ) ) {
 		return new WP_Error( 'tiparna_ic_invalid_parent', __( 'The comment you are replying to is not one of this item\'s internal comments.', 'internal-comments' ) );
 	}
-
-	$data['comment_parent'] = $parent_id;
 
 	$comment_id = wp_insert_comment( wp_slash( $data ) ); // @phpstan-ignore argument.type (The fields pass through public filters, which wp_insert_comment() accepts in any shape.)
 	if ( false === $comment_id ) {
@@ -148,7 +146,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @param   int                  $post_id        The post's id.
  * @param   array<string, mixed> $args           Optional. Further WP_Comment_Query arguments, other than count and fields. Default is the post's internal comments, threaded.
@@ -168,11 +166,9 @@ function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), 
 
 	$comments = array();
 	foreach ( (array) get_comments( $args ) as $comment ) { // @phpstan-ignore argument.type (The caller's arguments are WP_Comment_Query's own.)
-		if ( ! $comment instanceof WP_Comment || ( ! $include_hidden && ! current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) ) ) {
-			continue;
+		if ( $comment instanceof WP_Comment && ( $include_hidden || current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) ) ) {
+			$comments[] = new Tiparna_IC_Comment( ! $include_hidden && 'threaded' === $args['hierarchical'] ? Comments::keep_visible_replies( $comment ) : $comment );
 		}
-
-		$comments[] = new Tiparna_IC_Comment( ! $include_hidden && 'threaded' === $args['hierarchical'] ? Comments::keep_visible_replies( $comment ) : $comment );
 	}
 
 	return $comments;
@@ -184,7 +180,7 @@ function tiparna_ic_get_internal_comments( int $post_id, array $args = array(), 
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @param   int    $post_id        The trashed post's id.
  * @param   string $status         Optional. The status the comments had, or 'any'. Default is 'tiparna_internal', the internal status.
@@ -199,12 +195,8 @@ function tiparna_ic_get_internal_comments_from_trash_meta( int $post_id, string 
 
 	$comments = array();
 	foreach ( is_array( $statuses ) ? $statuses : array() as $comment_id => $comment_status ) {
-		if ( ( 'any' !== $status && ! in_array( $comment_status, $accepted, true ) ) || true !== tiparna_ic_is_internal_comment( $comment_id ) ) {
-			continue;
-		}
-
-		$comment = new Tiparna_IC_Comment( $comment_id );
-		if ( $include_hidden || $comment->can_see() ) {
+		$comment = 'any' === $status || in_array( $comment_status, $accepted, true ) ? tiparna_ic_get_internal_comment( $comment_id ) : null;
+		if ( ! is_null( $comment ) && ( $include_hidden || $comment->can_see() ) ) {
 			$comments[] = $comment;
 		}
 	}

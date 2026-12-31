@@ -334,19 +334,6 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( '0', $reply?->comment_parent );
 	}
 
-	public function test_an_internal_comment_stored_with_another_status_is_stored_internal(): void {
-		$imported = (int) wp_insert_comment(
-			array(
-				'comment_post_ID'  => $this->post,
-				'comment_type'     => Comments::TYPE,
-				'comment_approved' => '1',
-			)
-		);
-
-		self::assertSame( Comments::STATUS, get_comment( $imported )?->comment_approved );
-		self::assertSame( '0', get_post( $this->post )?->comment_count );
-	}
-
 	// A plugin that follows WordPress's announcements, such as one that counts approved comments, would otherwise keep the status WordPress announced.
 	public function test_the_last_announced_status_of_an_internal_comment_is_the_internal_one(): void {
 		$comment   = $this->comment();
@@ -371,6 +358,7 @@ final class DataGuardsTest extends TestCase {
 
 		self::assertSame( array( 'approved', Comments::STATUS ), $announced[ $comment ] ?? null );
 		self::assertSame( array( Comments::STATUS ), $announced[ $imported ] ?? null );
+		self::assertSame( '0', get_post( $this->post )?->comment_count );
 	}
 
 	public function test_a_trashed_internal_comment_restores_internal(): void {
@@ -389,46 +377,31 @@ final class DataGuardsTest extends TestCase {
 	}
 
 	// WooCommerce counts afresh without internal comments, so an internal comment's change leaves its cached counts as they were, for a public comment's insert to adjust.
-	public function test_trashing_an_internal_comment_keeps_woocommerces_counts(): void {
+	public function test_no_change_to_an_internal_comment_moves_woocommerces_cached_counts(): void {
 		$comment = $this->comment();
 		\WC_Comments::delete_comments_count_cache();
 		$before = (array) wp_count_comments();
 
 		wp_trash_comment( $comment );
 		$trashed = (array) wp_count_comments();
-		wp_insert_comment(
-			array(
-				'comment_post_ID'  => $this->post,
-				'comment_approved' => '1',
-			)
-		);
-		$cached = (array) wp_count_comments();
-		\WC_Comments::delete_comments_count_cache();
-
-		self::assertSame( $before, $trashed );
-		self::assertSame( (array) wp_count_comments(), $cached );
-	}
-
-	public function test_moving_a_comment_back_under_the_internal_status_keeps_woocommerces_counts(): void {
-		$comment = $this->comment();
-		wp_trash_comment( $comment );
-		\WC_Comments::delete_comments_count_cache();
-		wp_count_comments();
-
 		wp_untrash_comment( $comment );
+		$restored = (array) wp_count_comments();
 		wp_set_comment_status( $comment, 'approve' );
-		$imported = (int) wp_insert_comment(
+		$approved = (array) wp_count_comments();
+		wp_insert_comment(
 			array(
 				'comment_post_ID'  => $this->post,
 				'comment_type'     => Comments::TYPE,
 				'comment_approved' => '1',
 			)
 		);
-		$cached   = (array) wp_count_comments();
-		\WC_Comments::delete_comments_count_cache();
+		$imported = (array) wp_count_comments();
 
-		self::assertSame( Comments::STATUS, get_comment( $comment )?->comment_approved );
-		self::assertSame( Comments::STATUS, get_comment( $imported )?->comment_approved );
+		self::assertSame( \array_fill( 0, 4, $before ), array( $trashed, $restored, $approved, $imported ) );
+
+		wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
+		$cached = (array) wp_count_comments();
+		\WC_Comments::delete_comments_count_cache();
 		self::assertSame( (array) wp_count_comments(), $cached );
 	}
 

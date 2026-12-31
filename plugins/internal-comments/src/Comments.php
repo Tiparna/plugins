@@ -13,7 +13,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * The status is what keeps them out of WordPress's queries, counts, feeds and REST API, so a comment stored, approved, held, marked spam or restored from the trash under another status is put back under it.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class Comments implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -106,13 +106,13 @@ final class Comments implements ComponentInterface {
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 */
 	#[\Override]
 	public function register_hooks(): void {
 		// Before any other listener reads the reply's thread or privacy.
 		add_action( 'wp_insert_comment', array( $this, 'restore_reply_parent' ), 1 );
-		add_action( 'wp_insert_comment', array( $this, 'keep_inserted_internal' ) );
+		add_action( 'wp_insert_comment', array( $this, 'keep_inserted_internal' ), 10, 2 );
 		// Before wp_new_comment_notify_postauthor(), which wp_set_comment_status() hooks to mail an approved comment to the post's author.
 		add_action( 'wp_set_comment_status', array( $this, 'keep_internal' ), 1 );
 		// After every listener of WordPress's own announcement of the change the plugin undoes.
@@ -149,7 +149,7 @@ final class Comments implements ComponentInterface {
 	 * Returns the comment that an id, a comment or an array holding a comment_ID names, internal or not, or null when there is none.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
 	 *
@@ -160,20 +160,19 @@ final class Comments implements ComponentInterface {
 			$comment = $comment['comment_ID'] ?? null;
 		}
 
-		// WordPress reads an empty id as the comment of the current loop.
-		if ( ! $comment instanceof \WP_Comment && ( ! \is_numeric( $comment ) || (int) $comment <= 0 ) ) {
-			return null;
+		if ( $comment instanceof \WP_Comment ) {
+			return $comment;
 		}
 
-		$comment = get_comment( $comment instanceof \WP_Comment ? $comment : (int) $comment );
-		return $comment instanceof \WP_Comment ? $comment : null;
+		// WordPress reads an empty id as the comment of the current loop.
+		return \is_numeric( $comment ) && 0 < (int) $comment ? get_comment( (int) $comment ) : null;
 	}
 
 	/**
 	 * Returns a post's type, or an order's type where WooCommerce stores the order in its order tables, or null when there is no such post or order.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   int|null $post_id Optional. The post's or order's id. Default is the current post.
 	 *
@@ -181,11 +180,10 @@ final class Comments implements ComponentInterface {
 	 */
 	public static function get_post_type( ?int $post_id = null ): ?string {
 		$post_type = get_post_type( $post_id );
-		$post_id   = $post_id ?? get_the_ID();
 
 		// An order in the order tables has no post, or only a placeholder, so WooCommerce names its type.
-		if ( ( false === $post_type || 'shop_order_placehold' === $post_type ) && \is_int( $post_id ) && $post_id > 0 && \class_exists( OrderUtil::class ) ) {
-			$post_type = OrderUtil::get_order_type( $post_id );
+		if ( ( false === $post_type || 'shop_order_placehold' === $post_type ) && \class_exists( OrderUtil::class ) ) {
+			$post_type = OrderUtil::get_order_type( $post_id ?? (int) get_the_ID() );
 		}
 
 		return \is_string( $post_type ) && '' !== $post_type ? $post_type : null;
@@ -225,7 +223,7 @@ final class Comments implements ComponentInterface {
 	 * Returns the ids of the users who wrote the comments that make an internal comment private, being the comment and those of its ancestors marked private, or null for a comment that is not internal.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   mixed $comment The comment's id, the comment, or an array with its comment_ID.
 	 *
@@ -238,13 +236,12 @@ final class Comments implements ComponentInterface {
 		}
 
 		$owners = array();
-		$node   = $comment;
-		while ( ! \is_null( $node ) ) {
-			if ( self::is_marked_private( (int) $node->comment_ID ) ) {
-				$owners[] = (int) $node->user_id;
+		while ( ! \is_null( $comment ) ) {
+			if ( self::is_marked_private( (int) $comment->comment_ID ) ) {
+				$owners[] = (int) $comment->user_id;
 			}
 
-			$node = self::get_comment( $node->comment_parent );
+			$comment = self::get_comment( $comment->comment_parent );
 		}
 
 		return $owners;
@@ -254,20 +251,17 @@ final class Comments implements ComponentInterface {
 	 * Returns a copy of a comment read in a thread whose replies, at every depth, are only those the current user can see.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   \WP_Comment $comment The comment, its replies filled by a threaded query.
 	 *
 	 * @return  \WP_Comment
 	 */
 	public static function keep_visible_replies( \WP_Comment $comment ): \WP_Comment {
-		$fields = $comment->to_array();
-		unset( $fields['children'], $fields['populated_children'], $fields['post_fields'] );
-
-		$thread = new \WP_Comment( (object) $fields );
+		$thread = new \WP_Comment( (object) \get_object_vars( $comment ) );
 		$thread->populated_children( true );
 		foreach ( $comment->get_children() as $reply ) {
-			if ( $reply instanceof \WP_Comment && current_user_can( Permissions::SEE_COMMENT, (int) $reply->comment_ID ) ) {
+			if ( current_user_can( Permissions::SEE_COMMENT, (int) $reply->comment_ID ) ) {
 				$thread->add_child( self::keep_visible_replies( $reply ) );
 			}
 		}
@@ -336,35 +330,50 @@ final class Comments implements ComponentInterface {
 	// region HOOKS
 
 	/**
-	 * Puts an internal comment whose status WordPress changed back under the internal status, before WordPress announces the change.
+	 * Puts an internal comment under a status that would show it back under the internal status.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @param   int|string $comment_id The comment's id.
 	 *
 	 * @return  void
 	 */
 	public function keep_internal( int|string $comment_id ): void {
-		$this->put_back( $comment_id );
+		global $wpdb;
+
+		$comment = self::get_comment( $comment_id );
+		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type || \in_array( $comment->comment_approved, array( self::STATUS, 'trash', 'post-trashed' ), true ) ) {
+			return;
+		}
+
+		$moved = $wpdb->update( $wpdb->comments, array( 'comment_approved' => self::STATUS ), array( 'comment_ID' => (int) $comment->comment_ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_set_comment_status() refuses a status of its own, and the cache is cleaned below.
+		if ( false === $moved ) {
+			// WordPress has already approved the comment it is about to mail the post's author about.
+			remove_action( 'wp_set_comment_status', 'wp_new_comment_notify_postauthor' );
+			return;
+		}
+
+		clean_comment_cache( (int) $comment->comment_ID );
+		wp_update_comment_count( (int) $comment->comment_post_ID );
 	}
 
 	/**
-	 * Puts an internal comment stored under another status that would show it, such as one an import stores approved, back under the internal status, announces the move as a status change, since WordPress announces none for a new comment, and then announces the comment itself.
+	 * Puts a new internal comment stored under another status, as an import stores one approved, back under the internal status, and announces it.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
-	 * @param   int|string $comment_id The comment's id.
+	 * @param   int|string  $comment_id The comment's id.
+	 * @param   \WP_Comment $inserted   The comment as it was stored.
 	 *
 	 * @return  void
 	 */
-	public function keep_inserted_internal( int|string $comment_id ): void {
-		$replaced = $this->put_back( $comment_id );
-		$stored   = self::get_comment( $comment_id );
-		if ( ! \is_null( $replaced ) && ! \is_null( $stored ) ) {
-			wp_transition_comment_status( self::STATUS, $replaced, $stored );
-		}
+	public function keep_inserted_internal( int|string $comment_id, \WP_Comment $inserted ): void {
+		$this->keep_internal( $comment_id );
+		$this->announce_kept_internal( $inserted->comment_approved, '', $inserted ); // WordPress announces no status for a new comment.
 
 		$comment = tiparna_ic_get_internal_comment( $comment_id );
 		if ( \is_null( $comment ) ) {
@@ -460,9 +469,9 @@ final class Comments implements ComponentInterface {
 	 * Returns an internal comment's link to its place in the meta box on its post's or order's edit screen, since the front end never shows it.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
-	 * @param   mixed       $link    The comment's link, which an earlier callback that returns nothing leaves null.
+	 * @param   mixed       $link    The comment's link.
 	 * @param   \WP_Comment $comment The comment.
 	 *
 	 * @return  mixed
@@ -473,9 +482,9 @@ final class Comments implements ComponentInterface {
 		}
 
 		$post_id = (int) $comment->comment_post_ID;
-		$edit    = self::is_order( $post_id ) ? OrderUtil::get_order_admin_edit_url( $post_id ) : get_edit_post_link( $post_id, 'url' );
+		$edit    = self::is_order( $post_id ) ? OrderUtil::get_order_admin_edit_url( $post_id ) : (string) get_edit_post_link( $post_id, 'url' );
 
-		return \is_string( $edit ) && '' !== $edit ? $edit . '#' . ( 0 === (int) $comment->comment_parent ? 'comment-' : 'reply-' ) . $comment->comment_ID : $link;
+		return '' === $edit ? $link : $edit . ( 0 === (int) $comment->comment_parent ? '#comment-' : '#reply-' ) . $comment->comment_ID;
 	}
 
 	/**
@@ -603,7 +612,7 @@ final class Comments implements ComponentInterface {
 	 * Puts a restored post's internal comments back under the internal status, which WordPress restores from what it recorded at trashing, approved for a post v1 trashed.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   int $post_id The restored post's id.
 	 *
@@ -618,8 +627,8 @@ final class Comments implements ComponentInterface {
 				'fields'  => 'ids',
 			)
 		);
-		foreach ( \is_array( $comments ) ? $comments : array() as $comment_id ) {
-			$this->put_back( $comment_id );
+		foreach ( $comments as $comment_id ) {
+			$this->keep_internal( $comment_id );
 		}
 	}
 
@@ -629,27 +638,26 @@ final class Comments implements ComponentInterface {
 	 * The reply keeps its parent only on the parent's own post. The REST API stores that parent, while wp_new_comment() drops one stored under the internal status, so the reply's meta also carries it to restore_reply_parent().
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   mixed $data The new comment's fields, or the error an earlier callback of the REST API's filter returned.
 	 *
 	 * @return  mixed
 	 */
 	public function keep_reply_internal( mixed $data ): mixed {
-		$parent_id = \is_array( $data ) ? (int) \filter_var( $data['comment_parent'] ?? 0, \FILTER_VALIDATE_INT ) : 0;
-		if ( ! \is_array( $data ) || true !== tiparna_ic_is_internal_comment( $parent_id ) ) {
+		if ( ! \is_array( $data ) || true !== tiparna_ic_is_internal_comment( $data['comment_parent'] ?? null ) ) {
 			return $data;
 		}
 
+		$parent_id = (int) \filter_var( $data['comment_parent'], \FILTER_VALIDATE_INT );
 		$post_id   = (int) \filter_var( $data['comment_post_ID'] ?? 0, \FILTER_VALIDATE_INT );
 		$parent_id = self::is_valid_parent( $parent_id, $post_id ) ? $parent_id : 0;
-
-		$meta = \is_array( $data['comment_meta'] ?? null ) ? $data['comment_meta'] : array();
+		$meta      = \is_array( $data['comment_meta'] ?? null ) ? $data['comment_meta'] : array();
 
 		return array(
 			'comment_type'   => self::TYPE,
 			'comment_parent' => $parent_id,
-			'comment_meta'   => ( 0 === $parent_id ? array() : array( self::META_REPLY_PARENT => $parent_id ) ) + $meta,
+			'comment_meta'   => array( self::META_REPLY_PARENT => $parent_id ) + $meta,
 		) + $data;
 	}
 
@@ -657,7 +665,7 @@ final class Comments implements ComponentInterface {
 	 * Puts back the parent that wp_new_comment() dropped from a reply to an internal comment, so the reply shows in its thread and is private where the thread is.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
@@ -668,8 +676,8 @@ final class Comments implements ComponentInterface {
 	public function restore_reply_parent( int|string $comment_id ): void {
 		global $wpdb;
 
-		$parent_id = true === tiparna_ic_is_internal_comment( $comment_id ) ? (int) \filter_var( get_comment_meta( (int) $comment_id, self::META_REPLY_PARENT, true ), \FILTER_VALIDATE_INT ) : 0;
-		if ( 0 === $parent_id ) {
+		$parent_id = get_comment_meta( (int) $comment_id, self::META_REPLY_PARENT, true );
+		if ( '' === $parent_id ) {
 			return;
 		}
 
@@ -682,7 +690,7 @@ final class Comments implements ComponentInterface {
 	 * Keeps every field of an internal comment but its content as stored, and records the content it replaces.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   array<string, mixed>|\WP_Error $data    The comment's fields to store, unslashed.
 	 * @param   array<string, mixed>           $comment The comment's stored fields, slashed.
@@ -690,56 +698,51 @@ final class Comments implements ComponentInterface {
 	 * @return  array<string, mixed>|\WP_Error
 	 */
 	public function filter_update_data( array|\WP_Error $data, array $comment ): array|\WP_Error {
-		if ( is_wp_error( $data ) || self::TYPE !== ( $comment['comment_type'] ?? null ) ) {
+		if ( is_wp_error( $data ) || self::TYPE !== $comment['comment_type'] ) {
 			return $data;
 		}
 
-		$comment_id = (int) \filter_var( $comment['comment_ID'] ?? 0, \FILTER_VALIDATE_INT );
-		$previous   = wp_unslash( $comment['comment_content'] ?? '' );
-		if ( ( $data['comment_content'] ?? '' ) !== $previous ) {
-			$change_id = wp_generate_uuid4();
-			add_comment_meta( $comment_id, self::META_CHANGE_ID, wp_slash( $change_id ) );
-			add_comment_meta( $comment_id, self::META_PREVIOUS_CONTENT . $change_id, wp_slash( $previous ) );
+		$stored  = \array_map( 'wp_unslash', $comment );
+		$content = $data['comment_content'] ?? $stored['comment_content'];
+		if ( $content !== $stored['comment_content'] ) {
+			$comment_id = (int) \filter_var( $stored['comment_ID'], \FILTER_VALIDATE_INT );
+			$change_id  = wp_generate_uuid4();
+			add_comment_meta( $comment_id, self::META_CHANGE_ID, $change_id );
+			add_comment_meta( $comment_id, self::META_PREVIOUS_CONTENT . $change_id, $comment['comment_content'] ); // Still slashed, as WordPress takes a meta value.
 			add_comment_meta( $comment_id, self::META_CHANGED_BY . $change_id, get_current_user_id() );
 			add_comment_meta( $comment_id, self::META_CHANGED_TIME . $change_id, \time() );
 		}
 
-		return array( 'comment_content' => $data['comment_content'] ?? $previous ) + \array_map( 'wp_unslash', $comment );
+		return array( 'comment_content' => $content ) + $stored;
 	}
 
 	/**
 	 * Marks the replies of an internal comment marked private as private themselves before WordPress deletes it, as WordPress then hands them to its parent, which would drop the privacy they took from it.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   int|string $comment_id The id of the comment WordPress deletes.
 	 *
 	 * @return  void
 	 */
 	public function keep_replies_private( int|string $comment_id ): void {
-		if ( true !== tiparna_ic_is_internal_comment( $comment_id ) || ! self::is_marked_private( (int) $comment_id ) ) {
+		if ( ! self::is_marked_private( (int) $comment_id ) ) {
 			return;
 		}
 
-		$replies = self::get_reply_ids( (int) $comment_id, 'any' );
-
-		// The plugin carries the privacy over, whoever deletes the comment.
-		remove_filter( 'update_comment_metadata', array( $this, 'guard_privacy' ) );
-		try {
-			foreach ( $replies as $reply ) {
-				update_comment_meta( $reply, self::META_PRIVATE, 'yes' );
-			}
-		} finally {
-			add_filter( 'update_comment_metadata', array( $this, 'guard_privacy' ), 10, 4 );
+		foreach ( self::get_reply_ids( (int) $comment_id, 'any' ) as $reply ) {
+			update_comment_meta( $reply, self::META_PRIVATE, 'yes' );
 		}
 	}
 
 	/**
-	 * Refuses a change to whether an internal comment is private by a signed-in user other than its author, turning one private by a signed-in user who may not mark comments private, and turning one private once anyone has replied to it.
+	 * Refuses a signed-in user a change to whether an internal comment is private, unless they wrote it.
+	 *
+	 * A comment turns private only before anyone replies to it, and only by an author who may mark comments private.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   mixed  $check      Null to let the change proceed, or the result that replaces it.
 	 * @param   int    $comment_id The comment's id.
@@ -749,22 +752,24 @@ final class Comments implements ComponentInterface {
 	 * @return  mixed
 	 */
 	public function guard_privacy( mixed $check, int $comment_id, string $meta_key, mixed $meta_value = null ): mixed {
-		if ( self::META_PRIVATE !== $meta_key ) {
+		// While WordPress deletes a private comment, keep_replies_private() marks its replies, whoever deletes it.
+		if ( self::META_PRIVATE !== $meta_key || doing_action( 'delete_comment' ) ) {
 			return $check;
 		}
 
 		// A comment turns private only before anyone replies, since a reply's author would otherwise own the private thread once the comment above is deleted.
-		$turns_private = true === \filter_var( $meta_value, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) && ! self::is_marked_private( $comment_id );
+		$turns_private = \filter_var( $meta_value, \FILTER_VALIDATE_BOOL ) && ! self::is_marked_private( $comment_id );
 		if ( $turns_private && self::has_replies( $comment_id ) ) {
 			return false;
 		}
 
-		if ( 0 === get_current_user_id() ) {
+		$user_id = get_current_user_id();
+		if ( 0 === $user_id ) {
 			return $check;
 		}
 
-		$comment = self::get_comment( $comment_id );
-		return ( ! \is_null( $comment ) && get_current_user_id() !== (int) $comment->user_id ) || ( $turns_private && ! self::can_mark_private() ) ? false : $check;
+		$is_author = (int) self::get_comment( $comment_id )?->user_id === $user_id;
+		return $is_author && ( ! $turns_private || self::can_mark_private() ) ? $check : false;
 	}
 
 	// endregion
@@ -772,51 +777,18 @@ final class Comments implements ComponentInterface {
 	// region HELPERS
 
 	/**
-	 * Puts an internal comment stored under a status that would show it back under the internal status, and returns the status it replaced, or null where it moved nothing or its write failed.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @global  \wpdb $wpdb The WordPress database connection.
-	 *
-	 * @param   int|string $comment_id The comment's id.
-	 *
-	 * @return  string|null
-	 */
-	protected function put_back( int|string $comment_id ): ?string {
-		global $wpdb;
-
-		$comment = self::get_comment( $comment_id );
-		if ( \is_null( $comment ) || self::TYPE !== $comment->comment_type || \in_array( $comment->comment_approved, array( self::STATUS, 'trash', 'post-trashed' ), true ) ) {
-			return null;
-		}
-
-		$moved = $wpdb->update( $wpdb->comments, array( 'comment_approved' => self::STATUS ), array( 'comment_ID' => (int) $comment->comment_ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- wp_set_comment_status() refuses a status of its own, and the cache is cleaned below.
-		if ( false === $moved ) {
-			// WordPress has already approved the comment it is about to mail the post's author about.
-			remove_action( 'wp_set_comment_status', 'wp_new_comment_notify_postauthor' );
-			return null;
-		}
-
-		clean_comment_cache( (int) $comment->comment_ID );
-		wp_update_comment_count( (int) $comment->comment_post_ID );
-
-		return $comment->comment_approved;
-	}
-
-	/**
 	 * Returns the ids of the internal replies to a comment under a status, or under any status.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   int    $comment_id The comment's id.
 	 * @param   string $status     The replies' status, or 'any'.
 	 *
-	 * @return  list<int>
+	 * @return  array<int>
 	 */
 	protected static function get_reply_ids( int $comment_id, string $status ): array {
-		$replies = get_comments(
+		return get_comments(
 			array(
 				'parent' => $comment_id,
 				'type'   => self::TYPE,
@@ -824,7 +796,6 @@ final class Comments implements ComponentInterface {
 				'fields' => 'ids',
 			)
 		);
-		return \is_array( $replies ) ? \array_map( 'intval', \array_values( $replies ) ) : array();
 	}
 
 	// endregion
