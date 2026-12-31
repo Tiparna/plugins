@@ -12,7 +12,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Each also needs access to edit the comment's post, and for a private comment, to be one of the users who made it private or to hold the private capability.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class Permissions implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -74,7 +74,7 @@ final class Permissions implements ComponentInterface {
 	 * Returns the primitive capabilities a user needs to see, edit or trash an internal comment.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   list<string> $caps    The primitive capabilities the user needs.
 	 * @param   string       $cap     The capability checked.
@@ -108,7 +108,7 @@ final class Permissions implements ComponentInterface {
 		$caps      = match ( $cap ) {
 			self::SEE_COMMENT  => $is_author ? array() : array( Capabilities::SEE ),
 			self::EDIT_COMMENT => $is_author ? array( Capabilities::EDIT ) : array( Capabilities::EDIT_OTHERS, Capabilities::SEE ),
-			default            => array( $is_author ? Capabilities::TRASH : Capabilities::TRASH_OTHERS ),
+			default            => $is_author ? array( Capabilities::TRASH ) : array( Capabilities::TRASH_OTHERS, Capabilities::SEE ),
 		};
 		if ( array() !== $owners && ! $is_author && ! \in_array( $user_id, $owners, true ) ) {
 			$caps[] = Capabilities::SEE_PRIVATE;

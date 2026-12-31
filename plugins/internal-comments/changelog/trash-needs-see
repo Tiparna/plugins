@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Trashing another user's internal comment also needs the capability to see it, as editing it does. WordPress's REST API answers a deletion with the comment's text, which a role allowed to trash comments but not to see them could read that way.

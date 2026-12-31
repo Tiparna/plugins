@@ -4,6 +4,7 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
 use Tiparna\InternalComments\Comments;
@@ -148,18 +149,26 @@ final class PermissionsTest extends TestCase {
 	}
 
 	// The edit form starts from the comment's stored text, so editing someone else's comment needs seeing it.
-	public function test_editing_another_users_comment_needs_seeing_it(): void {
+	public static function changes_to_another_users_comment(): array {
+		return array(
+			'edit'  => array( Capabilities::EDIT_OTHERS, 'edit_tiparna_internal_comment' ),
+			'trash' => array( Capabilities::TRASH_OTHERS, 'trash_tiparna_internal_comment' ),
+		);
+	}
+
+	#[DataProvider( 'changes_to_another_users_comment' )]
+	public function test_changing_another_users_comment_needs_seeing_it( string $capability, string $change ): void {
 		$comment = $this->comment( $this->post( 'administrator' ), 'administrator' );
-		get_role( 'editor' )?->add_cap( Capabilities::EDIT_OTHERS );
+		get_role( 'editor' )?->add_cap( $capability );
 		get_role( 'editor' )?->remove_cap( Capabilities::SEE );
 
 		try {
-			$without = user_can( self::$users['editor'], 'edit_tiparna_internal_comment', $comment );
+			$without = user_can( self::$users['editor'], $change, $comment );
 			get_role( 'editor' )?->add_cap( Capabilities::SEE );
-			$with = user_can( self::$users['editor'], 'edit_tiparna_internal_comment', $comment );
+			$with = user_can( self::$users['editor'], $change, $comment );
 		} finally {
 			get_role( 'editor' )?->add_cap( Capabilities::SEE );
-			get_role( 'editor' )?->remove_cap( Capabilities::EDIT_OTHERS );
+			get_role( 'editor' )?->remove_cap( $capability );
 		}
 
 		self::assertFalse( $without );
