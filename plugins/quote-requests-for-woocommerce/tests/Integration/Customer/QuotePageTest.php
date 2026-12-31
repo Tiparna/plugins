@@ -238,6 +238,7 @@ final class QuotePageTest extends TestCase {
 
 	// The editor's preview renders the block in wp-admin, where WooCommerce loads neither a session nor its notices.
 	public function test_the_block_shows_the_form_in_wp_admin(): void {
+		delete_transient( '_wc_activation_redirect' ); // For 30 seconds after its activation, WooCommerce sends the first request in wp-admin to its setup.
 		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ) ) );', '--context=admin' );
 
 		self::assertSame( '[true,false,true]', $request['last'], $request['output'] );
