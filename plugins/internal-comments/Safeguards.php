@@ -164,14 +164,16 @@ final class Safeguards {
 			}
 		);
 
-		// Core's REST listing lets a user who moderates comments name any type and status, so internal comments reach REST only through the plugin's own routes.
-		add_filter(
-			'rest_comment_query',
-			static function ( array $args ): array {
-				$args['type__not_in'] = self::exclude_internal_type( $args['type__not_in'] ?? array() );
-				return $args;
-			}
-		);
+		// Core's REST listing and WooCommerce's Reviews screen let a user who moderates comments name any type and status, so internal comments reach REST only through the plugin's own routes, and never that screen.
+		foreach ( array( 'rest_comment_query', 'woocommerce_product_reviews_list_table_prepare_items_args' ) as $listing ) {
+			add_filter(
+				$listing,
+				static function ( array $args ): array {
+					$args['type__not_in'] = self::exclude_internal_type( $args['type__not_in'] ?? array() );
+					return $args;
+				}
+			);
+		}
 
 		// XML-RPC's wp.getComments lists the comments of any status a user who moderates comments names and takes no type, so a query that names the type is the plugin's own.
 		add_action(

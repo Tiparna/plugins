@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+WooCommerce's Reviews screen lists no internal comment, where a changed address showed those in the trash, private ones included, to users who moderate comments.

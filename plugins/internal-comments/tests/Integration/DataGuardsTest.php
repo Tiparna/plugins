@@ -2,6 +2,7 @@
 
 namespace Tiparna\InternalComments\Tests\Integration;
 
+use Automattic\WooCommerce\Internal\Admin\ProductReviews\ReviewsListTable;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -574,6 +575,45 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( 201, $response->get_status() );
 
 		return (int) $response->get_data()['id'];
+	}
+
+	// WooCommerce's Reviews screen lists the comments of whatever type and status its URL names, and prints their text to every user who moderates comments.
+	public function test_woocommerces_reviews_screen_lists_no_internal_comment(): void {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
+		require_once ABSPATH . 'wp-admin/includes/screen.php';
+		require_once ABSPATH . 'wp-admin/includes/template.php';
+
+		wp_update_post(
+			array(
+				'ID'        => $this->post,
+				'post_type' => 'product',
+			)
+		);
+		$internal = $this->comment();
+		$review   = (int) wp_insert_comment(
+			array(
+				'comment_post_ID' => $this->post,
+				'comment_type'    => 'review',
+			)
+		);
+		wp_trash_comment( $internal );
+		wp_trash_comment( $review );
+
+		$list = static function ( string $type ): array {
+			$_REQUEST['review_type']    = $type;
+			$_REQUEST['comment_status'] = 'trash';
+			try {
+				$table = new ReviewsListTable( array( 'screen' => 'product_page_product-reviews' ) );
+				$table->prepare_items();
+				return \array_map( 'intval', wp_list_pluck( $table->items, 'comment_ID' ) );
+			} finally {
+				unset( $_REQUEST['review_type'], $_REQUEST['comment_status'], $GLOBALS['comment_type'], $GLOBALS['comment_status'] );
+			}
+		};
+
+		self::assertSame( array(), $list( Comments::TYPE ) );
+		self::assertSame( array( $review ), $list( 'review' ) );
 	}
 
 	protected function comment( string $content = 'Internal', array $meta = array() ): int {
