@@ -21,18 +21,23 @@ final class TemplatesTest extends TestCase {
 
 	#[Before]
 	protected function use_a_theme_of_its_own(): void {
-		$this->theme = get_temp_dir() . 'tiparna-qrwc-theme';
-		wp_mkdir_p( "$this->theme/woocommerce/quote-requests" );
+		$this->theme = get_temp_dir() . wp_unique_id( 'tiparna-qrwc-theme-' );
 		add_filter( 'stylesheet_directory', array( $this, 'get_theme' ) );
-		wp_cache_flush(); // WooCommerce remembers where it found a template.
+		$this->forget_templates();
 	}
 
 	#[After]
 	protected function remove_the_theme(): void {
 		remove_filter( 'stylesheet_directory', array( $this, 'get_theme' ) );
-		foreach ( \glob( "$this->theme/woocommerce/quote-requests/*.php" ) ?: array() as $file ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- glob() answers false on an error.
-			\unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- The row's own file.
-		}
+		$this->forget_templates();
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		WP_Filesystem();
+		$GLOBALS['wp_filesystem']->delete( $this->theme, true );
+	}
+
+	// WordPress keeps the theme's directory and WooCommerce the place of each template.
+	protected function forget_templates(): void {
+		wp_set_template_globals();
 		wp_cache_flush();
 	}
 

@@ -24,10 +24,8 @@ final class PersonalDataTest extends TestCase {
 		$user  = $this->create_user( 'grace', 'customer' );
 		$guest = $this->create_offer( 0, 'quote-request' );
 		$own   = $this->create_offer( $user, 'quote-expired' );
-		foreach ( array( $guest, $own ) as $quote ) {
-			$quote->set_billing_email( 'grace@example.org' );
-			$quote->save();
-		}
+		$guest->set_billing_email( 'grace@example.org' ); // The account's own quote names another address.
+		$guest->save();
 		$this->create_offer();
 		$this->create_order( array( 'customer_id' => $user ) );
 
@@ -49,6 +47,10 @@ final class PersonalDataTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		update_option( 'woocommerce_erasure_request_removes_order_data', 'yes' );
 		$quote = $this->create_offer( 0, 'quote-rejected' );
+		$user  = $this->create_user( 'grace', 'customer' );
+		$own   = $this->create_offer( $user );
+		$own->set_billing_email( 'hopper@example.com' );
+		$own->save();
 		$other = $this->create_offer();
 		$other->set_billing_email( 'mallory@example.com' );
 		$other->save();
@@ -60,6 +62,11 @@ final class PersonalDataTest extends TestCase {
 		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
 		self::assertSame( array( '[deleted]', 'deleted@site.invalid', '', 'quote-rejected', '333.33' ), array( $quote?->get_billing_first_name(), $quote?->get_billing_email(), $quote?->get_conditions(), $quote?->get_status(), $quote?->get_total() ) );
 		self::assertNotSame( 'Please call first.', $quote->get_customer_note() );
+
+		self::assertSame( $user, tiparna_qrwc_get_quote( $own->get_id() )?->get_customer_id() );
+		self::assertTrue( $this->use_tool( 'eraser', 'grace@example.org' )['items_removed'] );
+		wp_cache_flush();
+		self::assertSame( array( 0, '[deleted]', '' ), array( tiparna_qrwc_get_quote( $own->get_id() )?->get_customer_id(), tiparna_qrwc_get_quote( $own->get_id() )?->get_billing_first_name(), tiparna_qrwc_get_quote( $own->get_id() )?->get_conditions() ) );
 		self::assertSame( array( 'Grace', "Half in advance.\nThe rest on delivery." ), array( tiparna_qrwc_get_quote( $other->get_id() )?->get_billing_first_name(), tiparna_qrwc_get_quote( $other->get_id() )?->get_conditions() ) );
 	}
 
@@ -82,8 +89,9 @@ final class PersonalDataTest extends TestCase {
 
 	public function test_quotes_stay_whole_where_the_shop_keeps_the_data_of_orders(): void {
 		update_option( 'woocommerce_erasure_request_removes_order_data', 'no' );
-		for ( $i = 0; $i < 12; $i++ ) {
-			$quote = $this->create_quote();
+		$quote = $this->create_offer();
+		for ( $i = 0; $i < 11; $i++ ) {
+			$this->create_quote();
 		}
 
 		$page   = 1;
@@ -94,7 +102,8 @@ final class PersonalDataTest extends TestCase {
 
 		self::assertLessThan( 5, $page );
 		self::assertSame( array( false, true ), array( $result['items_removed'], $result['items_retained'] ) );
-		self::assertSame( 'grace@example.com', tiparna_qrwc_get_quote( $quote->get_id() )?->get_billing_email() );
+		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+		self::assertSame( array( 'grace@example.com', 'Please call first.', "Half in advance.\nThe rest on delivery." ), array( $quote?->get_billing_email(), $quote?->get_customer_note(), $quote?->get_conditions() ) );
 	}
 
 	public function test_an_empty_address_names_no_customer(): void {

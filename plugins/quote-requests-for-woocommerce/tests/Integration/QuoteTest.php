@@ -338,12 +338,28 @@ final class QuoteTest extends TestCase {
 	}
 
 	public static function parts_of_an_offer(): array {
-		$item = static fn ( \Closure $change ): \Closure => static fn ( \Tiparna_QRWC_Quote $quote ): array => \array_map( $change, $quote->get_items() );
+		$item = static fn ( \Closure $change, string $type = 'line_item' ): \Closure => static fn ( \Tiparna_QRWC_Quote $quote ): array => \array_map( $change, $quote->get_items( $type ) );
 
 		return array(
 			'quantity'          => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_quantity( 2 ) ), true ),
 			'line-total'        => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_total( '250.24' ) ), true ),
-			'line-tax'          => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_taxes( array( 'total' => array( 7 => '47.56' ) ) ) ), true ),
+			'line-tax'          => array(
+				$item(
+					static fn ( \WC_Order_Item_Product $item ) => $item->set_taxes(
+						array(
+							'subtotal' => array( 7 => '57.29' ),
+							'total'    => array( 7 => '47.56' ),
+						)
+					)
+				),
+				true,
+			),
+			'line-name'         => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_name( 'Motor' ) ), true ),
+			'line-subtotal'     => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_subtotal( '301.6' ) ), true ),
+			'line-product'      => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_props( array( 'product_id' => 0 ) ) ), true ),
+			'fee'               => array( $item( static fn ( \WC_Order_Item_Fee $item ) => $item->set_total( '21' ), 'fee' ), true ),
+			'shipping-method'   => array( $item( static fn ( \WC_Order_Item_Shipping $item ) => $item->set_method_title( 'Pick-up' ), 'shipping' ), true ),
+			'coupon'            => array( $item( static fn ( \WC_Order_Item_Coupon $item ) => $item->set_code( 'summer' ), 'coupon' ), true ),
 			'line-meta'         => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->update_meta_data( 'Colour', 'Red' ) ), true ),
 			'new-line'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->add_item( new \WC_Order_Item_Fee() ), true ),
 			'removed-line'      => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->remove_order_items( 'shipping' ), true ),

@@ -53,6 +53,10 @@ final class OrderPaymentTest extends TestCase {
 		self::assertStringNotContainsString( 'in stock', self::text( $page->body ) );
 		self::assertNotNull( $page->querySelector( '#order_review' ) );
 		self::assertStringContainsString( '333.33', self::text( $page->querySelector( '#order_review' ) ) );
+
+		wc_get_order( $order->get_id() )->payment_complete();
+		self::assertTrue( wc_get_order( $order->get_id() )->is_paid() );
+		self::assertSame( $stock - 3, wc_get_product( $this->products[0] )->get_stock_quantity() );
 	}
 
 	protected function open_pay_page( \WC_Order $order ): \Dom\HTMLDocument {

@@ -21,7 +21,7 @@ final class MigrationsTest extends TestCase {
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'woocommerce_queue_flush_rewrite_rules', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
 
 	// The options the copy of v1's settings writes, beside the uninstall consent.
 	protected const array COPIED = array(
@@ -34,6 +34,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_validity_days',
 		'tiparna_qrwc_linked_orders_link_quotes',
 		'tiparna_qrwc_linked_orders_quotes_as_children',
+		'tiparna_qrwc_require_decline_reason',
 		'tiparna_qrwc_price_disclaimer',
 		'tiparna_qrwc_request_button_text',
 		'tiparna_qrwc_removed_from_list_message',
@@ -77,6 +78,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_validity_days'                    => '0',
 		'tiparna_qrwc_linked_orders_link_quotes'        => 'no',
 		'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
+		'tiparna_qrwc_require_decline_reason'           => 'no',
 		'tiparna_qrwc_delete_data'                      => 'no',
 	);
 
@@ -101,6 +103,7 @@ final class MigrationsTest extends TestCase {
 				'tiparna_qrwc_validity_days'             => '14',
 				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
 				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
+				'tiparna_qrwc_require_decline_reason'    => 'no',
 			),
 			\array_diff_key( $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ), array( 'tiparna_qrwc_tracking_page' => null ) )
 		);
@@ -109,8 +112,11 @@ final class MigrationsTest extends TestCase {
 
 	public function test_a_shop_gets_one_page_for_its_quotes_and_keeps_the_one_it_has(): void {
 		$create = Migrations::get_steps()[ \count( Migrations::get_steps() ) - 1 ];
-		$before = (int) get_option( 'tiparna_qrwc_tracking_page' );
-		self::assertSame( array( 'publish', '<!-- wp:tiparna-quote-requests/quote /-->' ), array( get_post_status( $before ), get_post_field( 'post_content', $before ) ) );
+		delete_option( 'tiparna_qrwc_tracking_page' );
+		update_option( 'woocommerce_queue_flush_rewrite_rules', 'no' );
+		$create();
+		$made = (int) get_option( 'tiparna_qrwc_tracking_page' );
+		self::assertSame( array( 'publish', '<!-- wp:tiparna-quote-requests/quote /-->', 'yes' ), array( get_post_status( $made ), get_post_field( 'post_content', $made ), get_option( 'woocommerce_queue_flush_rewrite_rules' ) ) );
 
 		// v1's page holds the old shortcode, which still works.
 		$old = wp_insert_post(
@@ -131,8 +137,7 @@ final class MigrationsTest extends TestCase {
 
 			delete_option( 'tiparna_qrwc_tracking_page' );
 			$create();
-			self::assertSame( array( $before, $count ), array( (int) get_option( 'tiparna_qrwc_tracking_page' ), $pages() ) );
-			self::assertSame( 'yes', get_option( 'woocommerce_queue_flush_rewrite_rules' ) );
+			self::assertSame( array( $made, $count ), array( (int) get_option( 'tiparna_qrwc_tracking_page' ), $pages() ) );
 		} finally {
 			wp_delete_post( $old, true );
 		}

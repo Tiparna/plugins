@@ -78,7 +78,7 @@ final class QuotePageTest extends TestCase {
 			self::assertSame( $sees_offer, \str_contains( $text, $part ), $part );
 		}
 
-		foreach ( array( 'Arlington', 'Please call first.', 'We found the part.' ) as $part ) {
+		foreach ( array( 'Hopper', 'Main Street', 'Aiken', 'Side Street', 'grace@example.com', 'Please call first.', 'We found the part.' ) as $part ) {
 			self::assertSame( $sees_person, \str_contains( $text, $part ), $part );
 		}
 
@@ -193,6 +193,9 @@ final class QuotePageTest extends TestCase {
 		self::assertStringContainsString( self::NOT_FOUND, $expected );
 		self::assertSame( \str_replace( (string) $quote->get_id(), (string) $order->get_id(), $expected ), self::text( $this->visit_with_key_of( $order )->querySelector( '.tiparna-quote-requests' ) ) );
 		self::assertSame( $expected, self::text( $this->visit( array( 'quote_id' => 999999999 ) + $wrong )->querySelector( '.tiparna-quote-requests' ) ) );
+		foreach ( array( $this->create_offer( 0, 'quote-request' ), $this->create_offer( 0, 'quote-cancelled' ) ) as $draft ) {
+			self::assertSame( $expected, self::text( $this->visit_with_key( $draft )->querySelector( '.tiparna-quote-requests' ) ) );
+		}
 	}
 
 	// v1 sent links with the quote's number and the customer's address, which show nothing by themselves.

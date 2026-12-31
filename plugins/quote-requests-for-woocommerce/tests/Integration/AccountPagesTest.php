@@ -140,15 +140,20 @@ final class AccountPagesTest extends TestCase {
 	}
 
 	public function test_the_pages_have_titles(): void {
-		$quote = $this->create_offer();
+		$owner = $this->create_user( 'grace', 'customer' );
+		$quote = $this->create_offer( $owner );
+		$guest = $this->create_offer();
+		wp_set_current_user( $owner );
 
 		self::assertSame( 'Quotes', WC()->query->get_endpoint_title( 'quotes' ) );
 		$GLOBALS['wp']->query_vars['quotes'] = '2';
 		self::assertSame( 'Quotes (page 2)', WC()->query->get_endpoint_title( 'quotes' ) );
 		$GLOBALS['wp']->query_vars['view-quote'] = (string) $quote->get_id();
 		self::assertSame( "Quote #{$quote->get_id()}", WC()->query->get_endpoint_title( 'view-quote' ) );
-		$GLOBALS['wp']->query_vars['view-quote'] = '999999999';
-		self::assertSame( 'Quote', WC()->query->get_endpoint_title( 'view-quote' ) );
+		foreach ( array( (string) $guest->get_id(), '999999999' ) as $id ) {
+			$GLOBALS['wp']->query_vars['view-quote'] = $id;
+			self::assertSame( 'Quote', WC()->query->get_endpoint_title( 'view-quote' ) );
+		}
 	}
 
 	public function test_other_code_adds_a_column_and_an_action(): void {

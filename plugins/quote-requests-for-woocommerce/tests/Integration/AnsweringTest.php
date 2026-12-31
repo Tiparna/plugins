@@ -49,8 +49,10 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( 'shop_order', 'pending', 'quote', 1 ), array( $order->get_type(), $order->get_status(), $order->get_created_via(), $order->get_customer_id() ) );
 		self::assertSame( $amounts, self::get_amounts( $order ) );
 		self::assertSame( array( 'JPY', '333.33', '49.45', '51.25' ), array( $order->get_currency(), $order->get_total(), $order->get_total_tax(), $order->get_discount_total() ) );
-		self::assertSame( array( 'Grace', 'Hopper', 'Arlington', 'grace@example.com', 'Philadelphia', 'Please call first.' ), array( $order->get_billing_first_name(), $order->get_billing_last_name(), $order->get_billing_city(), $order->get_billing_email(), $order->get_shipping_city(), $order->get_customer_note() ) );
+		self::assertSame( array( $quote->get_address( 'billing' ), $quote->get_address( 'shipping' ), 'Please call first.' ), array( $order->get_address( 'billing' ), $order->get_address( 'shipping' ), $order->get_customer_note() ) );
+		self::assertSame( array( '1 Main Street', 'grace@example.com', '2 Side Street' ), array( $order->get_billing_address_1(), $order->get_billing_email(), $order->get_shipping_address_1() ) );
 		self::assertSame( array( 'yes', 'PO-77', (string) $quote->get_id() ), array( $order->get_meta( 'is_vat_exempt' ), $order->get_meta( '_wc_other/acme/reference' ), (string) $order->get_meta( '_origin_quote_id' ) ) );
+		self::assertSame( array( $order->get_id() => (string) $quote->get_id() ), \array_filter( $this->origins ) );
 
 		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
 		self::assertSame( array( 'quote-accepted', $order->get_id() ), array( $quote?->get_status(), $quote?->get_accepted_order()?->get_id() ) );
@@ -96,13 +98,12 @@ final class AnsweringTest extends TestCase {
 		foreach ( array( 'tiparna_qrwc_accept_quote', $rival ) as $function ) {
 			$file    = (string) \tempnam( \sys_get_temp_dir(), 'answer' );
 			$files[] = $file;
-			$php     = $this->on_this_storage( \sprintf( 'tiparna_qrwc_get_quote( %1$d )->get_items(); add_action( "woocommerce_before_order_object_save", static fn () => usleep( 500000 ) ); usleep( (int) max( 0, 1000000 * ( %2$F - microtime( true ) ) ) ); $answer = %3$s( %1$d ); echo is_wp_error( $answer ) ? $answer->get_error_code() : ( true === $answer ? "true" : $answer->get_id() );', $quote->get_id(), $start, $function ) );
+			$php     = $this->on_this_storage( \sprintf( 'tiparna_qrwc_get_quote( %1$d )->get_items(); add_action( "woocommerce_before_order_object_save", static fn () => usleep( 500000 ) ); echo microtime( true ) < %2$F ? "" : "late "; usleep( (int) max( 0, 1000000 * ( %2$F - microtime( true ) ) ) ); $answer = %3$s( %1$d ); echo is_wp_error( $answer ) ? $answer->get_error_code() : ( true === $answer ? "true" : $answer->get_id() );', $quote->get_id(), $start, $function ) );
 			\exec( self::command( $php ) . ' > ' . \escapeshellarg( $file ) . ' 2>/dev/null &' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Two requests have to answer at the same moment.
 		}
 
 		$answers = \array_map( self::wait_for( ... ), $files );
 
-		self::assertLessThan( \microtime( true ), $start );
 		wp_cache_flush();
 		$orders = self::get_orders_from( $quote );
 		foreach ( $orders as $order ) {
@@ -117,9 +118,13 @@ final class AnsweringTest extends TestCase {
 		}
 
 		self::assertCount( 1, \array_keys( $answers, 'tiparna_qrwc_answer_refused', true ), \implode( ', ', $answers ) );
-		self::assertSame( 'true' === $answers[1] ? 0 : 1, \count( $orders ) );
-		self::assertSame( 'true' === $answers[1], 'quote-accepted' !== $stored?->get_status() );
-		self::assertSame( 'true' === $answers[1], \is_null( $stored?->get_accepted_order() ) );
+		if ( 'true' === $answers[1] ) {
+			self::assertSame( array( array(), 'tiparna_qrwc_reject_quote' === $rival ? 'quote-rejected' : 'quote-cancelled' ), array( $orders, $stored?->get_status() ) );
+			return;
+		}
+
+		self::assertCount( 1, $orders );
+		self::assertSame( array( (string) $orders[0]->get_id(), 'quote-accepted', $orders[0]->get_id() ), array( $answers[0], $stored?->get_status(), $stored?->get_accepted_order()?->get_id() ) );
 	}
 
 	// PHP can end at any line, by a time limit or a restart, and the customer then clicks again.
@@ -156,10 +161,32 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( 'quote-accepted', $left->get_id() ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_id() ) );
 	}
 
-	public function test_an_incomplete_order_left_by_a_request_that_died_is_never_the_quotes_order(): void {
+	public static function losses(): array {
+		$rows   = array();
+		$losses = array(
+			'line' => static fn ( \WC_Order $order ) => $order->remove_order_items( 'fee' ),
+			'meta' => static function ( \WC_Order $order ): void {
+				foreach ( $order->get_items() as $item ) {
+					$item->delete_meta_data( '_acme_parts' );
+					$item->save();
+				}
+			},
+		);
+		foreach ( $losses as $loss => $lose ) {
+			foreach ( self::storages() as $storage => $arguments ) {
+				$rows[ "$loss-$storage" ] = array( ...$arguments, $lose );
+			}
+		}
+
+		return $rows;
+	}
+
+	#[DataProvider( 'losses' )]
+	public function test_an_incomplete_order_left_by_a_request_that_died_is_never_the_quotes_order( bool $hpos, bool $sync, \Closure $lose ): void {
+		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_offer();
 		$left  = $this->leave_order( $quote );
-		$left->remove_order_items( 'fee' );
+		$lose( $left );
 		$left->save();
 
 		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id() ) ) );
@@ -171,12 +198,14 @@ final class AnsweringTest extends TestCase {
 	public static function failures(): array {
 		$items  = static fn ( string $query ): string => 1 === \preg_match( '/^INSERT INTO `\w+woocommerce_order_items` .*Repair/', $query ) ? 'INSERT INTO missing_table VALUES ( 1 )' : $query;
 		$tax    = static fn ( string $query ): string => 1 === \preg_match( '/^INSERT INTO `\w+woocommerce_order_itemmeta` .*47\.55/s', $query ) ? 'INSERT INTO missing_table VALUES ( 1 )' : $query;
+		$meta   = static fn ( string $query ): string => 1 === \preg_match( '/^INSERT INTO `\w+woocommerce_order_itemmeta` .*Grey/s', $query ) ? 'INSERT INTO missing_table VALUES ( 1 )' : $query;
 		$quote  = static fn ( \WC_Data $data ) => $data instanceof \Tiparna_QRWC_Quote ? throw new \RuntimeException( 'The disk is full.' ) : null;
 		$order  = static fn ( \WC_Data $data ) => $data instanceof \Tiparna_QRWC_Quote ? null : throw new \RuntimeException( 'The disk is full.' );
 		$rows   = array();
 		$causes = array(
 			'item'  => array( 'query', $items ),
 			'tax'   => array( 'query', $tax ),
+			'meta'  => array( 'query', $meta ),
 			'order' => array( 'woocommerce_before_order_object_save', $order ),
 			'quote' => array( 'woocommerce_before_order_object_save', $quote ),
 		);
@@ -196,6 +225,7 @@ final class AnsweringTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$quote      = $this->create_offer();
 		$suppressed = $wpdb->suppress_errors();
+		$before     = $this->orders;
 
 		try {
 			$result = self::interrupt( $hook, $fail, static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
@@ -208,13 +238,15 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
 		wp_cache_flush();
 		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
-		self::assertSame( array(), self::get_orders_from( $quote ) );
+		self::assertSame( array(), \array_filter( \array_diff( $this->orders, $before ), 'wc_get_order' ) );
 
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
 	}
 
 	// No job has marked the quote as expired.
-	public function test_a_quote_whose_end_date_has_passed_is_not_accepted(): void {
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_whose_end_date_has_passed_is_not_accepted( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_offer();
 		$quote->set_date_expiring( new \DateTimeImmutable( '-1 second' ) );
 		$quote->save();
@@ -285,13 +317,23 @@ final class AnsweringTest extends TestCase {
 		self::assertFalse( get_option( self::get_lock_name( $quote ) ) );
 	}
 
-	public function test_a_quote_whose_order_is_gone_gets_no_second_one(): void {
+	// The status can be changed without the quote's rules, and the named order still decides.
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_whose_order_is_gone_gets_no_second_one( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_offer();
 		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
 		self::assertInstanceOf( \WC_Order::class, $order );
 		$order->delete( true );
 
-		self::assertSame( 'tiparna_qrwc_missing_order', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id() ) ) );
+		foreach ( array( 'quote-accepted', 'quote-waiting' ) as $status ) {
+			$quote = tiparna_qrwc_get_quote( $quote->get_id() ) ?? $quote;
+			$quote->set_props( array( 'status' => $status ) );
+			$quote->save();
+			self::assertSame( 'tiparna_qrwc_missing_order', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id() ) ) );
+			self::assertSame( 'tiparna_qrwc_answer_refused', $this->get_error_code( tiparna_qrwc_reject_quote( $quote->get_id() ) ) );
+		}
+
 		self::assertSame( array(), self::get_orders_from( $quote ) );
 		self::assertNull( tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() );
 	}
@@ -322,6 +364,9 @@ final class AnsweringTest extends TestCase {
 		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
 		self::assertInstanceOf( \WC_Order::class, $order );
 		self::assertSame( 5, wc_get_product( $product )->get_stock_quantity() );
+		$marks = static fn ( ?\WC_Order $order ): array => \array_map( static fn ( \WC_Order_Item $item ): mixed => $item->get_meta( '_reduced_stock' ), \array_values( $order?->get_items() ?? array() ) );
+		wp_cache_flush();
+		self::assertSame( array( array( '3' ), array( '' ) ), array( $marks( tiparna_qrwc_get_quote( $quote->get_id() ) ), $marks( wc_get_order( $order->get_id() ) ) ) );
 
 		$order->payment_complete();
 		tiparna_qrwc_accept_quote( $quote->get_id() );

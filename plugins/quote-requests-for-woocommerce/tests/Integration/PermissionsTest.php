@@ -25,37 +25,48 @@ final class PermissionsTest extends TestCase {
 
 	public static function pages(): array {
 		return array(
-			'view-order'              => array( 1, 'show_in_account' ),
-			'order-received'          => array( 1, 'show_as_received' ),
-			'order-received-guest'    => array( 0, 'show_as_received' ),
-			'order-received-in-block' => array( 0, 'show_as_received_in_block' ),
-			'tracking'                => array( 0, 'show_as_tracked' ),
-			'store-api'               => array( 0, 'show_in_store_api' ),
-			'store-api-unversioned'   => array( 0, 'show_in_store_api_unversioned' ),
-			'store-api-id-in-query'   => array( 0, 'show_in_store_api_by_query' ),
-			'store-api-account'       => array( 1, 'show_in_store_api' ),
+			'view-order'              => array( true, 'show_in_account' ),
+			'order-received'          => array( true, 'show_as_received' ),
+			'order-received-guest'    => array( false, 'show_as_received' ),
+			'order-received-in-block' => array( false, 'show_as_received_in_block' ),
+			'tracking'                => array( false, 'show_as_tracked' ),
+			'store-api'               => array( false, 'show_in_store_api' ),
+			'store-api-unversioned'   => array( false, 'show_in_store_api_unversioned' ),
+			'store-api-id-in-query'   => array( false, 'show_in_store_api_by_query' ),
+			'store-api-account'       => array( true, 'show_in_store_api' ),
 		);
 	}
 
 	// The quote was never sent. Each page opens an order with the same customer, key and email, so it would open the quote too.
 	#[DataProvider( 'pages' )]
-	public function test_no_page_of_woocommerce_opens_a_quote( int $customer_id, string $show ): void {
-		$quote = $this->create_offer( $customer_id, 'quote-request' );
-		$order = $this->create_order( array( 'customer_id' => $customer_id ) );
-		$order->set_billing_email( 'grace@example.com' );
-		$item = new \WC_Order_Item_Product();
-		$item->set_name( 'Engine' );
-		$item->set_total( '250.25' );
-		$order->add_item( $item );
-		$order->save();
+	public function test_no_page_of_woocommerce_opens_a_quote( bool $has_account, string $show ): void {
+		$customer_id = $has_account ? $this->create_user( 'grace', 'customer' ) : 0;
 		wp_set_current_user( $customer_id );
 
-		self::assertStringContainsString( '250', $this->$show( $order ) );
-		self::assertStringNotContainsString( '250', $this->$show( $quote ) );
-		self::assertStringNotContainsString( 'Engine', $this->$show( $quote ) );
+		foreach ( self::storages() as $storage => $arguments ) {
+			$this->use_storage( ...$arguments );
+			$order = $this->create_order( array( 'customer_id' => $customer_id ) );
+			$order->set_billing_email( 'grace@example.com' );
+			$item = new \WC_Order_Item_Product();
+			$item->set_name( 'Engine' );
+			$item->set_total( '333.33' );
+			$order->add_item( $item );
+			$order->set_total( '333.33' );
+			$order->save();
+			self::assertStringContainsString( '333', $this->$show( $order ), $storage );
+
+			foreach ( array( 'quote-request', 'quote-cancelled', 'quote-waiting' ) as $status ) {
+				$shown = $this->$show( $this->create_offer( $customer_id, $status ) );
+				foreach ( array( '333', '250', 'Engine', 'Hopper', 'grace@example.com', 'Main Street' ) as $part ) {
+					self::assertStringNotContainsString( $part, $shown, "$storage $status" );
+				}
+			}
+		}
 	}
 
-	public function test_a_customer_has_no_right_of_an_orders_owner_over_a_quote(): void {
+	#[DataProvider( 'storages' )]
+	public function test_a_customer_has_no_right_of_an_orders_owner_over_a_quote( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_offer( 1 );
 		$order = $this->create_order( array( 'customer_id' => 1 ) );
 
@@ -99,7 +110,7 @@ final class PermissionsTest extends TestCase {
 		$_GET['key'] = $order->get_order_key();
 		$this->run_hooked( 'template_redirect', Permissions::class );
 
-		return do_blocks( '<!-- wp:woocommerce/order-confirmation-totals /-->' );
+		return do_blocks( '<!-- wp:woocommerce/order-confirmation-summary /--><!-- wp:woocommerce/order-confirmation-totals /-->' );
 	}
 
 	protected function show_as_tracked( \WC_Order $order ): string {

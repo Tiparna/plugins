@@ -10,6 +10,9 @@ trait CreatesOffersTrait {
 
 	protected array $products = array();
 
+	// The quote each order named when WooCommerce announced it, right after its first write.
+	protected array $origins = array();
+
 	// Neither the shop's price, tax rates and currency nor the sum of its own lines leads to the offer's amounts, so whatever shows them took them over.
 	protected function create_offer( int $customer_id = 0, string $status = 'quote-waiting' ): \Tiparna_QRWC_Quote {
 		$quote = $this->create_quote( $status );
@@ -26,12 +29,28 @@ trait CreatesOffersTrait {
 			array(
 				'first_name' => 'Grace',
 				'last_name'  => 'Hopper',
+				'company'    => 'Navy Yard',
+				'address_1'  => '1 Main Street',
 				'city'       => 'Arlington',
+				'state'      => 'VA',
+				'postcode'   => '22201',
 				'country'    => 'US',
+				'phone'      => '555-0100',
 			),
 			'billing'
 		);
-		$quote->set_shipping_city( 'Philadelphia' );
+		$quote->set_address(
+			array(
+				'first_name' => 'Howard',
+				'last_name'  => 'Aiken',
+				'address_1'  => '2 Side Street',
+				'city'       => 'Philadelphia',
+				'state'      => 'PA',
+				'postcode'   => '19103',
+				'country'    => 'US',
+			),
+			'shipping'
+		);
 		$quote->set_conditions( "Half in advance.\nThe rest on delivery." );
 		$quote->update_meta_data( 'is_vat_exempt', 'yes' );
 		$quote->update_meta_data( '_wc_other/acme/reference', 'PO-77' );
@@ -53,6 +72,8 @@ trait CreatesOffersTrait {
 			)
 		);
 		$line->add_meta_data( 'Colour', 'Blue' );
+		$line->add_meta_data( 'Colour', 'Grey' );
+		$line->add_meta_data( '_acme_parts', array( 'bolt' => 4 ) );
 		$quote->add_item( $line );
 
 		$shipping = new \WC_Order_Item_Shipping();
@@ -106,7 +127,7 @@ trait CreatesOffersTrait {
 
 	protected function create_product( int $stock ): \WC_Product_Simple {
 		$product = new \WC_Product_Simple();
-		$product->set_name( 'Engine' );
+		$product->set_name( 'Machine' );
 		$product->set_regular_price( '999' );
 		$product->set_manage_stock( true );
 		$product->set_stock_quantity( $stock );
@@ -140,7 +161,7 @@ trait CreatesOffersTrait {
 
 	#[Before]
 	protected function start_recording_orders(): void {
-		add_action( 'woocommerce_new_order', array( $this, 'record_order' ) );
+		add_action( 'woocommerce_new_order', array( $this, 'record_order' ), 10, 2 );
 	}
 
 	#[After]
@@ -149,8 +170,9 @@ trait CreatesOffersTrait {
 	}
 
 	// The orders made from a row's offers go with them, whatever became of the call that made them.
-	public function record_order( int $id ): void {
-		$this->orders[] = $id;
+	public function record_order( int $id, \WC_Order $order ): void {
+		$this->orders[]       = $id;
+		$this->origins[ $id ] = (string) $order->get_meta( '_origin_quote_id' );
 	}
 
 	#[After]

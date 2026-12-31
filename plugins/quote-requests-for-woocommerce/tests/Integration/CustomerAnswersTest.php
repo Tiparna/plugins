@@ -44,7 +44,9 @@ final class CustomerAnswersTest extends TestCase {
 
 		$location = $this->send( $this->get_answer( $this->visit_with_key( $quote ), 'accept' ) );
 
-		self::assertSame( tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_checkout_order_received_url(), $location );
+		$order = tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order();
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertSame( $order->get_checkout_order_received_url(), $location );
 	}
 
 	public static function forgeries(): array {
@@ -66,10 +68,13 @@ final class CustomerAnswersTest extends TestCase {
 	public function test_an_answer_needs_the_key_the_login_the_nonce_and_the_offer( bool $has_account, string $visitor, string $field, ?string $value ): void {
 		$owner = $this->create_user( 'grace', 'customer' );
 		$other = $this->create_user( 'mallory', 'customer' );
-		$quote = $this->create_offer( $has_account ? $owner : 0 );
 		$user  = 'other' === $visitor ? $other : 0;
 
-		foreach ( array( 'accept', 'reject' ) as $answer ) {
+		foreach ( array( 'accept', 'reject', 'cancel' ) as $answer ) {
+			$status = 'cancel' === $answer ? 'quote-request' : 'quote-waiting';
+			$quote  = $this->create_offer( $has_account ? $owner : 0, $status );
+			$quote->set_created_via( 'cancel' === $answer ? 'checkout' : 'admin' );
+			$quote->save();
 			$fields = $this->get_answer( $this->visit_with_key( $quote, $has_account ? $owner : 0 ), $answer );
 			wp_set_current_user( $user );
 			$fields['_wpnonce'] = wp_create_nonce( "tiparna-qrwc-answer-{$quote->get_id()}" );
@@ -78,11 +83,10 @@ final class CustomerAnswersTest extends TestCase {
 			}
 
 			self::assertNull( $this->send( \array_filter( $fields, 'is_string' ), $user ) );
-			self::assertCount( 1, $this->get_errors() );
-			self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+			self::assertCount( 1, $this->get_errors(), $answer );
+			self::assertSame( $status, tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+			self::assertSame( array(), self::get_orders_from( $quote ) );
 		}
-
-		self::assertSame( array(), self::get_orders_from( $quote ) );
 	}
 
 	public function test_an_account_answers_its_own_quote(): void {
@@ -99,9 +103,8 @@ final class CustomerAnswersTest extends TestCase {
 	public function test_opening_a_link_answers_nothing(): void {
 		$quote  = $this->create_offer();
 		$fields = $this->get_answer( $this->visit_with_key( $quote ), 'accept' );
-		$_GET   = $fields;
 
-		self::assertNull( $this->send( array() ) );
+		self::assertNull( $this->send( $fields, 0, 'GET' ) );
 		self::assertSame( array(), $this->get_errors() );
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 	}
@@ -177,7 +180,10 @@ final class CustomerAnswersTest extends TestCase {
 		$fields = $this->get_answer( $this->visit_with_key( $quote ), 'reject' );
 		$quote->update_status( 'quote-request' );
 
-		self::assertNull( $this->send( $fields ) );
-		self::assertStringStartsWith( 'We could not find this quote.', $this->get_errors()[0] ?? '' );
+		foreach ( array( 'reject', 'cancel' ) as $answer ) {
+			self::assertNull( $this->send( array( self::BUTTON => $answer ) + $fields ) );
+			self::assertStringStartsWith( 'We could not find this quote.', $this->get_errors()[0] ?? '' );
+			self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+		}
 	}
 }
