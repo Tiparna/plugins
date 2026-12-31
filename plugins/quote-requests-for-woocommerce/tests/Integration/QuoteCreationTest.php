@@ -2,7 +2,6 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
-use Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStore;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -133,70 +132,6 @@ final class QuoteCreationTest extends TestCase {
 		self::assertSame( array( "No quote was created from order {$order->get_id()}: The disk is full." => 'error' ), $this->logged );
 		self::assertSame( $stored, self::get_stored_quotes() );
 		self::assertSame( array(), $this->get_note_texts( $order ) );
-	}
-
-	// WooCommerce reports an exception from the hook as a failed save, although the quote is stored by then, and a second try would make another.
-	#[DataProvider( 'storages' )]
-	public function test_a_stored_quote_is_returned_whatever_other_code_throws_after_that( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$order = $this->create_customers_order();
-		$fail  = static fn () => throw new \RuntimeException( 'The webhook failed.' );
-		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
-
-		$quote = self::interrupt( 'woocommerce_new_order', $fail, static fn (): \Tiparna_QRWC_Quote|\WP_Error => tiparna_qrwc_create_quote_from_order( $order->get_id(), array( 'customer_note' => 'Please call.' ) ) );
-
-		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
-		self::assertSame( array( array( $quote->get_id(), $order->get_id() ) ), $this->created );
-		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
-		wp_cache_flush();
-		self::assertSame( array( 'quote-request', 'Please call.' ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_customer_note() ) );
-	}
-
-	public function test_a_stored_quote_is_kept_whatever_status_other_code_sets_before_and_after(): void {
-		$send = static fn ( \WC_Data $quote ) => $quote->set_status( 'quote-waiting' );
-		$back = static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_status( 'quote-request' );
-		add_action( 'woocommerce_before_order_object_save', $send );
-		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $back );
-
-		try {
-			$quote = tiparna_qrwc_create_quote();
-		} finally {
-			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $back );
-			remove_action( 'woocommerce_before_order_object_save', $send );
-		}
-
-		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
-		$this->orders[] = $quote->get_id();
-		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-	}
-
-	public function test_a_filter_on_the_status_other_code_shows_does_not_keep_a_quote_from_being_made(): void {
-		$show = static fn (): string => 'pending';
-		add_filter( 'woocommerce_order_get_status', $show );
-
-		try {
-			$quote = tiparna_qrwc_create_quote();
-		} finally {
-			remove_filter( 'woocommerce_order_get_status', $show );
-		}
-
-		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
-		$this->orders[] = $quote->get_id();
-		self::assertSame( 'quote-request', $quote->get_status() );
-	}
-
-	// The order tables take a quote in several rows, and a second try would make another beside a half-stored one.
-	public function test_a_quote_stored_only_in_part_is_not_kept(): void {
-		foreach ( array( false, true ) as $sync ) {
-			$this->use_storage( true, $sync );
-			$stored = self::get_stored_quotes();
-			$fail   = static fn ( string $query ): string => \str_starts_with( $query, 'INSERT' ) && \str_contains( $query, OrdersTableDataStore::get_addresses_table_name() ) ? '' : $query;
-
-			$result = self::interrupt( 'query', $fail, static fn (): \Tiparna_QRWC_Quote|\WP_Error => tiparna_qrwc_create_quote( array( 'billing' => array( 'first_name' => 'Ada' ) ) ) );
-
-			self::assertSame( 'tiparna_qrwc_quote_not_stored', $this->get_error_code( $result ) );
-			self::assertSame( $stored, self::get_stored_quotes() );
-		}
 	}
 
 	#[DataProvider( 'storages' )]

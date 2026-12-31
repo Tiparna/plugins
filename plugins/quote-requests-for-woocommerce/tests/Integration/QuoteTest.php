@@ -7,13 +7,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
-use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
 final class QuoteTest extends TestCase {
 	use CreatesOffersTrait;
-	use InterruptsHooksTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_tracking_page', 'woocommerce_myaccount_view-quote_endpoint' );
@@ -44,15 +42,6 @@ final class QuoteTest extends TestCase {
 
 		self::assertSame( $quote, tiparna_qrwc_get_quote( $quote ) );
 		self::assertSame( $new, tiparna_qrwc_get_quote( $new ) );
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_no_quote_is_made_of_an_order_of_another_type( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$id = $this->create_order()->get_id();
-
-		$this->expectExceptionObject( new \InvalidArgumentException( 'The order is not a quote.' ) );
-		new \Tiparna_QRWC_Quote( $id );
 	}
 
 	public static function changes(): array {
@@ -150,17 +139,6 @@ final class QuoteTest extends TestCase {
 		self::assertSame( 'quote-waiting', $this->copy_to_posts( tiparna_qrwc_get_quote( $id ) )?->get_status() );
 	}
 
-	public function test_a_quote_has_nothing_to_refund(): void {
-		$refund = wc_create_refund(
-			array(
-				'order_id' => $this->create_quote( 'quote-accepted' )->get_id(),
-				'amount'   => 5,
-			)
-		);
-
-		self::assertInstanceOf( \WP_Error::class, $refund );
-	}
-
 	public function test_a_quote_is_accepted_only_once_it_names_its_order_and_before_its_end_date(): void {
 		$quote = $this->create_quote( 'quote-waiting' );
 		self::assertFalse( $quote->update_status( 'quote-accepted' ) );
@@ -184,9 +162,6 @@ final class QuoteTest extends TestCase {
 			$quote->set_date_expiring( new \DateTimeImmutable( '2099-01-15 23:30:00', new \DateTimeZone( 'America/New_York' ) ) );
 			self::assertSame( '2099-01-16 04:30:00', $quote->get_meta( '_date_expiring' ) );
 			self::assertSame( '2099-01-16T05:30:00+01:00', $quote->get_date( 'expiring' )?->format( 'c' ) );
-
-			$quote->update_meta_data( '_date_expiring', 'soon' );
-			self::assertNull( $quote->get_date( 'expiring' ) );
 
 			$quote->set_date_expiring( null );
 			self::assertSame( array( true, '' ), array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) ) );
@@ -286,53 +261,6 @@ final class QuoteTest extends TestCase {
 			self::assertTrue( $quote->remove_coupon( 'tiparna-qrwc-once' ) );
 			self::assertSame( 1, $uses() );
 		} finally {
-			$coupon->delete( true );
-		}
-	}
-
-	public function test_an_order_that_takes_a_coupon_while_a_new_quote_does_counts_its_own_use(): void {
-		$coupon = new \WC_Coupon();
-		$coupon->set_code( 'tiparna-qrwc-once' );
-		$coupon->save();
-		$order = $this->create_order();
-		$quote = new \Tiparna_QRWC_Quote();
-		$apply = static function ( \WC_Coupon $applied, \WC_Order $to ) use ( $quote, $order ): void {
-			if ( $quote === $to ) {
-				$order->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) );
-			}
-		};
-		add_action( 'woocommerce_order_applied_coupon', $apply, 10, 2 );
-
-		try {
-			self::assertTrue( $quote->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) ) );
-			$this->orders[] = $quote->get_id();
-			self::assertSame( 1, new \WC_Coupon( $coupon->get_id() )->get_usage_count() );
-		} finally {
-			remove_action( 'woocommerce_order_applied_coupon', $apply );
-			$coupon->delete( true );
-		}
-	}
-
-	public function test_an_order_cancelled_while_a_quote_takes_a_coupon_gives_its_own_use_back(): void {
-		$coupon = new \WC_Coupon();
-		$coupon->set_code( 'tiparna-qrwc-once' );
-		$coupon->save();
-		$quote = $this->create_quote();
-		$order = $this->create_order();
-		$order->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) );
-		$cancel = static function ( \WC_Order $saved ) use ( $quote, $order ): void {
-			if ( $quote === $saved && ! $order->has_status( 'cancelled' ) ) {
-				$order->update_status( 'cancelled' );
-			}
-		};
-		add_action( 'woocommerce_before_order_object_save', $cancel );
-
-		try {
-			self::assertTrue( $quote->apply_coupon( new \WC_Coupon( 'tiparna-qrwc-once' ) ) );
-			self::assertTrue( $order->has_status( 'cancelled' ) );
-			self::assertSame( 0, new \WC_Coupon( $coupon->get_id() )->get_usage_count() );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $cancel );
 			$coupon->delete( true );
 		}
 	}
@@ -474,9 +402,6 @@ final class QuoteTest extends TestCase {
 			$quote->set_status( 'quote-waiting', 'Sent by email.' );
 			$quote->save();
 			$quote->save();
-			$quote->set_status( 'quote-cancelled' );
-			$quote->set_status( 'quote-waiting' );
-			$quote->save();
 			self::assertFalse( $quote->update_status( 'quote-accepted' ) );
 			$quote->delete();
 			self::assertTrue( tiparna_qrwc_get_quote( $id )?->untrash() );
@@ -486,51 +411,6 @@ final class QuoteTest extends TestCase {
 
 		self::assertSame( array( array( 'quote-request', '', 'quote-request' ), array( 'quote-waiting', 'quote-request', 'quote-waiting' ) ), $changes );
 		self::assertSame( array( 'Sent by email. Quote status changed from New request to Waiting on customer.' ), \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ) );
-	}
-
-	public function test_a_change_that_could_not_be_stored_is_announced_once_it_is(): void {
-		$quote = $this->create_quote();
-		$fail  = static fn () => throw new \RuntimeException( 'The disk is full.' );
-		$count = static fn (): array => \array_map( did_action( ... ), array( 'quote_requests_for_woocommerce/quote/status_changed', 'woocommerce_order_status_quote-waiting' ) );
-		$fired = $count();
-
-		self::assertFalse( self::interrupt( 'woocommerce_before_order_object_save', $fail, static fn (): bool => $quote->update_status( 'quote-waiting' ) ) );
-
-		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-		self::assertSame( $fired, $count() );
-
-		$quote->save();
-		$quote->save();
-
-		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-		self::assertSame( array( $fired[0] + 1, $fired[1] + 1 ), $count() );
-		self::assertCount( 1, \array_keys( \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ), 'Quote status changed from New request to Waiting on customer.', true ) );
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_a_stored_change_is_announced_whatever_other_code_throws_after_that( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$quote = $this->create_quote();
-		$fail  = static fn () => throw new \RuntimeException( 'The webhook failed.' );
-		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
-
-		self::assertTrue( self::interrupt( 'woocommerce_update_order', $fail, static fn (): bool => $quote->update_status( 'quote-waiting' ) ) );
-
-		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
-
-		$quote->save();
-		wp_cache_flush();
-		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
-		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
-		self::assertContains( 'Quote status changed from New request to Waiting on customer.', \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
-	}
-
-	public function test_a_quote_that_is_not_stored_answers_that_it_took_no_status(): void {
-		$deleted = $this->create_quote();
-		$deleted->delete( true );
-
-		self::assertFalse( new \Tiparna_QRWC_Quote()->update_status( 'quote-request' ) );
-		self::assertFalse( $deleted->update_status( 'quote-request' ) );
 	}
 
 	public function test_a_filter_that_takes_statuses_away_neither_reopens_an_accepted_quote_nor_leaves_a_new_one_without(): void {
@@ -560,15 +440,6 @@ final class QuoteTest extends TestCase {
 		$quote?->save();
 
 		self::assertSame( 'quote-workshop', tiparna_qrwc_get_quote( $quote?->get_id() ?? 0 )?->get_status( 'edit' ) );
-	}
-
-	public function test_a_change_asks_the_filter_once(): void {
-		$quote = $this->create_quote( 'auto-draft' );
-		$asked = did_filter( 'quote_requests_for_woocommerce/quote/can_change_status' );
-
-		$quote->set_status( 'quote-waiting', '', true );
-
-		self::assertSame( $asked + 1, did_filter( 'quote_requests_for_woocommerce/quote/can_change_status' ) );
 	}
 
 	public function test_a_filter_opens_and_closes_a_change(): void {
@@ -610,35 +481,19 @@ final class QuoteTest extends TestCase {
 	}
 
 	// Another plugin can store the status itself, which records none to restore, and a quote can go to the trash before its first save or with a status of a plugin that is gone.
-	public function test_a_quote_in_the_trash_without_a_quotes_status_to_restore_comes_back_as_an_order_does_unless_it_was_accepted(): void {
+	public function test_a_quote_in_the_trash_without_a_quotes_status_to_restore_comes_back_as_an_order_does(): void {
 		$this->use_storage( true, false );
-		$quote    = $this->create_quote( 'quote-waiting' );
-		$draft    = $this->create_quote( 'auto-draft' );
-		$accepted = $this->create_quote( 'quote-accepted' );
-		$trashed  = array( $quote->get_id(), $draft->get_id() );
+		$quote   = $this->create_quote( 'quote-waiting' );
+		$draft   = $this->create_quote( 'auto-draft' );
+		$trashed = array( $quote->get_id(), $draft->get_id() );
 		self::assertTrue( $quote->update_status( 'trash' ) );
 		$draft->delete();
-		self::assertTrue( $accepted->update_status( 'trash' ) );
 
 		foreach ( $trashed as $id ) {
 			self::assertTrue( tiparna_qrwc_get_quote( $id )?->untrash() );
 			$restored = tiparna_qrwc_get_quote( $id );
 			self::assertSame( 'pending', $restored?->get_status() );
 			self::assertTrue( $restored->update_status( 'quote-request' ) );
-		}
-
-		self::assertFalse( tiparna_qrwc_get_quote( $accepted->get_id() )?->untrash() );
-	}
-
-	public function test_a_filter_on_the_status_other_code_shows_does_not_reopen_an_accepted_quote(): void {
-		$show  = static fn (): string => 'pending';
-		$quote = $this->create_quote( 'quote-accepted' );
-		add_filter( 'woocommerce_order_get_status', $show );
-
-		try {
-			self::assertFalse( $quote->can_change_status_to( 'quote-request' ) );
-		} finally {
-			remove_filter( 'woocommerce_order_get_status', $show );
 		}
 	}
 

@@ -12,7 +12,7 @@ trait CreatesQuotesTrait {
 			$quote->update_meta_data( '_accepted_order_id', '1' );
 		}
 
-		$quote->set_status( $status );
+		'auto-draft' === $status ? $quote->set_props( array( 'status' => $status ) ) : $quote->set_status( $status ); // WordPress makes a draft past the quote's rules.
 		$quote->set_billing_email( 'grace@example.com' );
 		$this->orders[] = $quote->save();
 		self::assertSame( $status, $quote->get_status() );
