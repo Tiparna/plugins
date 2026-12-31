@@ -61,7 +61,7 @@ final class QuotePageTest extends TestCase {
 		$quote->add_order_note( 'Margin is thin.' );
 
 		$page = match ( $credentials ) {
-			'email'       => $this->look_up( (string) $quote->get_id(), 'Grace@Example.com', $user_id ),
+			'email'       => $this->look_up( (string) $quote->get_id(), 'grace@example.com', $user_id ),
 			'wrong-email' => $this->look_up( (string) $quote->get_id(), 'mallory@example.org', $user_id ),
 			'key'         => $this->visit_with_key( $quote, $user_id ),
 			default       => $this->visit(
@@ -165,6 +165,14 @@ final class QuotePageTest extends TestCase {
 		$page = $this->visit_with_key( $quote );
 		self::assertStringContainsString( 'Accepted', self::text( $page->querySelector( '.tiparna-quote-requests__status' ) ) );
 		self::assertSame( array(), self::get_links( $page, '.tiparna-quote-requests__answer' ) );
+	}
+
+	public function test_a_quote_is_found_however_its_email_address_is_written(): void {
+		$quote = $this->create_offer();
+		$quote->set_billing_email( 'Grace@Example.com' );
+		$quote->save();
+
+		self::assertStringContainsString( 'Engine', self::text( $this->look_up( (string) $quote->get_id(), 'grace@example.COM' )->body ) );
 	}
 
 	// WordPress's eraser gives each of them the same email address, and the key stays.
