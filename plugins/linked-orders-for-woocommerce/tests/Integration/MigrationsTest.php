@@ -288,6 +288,25 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '0', $wpdb->get_var( "SELECT ( SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key LIKE '%dws_lo%' OR meta_value = 'dws-linking' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key LIKE '%dws_lo%' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_order_operational_data WHERE created_via = 'dws-linking' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads both storages, whichever WooCommerce reads.
 	}
 
+	// A server that stores table names in lower case lists them in other letters than a table prefix with capitals has.
+	public function test_the_fourth_step_renames_v1s_links_in_tables_the_server_lists_in_other_letters(): void {
+		$this->use_storage( true, false );
+		$order = $this->create_order( array( 'created_via' => 'dws-linking' ) );
+		$order->update_meta_data( '_dws_lo_depth', '1' );
+		$order->save();
+		$other_letters = static fn ( string $query ): string => \str_starts_with( $query, 'SHOW TABLES LIKE' ) ? \str_replace( array( 'SHOW TABLES LIKE', '\\' ), array( 'SELECT UPPER(', '' ), $query ) . ' )' : $query;
+		add_filter( 'query', $other_letters );
+
+		try {
+			Migrations::get_steps()[3]();
+		} finally {
+			remove_filter( 'query', $other_letters );
+		}
+
+		$stored = wc_get_order( $order->get_id() );
+		self::assertSame( array( '1', 'tiparna-linking' ), array( $stored->get_meta( '_tiparna_lowc_depth' ), $stored->get_created_via() ) );
+	}
+
 	public function test_the_fourth_step_throws_when_the_links_cannot_be_renamed(): void {
 		global $wpdb;
 		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, '_dws_lo_' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;

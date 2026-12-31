@@ -15,6 +15,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lo
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
+use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LinkedOrders\Tests\Support\RunsRequestsTrait;
 use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
@@ -23,6 +24,7 @@ use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 final class LinkingTest extends TestCase {
 	use CreatesUsersTrait;
 	use OrderStorageTrait;
+	use RegistersOrderTypeTrait;
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 	use StoresLinksTrait;
@@ -305,6 +307,55 @@ final class LinkingTest extends TestCase {
 		self::assertSame( $hpos, wc_get_order( $parent->get_id() ) instanceof \WC_Order );
 		self::assertSame( $hpos ? '1' : '0', (string) $stored->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( $hpos ? (string) $parent->get_id() : '', (string) $stored->get_meta( '_tiparna_lowc_parent' ) );
+	}
+
+	// WordPress empties the trash of a type nobody registers any more, and WooCommerce deletes an order of a type the plugin does not support at the moment, such as while its filter is off.
+	#[DataProvider( 'storages' )]
+	public function test_an_order_of_a_type_that_is_switched_off_leaves_its_children_as_roots_when_deleted_for_good( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->register_order_type();
+		$parent = $this->create_typed_order();
+		$child  = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+		$parent_id    = $parent->get_id();
+		$this->events = array();
+
+		if ( $hpos || $sync ) { // WooCommerce keeps the order tables' copy of a post whose type nobody registers.
+			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+			$parent->delete( true );
+		} else {
+			$this->unregister_order_type();
+			wp_delete_post( $parent_id, true );
+		}
+
+		$stored = wc_get_order( $child->get_id() );
+		self::assertSame( '0', (string) $stored->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( '', (string) $stored->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertSame( array( array( 'linked_orders_for_woocommerce/link/removed', $parent_id, $child->get_id(), true ) ), $this->events );
+	}
+
+	// Another plugin's order type goes while that plugin is inactive, and comes back with its orders, whose links have to be there then.
+	#[DataProvider( 'storages' )]
+	public function test_linking_and_unlinking_keeps_the_links_to_orders_of_a_type_that_is_switched_off( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->register_order_type();
+		$root   = $this->create_typed_order();
+		$middle = $this->create_order();
+		$typed  = $this->create_typed_order();
+		$child  = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $middle->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $middle->get_id(), $typed->get_id() ) );
+
+		remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		self::assertTrue( tiparna_lowc_link_orders( $middle->get_id(), $child->get_id() ) );
+		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		self::assertSame( array( $root->get_id(), $middle->get_id(), $typed->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( tiparna_lowc_get_root_order( $child->get_id() )?->get_order() ) );
+
+		remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
+		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		self::assertSame( array( $root->get_id(), $middle->get_id(), $typed->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
+		self::assertSame( $root->get_id(), tiparna_lowc_get_root_order( $typed->get_id() )?->get_id() );
 	}
 
 	// An unlink takes an order out of its tree with its subtree, so the order can join another tree.
@@ -607,7 +658,7 @@ final class LinkingTest extends TestCase {
 	}
 
 	#[DataProvider( 'storages' )]
-	public function test_a_linked_child_is_created_with_the_parents_customer_and_addresses_and_linked( bool $hpos, bool $sync ): void {
+	public function test_a_linked_child_is_created_with_the_parents_customer_addresses_and_currency_and_linked( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order(
 			array(
@@ -623,6 +674,7 @@ final class LinkingTest extends TestCase {
 			'billing'
 		);
 		$parent->set_address( array( 'city' => 'Paris' ), 'shipping' );
+		$parent->set_currency( 'CHF' );
 		$parent->save();
 
 		$id = tiparna_lowc_create_linked_child( $parent->get_id() );
@@ -637,6 +689,7 @@ final class LinkingTest extends TestCase {
 		self::assertSame( 'Ada', $child->get_billing_first_name() );
 		self::assertSame( 'London', $child->get_billing_city() );
 		self::assertSame( 'Paris', $child->get_shipping_city() );
+		self::assertSame( 'CHF', $child->get_currency() );
 		self::assertSame( '1', (string) $child->get_meta( '_tiparna_lowc_created_by' ) );
 		self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $id )?->get_parent()?->get_id() );
 	}
@@ -719,6 +772,29 @@ final class LinkingTest extends TestCase {
 		self::assertSame( '', wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertFalse( tiparna_lowc_get_order_node( $child->get_id() )?->has_parent() );
 		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+	}
+
+	// A child that names a parent which does not list it would miss from the parent's tree, and could join no other.
+	#[DataProvider( 'storages' )]
+	public function test_a_link_is_refused_and_the_child_left_as_a_root_when_the_parent_is_not_saved( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		$fail   = self::fail_saving( $parent->get_id() );
+
+		try {
+			$answer = tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() );
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+
+		self::assertInstanceOf( \WP_Error::class, $answer );
+		self::assertSame( array( 'tiparna_lowc_link_not_saved' => array( "Order #{$parent->get_id()} could not be saved." ) ), $answer->errors );
+		self::assertSame( array(), $this->events );
+		self::assertSame( '', (string) wc_get_order( $child->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertTrue( tiparna_lowc_is_root_order( $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+		self::assertSame( array( $parent->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( $parent->get_id() ) );
 	}
 
 	#[DataProvider( 'storages' )]

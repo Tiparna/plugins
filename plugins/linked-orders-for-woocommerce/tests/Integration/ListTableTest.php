@@ -275,7 +275,26 @@ final class ListTableTest extends TestCase {
 	}
 
 	#[DataProvider( 'storages' )]
-	public function test_the_tree_filter_narrows_the_orders_a_search_found_rather_than_replacing_them( bool $hpos, bool $sync ): void {
+	public function test_a_search_of_a_tree_finds_only_orders_of_the_tree( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$root   = $this->create_order();
+		$child  = $this->create_order();
+		$sister = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		foreach ( array( $child, $sister ) as $order ) {
+			$order = wc_get_order( $order->get_id() );
+			$order->set_billing_email( 'searched-' . $root->get_id() . '@example.com' );
+			$order->save();
+		}
+
+		$this->open_list();
+		self::assertSame( array( $child->get_id(), $sister->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
+		$_GET['_tiparna_linked_order_id'] = (string) $root->get_id();
+		self::assertSame( array( $child->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_the_tree_filter_narrows_the_orders_another_extension_found_rather_than_replacing_them( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$root  = $this->create_order();
 		$child = $this->create_order();
@@ -455,9 +474,31 @@ final class ListTableTest extends TestCase {
 		return \trim( (string) \ob_get_clean() );
 	}
 
-	// The found ids stand in for the orders a search narrowed the list to, under the key each storage's search sets.
-	protected function query( ?array $found = null, array $meta_query = array() ): array {
-		$others = array() === $meta_query ? array() : array( 'meta_query' => $meta_query );
+	// WooCommerce's orders list sets the term on the order tables' query, while on the posts list its own callback, which it hooks only in admin requests, replaces the query's ids with those of the orders it found.
+	protected function search( string $term ): array {
+		if ( OrderUtil::custom_orders_table_usage_is_enabled() ) {
+			return $this->query( null, array(), array( 's' => $term ) );
+		}
+
+		require_once WC_ABSPATH . 'includes/admin/list-tables/class-wc-admin-list-table-orders.php';
+		$search = array( new \ReflectionClass( \WC_Admin_List_Table_Orders::class )->newInstanceWithoutConstructor(), 'search_custom_fields' );
+		$page   = $GLOBALS['pagenow'] ?? null;
+		add_action( 'parse_query', $search );
+		$GLOBALS['pagenow'] = 'edit.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored after the query.
+		$_GET['s']          = $term;
+
+		try {
+			return $this->query( null, array(), array( 's' => $term ) );
+		} finally {
+			remove_action( 'parse_query', $search );
+			$GLOBALS['pagenow'] = $page; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The value it had.
+			unset( $_GET['s'] );
+		}
+	}
+
+	// The found ids stand in for the orders another extension narrowed the list to, under the key each storage's query reads.
+	protected function query( ?array $found = null, array $meta_query = array(), array $others = array() ): array {
+		$others += array() === $meta_query ? array() : array( 'meta_query' => $meta_query );
 		if ( OrderUtil::custom_orders_table_usage_is_enabled() ) {
 			$args = apply_filters(
 				'woocommerce_order_list_table_prepare_items_query_args',
