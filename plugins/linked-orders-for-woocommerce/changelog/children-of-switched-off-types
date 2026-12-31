@@ -1,4 +1,4 @@
 Significance: patch
 Type: fixed
 
-Deleting an order for good makes its children roots, which can have children of their own, also while the order's type is switched off, as when the plugin that registers it is inactive.
+Deleting an order for good makes its children roots, which can have children of their own, also while linking is switched off for the type of the order or of a child.

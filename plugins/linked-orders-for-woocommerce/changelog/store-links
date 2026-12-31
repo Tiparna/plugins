@@ -1,0 +1,4 @@
+Significance: patch
+Type: removed
+
+Tiparna\LinkedOrders\Linking::store_links(), which stored an order's depth, parent and children together; a link and an unlink store only what they change.

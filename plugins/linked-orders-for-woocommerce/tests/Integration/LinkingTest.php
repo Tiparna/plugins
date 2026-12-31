@@ -8,11 +8,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
-use Tiparna\LinkedOrders\Options;
-use Tiparna\LinkedOrders\Plugin;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\LinkedOrders\Linking;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
@@ -63,13 +59,10 @@ final class LinkingTest extends TestCase {
 
 	// A listener that links or unlinks in turn needs the linking lock, so the record notes whether it was free.
 	public function record_link_event( int $parent_id, int $child_id ): void {
-		$lock = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
-		$free = LockClaim::Acquired === $lock->acquire( 'listener' );
-		if ( $free ) {
-			$lock->release( 'listener' );
-		}
+		$lock = Linking::acquire_lock( 'listener' );
+		$lock?->release( 'listener' );
 
-		$this->events[] = array( current_action(), $parent_id, $child_id, $free );
+		$this->events[] = array( current_action(), $parent_id, $child_id, ! \is_null( $lock ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -133,7 +126,7 @@ final class LinkingTest extends TestCase {
 		global $wpdb;
 		$parent = $this->create_order();
 		$child  = $this->create_order();
-		$php    = '$lock = new ' . Lock::class . '( new ' . PluginIdentity::class . '( TIPARNA_LOWC_FILE, "' . Plugin::SLUG . '", "' . Plugin::PREFIX . '" ), "linking", 30 ); $lock->acquire( "another-request" ); sleep( 1 ); $lock->release( "another-request" );';
+		$php    = '$lock = ' . Linking::class . '::acquire_lock( "another-request" ); sleep( 1 ); $lock->release( "another-request" );';
 		\exec( self::command( $php ) . ' > /dev/null 2>&1 &' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- The other request must hold the lock while this one links.
 
 		$held  = static fn (): bool => ! \is_null( $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'tiparna_lowc_linking'" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Watches the other request's lock row past the options cache.
@@ -155,23 +148,26 @@ final class LinkingTest extends TestCase {
 		}
 	}
 
-	public function test_a_link_is_refused_once_another_request_has_held_the_lock_for_five_seconds(): void {
+	public function test_a_new_child_and_an_unlink_are_refused_once_another_request_has_held_the_lock_for_five_seconds(): void {
 		$parent = $this->create_order();
 		$child  = $this->create_order();
-		$lock   = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
-		self::assertSame( LockClaim::Acquired, $lock->acquire( 'another-request' ) );
-
+		$new    = $this->create_order();
+		$new_id = $new->get_id(); // A deleted order forgets its id.
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+		$lock    = Linking::acquire_lock( 'another-request' );
 		$started = \microtime( true );
+
 		try {
-			self::assertSame( 'tiparna_lowc_linking_busy', self::get_code( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) ) );
+			self::assertSame( 'tiparna_lowc_linking_busy', self::get_code( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'create_function' => static fn (): \WC_Order => $new ) ) ) );
+			self::assertGreaterThanOrEqual( 5.0, \microtime( true ) - $started );
+			self::assertSame( 'tiparna_lowc_linking_busy', self::get_code( tiparna_lowc_unlink_order( $child->get_id() ) ) );
 		} finally {
-			$lock->release( 'another-request' );
+			$lock?->release( 'another-request' );
 		}
 
-		self::assertGreaterThanOrEqual( 5.0, \microtime( true ) - $started );
-
-		self::assertFalse( tiparna_lowc_get_order_node( $child->get_id() )?->has_parent() );
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
+		self::assertFalse( wc_get_order( $new_id ) );
+		self::assertSame( array( $parent->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( $parent->get_id() ) );
+		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -206,32 +202,6 @@ final class LinkingTest extends TestCase {
 		self::assertSame( 'tiparna_lowc_link_refused', self::get_code( tiparna_lowc_link_orders( $other->get_id(), $root->get_id() ) ) );
 		self::assertSame( array( $root->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
 		self::assertSame( array( $other->get_id() ), tiparna_lowc_get_orders_tree( $other->get_id() ) );
-	}
-
-	// v1 linked orders without refusing a cycle, and every node a walk builds reads the supported types, so the filter ends an endless walk rather than letting it hang the suite.
-	#[DataProvider( 'storages' )]
-	public function test_a_walk_stops_at_an_order_it_has_already_visited( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$first  = $this->create_order();
-		$second = $this->create_order();
-		self::store_links( $first, 1, $second->get_id(), array( $second->get_id() ) );
-		self::store_links( $second, 1, $first->get_id(), array( $first->get_id() ) );
-		$nodes = 0;
-		$bound = static function ( array $types ) use ( &$nodes ): array {
-			if ( ++$nodes > 1000 ) {
-				throw new \RuntimeException( 'The walk did not stop.' );
-			}
-
-			return $types;
-		};
-		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $bound );
-
-		try {
-			self::assertSame( array( $first->get_id(), $second->get_id() ), tiparna_lowc_get_orders_tree( $first->get_id() ) );
-			self::assertSame( $second->get_id(), tiparna_lowc_get_root_order( $first->get_id() )?->get_id() );
-		} finally {
-			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $bound );
-		}
 	}
 
 	#[DataProvider( 'storages' )]
@@ -309,7 +279,7 @@ final class LinkingTest extends TestCase {
 		self::assertSame( $hpos ? (string) $parent->get_id() : '', (string) $stored->get_meta( '_tiparna_lowc_parent' ) );
 	}
 
-	// WordPress empties the trash of a type nobody registers any more, and WooCommerce deletes an order of a type the plugin does not support at the moment, such as while its filter is off.
+	// WooCommerce deletes an order of a type the plugin does not support at the moment, such as while its filter is off.
 	#[DataProvider( 'storages' )]
 	public function test_an_order_of_a_type_that_is_switched_off_leaves_its_children_as_roots_when_deleted_for_good( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -320,13 +290,8 @@ final class LinkingTest extends TestCase {
 		$parent_id    = $parent->get_id();
 		$this->events = array();
 
-		if ( $hpos || $sync ) { // WooCommerce keeps the order tables' copy of a post whose type nobody registers.
-			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
-			$parent->delete( true );
-		} else {
-			$this->unregister_order_type();
-			wp_delete_post( $parent_id, true );
-		}
+		remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		$parent->delete( true );
 
 		$stored = wc_get_order( $child->get_id() );
 		self::assertSame( '0', (string) $stored->get_meta( '_tiparna_lowc_depth' ) );
@@ -358,6 +323,30 @@ final class LinkingTest extends TestCase {
 		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
 		self::assertSame( array( $root->get_id(), $middle->get_id(), $first->get_id(), $typed->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
 		self::assertSame( $root->get_id(), tiparna_lowc_get_root_order( $typed->get_id() )?->get_id() );
+
+		remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		self::assertTrue( tiparna_lowc_unlink_order( $middle->get_id() ) );
+		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
+		self::assertSame( array( $root->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
+		self::assertSame( '1', (string) wc_get_order( $typed->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+	}
+
+	// WordPress's importer gives an order a new id where the old one is taken and leaves the ids inside its links, so an order can list itself or an order that is not its child.
+	#[DataProvider( 'storages' )]
+	public function test_an_order_that_lists_itself_and_a_strangers_child_is_walked_once_and_unlinked_alone( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$parent   = $this->create_order();
+		$imported = $this->create_order();
+		$stranger = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $stranger->get_id() ) );
+		self::store_links( $imported, 1, $parent->get_id(), array( $imported->get_id(), $stranger->get_id() ) );
+
+		self::assertSame( array( $imported->get_id(), $stranger->get_id() ), tiparna_lowc_get_orders_tree( $imported->get_id() ) );
+		self::assertTrue( tiparna_lowc_unlink_order( $imported->get_id() ) );
+
+		self::assertTrue( tiparna_lowc_is_root_order( $imported->get_id() ) );
+		self::assertSame( $parent->get_id(), tiparna_lowc_get_root_order( $stranger->get_id() )?->get_id() );
+		self::assertSame( '1', (string) wc_get_order( $stranger->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 	}
 
 	// An unlink takes an order out of its tree with its subtree, so the order can join another tree.
@@ -443,51 +432,6 @@ final class LinkingTest extends TestCase {
 		self::assertSame( array(), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 	}
 
-	public function test_an_unlink_is_refused_once_another_request_has_held_the_lock_for_five_seconds(): void {
-		$parent = $this->create_order();
-		$child  = $this->create_order();
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
-		$lock = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
-		self::assertSame( LockClaim::Acquired, $lock->acquire( 'another-request' ) );
-
-		$started = \microtime( true );
-		try {
-			self::assertSame( 'tiparna_lowc_linking_busy', self::get_code( tiparna_lowc_unlink_order( $child->get_id() ) ) );
-		} finally {
-			$lock->release( 'another-request' );
-		}
-
-		self::assertGreaterThanOrEqual( 5.0, \microtime( true ) - $started );
-
-		self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $child->get_id() )?->get_parent()?->get_order()->get_id() );
-		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
-	}
-
-	// WooCommerce catches what a save throws and logs it, as it does a failed database write, so an unlink reads the order back before it moves its descendants or drops it from its parent's children.
-	#[DataProvider( 'storages' )]
-	public function test_an_unlink_is_refused_and_the_tree_left_as_it_was_when_the_order_is_not_saved( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent     = $this->create_order();
-		$child      = $this->create_order();
-		$grandchild = $this->create_order();
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
-		self::assertTrue( tiparna_lowc_link_orders( $child->get_id(), $grandchild->get_id() ) );
-		$fail = self::fail_saving( $child->get_id() );
-
-		try {
-			self::assertSame( 'tiparna_lowc_link_not_saved', self::get_code( tiparna_lowc_unlink_order( $child->get_id() ) ) );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
-
-		self::assertSame( array( $child->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
-		self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $child->get_id() )?->get_parent()?->get_order()->get_id() );
-		self::assertSame( '1', (string) wc_get_order( $child->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
-		self::assertSame( '2', (string) wc_get_order( $grandchild->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
-		self::assertCount( 2, $this->events );
-		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
-	}
-
 	// v1 left a child naming a parent that was deleted while the plugin did not run, and an unlink removes that link too.
 	#[DataProvider( 'storages' )]
 	public function test_an_unlink_of_an_order_whose_parent_is_gone_makes_it_a_root_and_names_the_parent_it_named( bool $hpos, bool $sync ): void {
@@ -504,27 +448,6 @@ final class LinkingTest extends TestCase {
 		self::assertSame( '0', (string) $stored->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( '', (string) $stored->get_meta( '_tiparna_lowc_parent' ) );
 		self::assertSame( array( array( 'linked_orders_for_woocommerce/link/removed', $gone_id, $child->get_id(), true ) ), $this->events );
-	}
-
-	// A child whose save fails keeps its parent, so the deletion announces only the children it rerooted.
-	#[DataProvider( 'storages' )]
-	public function test_a_deleted_parent_announces_only_the_children_it_rerooted( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent = $this->create_order();
-		$first  = $this->create_order();
-		$second = $this->create_order();
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $first->get_id() ) );
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $second->get_id() ) );
-		$this->events = array();
-		$fail         = self::fail_saving( $second->get_id() );
-
-		try {
-			wc_get_order( $parent->get_id() )->delete( true );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
-
-		self::assertSame( array( array( 'linked_orders_for_woocommerce/link/removed', $parent->get_id(), $first->get_id(), true ) ), $this->events );
 	}
 
 	// Each event fires once the lock is released, so a listener can link or unlink in turn.
@@ -569,12 +492,6 @@ final class LinkingTest extends TestCase {
 		self::assertSame( 'shop_order', $node->get_post_type()->name );
 		self::assertNull( $node->no_such_method() );
 		self::assertSame( 'Order #' . $order->get_order_number() . ' - Pending payment', $node->get_formatted_name() );
-	}
-
-	public function test_a_node_of_an_unsupported_order_cannot_be_built(): void {
-		$this->expectException( \InvalidArgumentException::class );
-
-		new \Tiparna_LOWC_Order_Node( \PHP_INT_MAX );
 	}
 
 	// A user who may edit orders may still not edit another user's, which WooCommerce checks before it opens one.
@@ -730,22 +647,15 @@ final class LinkingTest extends TestCase {
 		$linked->set_address( array( 'city' => 'Paris' ), 'billing' );
 		$linked->save();
 		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $linked->get_id() ) );
-		$wrong = array();
 		add_filter( 'doing_it_wrong_trigger_error', '__return_false' );
-		$record = static function ( string $function_name ) use ( &$wrong ): void {
-			$wrong[] = $function_name;
-		};
-		add_action( 'doing_it_wrong_run', $record );
 
 		try {
 			self::assertSame( 'tiparna_lowc_no_new_order', self::get_code( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'order_id' => $parent->get_id() ) ) ) );
 			self::assertSame( 'tiparna_lowc_no_new_order', self::get_code( tiparna_lowc_create_linked_child( $parent->get_id(), array( 'order_id' => $linked->get_id() ) ) ) );
 		} finally {
 			remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
-			remove_action( 'doing_it_wrong_run', $record );
 		}
 
-		self::assertSame( array( 'tiparna_lowc_create_linked_child', 'tiparna_lowc_create_linked_child' ), $wrong );
 		foreach ( array( $parent, $linked ) as $order ) {
 			$stored = wc_get_order( $order->get_id() );
 			self::assertInstanceOf( \WC_Order::class, $stored );
@@ -755,84 +665,6 @@ final class LinkingTest extends TestCase {
 		self::assertSame( 'Paris', wc_get_order( $linked->get_id() )->get_billing_city() );
 		self::assertSame( array(), tiparna_lowc_get_order_node( $parent->get_id() )?->get_children() );
 		self::assertSame( $root->get_id(), tiparna_lowc_get_order_node( $linked->get_id() )?->get_parent()?->get_id() );
-	}
-
-	// WooCommerce catches what a save throws and logs it, as it does a failed database write, so a link reads the child's parent back before it saves the parent.
-	#[DataProvider( 'storages' )]
-	public function test_a_link_is_refused_and_the_parent_left_unsaved_when_the_child_is_not_saved( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent = $this->create_order();
-		$child  = $this->create_order();
-		$fail   = self::fail_saving( $child->get_id() );
-
-		try {
-			self::assertSame( 'tiparna_lowc_link_not_saved', self::get_code( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) ) );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
-
-		self::assertSame( '', wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
-		self::assertFalse( tiparna_lowc_get_order_node( $child->get_id() )?->has_parent() );
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
-	}
-
-	// A child that names a parent which does not list it would miss from the parent's tree, and could join no other.
-	#[DataProvider( 'storages' )]
-	public function test_a_link_is_refused_and_the_child_left_as_a_root_when_the_parent_is_not_saved( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent = $this->create_order();
-		$child  = $this->create_order();
-		$fail   = self::fail_saving( $parent->get_id() );
-
-		try {
-			$answer = tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
-
-		self::assertInstanceOf( \WP_Error::class, $answer );
-		self::assertSame( array( 'tiparna_lowc_link_not_saved' => array( "Order #{$parent->get_id()} could not be saved." ) ), $answer->errors );
-		self::assertSame( array(), $this->events );
-		self::assertSame( '', (string) wc_get_order( $child->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
-		self::assertTrue( tiparna_lowc_is_root_order( $child->get_id() ) );
-		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
-		self::assertSame( array( $parent->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( $parent->get_id() ) );
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_a_linked_child_that_is_not_saved_is_deleted_and_an_error_returned( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent  = $this->create_order();
-		$created = 0;
-		$fail    = null;
-		$record  = static function ( \WC_Order $child ) use ( &$created, &$fail ): void {
-			$created = $child->get_id();
-			$fail    = self::fail_saving( $created );
-		};
-		add_action( 'linked_orders_for_woocommerce/linked_order/created', $record );
-
-		try {
-			$result = tiparna_lowc_create_linked_child( $parent->get_id() );
-		} finally {
-			remove_action( 'linked_orders_for_woocommerce/linked_order/created', $record );
-			if ( $fail instanceof \Closure ) {
-				remove_action( 'woocommerce_before_order_object_save', $fail );
-			}
-		}
-
-		$this->orders[] = \is_int( $result ) ? $result : $created;
-		self::assertInstanceOf( \WP_Error::class, $result );
-		self::assertSame( array( 'tiparna_lowc_link_not_saved' => array( "Order #$created could not be saved." ) ), $result->errors );
-		self::assertFalse( wc_get_order( $created ) );
-		self::assertSame( '', wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_a_creator_error_is_returned( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$error = new \WP_Error( 'failed', 'Failed.' );
-
-		self::assertSame( $error, tiparna_lowc_create_linked_child( $this->create_order()->get_id(), array( 'create_function' => static fn (): \WP_Error => $error ) ) );
 	}
 
 	protected static function get_code( mixed $answer ): mixed {

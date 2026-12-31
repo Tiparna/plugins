@@ -9,7 +9,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Links and unlinks orders, and holds what keeps the links consistent: their stored names, rerooting, depths, the linking lock and the order queries by link.
+ * Links and unlinks orders, and holds what keeps the links consistent: their stored names, rerooting, depths, the linking lock and the maximum depth.
  *
  * @since   2.0.0
  * @version 2.1.0
@@ -76,7 +76,7 @@ final class Linking {
 	/**
 	 * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created, and returns true, or the error that says why they are not linked.
 	 *
-	 * A link reads and rewrites the parent's list of children, so it holds the linking lock and reads both orders' meta from the database under it. WooCommerce logs a save that fails and returns as if it had saved, so the parent lists the child only once the child's parent reads back from the database, and the child is a root again where the parent's list does not.
+	 * A link reads and rewrites the parent's list of children, so it holds the linking lock and reads both orders' meta from the database under it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
@@ -100,28 +100,22 @@ final class Linking {
 		}
 
 		try {
-			self::refresh_links( $parent->get_order(), $child->get_order() );
-			if ( $child->has_parent() || $child->has_children() || $child->get_order()->get_id() === $parent->get_order()->get_id() ) {
-				return new \WP_Error( 'tiparna_lowc_link_refused', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot become a child, because it has a parent or children or is the parent itself.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
+			$parent_order = $parent->get_order();
+			$child_order  = $child->get_order();
+			self::refresh_links( $parent_order );
+			self::refresh_links( $child_order );
+			if ( $child->has_parent() || $child->has_children() || $child_id === $parent_id ) {
+				return new \WP_Error( 'tiparna_lowc_link_refused', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot become a child, because it has a parent or children or is the parent itself.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child_order->get_order_number() ) );
 			}
 
-			$unsaved = null;
-			self::store_links( $child->get_order(), $parent->get_depth() + 1, $parent );
-			self::refresh_links( $child->get_order() );
-			if ( (string) $parent->get_order()->get_id() !== $child->get_order()->get_meta( self::META_PARENT ) ) {
-				$unsaved = $child;
-			} else {
-				self::store_links( $parent->get_order(), $parent->get_depth(), null, array( ...self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), $child->get_order()->get_id() ) );
-				self::refresh_links( $parent->get_order() );
-				if ( ! \in_array( $child->get_order()->get_id(), self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), true ) ) {
-					self::store_links( $child->get_order(), 0, null );
-					$unsaved = $parent;
-				}
-			}
+			$child_order->update_meta_data( self::META_DEPTH, (string) ( $parent->get_depth() + 1 ) );
+			$child_order->update_meta_data( self::META_PARENT, (string) $parent_id );
+			$child_order->update_meta_data( self::META_CHILDREN, self::parse_child_ids( $child_order->get_meta( self::META_CHILDREN ) ) ); // A linked order without children stores an empty list.
+			$child_order->save();
 
-			if ( ! \is_null( $unsaved ) ) {
-				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $unsaved->get_post_type() ), $unsaved->get_order()->get_order_number() ) );
-			}
+			$parent_order->update_meta_data( self::META_DEPTH, (string) $parent->get_depth() );
+			$parent_order->update_meta_data( self::META_CHILDREN, array( ...self::parse_child_ids( $parent_order->get_meta( self::META_CHILDREN ) ), $child_id ) );
+			$parent_order->save();
 		} finally {
 			$lock->release( $owner );
 		}
@@ -135,14 +129,14 @@ final class Linking {
 		 * @param   int $parent_id The id of the parent order.
 		 * @param   int $child_id  The id of the child order.
 		 */
-		do_action( 'linked_orders_for_woocommerce/link/created', $parent->get_order()->get_id(), $child->get_order()->get_id() );
+		do_action( 'linked_orders_for_woocommerce/link/created', $parent_id, $child_id );
 		return true;
 	}
 
 	/**
 	 * Makes an order the root of its own tree with its descendants below it, then fires linked_orders_for_woocommerce/link/removed, and returns true, or the error that says why it is not a root.
 	 *
-	 * An unlink rewrites the parent's list of children, so it holds the linking lock and reads the orders' meta from the database under it. It rewrites the order's descendants and its parent's children only once the order reads back as a root, so a refused unlink leaves the tree as it was.
+	 * An unlink rewrites the parent's list of children, so it holds the linking lock and reads the orders' meta from the database under it. It saves the order itself last, so an unlink that was cut short finishes when it runs again.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
@@ -163,7 +157,6 @@ final class Linking {
 			return new \WP_Error( 'tiparna_lowc_linking_busy', __( 'Another link was being saved at the same time. Try again.', 'linked-orders-for-woocommerce' ) );
 		}
 
-		$parent_id = null;
 		try {
 			$order = $node->get_order();
 			self::refresh_links( $order );
@@ -171,17 +164,15 @@ final class Linking {
 				return true;
 			}
 
-			$parent    = $node->get_parent();
 			$parent_id = \filter_var( $order->get_meta( self::META_PARENT ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
-			if ( ! self::store_as_root( $order->get_id() ) ) {
-				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $order->get_order_number() ) );
+			$parent    = OrderTypes::get_order( $parent_id );
+			if ( ! \is_null( $parent ) ) {
+				self::refresh_links( $parent );
+				$parent->update_meta_data( self::META_CHILDREN, \array_values( \array_diff( self::parse_child_ids( $parent->get_meta( self::META_CHILDREN ) ), array( $order_id ) ) ) );
+				$parent->save();
 			}
 
-			if ( ! \is_null( $parent ) ) {
-				self::refresh_links( $parent->get_order() );
-				$child_ids = \array_diff( self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), array( $order->get_id() ) );
-				self::store_links( $parent->get_order(), $parent->get_depth(), null, \array_values( $child_ids ) );
-			}
+			self::store_depths( $order );
 		} finally {
 			$lock->release( $owner );
 		}
@@ -194,11 +185,9 @@ final class Linking {
 	}
 
 	/**
-	 * Makes each child of an order the root of its own tree, as when the order is deleted for good, then fires linked_orders_for_woocommerce/link/removed for each child stored as a root.
+	 * Makes each child of an order the root of its own tree, as when the order is deleted for good, then fires linked_orders_for_woocommerce/link/removed for each.
 	 *
-	 * The children's and their descendants' stored depths decide the depth column, the depth filter and the maximum depth, so the rewrite holds the linking lock, and runs without it only once another request has held it for five seconds. The order is being deleted, so its own list of children stays as it is.
-	 *
-	 * An order of a type that is switched off can be deleted too, so the children's ids come from its meta rather than from a node, and from its post's meta where nobody registers the type, since WooCommerce loads no such order.
+	 * The children's and their descendants' stored depths decide the depth column, the depth filter and the maximum depth, so the rewrite holds the linking lock, and runs without it only once another request has held it for five seconds. The order's own list of children stays as it is, since the order is being deleted.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
@@ -208,34 +197,24 @@ final class Linking {
 	 * @return  void
 	 */
 	public static function reroot_children( int $order_id ): void {
-		$order         = OrderTypes::get_order( $order_id );
-		$get_child_ids = static fn (): array => self::parse_child_ids( \is_null( $order ) ? get_post_meta( $order_id, self::META_CHILDREN, true ) : $order->get_meta( self::META_CHILDREN ) );
-		if ( array() === $get_child_ids() ) {
+		$order = OrderTypes::get_order( $order_id );
+		if ( \is_null( $order ) || array() === self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) ) {
 			return;
 		}
 
-		$owner    = wp_generate_uuid4();
-		$lock     = self::acquire_lock( $owner );
-		$rerooted = array();
+		$owner = wp_generate_uuid4();
+		$lock  = self::acquire_lock( $owner );
 		try {
-			if ( ! \is_null( $order ) ) {
-				self::refresh_links( $order );
-			}
-
-			foreach ( $get_child_ids() as $child_id ) {
-				$child = tiparna_lowc_get_order_node( $child_id )?->get_order();
-				if ( (string) $order_id === $child?->get_meta( self::META_PARENT ) && self::store_as_root( $child_id ) ) {
-					$rerooted[] = $child_id;
-				}
+			$children = self::read_children( $order );
+			foreach ( $children as $child ) {
+				self::store_depths( $child );
 			}
 		} finally {
-			if ( ! \is_null( $lock ) ) {
-				$lock->release( $owner );
-			}
+			$lock?->release( $owner );
 		}
 
-		foreach ( $rerooted as $child_id ) {
-			self::fire_link_removed( $order_id, $child_id );
+		foreach ( $children as $child ) {
+			self::fire_link_removed( $order_id, $child->get_id() );
 		}
 	}
 
@@ -266,29 +245,23 @@ final class Linking {
 	}
 
 	/**
-	 * Reads orders' meta again from the database, past WooCommerce's order-tables data caching.
+	 * Reads an order's meta again from the database, past WooCommerce's order-tables data caching.
 	 *
-	 * This request may hold an order as loaded before another request changed its links, and the caching answers even a forced read from that load, so the reads run with the caching off, and the saves that follow, with it back on, clear what it kept.
+	 * This request may hold the order as loaded before another request changed its links, and the caching answers even a forced read from that load, so this read runs with the caching off, and the save that follows, with it back on, clears what it kept.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
-	 * @param   \WC_Order ...$orders The orders.
+	 * @param   \WC_Order $order The order.
 	 *
 	 * @return  void
 	 */
-	public static function refresh_links( \WC_Order ...$orders ): void {
+	public static function refresh_links( \WC_Order $order ): void {
 		$no_data_caching = static fn (): string => 'no';
-		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching, \PHP_INT_MAX );
-		try {
-			foreach ( $orders as $order ) {
-				$order->read_meta_data( true );
-			}
-		} finally {
-			remove_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching, \PHP_INT_MAX );
-		}
+		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );
+		$order->read_meta_data( true );
+		remove_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );
 	}
-
 
 	/**
 	 * Returns the deepest level a linked order can be created at.
@@ -305,32 +278,9 @@ final class Linking {
 	}
 
 	/**
-	 * Stores an order's depth, parent and children in its meta, as v1 stored them, and saves the order.
+	 * Returns the ids in a stored list of children, or none where no list is stored.
 	 *
-	 * A link and an unlink hand on the stored ids of the children rather than their nodes, because an order has no node while its type is switched off, as when the plugin that registers it is inactive, and the link has to be there once the type is back. The stored parent stays for the same reason. Whatever reads the links passes over an order without a node, one that was deleted included.
-	 *
-	 * @since   2.0.0
-	 * @version 2.1.0
-	 *
-	 * @param   \WC_Order                     $order       The order.
-	 * @param   int                           $depth       The order's depth, 0 for a root.
-	 * @param   \Tiparna_LOWC_Order_Node|null $parent_node The parent's node, or null for a root or to keep the stored parent.
-	 * @param   list<int>|null                $child_ids   Optional. The ids of the order's children. Default is null, which keeps the stored ones.
-	 *
-	 * @return  void
-	 */
-	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_LOWC_Order_Node $parent_node, ?array $child_ids = null ): void {
-		$order->update_meta_data( self::META_DEPTH, (string) $depth );
-		if ( 0 === $depth || ! \is_null( $parent_node ) ) {
-			$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
-		}
-
-		$order->update_meta_data( self::META_CHILDREN, $child_ids ?? self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) );
-		$order->save();
-	}
-
-	/**
-	 * Returns the ids in a stored list of children, without what is no id, or none for a value that is no list.
+	 * An order has no node while its type is switched off, as when the plugin that registers it is inactive, and the link has to be there once the type is back. So whatever rewrites a list starts from the stored ids, and whatever reads it passes over an order that does not load, one that was deleted included.
 	 *
 	 * @since   2.1.0
 	 * @version 2.1.0
@@ -340,7 +290,7 @@ final class Linking {
 	 * @return  list<int>
 	 */
 	public static function parse_child_ids( mixed $stored ): array {
-		return \is_array( $stored ) ? \array_values( \array_filter( \filter_var( $stored, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ), \is_int( ... ) ) ) : array();
+		return \is_array( $stored ) ? \array_values( wp_parse_id_list( $stored ) ) : array();
 	}
 
 	// endregion
@@ -348,50 +298,57 @@ final class Linking {
 	// region HELPERS
 
 	/**
-	 * Stores an order as the root of its tree and each descendant one level below its parent, and returns false when the order's depth does not read back as stored.
+	 * Reads an order's children from the database, leaving out a listed order that names another parent or none.
 	 *
-	 * The caller holds the linking lock, or has waited for it in vain. WooCommerce logs a save that fails and returns as if it had saved, so the order's depth reads back before any descendant is rewritten, and one that does not leaves them as they were.
+	 * One deletion can run the rerooting twice, and a copied or imported order can list orders that are not its own.
 	 *
-	 * @since   2.0.0
+	 * @since   2.1.0
 	 * @version 2.1.0
 	 *
-	 * @param   int $order_id The id of the order.
+	 * @param   \WC_Order $order The order.
 	 *
-	 * @return  bool
+	 * @return  list<\WC_Order>
 	 */
-	protected static function store_as_root( int $order_id ): bool {
-		$depths  = array( $order_id => 0 );
-		$pending = array( $order_id );
-		while ( array() !== $pending ) {
-			$id   = \array_shift( $pending );
-			$node = tiparna_lowc_get_order_node( $id );
-			if ( \is_null( $node ) ) {
-				if ( $order_id === $id ) {
-					return false;
-				}
-
+	protected static function read_children( \WC_Order $order ): array {
+		self::refresh_links( $order );
+		$children = array();
+		foreach ( self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) as $child_id ) {
+			$child = OrderTypes::get_order( $child_id );
+			if ( \is_null( $child ) ) {
 				continue;
 			}
 
-			$order = $node->get_order();
-			self::refresh_links( $order );
-			self::store_links( $order, $depths[ $id ], null );
-			if ( $order_id === $id ) {
-				self::refresh_links( $order );
-				if ( 0 !== \filter_var( $order->get_meta( self::META_DEPTH ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) {
-					return false;
-				}
-			}
-
-			foreach ( self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) as $child_id ) {
-				if ( ! isset( $depths[ $child_id ] ) ) {
-					$depths[ $child_id ] = $depths[ $id ] + 1;
-					$pending[]           = $child_id;
-				}
+			self::refresh_links( $child );
+			if ( (string) $order->get_id() === $child->get_meta( self::META_PARENT ) ) {
+				$children[] = $child;
 			}
 		}
 
-		return true;
+		return $children;
+	}
+
+	/**
+	 * Stores an order at a depth, where 0 makes it a root, after each of its descendants one level below its parent.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @param   \WC_Order $order The order.
+	 * @param   int       $depth Optional. The order's depth. Default is 0.
+	 *
+	 * @return  void
+	 */
+	protected static function store_depths( \WC_Order $order, int $depth = 0 ): void {
+		foreach ( self::read_children( $order ) as $child ) {
+			self::store_depths( $child, $depth + 1 );
+		}
+
+		$order->update_meta_data( self::META_DEPTH, (string) $depth );
+		if ( 0 === $depth ) {
+			$order->update_meta_data( self::META_PARENT, '' );
+		}
+
+		$order->save();
 	}
 
 	/**

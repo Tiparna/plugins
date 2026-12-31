@@ -1,0 +1,4 @@
+Significance: minor
+Type: removed
+
+The error tiparna_lowc_link_not_saved of the functions that link, unlink and create linked orders, for a save that WooCommerce itself logs and notes on the order as failed.

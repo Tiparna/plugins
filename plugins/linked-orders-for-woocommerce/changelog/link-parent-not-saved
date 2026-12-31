@@ -1,4 +1,0 @@
-Significance: patch
-Type: fixed
-
-A link whose parent order could not be saved is refused with an error that names the order, where the child had named a parent that did not list it; a child created for the link is deleted again.

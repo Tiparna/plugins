@@ -9,7 +9,6 @@
  */
 
 use Tiparna\LinkedOrders\Linking;
-use Tiparna\LinkedOrders\OrderTypes;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -53,7 +52,7 @@ function tiparna_lowc_is_root_order( mixed $order ): ?bool {
 /**
  * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created.
  *
- * On a failure it returns an error with the code tiparna_lowc_missing_order when either order has no node, as no order has until the plugin has booted, tiparna_lowc_link_refused when the child is the parent or has a parent or children, tiparna_lowc_linking_busy when another request still links orders after five seconds, or tiparna_lowc_link_not_saved when the child's save does not store its parent or the parent's does not store the child. An error is truthy, so compare the answer with true.
+ * On a failure it returns an error with the code tiparna_lowc_missing_order when either order has no node, as no order has until the plugin has booted, tiparna_lowc_link_refused when the child is the parent or has a parent or children, or tiparna_lowc_linking_busy when another request still links orders after five seconds. An error is truthy, so compare the answer with true.
  *
  * @api
  *
@@ -72,7 +71,7 @@ function tiparna_lowc_link_orders( int $parent_id, int $child_id ): true|WP_Erro
 /**
  * Makes an order the root of its own tree, its descendants staying below it, and drops it from its parent's children, then fires linked_orders_for_woocommerce/link/removed.
  *
- * It returns true once the order is a root, an order already at the top of its tree included. On a failure it returns an error with the code tiparna_lowc_missing_order when the order has no node, as no order has until the plugin has booted, tiparna_lowc_linking_busy when another request still links orders after five seconds, or tiparna_lowc_link_not_saved when the order's save does not store it as a root. An error is truthy, so compare the answer with true.
+ * It returns true once the order is a root, an order already at the top of its tree included. On a failure it returns an error with the code tiparna_lowc_missing_order when the order has no node, as no order has until the plugin has booted, or tiparna_lowc_linking_busy when another request still links orders after five seconds. An error is truthy, so compare the answer with true.
  *
  * @api
  *
@@ -90,7 +89,7 @@ function tiparna_lowc_unlink_order( int $child_id ): true|WP_Error {
 /**
  * Creates an order linked as the child of a supported order, with the parent's customer, addresses and currency, and returns its id.
  *
- * The creator must create a new order, because a refused link deletes what it returned, so the function refuses the parent and any order with a parent or children before it changes them. An existing order without links that a creator returns is still deleted when the link gives up waiting for another request's.
+ * The creator must create a new order, because a refused link deletes what it returned, so the function refuses the parent and any order with a parent or children before it changes them.
  *
  * On a failure it returns an error with the code tiparna_lowc_missing_order when the parent is missing or unsupported or the plugin has not booted, tiparna_lowc_invalid_creator when the creator is not callable, or tiparna_lowc_no_new_order when it returns no such order, the creator's own error when it fails, or tiparna_lowc_link_orders()'s when the link fails, after deleting the child.
  *
@@ -105,8 +104,8 @@ function tiparna_lowc_unlink_order( int $child_id ): true|WP_Error {
  * @return  int|WP_Error
  */
 function tiparna_lowc_create_linked_child( int $parent_id, array $args = array() ): int|WP_Error {
-	$parent = OrderTypes::get_order( $parent_id );
-	if ( ! $parent instanceof WC_Order || ! in_array( $parent->get_type(), tiparna_lowc_get_supported_order_types(), true ) ) {
+	$parent = tiparna_lowc_get_order_node( $parent_id )?->get_order();
+	if ( is_null( $parent ) ) {
 		return new WP_Error( 'tiparna_lowc_missing_order', sprintf( /* translators: %d: The order's id. */ __( 'There is no order %d that can be linked.', 'linked-orders-for-woocommerce' ), $parent_id ) );
 	}
 
@@ -153,7 +152,7 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 		return $child;
 	}
 
-	$node = $child instanceof WC_Order ? tiparna_lowc_get_order_node( $child ) : null;
+	$node = tiparna_lowc_get_order_node( $child );
 	if ( ! $child instanceof WC_Order || is_null( $node ) || $parent_id === $child->get_id() || $node->has_parent() || $node->has_children() ) {
 		$message = __( 'The linked child\'s create_function returned no new order of a supported type.', 'linked-orders-for-woocommerce' );
 		_doing_it_wrong( __FUNCTION__, esc_html( $message ), '1.0.0' );
@@ -201,28 +200,23 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 /**
  * Returns the node at the top of an order's tree, or null when the order has no node, as no order has until the plugin has booted.
  *
- * A root is its own top, and so is a child whose parent was deleted. The walk stops below an order it has already visited, since v1 stored links without refusing a cycle.
+ * A root is its own top, and so is a child whose parent was deleted.
  *
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @param   WC_Order|WP_Post|int|string|false|null $order The order or its id.
  *
  * @return  Tiparna_LOWC_Order_Node|null
  */
 function tiparna_lowc_get_root_order( mixed $order ): ?Tiparna_LOWC_Order_Node {
-	$node    = tiparna_lowc_get_order_node( $order );
-	$visited = array();
-	while ( ! is_null( $node ) ) {
-		$visited[] = $node->get_order()->get_id();
-		$parent    = $node->get_parent();
-		if ( is_null( $parent ) || in_array( $parent->get_order()->get_id(), $visited, true ) ) {
-			break;
-		}
-
-		$node = $parent;
+	$node   = tiparna_lowc_get_order_node( $order );
+	$parent = $node?->get_parent();
+	while ( ! is_null( $parent ) ) {
+		$node   = $parent;
+		$parent = $node->get_parent();
 	}
 
 	return $node;
@@ -231,7 +225,7 @@ function tiparna_lowc_get_root_order( mixed $order ): ?Tiparna_LOWC_Order_Node {
 /**
  * Returns the ids of an order and its descendants, each child before the next with its own descendants, or null when the order has no node, as no order has until the plugin has booted.
  *
- * Each order is listed once, since v1 stored links without refusing a cycle.
+ * Each order is listed once, since an imported order's links keep the ids of the site it came from, where its own new id can be its child's.
  *
  * @api
  *
