@@ -291,6 +291,8 @@ final class ListTableTest extends TestCase {
 		self::assertSame( array( $child->get_id(), $sister->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
 		$_GET['_tiparna_linked_order_id'] = (string) $root->get_id();
 		self::assertSame( array( $child->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
+		wp_set_current_user( $this->create_user( 'tiparna-lowc-list-table-editor', 'editor' ) ); // A narrowed list would tell the user which orders are linked.
+		self::assertSame( array( $child->get_id(), $sister->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
 	}
 
 	#[DataProvider( 'storages' )]

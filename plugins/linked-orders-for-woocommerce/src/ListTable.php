@@ -12,7 +12,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Adds a depth column, filters by depth, guest email and tree, and row actions to the orders list, on either order storage.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class ListTable implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -49,7 +49,7 @@ final class ListTable implements ComponentInterface {
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 */
 	#[\Override]
 	public function register_hooks(): void {
@@ -57,6 +57,7 @@ final class ListTable implements ComponentInterface {
 		add_action( 'restrict_manage_posts', array( $this, 'render_filters' ), 20 );
 		add_action( 'woocommerce_order_list_table_restrict_manage_orders', array( $this, 'render_filters' ), 20 );
 		add_filter( 'request', array( $this, 'filter_posts_query' ), 999 );
+		add_action( 'parse_query', array( $this, 'filter_posts_search' ), 999 );
 		add_filter( 'woocommerce_order_list_table_prepare_items_query_args', array( $this, 'filter_orders_query' ), 999 );
 		add_filter( 'woocommerce_admin_order_actions', array( $this, 'add_row_actions' ), 999, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -286,6 +287,23 @@ final class ListTable implements ComponentInterface {
 		}
 
 		return $query_vars;
+	}
+
+	/**
+	 * Narrows a search of the posts list by the tree filter, since WooCommerce replaces the query's ids with those of the orders it found.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @param   \WP_Query $query The query, which WooCommerce has marked as a search of its orders list.
+	 *
+	 * @return  void
+	 */
+	public function filter_posts_search( \WP_Query $query ): void {
+		$tree = true === $query->get( 'shop_order_search' ) && $this->can_see() ? $this->get_tree_filter( $query->get( 'post__in' ) ) : null;
+		if ( ! \is_null( $tree ) ) {
+			$query->set( 'post__in', $tree );
+		}
 	}
 
 	/**
