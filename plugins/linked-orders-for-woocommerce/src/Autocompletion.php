@@ -47,7 +47,7 @@ final class Autocompletion implements ComponentInterface {
 	/**
 	 * Completes an order's descendants.
 	 *
-	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is a draft, trashed, cancelled or refunded, or it is not paid and the site did not turn on the setting for those, or a filter decides otherwise. The completed order itself changes only through a filter, and gets a note that names each order left alone for its own state and says why.
+	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is completed already, is a draft, trashed, cancelled or refunded, or it is not paid and the site did not turn on the setting for those, or a filter decides otherwise. The completed order itself changes only through a filter, and gets a note that names each order left alone for its own state and says why.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
@@ -119,8 +119,8 @@ final class Autocompletion implements ComponentInterface {
 				 */
 				$status = apply_filters( 'linked_orders_for_woocommerce/autocompletion/completed_status', 'completed', $node->get_order() );
 
-				// WooCommerce sets an order to pending payment for a status it does not know, and announces the status an order has once more where a shop shows another one.
-				if ( \is_string( $status ) && $node->get_order()->is_valid_status( $status ) && $status !== $node->get_order()->get_status( 'edit' ) ) {
+				// WooCommerce sets an order to pending payment for a status it does not know, and announces the status an order has once more where a shop shows another one. A callback can have set the status without saving the order, so the stored one counts.
+				if ( \is_string( $status ) && $node->get_order()->is_valid_status( $status ) && $status !== $node->get_order()->get_base_data()['status'] ) {
 					$node->get_order()->update_status( $status, __( 'Status set by Linked Orders\' autocompletion.', 'linked-orders-for-woocommerce' ) );
 				}
 			}

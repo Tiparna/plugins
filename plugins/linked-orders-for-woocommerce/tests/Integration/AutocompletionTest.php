@@ -231,6 +231,23 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( 'on-hold', $received[ $child->get_id() ] );
 	}
 
+	public function test_a_status_that_the_status_filter_sets_without_saving_the_order_is_stored(): void {
+		list( $root, $child ) = $this->create_tree();
+		$set                  = static function ( string $status, \WC_Order $order ): string {
+			$order->set_status( $status );
+			return $status;
+		};
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $set, 10, 2 );
+
+		try {
+			$root->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/completed_status', $set );
+		}
+
+		self::assertSame( 'completed', wc_get_order( $child->get_id() )->get_status() );
+	}
+
 	// Completing any of these would email its customer about an order that the shop gave up, that nobody placed yet or that nobody paid, and count its sales.
 	#[DataProvider( 'storages' )]
 	public function test_a_descendant_the_plugin_leaves_alone_is_noted_on_the_completed_order_and_its_own_child_is_completed( bool $hpos, bool $sync ): void {
