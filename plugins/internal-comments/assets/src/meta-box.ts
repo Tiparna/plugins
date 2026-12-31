@@ -39,7 +39,7 @@ if ( root && list && status ) {
 		group
 			.querySelector( '.tiparna-internal-comments-form__error' )
 			?.remove();
-		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
+		const field = group.querySelector( 'textarea' );
 		field?.removeAttribute( 'aria-invalid' );
 		field?.removeAttribute( 'aria-describedby' );
 	};
@@ -47,7 +47,7 @@ if ( root && list && status ) {
 	// A reply's or an edit's error shows inside its form, tied to its field. Any other shows on the status line.
 	let errors = 0;
 	const fail = ( group: HTMLElement, message: string ): void => {
-		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
+		const field = group.querySelector( 'textarea' );
 		if (
 			! field ||
 			! [ 'reply', 'edit' ].includes( group.dataset.form ?? '' )
@@ -100,8 +100,7 @@ if ( root && list && status ) {
 		const controls = group.querySelectorAll<
 			HTMLButtonElement | HTMLInputElement
 		>( 'button, input' );
-		const fields =
-			group.querySelectorAll< HTMLTextAreaElement >( 'textarea' );
+		const fields = group.querySelectorAll( 'textarea' );
 		controls.forEach( ( control ) => ( control.disabled = true ) );
 		fields.forEach( ( field ) => ( field.readOnly = true ) );
 		root.setAttribute( 'aria-busy', 'true' );

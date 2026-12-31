@@ -132,7 +132,7 @@ function tiparna_ic_create_internal_comment( array $args = array(), ?WP_User $au
 
 	// WordPress stores a comment's meta after the comment and reports no failure of it.
 	$meta = $data['comment_meta'] ?? array();
-	if ( is_array( $meta ) && true === filter_var( $meta[ Comments::META_PRIVATE ] ?? null, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE ) && ! Comments::is_marked_private( $comment_id ) ) {
+	if ( is_array( $meta ) && filter_var( $meta[ Comments::META_PRIVATE ] ?? null, FILTER_VALIDATE_BOOL ) && ! Comments::is_marked_private( $comment_id ) ) {
 		wp_delete_comment( $comment_id, true );
 		return new WP_Error( 'tiparna_ic_privacy_not_stored', __( 'The internal comment was not posted, because it could not be stored as private. Please try again.', 'internal-comments' ) );
 	}

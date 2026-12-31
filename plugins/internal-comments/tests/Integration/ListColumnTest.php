@@ -156,6 +156,7 @@ final class ListColumnTest extends TestCase {
 		self::assertArrayNotHasKey( ListColumn::COLUMN, self::without( array( Capabilities::SEE ), $columns ) );
 		self::assertFalse( self::without( array( Capabilities::SEE ), $loads ) );
 		self::assertArrayNotHasKey( ListColumn::COLUMN, self::without( array( Capabilities::SEE_COLUMN ), $columns ) );
+		self::assertFalse( self::without( array( Capabilities::SEE_COLUMN ), $loads ) );
 		self::assertArrayHasKey( ListColumn::COLUMN, $columns() );
 	}
 

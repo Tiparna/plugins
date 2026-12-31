@@ -303,6 +303,25 @@ final class PermissionsTest extends TestCase {
 		self::assertSame( array(), wp_list_pluck( (array) rest_do_request( $listed )->get_data(), 'id' ) );
 	}
 
+	// Comments and posts number their ids apart, so most internal comments share their id with a post.
+	public function test_a_post_with_the_id_of_an_internal_comment_stays_readable_over_rest(): void {
+		do {
+			$comment = $this->comment( $this->post( 'administrator' ), 'administrator' );
+		} while ( ! \is_null( get_post( $comment ) ) );
+
+		$this->posts[] = (int) wp_insert_post(
+			array(
+				'import_id'   => $comment,
+				'post_title'  => 'Same id',
+				'post_status' => 'publish',
+			)
+		);
+		wp_set_current_user( 0 );
+
+		self::assertSame( $comment, \end( $this->posts ) );
+		self::assertSame( 200, rest_do_request( new \WP_REST_Request( 'GET', "/wp/v2/posts/$comment" ) )->get_status() );
+	}
+
 	// Core's reply action takes the comment's type and parent from the request, and drops a parent under the internal status, so a reply would land top-level and not private.
 	public function test_core_replies_post_no_internal_comment_whoever_asks(): void {
 		$post   = $this->post( 'administrator' );
