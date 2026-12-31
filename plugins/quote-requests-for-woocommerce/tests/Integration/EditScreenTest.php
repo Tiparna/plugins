@@ -140,6 +140,29 @@ final class EditScreenTest extends TestCase {
 		self::assertFalse( $quote->is_editable() );
 	}
 
+	// WooCommerce deletes drafts, and its editor confirms the save whatever became of the status.
+	#[DataProvider( 'storages' )]
+	public function test_a_new_quote_whose_status_is_refused_is_kept_as_a_request( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote  = $this->create_quote( 'auto-draft' );
+		$refuse = static fn ( bool $can_change, string $status, \Tiparna_QRWC_Quote $changed ): bool => $can_change && ( 'quote-waiting' !== $status || 'AQ' !== $changed->get_billing_country() );
+		add_filter( 'quote_requests_for_woocommerce/quote/can_change_status', $refuse, 10, 3 );
+
+		try {
+			$this->submit(
+				$quote,
+				array(
+					'order_status'     => 'wc-quote-waiting',
+					'_billing_country' => 'AQ',
+				)
+			);
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', $refuse );
+		}
+
+		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+	}
+
 	// A request can name a status the field does not offer.
 	#[DataProvider( 'storages' )]
 	public function test_the_form_neither_accepts_a_quote_nor_changes_an_accepted_one( bool $hpos, bool $sync ): void {

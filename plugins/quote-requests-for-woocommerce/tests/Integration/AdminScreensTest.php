@@ -20,7 +20,7 @@ final class AdminScreensTest extends TestCase {
 
 	protected const array HINTS = array(
 		'quote-waiting'  => 'To edit the items, change the quote\'s status back to "New request".',
-		'quote-accepted' => 'The items of an accepted quote no longer change.',
+		'quote-accepted' => 'The items cannot be changed while the quote has this status.',
 	);
 
 	protected const string STYLE = Plugin::SLUG . '-quotes-screens';
@@ -70,7 +70,6 @@ final class AdminScreensTest extends TestCase {
 			'erase-data'       => array( 'This action cannot be reversed. Are you sure you wish to erase personal data from the selected orders?', 'includes/admin/class-wc-admin-assets.php' ),
 			'note-added'       => array( 'Order note added.', 'includes/admin/class-wc-admin-assets.php' ),
 			'note-sent'        => array( 'Order note added and emailed to the customer.', 'includes/admin/class-wc-admin-assets.php' ),
-			'notes-pages'      => array( 'Order notes pagination', 'includes/admin/meta-boxes/views/html-order-notes-pagination.php' ),
 			'notes-missing'    => array( 'Could not load order notes.', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'fee'              => array( 'Amounts are before tax, and percentages apply to the order items after discounts.', 'includes/admin/class-wc-admin-assets.php' ),
 			'count-trashed'    => array( '%s order moved to the Trash.', 'src/Internal/Admin/Orders/ListTable.php' ),
@@ -108,6 +107,19 @@ final class AdminScreensTest extends TestCase {
 			self::assertStringContainsString( 'The items of this quote are no longer editable.', self::text( $box->body ) );
 			self::assertStringContainsString( 'Quote Total', self::text( $box->body ) );
 			self::assertSame( $hint, $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
+		}
+	}
+
+	public function test_the_item_box_names_no_status_the_quote_cannot_take(): void {
+		$quote = $this->create_quote( 'quote-waiting' );
+		$this->open_editor( $quote );
+		add_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' );
+
+		try {
+			$box = $this->render_box( array( \WC_Meta_Box_Order_Items::class, 'output' ), $quote );
+			self::assertSame( self::HINTS['quote-accepted'], $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' );
 		}
 	}
 

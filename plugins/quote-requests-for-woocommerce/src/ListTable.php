@@ -145,7 +145,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  array<string, string>
 	 */
 	public function remove_status_bulk_actions( array $actions ): array {
-		return \array_filter( $actions, static fn ( string $action ): bool => ! \str_starts_with( $action, 'mark_' ), \ARRAY_FILTER_USE_KEY );
+		return \array_filter( $actions, static fn ( string $action ): bool => ! \str_starts_with( $action, 'mark_' ) || ! wc_is_order_status( 'wc-' . \substr( $action, 5 ) ), \ARRAY_FILTER_USE_KEY );
 	}
 
 	/**

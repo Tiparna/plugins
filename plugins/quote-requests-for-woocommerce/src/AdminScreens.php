@@ -214,7 +214,6 @@ final class AdminScreens implements ComponentInterface {
 			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
 			'Order note added.' => __( 'Quote note added.', 'quote-requests-for-woocommerce' ),
 			'Order note added and emailed to the customer.' => __( 'Quote note added and emailed to the customer.', 'quote-requests-for-woocommerce' ),
-			'Order notes pagination' => __( 'Quote notes pagination', 'quote-requests-for-woocommerce' ),
 			'Could not load order notes.' => __( 'Could not load quote notes.', 'quote-requests-for-woocommerce' ),
 			'Amounts are before tax, and percentages apply to the order items after discounts.' => __( 'Amounts are before tax, and percentages apply to the quote items after discounts.', 'quote-requests-for-woocommerce' ),
 			'This action cannot be reversed. Are you sure you wish to erase personal data from the selected orders?' => __( 'This action cannot be reversed. Are you sure you wish to erase personal data from the selected quotes?', 'quote-requests-for-woocommerce' ),
@@ -322,10 +321,10 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  string
 	 */
 	protected function get_locked_hint(): string {
-		return $this->printed_quote?->has_status( OrderType::STATUS_ACCEPTED ) ?? false
-			? __( 'The items of an accepted quote no longer change.', 'quote-requests-for-woocommerce' )
+		return $this->printed_quote?->can_change_status_to( OrderType::STATUS_REQUEST ) ?? false
 			/* translators: %s: The name of the status of a new request. */
-			: \sprintf( __( 'To edit the items, change the quote\'s status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] ?? '' );
+			? \sprintf( __( 'To edit the items, change the quote\'s status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] ?? '' )
+			: __( 'The items cannot be changed while the quote has this status.', 'quote-requests-for-woocommerce' );
 	}
 
 	// endregion

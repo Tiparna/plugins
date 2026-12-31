@@ -189,7 +189,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	}
 
 	/**
-	 * Sets the status and the date that belongs to it, and leaves both as they are where the quote refuses the change, which the answer shows by naming the same status twice.
+	 * Sets the status and the date that belongs to it, and leaves both as they are where the quote refuses the change, which the answer shows by naming the same status twice. A draft whose status a person sets becomes a request instead.
 	 *
 	 * A quote that goes to the customer without an end date of its own, or with one that has passed, takes the one the shop's settings give it.
 	 *
@@ -206,8 +206,12 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function set_status( $new_status, $note = '', $manual_update = false ): array {
-		$from        = $this->get_status( 'edit' );
-		$to          = OrderUtil::remove_status_prefix( (string) $new_status );
+		$from = $this->get_status( 'edit' );
+		$to   = OrderUtil::remove_status_prefix( (string) $new_status );
+		if ( $manual_update && in_array( $from, array( OrderStatus::AUTO_DRAFT, OrderStatus::DRAFT ), true ) && ! $this->can_change_status_to( $to ) ) {
+			$to = OrderType::STATUS_REQUEST; // WooCommerce deletes drafts, and its editor does not say that a status was refused.
+		}
+
 		$is_restored = OrderStatus::TRASH === $from;
 		$is_change   = $this->object_read && $from !== $to;
 		if ( ! $is_change || ( $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || $is_restored || '' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ) ) ) {
