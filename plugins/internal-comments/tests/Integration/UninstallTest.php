@@ -2,8 +2,8 @@
 
 namespace Tiparna\InternalComments\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -19,11 +19,6 @@ final class UninstallTest extends TestCase {
 	protected const int USER = 1;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
-
-	#[AfterClass]
-	public static function forget_the_rows_the_uninstall_deleted(): void {
-		wp_cache_flush(); // The uninstall ran in a child process, so this process still caches the rows it deleted, such as a setting the page saved.
-	}
 
 	#[Group( 'changes-files' )]
 	#[RunInSeparateProcess]
@@ -197,9 +192,17 @@ final class UninstallTest extends TestCase {
 		}
 	}
 
+	public static function refusals(): array {
+		return array(
+			'the-stored-setting-refuses'    => array( 'no' ),
+			'the-site-never-ran-the-update' => array( false ), // The update copies v1's consent with the other settings.
+		);
+	}
+
+	#[DataProvider( 'refusals' )]
 	#[RunInSeparateProcess]
-	public function test_an_uninstall_keeps_the_internal_comments_where_the_stored_setting_refuses_whatever_v1s_row_holds(): void {
-		update_option( Options::DELETE_DATA, 'no' );
+	public function test_an_uninstall_keeps_the_data_without_the_plugins_own_consent_whatever_v1s_row_holds( string|false $setting ): void {
+		false === $setting ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $setting );
 		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'yes' ) );
 		$post     = wp_insert_post( array( 'post_title' => 'Kept' ) );
 		$internal = wp_insert_comment(
@@ -215,32 +218,7 @@ final class UninstallTest extends TestCase {
 			wp_cache_flush();
 
 			self::assertInstanceOf( \WP_Comment::class, get_comment( $internal ) );
-			self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
-		} finally {
-			delete_option( 'dws-internal-comments_plugin' );
-			wp_delete_post( $post, true );
-		}
-	}
-
-	// The update copies v1's consent with the other settings, so a site that never ran it consents to nothing.
-	#[RunInSeparateProcess]
-	public function test_an_uninstall_on_a_site_that_never_ran_the_update_keeps_its_data_whatever_v1s_row_holds(): void {
-		delete_option( Options::DELETE_DATA );
-		update_option( 'dws-internal-comments_plugin', array( 'remove-data-uninstall' => 'yes' ) );
-		$post     = wp_insert_post( array( 'post_title' => 'Never migrated' ) );
-		$internal = wp_insert_comment(
-			array(
-				'comment_post_ID' => $post,
-				'comment_content' => 'Never migrated',
-				'comment_type'    => 'tiparna_internal',
-			)
-		);
-
-		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_IC_FILE ) ) );
-			wp_cache_flush();
-
-			self::assertInstanceOf( \WP_Comment::class, get_comment( $internal ) );
+			self::assertSame( $setting, get_option( Options::DELETE_DATA ) );
 			self::assertSame( array( 'remove-data-uninstall' => 'yes' ), get_option( 'dws-internal-comments_plugin' ) );
 		} finally {
 			delete_option( 'dws-internal-comments_plugin' );

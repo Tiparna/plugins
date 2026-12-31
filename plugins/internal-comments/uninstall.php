@@ -3,7 +3,7 @@
  * Removes the plugin's data where the site consents, through the framework's uninstall engine, once the site meets the plugin's floors.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @package Tiparna\InternalComments
  */
@@ -32,11 +32,7 @@ try {
 	// Read here, so a class whose file is missing keeps the data through this block's catch.
 	$tiparna_ic_footprint = Plugin::FOOTPRINT;
 	$tiparna_ic_consent   = Options::DELETE_DATA;
-	if ( ! class_exists( Uninstaller::class ) ) {
-		throw new RuntimeException( 'its uninstall engine is missing.' );
-	}
-
-	$tiparna_ic_identity = new PluginIdentity( $tiparna_ic_file, Plugin::SLUG, Plugin::PREFIX );
+	$tiparna_ic_identity  = new PluginIdentity( $tiparna_ic_file, Plugin::SLUG, Plugin::PREFIX );
 } catch ( Throwable $error ) {
 	// WP-CLI then fails and keeps the files for a rerun on a complete build, while a web request deletes them and leaves the data.
 	if ( defined( 'WP_CLI' ) && true === WP_CLI ) {

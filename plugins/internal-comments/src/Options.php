@@ -9,10 +9,8 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Forms;
 /**
  * Lists the plugin's stored settings by the type each reads as, and reads them.
  *
- * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
- *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @phpstan-import-type Field from Forms
  *
@@ -69,15 +67,14 @@ final class Options {
 	 * Returns whether a setting is on, or its default where its option holds neither yes nor no.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   key-of<self::SETTINGS['bool']> $name The setting's option.
 	 *
 	 * @return  bool
 	 */
 	public static function get_bool( string $name ): bool {
-		$default = self::SETTINGS['bool'][ $name ]['default'];
-		return \filter_var( get_option( $name, $default ), \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
+		return \filter_var( get_option( $name, self::SETTINGS['bool'][ $name ]['default'] ), \FILTER_VALIDATE_BOOL );
 	}
 
 	/**
@@ -115,14 +112,14 @@ final class Options {
 	 * Returns a setting's field with the default the list holds.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   Field&array{id: Name} $field The field, whose id is the setting's option.
 	 *
 	 * @return  Field
 	 */
 	public static function prepare_field( array $field ): array {
-		return array( 'default' => \array_column( self::SETTINGS, $field['id'] )[0]['default'] ) + $field;
+		return array( 'default' => self::get_defaults()[ $field['id'] ] ) + $field;
 	}
 
 	// endregion

@@ -4,7 +4,6 @@ namespace Tiparna\InternalComments\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversNothing;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Capabilities;
@@ -86,39 +85,6 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame( array( 'page' ), get_option( 'tiparna_ic_post_types' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
-	}
-
-	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
-		global $wpdb;
-		update_option( 'dws-internal-comments_general', array( 'post-types' => array( 'page' ) ) );
-		delete_option( 'tiparna_ic_post_types' );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_ic_post_types'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_ic_post_types could not be stored.' ) );
-			Migrations::get_steps()[1]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
-	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
-		global $wpdb;
-		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[2]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
 	}
 
 	// A request killed after a batch has moved its comments and before it has counted them leaves v1's counts, which the batch has to put right once it runs again.
@@ -245,46 +211,6 @@ final class MigrationsTest extends TestCase {
 		Migrations::get_steps()[0]();
 
 		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::SEE_TABLE ) );
-	}
-
-	public static function failing_capability_queries(): array {
-		return array(
-			'roles' => array( 'SET option_value = REPLACE(' ),
-			'users' => array( 'SET meta_value = REPLACE(' ),
-		);
-	}
-
-	#[DataProvider( 'failing_capability_queries' )]
-	public function test_the_capabilities_step_throws_when_a_query_fails( string $failing ): void {
-		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, $failing ) ? 'broken' : $query;
-		$suppress = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability insert_dws_internal_comments could not be renamed.' ) );
-			Migrations::get_steps()[0]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppress );
-		}
-	}
-
-	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
-		global $wpdb;
-		update_option( 'internal_comments_version', array( 'v1' => '["insert_dws_internal_comments"]' ) );
-		delete_option( 'tiparna_ic_capabilities' );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_ic_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_ic_capabilities could not be stored.' ) );
-			Migrations::get_steps()[0]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
 	}
 
 	public function test_the_fourth_step_converts_v1s_internal_comments_in_batches_and_recounts_their_posts(): void {

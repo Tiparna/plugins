@@ -89,13 +89,11 @@ final class MetaBox implements ComponentInterface {
 	 * @return  void
 	 */
 	public function enqueue_assets(): void {
-		if ( $this->assets->register_script( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.js', array(), array( 'strategy' => 'defer' ) ) ) {
-			wp_enqueue_script( Plugin::SLUG . '-meta-box' );
-		}
+		$this->assets->register_script( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.js', array(), array( 'strategy' => 'defer' ) );
+		wp_enqueue_script( Plugin::SLUG . '-meta-box' );
 
-		if ( $this->assets->register_style( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.css' ) ) {
-			wp_enqueue_style( Plugin::SLUG . '-meta-box' );
-		}
+		$this->assets->register_style( Plugin::SLUG . '-meta-box', 'assets/build/meta-box.css' );
+		wp_enqueue_style( Plugin::SLUG . '-meta-box' );
 	}
 
 	/**

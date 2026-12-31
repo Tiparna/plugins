@@ -210,13 +210,11 @@ final class ListColumn implements ComponentInterface {
 			return;
 		}
 
-		if ( $this->assets->register_script( Plugin::SLUG . '-quick-view', 'assets/build/quick-view.js', array(), array( 'strategy' => 'defer' ) ) ) {
-			wp_enqueue_script( Plugin::SLUG . '-quick-view' );
-		}
+		$this->assets->register_script( Plugin::SLUG . '-quick-view', 'assets/build/quick-view.js', array(), array( 'strategy' => 'defer' ) );
+		wp_enqueue_script( Plugin::SLUG . '-quick-view' );
 
-		if ( $this->assets->register_style( Plugin::SLUG . '-quick-view', 'assets/build/quick-view.css' ) ) {
-			wp_enqueue_style( Plugin::SLUG . '-quick-view' );
-		}
+		$this->assets->register_style( Plugin::SLUG . '-quick-view', 'assets/build/quick-view.css' );
+		wp_enqueue_style( Plugin::SLUG . '-quick-view' );
 	}
 
 	// endregion
