@@ -269,6 +269,10 @@ final class QuoteCreationTest extends TestCase {
 			self::assertSame( 'tiparna_qrwc_invalid_status', $this->get_error_code( tiparna_qrwc_create_quote( array( 'status' => $status ) ) ), $status );
 		}
 
+		// WooCommerce's own errors.
+		self::assertSame( 'order_invalid_currency', $this->get_error_code( tiparna_qrwc_create_quote( array( 'currency' => 'Taler' ) ) ) );
+		self::assertSame( 'order_invalid_billing_email', $this->get_error_code( tiparna_qrwc_create_quote( array( 'billing' => array( 'email' => 'grace' ) ) ) ) );
+
 		self::assertSame( $stored, self::get_stored_quotes() );
 
 		self::assertSame( 'tiparna_qrwc_quote_not_stored', $this->get_error_code( self::interrupt( 'woocommerce_before_order_object_save', $fail, tiparna_qrwc_create_quote( ... ) ) ) );

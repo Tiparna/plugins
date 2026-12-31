@@ -368,6 +368,7 @@ final class QuoteTest extends TestCase {
 						'line_subtotal'  => array( $item_id => '60' ),
 					)
 				);
+				self::assertSame( 3 + $step, tiparna_qrwc_get_quote( $quote->get_id() )?->get_item( $item_id )?->get_quantity(), $status );
 				self::assertSame( 10, $stock(), "$status by its items" );
 			}
 
