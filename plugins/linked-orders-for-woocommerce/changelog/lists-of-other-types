@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+The orders list that View all linked opens links to the lists of the other order types in the tree, such as subscriptions, which WooCommerce lists on screens of their own.

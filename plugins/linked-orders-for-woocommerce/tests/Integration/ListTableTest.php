@@ -415,6 +415,36 @@ final class ListTableTest extends TestCase {
 		self::assertSame( 'Add new child test order', $actions['create_empty_linked_child']['name'] ?? null );
 	}
 
+	// WooCommerce lists each order type on a screen of its own, so one type's list never shows the whole tree.
+	#[DataProvider( 'storages' )]
+	public function test_the_list_of_a_tree_links_to_the_lists_of_the_trees_other_order_types( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->register_order_type();
+		$root    = $this->create_typed_order();
+		$child   = $this->create_order();
+		$sister  = $this->create_order();
+		$trashed = $this->create_typed_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $sister->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $child->get_id(), $trashed->get_id() ) );
+		wc_get_order( $trashed->get_id() )->delete();
+		$_GET['_tiparna_linked_order_id'] = (string) $child->get_id();
+		$screens                          = OrderUtil::custom_orders_table_usage_is_enabled() ? 'admin.php?page=wc-orders--' : 'edit.php?post_type=';
+
+		$this->open_list();
+		$line = $this->parse_filters()->querySelector( '.tiparna-linked-orders__other-lists' );
+		self::assertSame( 'Also linked: Test orders (1).', \trim( (string) $line?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertSame( add_query_arg( '_tiparna_linked_order_id', $child->get_id(), admin_url( $screens . self::ORDER_TYPE ) ), $line->querySelector( 'a' )?->getAttribute( 'href' ) );
+
+		$this->open_list( self::ORDER_TYPE );
+		$line = $this->parse_filters( self::ORDER_TYPE )->querySelector( '.tiparna-linked-orders__other-lists' );
+		self::assertSame( 'Also linked: Orders (2).', \trim( (string) $line?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+
+		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
+		$this->open_list();
+		self::assertNull( $this->parse_filters()->querySelector( '.tiparna-linked-orders__other-lists' ) );
+	}
+
 	// A plugin that shows an admin screen's parts on the front end or in a REST response sets a screen there, where WooCommerce's admin functions are missing.
 	public function test_a_screen_set_outside_wp_admin_is_not_an_order_list(): void {
 		$this->use_storage( true, false );

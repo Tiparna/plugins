@@ -178,7 +178,7 @@ final class ListTable implements ComponentInterface {
 	}
 
 	/**
-	 * Prints the depth filter, up to the deepest level stored or allowed, and keeps the guest and tree filters across the list's form.
+	 * Prints the depth filter, up to the deepest level stored or allowed, keeps the guest and tree filters across the list's form, and links to the lists of the other order types in the filtered tree.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
@@ -243,6 +243,18 @@ final class ListTable implements ComponentInterface {
 			<span class="tiparna-linked-orders__filter">
 				<?php echo esc_html( $line ); ?>
 				<a href="<?php echo esc_url( remove_query_arg( array( $key, 'paged' ) ) ); ?>"><?php esc_html_e( 'Remove this filter', 'linked-orders-for-woocommerce' ); ?></a>
+			</span>
+			<?php
+		}
+
+		$others = \is_null( $pivot ) ? array() : $this->get_other_lists( $pivot, $type );
+		if ( array() !== $others ) {
+			?>
+			<span class="tiparna-linked-orders__other-lists">
+				<?php
+				/* translators: %l: The names of other order types, each with the number of linked orders and a link to its list. */
+				echo wp_kses_post( wp_sprintf( __( 'Also linked: %l.', 'linked-orders-for-woocommerce' ), $others ) );
+				?>
 			</span>
 			<?php
 		}
@@ -481,7 +493,7 @@ final class ListTable implements ComponentInterface {
 			return $query;
 		}
 
-		$tree  = tiparna_lowc_get_orders_tree( tiparna_lowc_get_root_order( $pivot )?->get_order() ) ?? array();
+		$tree  = $this->get_tree( $pivot );
 		$found = $query[ $id_key ] ?? null;
 		if ( \is_array( $found ) && array() !== $found ) {
 			$tree = \array_intersect( $tree, wp_parse_id_list( $found ) );
@@ -502,6 +514,52 @@ final class ListTable implements ComponentInterface {
 	 */
 	protected function get_tree_pivot(): ?int {
 		return \filter_var( wp_unslash( $_GET['_tiparna_linked_order_id'] ?? '' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A list filter, which changes nothing.
+	}
+
+	/**
+	 * Returns the ids of the orders in an order's whole tree, or none for an id no order has.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @param   int $pivot The id of any order in the tree.
+	 *
+	 * @return  int[]
+	 */
+	protected function get_tree( int $pivot ): array {
+		return tiparna_lowc_get_orders_tree( tiparna_lowc_get_root_order( $pivot )?->get_order() ) ?? array();
+	}
+
+	/**
+	 * Returns a link to the list of each other order type in an order's tree, filtered by that tree and named with the number of its orders outside the trash.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @param   int    $pivot The id of any order in the tree.
+	 * @param   string $type  The listed order type.
+	 *
+	 * @return  list<string>
+	 */
+	protected function get_other_lists( int $pivot, string $type ): array {
+		$counts = array();
+		foreach ( $this->get_tree( $pivot ) as $id ) {
+			$order = OrderTypes::get_order( $id );
+			if ( ! \is_null( $order ) && $type !== $order->get_type() && 'trash' !== $order->get_status() ) {
+				$counts[ $order->get_type() ] = ( $counts[ $order->get_type() ] ?? 0 ) + 1;
+			}
+		}
+
+		$links = array();
+		foreach ( $counts as $other => $count ) {
+			$post_type = get_post_type_object( $other );
+			if ( ! \is_null( $post_type ) ) {
+				$url     = add_query_arg( '_tiparna_linked_order_id', $pivot, OrderTypes::get_list_url( $post_type ) );
+				$links[] = \sprintf( '<a href="%s">%s (%s)</a>', esc_url( $url ), esc_html( $post_type->label ), esc_html( number_format_i18n( $count ) ) );
+			}
+		}
+
+		return $links;
 	}
 
 	/**
