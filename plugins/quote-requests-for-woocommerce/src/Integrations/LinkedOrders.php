@@ -162,6 +162,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 		$can_link = ! $is_staff || ( tiparna_lowc_get_order_node( $order )?->can_create_child() ?? false );
 		$linked   = $can_link ? tiparna_lowc_link_orders( $order->get_id(), $quote->get_id() ) : new \WP_Error( 'tiparna_qrwc_no_child_allowed', __( 'The order cannot have a new linked child.', 'quote-requests-for-woocommerce' ) );
 		if ( ! is_wp_error( $linked ) ) {
+			$quote->read_meta_data( true ); // Linked Orders stored the link through an object of its own.
 			return;
 		}
 

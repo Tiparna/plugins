@@ -109,8 +109,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 				'options'           => $choices,
 				'custom_attributes' => $attributes,
 				'default'           => $has_default ? 'default' : '',
-				// Without its renderer, which Forms::render_control() would call again.
-				'render'            => fn ( array $field, mixed $value, string $name, string $id ): string => $this->render_end_date( \array_diff_key( $field, array( 'render' => null ) ), $value, $name, $id ),
+				'render'            => $this->render_end_date( ... ),
 				'validate'          => fn ( mixed $raw ): string|\WP_Error|null => $this->validate_end_date( $raw, $quote ),
 			),
 			array(
@@ -153,10 +152,10 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   Field  $field The field as a plain choice.
-	 * @param   mixed  $value The stored end date in UTC, an empty string for none, or 'default' where the quote has yet to get one.
-	 * @param   string $name  The name the field posts under.
-	 * @param   string $id    The field's HTML id.
+	 * @param   array<string, mixed> $field The field.
+	 * @param   mixed                $value The stored end date in UTC, an empty string for none, or 'default' where the quote has yet to get one.
+	 * @param   string               $name  The name the field posts under.
+	 * @param   string               $id    The field's HTML id.
 	 *
 	 * @return  string
 	 */
@@ -171,6 +170,12 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			$saved = '<p class="description">' . esc_html( \sprintf( __( 'As saved, the quote ends on %1$s at %2$s.', 'quote-requests-for-woocommerce' ), wp_date( wc_date_format(), $time ), wp_date( wc_time_format(), $time ) ) ) . '</p>';
 		}
 
+		/**
+		 * The framework passes a renderer the field it belongs to.
+		 *
+		 * @var Field $field
+		 */
+		unset( $field['render'] ); // Forms::render_control() would call this method again.
 		return Forms::render_control( $field, $choice, "{$name}[choice]", $id ) . \sprintf(
 			'<input type="date" class="tiparna-quote-requests__end-date" name="%1$s" value="%2$s" aria-label="%3$s"%4$s />',
 			esc_attr( "{$name}[day]" ),

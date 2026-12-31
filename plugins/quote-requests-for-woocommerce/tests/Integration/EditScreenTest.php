@@ -84,12 +84,18 @@ final class EditScreenTest extends TestCase {
 	}
 
 	public function test_the_status_field_offers_another_plugins_status(): void {
-		$add = static fn ( array $statuses ): array => $statuses + array( 'wc-quote-workshop' => 'In the workshop' );
+		$add = static fn ( array $statuses ): array => array(
+			'wc-quote-workshop' => 'In the workshop',
+			'wc-quote-waiting'  => 'Sent',
+		) + $statuses;
 		add_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
 
 		try {
 			self::assertContains( 'wc-quote-workshop', \array_keys( $this->render_statuses( $this->create_quote() ) ) );
-			self::assertContains( 'wc-quote-workshop', \array_keys( $this->render_statuses( $this->create_quote( 'auto-draft' ) ) ) );
+
+			$options = $this->render_statuses( $this->create_quote( 'auto-draft' ) );
+			self::assertContains( 'wc-quote-workshop', \array_keys( $options ) );
+			self::assertSame( 'wc-quote-request', \array_key_first( $options ) ); // A browser selects the first where a new quote's status is none of them.
 		} finally {
 			remove_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
 		}

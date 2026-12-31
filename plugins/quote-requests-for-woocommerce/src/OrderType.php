@@ -183,14 +183,14 @@ final class OrderType implements ComponentInterface {
 		/**
 		 * Filters the statuses a quote can have, to rename them or to add others under names of their own.
 		 *
-		 * The plugin's own statuses stay where a callback leaves them out, since stored quotes have them. The quote's rules bind only those, so quote_requests_for_woocommerce/quote/can_change_status sets the rules for others.
+		 * The plugin's own statuses stay, in their order and before any other, where a callback moves or leaves them out, since stored quotes have them and a new quote's field starts at the first. The quote's rules bind only those, so quote_requests_for_woocommerce/quote/can_change_status sets the rules for others.
 		 *
 		 * @since   1.0.0
 		 * @version 2.0.0
 		 *
 		 * @param   array<string, string> $statuses The label of each status by the status with its 'wc-' prefix, of 20 characters at most.
 		 */
-		return apply_filters( 'quote_requests_for_woocommerce/quote/statuses', $statuses ) + $statuses;
+		return \array_replace( $statuses, apply_filters( 'quote_requests_for_woocommerce/quote/statuses', $statuses ) );
 	}
 
 	// endregion

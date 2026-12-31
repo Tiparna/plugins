@@ -221,7 +221,7 @@ final class LinkedOrdersTest extends TestCase {
 		$quote = tiparna_qrwc_create_quote_from_order( $order->get_id() );
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
 		$this->orders[] = $quote->get_id();
-		self::assertNotNull( tiparna_qrwc_get_quote( $quote->get_id() ) );
+		self::assertSame( tiparna_qrwc_get_quote( $quote->get_id() )?->get_meta( '_tiparna_lowc_parent' ), $quote->get_meta( '_tiparna_lowc_parent' ) ); // The caller gets the quote as it is stored.
 
 		return tiparna_lowc_get_order_node( $quote->get_id() )?->get_parent()?->get_order()->get_id();
 	}

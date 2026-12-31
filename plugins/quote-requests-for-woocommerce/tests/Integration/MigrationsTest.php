@@ -378,6 +378,7 @@ final class MigrationsTest extends TestCase {
 
 				$found = \array_map( static fn ( int $id ): array => \array_map( static fn ( string $key ): mixed => wc_get_product( $id )->get_meta( $key ), array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), $ids );
 				self::assertSame( $expected, $found, $run );
+				self::assertSame( array(), \array_filter( \array_keys( get_post_meta( $ids['following-the-setting'] ) ), static fn ( string $key ): bool => \str_contains( $key, 'qrwc' ) ), $run );
 				self::assertSame( array(), \array_filter( \array_keys( \array_merge( ...\array_values( \array_map( get_post_meta( ... ), $ids ) ) ) ), static fn ( string $key ): bool => \str_contains( $key, 'dws' ) ), $run );
 			}
 		} finally {
