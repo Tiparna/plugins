@@ -20,7 +20,7 @@ Customers see their quotes in their account, or without an account through a lin
 
 Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
 
-Customers get an email when their quote is ready, with the quote as a PDF, a reminder before it ends, and another when it has expired. The shop gets one when a customer accepts or declines a quote. Each email has its own settings among WooCommerce's emails.
+Customers get an email when their quote is ready, with the quote as a PDF, a reminder before it ends, and another when it has expired or when you add a note for them. The shop gets one when a customer accepts or declines a quote. Each email has its own settings among WooCommerce's emails.
 
 With [Linked Orders for WooCommerce](https://wordpress.org/plugins/linked-orders-for-woocommerce/) active, a quote can have child quotes, a quote created from an order can become its child, and the order of an accepted quote joins them. Staff can put the bundles of Product Bundles and the composites of Composite Products on a quote, and customers can look up a quote by the number that Sequential Order Numbers Pro gave it.
 

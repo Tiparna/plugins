@@ -131,9 +131,9 @@ final class CustomerQuoteReady extends AbstractQuoteEmail {
 	 * @version 2.0.0
 	 */
 	#[\Override]
-	public function trigger( \Tiparna_QRWC_Quote $quote, string $reason = '' ): bool {
+	public function trigger( \Tiparna_QRWC_Quote $quote, string $message = '' ): bool {
 		try {
-			return parent::trigger( $quote, $reason );
+			return parent::trigger( $quote, $message );
 		} finally {
 			if ( ! \is_null( $this->file ) ) {
 				wp_delete_file( $this->file );

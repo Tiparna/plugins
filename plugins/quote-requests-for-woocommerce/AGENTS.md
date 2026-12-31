@@ -41,8 +41,8 @@ src/                         the plugin's classes, each named for its concept, i
 │   └── LinkSending.php      the button that sends a quote's link to the address on the quote, for a visitor who knows its number and email address
 ├── Emails/                  the emails about quotes, among WooCommerce's
 │   ├── QuoteEmails.php      the emails' ids, which event sends which, and what WooCommerce's own emails and preview do with a quote
-│   ├── AbstractQuoteEmail.php   what the eight have in common: the two templates, the placeholders, and who an email goes to
-│   └── {NewRequest,CancelledRequest,DeclinedQuote,AcceptedQuote,CustomerRequestReceived,CustomerQuoteReady,CustomerQuoteReminder,CustomerQuoteExpired}.php   an email each, with its texts and its settings
+│   ├── AbstractQuoteEmail.php   what the nine have in common: the two templates, the placeholders, and who an email goes to
+│   └── {NewRequest,CancelledRequest,DeclinedQuote,AcceptedQuote,CustomerRequestReceived,CustomerQuoteReady,CustomerQuoteReminder,CustomerQuoteExpired,CustomerQuoteNote}.php   an email each, with its texts and its settings
 ├── Pdf/                     the PDF of a quote
 │   ├── QuotePdf.php         makes the PDF from its template, through dompdf or the library another plugin hands in
 │   └── PdfDownload.php      the address that opens the PDF, for the quote's customer and for staff

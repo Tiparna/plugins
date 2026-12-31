@@ -12,7 +12,8 @@
  * @var     Tiparna_QRWC_Quote                 $quote              The quote.
  * @var     string                             $introduction       What the email says before the items, as HTML.
  * @var     array{url: string, label: string}  $button             The button's address, which can be empty, and label.
- * @var     bool                               $show_amounts       Whether the reader may see the amounts and conditions.
+ * @var     bool                               $show_items         Whether the email shows the items and addresses.
+ * @var     bool                               $show_amounts       Whether it shows the amounts and conditions too, which the customer reads only once there is an offer.
  * @var     string                             $email_heading      The heading.
  * @var     string                             $additional_content The text the shop adds to the email.
  * @var     bool                               $sent_to_admin      Whether the email goes to the shop.
@@ -39,7 +40,7 @@ if ( '' !== $button['url'] ) {
 
 if ( $show_amounts ) {
 	WC()->mailer()->order_details( $quote, $sent_to_admin, $plain_text, $email );
-} else {
+} elseif ( $show_items ) {
 	foreach ( $quote->get_items() as $tiparna_qrwc_item ) {
 		echo esc_html( $tiparna_qrwc_item->get_name() . ' x ' . $tiparna_qrwc_item->get_quantity() ) . "\n";
 	}
@@ -53,7 +54,9 @@ if ( $show_amounts && '' !== $quote->get_conditions() ) {
 	echo "\n" . esc_html__( 'Conditions', 'quote-requests-for-woocommerce' ) . ":\n" . esc_html( $quote->get_conditions() ) . "\n";
 }
 
-WC()->mailer()->email_addresses( $quote, $sent_to_admin, $plain_text );
+if ( $show_items ) {
+	WC()->mailer()->email_addresses( $quote, $sent_to_admin, $plain_text );
+}
 
 echo $tiparna_qrwc_line; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A line.
 

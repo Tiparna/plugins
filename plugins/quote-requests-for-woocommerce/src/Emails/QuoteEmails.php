@@ -103,6 +103,16 @@ final class QuoteEmails implements ComponentInterface {
 	 */
 	public const string QUOTE_EXPIRED = 'tiparna_qrwc_customer_quote_expired';
 
+	/**
+	 * The id of the email that brings a customer a note on their quote.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string QUOTE_NOTE = 'tiparna_qrwc_customer_quote_note';
+
 	// endregion
 
 	// region MAGIC METHODS
@@ -141,6 +151,7 @@ final class QuoteEmails implements ComponentInterface {
 		add_action( 'quote_requests_for_woocommerce/order_from_quote/created_notification', array( $this, 'announce_order' ), 10, 2 );
 		add_action( 'quote_requests_for_woocommerce/quote/status_changed', array( $this, 'follow_status' ), 10, 2 );
 
+		add_action( 'woocommerce_new_customer_note_notification', array( $this, 'pass_on_note' ) );
 		add_filter( 'woocommerce_email_enabled_customer_note', array( $this, 'silence_note' ), 10, 2 );
 		add_filter( 'woocommerce_email_display_order_number', array( $this, 'hide_order_number' ), 10, 2 );
 		add_filter( 'woocommerce_email_order_details_heading', array( $this, 'rename_heading' ), 10, 2 );
@@ -159,16 +170,16 @@ final class QuoteEmails implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string              $id     The email's id.
-	 * @param   \Tiparna_QRWC_Quote $quote  The quote.
-	 * @param   string              $reason The reason a customer gave, as plain text.
+	 * @param   string              $id      The email's id.
+	 * @param   \Tiparna_QRWC_Quote $quote   The quote.
+	 * @param   string              $message The reason a customer gave, as plain text, or the note staff wrote, as HTML.
 	 *
 	 * @return  bool
 	 */
-	public function send( string $id, \Tiparna_QRWC_Quote $quote, string $reason = '' ): bool {
+	public function send( string $id, \Tiparna_QRWC_Quote $quote, string $message = '' ): bool {
 		$level = \ob_get_level();
 		try {
-			return self::get_email( $id )?->trigger( $quote, $reason ) ?? false;
+			return self::get_email( $id )?->trigger( $quote, $message ) ?? false;
 		} catch ( \Throwable $exception ) {
 			while ( \ob_get_level() > $level ) { // A template that stops halfway leaves its text behind, which would show on the page.
 				\ob_end_clean();
@@ -244,6 +255,7 @@ final class QuoteEmails implements ComponentInterface {
 				self::QUOTE_READY       => new CustomerQuoteReady( $this->pdf ),
 				self::QUOTE_REMINDER    => new CustomerQuoteReminder(),
 				self::QUOTE_EXPIRED     => new CustomerQuoteExpired(),
+				self::QUOTE_NOTE        => new CustomerQuoteNote(),
 			)
 		);
 	}
@@ -343,6 +355,23 @@ final class QuoteEmails implements ComponentInterface {
 			$this->send( self::QUOTE_READY, $quote );
 		} elseif ( OrderType::STATUS_EXPIRED === $status && ! \is_null( $quote->get_date( 'expiring' ) ) ) {
 			$this->send( self::QUOTE_EXPIRED, $quote );
+		}
+	}
+
+	/**
+	 * Brings the customer a note that staff added to a quote for them.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array{order_id: int, customer_note: string} $note The id of the order the note belongs to, and the note as HTML.
+	 *
+	 * @return  void
+	 */
+	public function pass_on_note( array $note ): void {
+		$quote = OrderType::get_quote( $note['order_id'] );
+		if ( ! \is_null( $quote ) ) {
+			$this->send( self::QUOTE_NOTE, $quote, $note['customer_note'] );
 		}
 	}
 

@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The emails about quotes share one template for HTML and one for plain text in place of v1's, the shop also hears of an accepted quote, the email with the quote goes out each time a quote starts to wait for its customer, and a note to the customer sends no email, because WooCommerce's calls the quote an order and shows amounts nobody has offered yet.
+The emails about quotes share one template for HTML and one for plain text in place of v1's, the shop also hears of an accepted quote, the email with the quote goes out each time a quote starts to wait for its customer, and a note to the customer goes out in an email of its own, without the amounts that WooCommerce's shows before anybody has offered them.

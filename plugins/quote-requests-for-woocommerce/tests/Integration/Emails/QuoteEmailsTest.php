@@ -10,6 +10,7 @@ use Tiparna\QuoteRequests\Emails\AbstractQuoteEmail;
 use Tiparna\QuoteRequests\Emails\AcceptedQuote;
 use Tiparna\QuoteRequests\Emails\CancelledRequest;
 use Tiparna\QuoteRequests\Emails\CustomerQuoteExpired;
+use Tiparna\QuoteRequests\Emails\CustomerQuoteNote;
 use Tiparna\QuoteRequests\Emails\CustomerQuoteReady;
 use Tiparna\QuoteRequests\Emails\CustomerQuoteReminder;
 use Tiparna\QuoteRequests\Emails\CustomerRequestReceived;
@@ -32,6 +33,7 @@ use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 #[CoversClass( CustomerQuoteReady::class )]
 #[CoversClass( CustomerQuoteReminder::class )]
 #[CoversClass( CustomerQuoteExpired::class )]
+#[CoversClass( CustomerQuoteNote::class )]
 final class QuoteEmailsTest extends TestCase {
 	use CreatesOffersTrait;
 	use InterruptsHooksTrait;
@@ -272,18 +274,44 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertSame( array( array() ), \array_column( $this->emails, 'attachments' ) );
 	}
 
-	// WooCommerce's own email speaks of an order, and prints amounts nobody has offered yet.
-	public function test_a_note_to_the_customer_sends_woocommerces_email_for_an_order_and_not_for_a_quote(): void {
+	// WooCommerce's own email speaks of an order and prints its amounts.
+	#[DataProvider( 'formats' )]
+	public function test_a_note_to_the_customer_goes_out_without_the_items_of_the_quote( string $format ): void {
+		$email = self::get_email( 'tiparna_qrwc_customer_quote_note' );
 		$order = $this->create_order();
 		$order->set_billing_email( self::CUSTOMER );
 		$order->save();
-		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote = $this->create_offer();
 		$this->take_emails();
 
-		$quote->add_order_note( 'Which colour?', 1 );
-		self::assertNotContains( array( 'customer_note', self::CUSTOMER ), $this->take_emails() );
+		$email->email_type = $format;
+		try {
+			$quote->add_order_note( "<strong>Blue</strong> or grey? It's up to you. See https://example.com/our--colours", 1 );
+		} finally {
+			$email->email_type = 'html';
+		}
+
+		$message = \html_entity_decode( $this->emails[0]['message'] ?? '', \ENT_QUOTES );
+		self::assertSame( array( array( 'tiparna_qrwc_customer_quote_note', self::CUSTOMER ) ), $this->take_emails() );
+		self::assertStringContainsString( 'Blue or grey? It’s up to you. See https://example.com/our--colours', wp_strip_all_tags( $message ) );
+		self::assertStringContainsString( $quote->get_view_order_url(), $message );
+		self::assertSame( 'html' === $format, \str_contains( $message, 'href="https://example.com/our--colours"' ) );
+		self::assertDoesNotMatchRegularExpression( '/Engine|333\.33|Navy Yard|The rest on delivery/', $message );
+
 		$order->add_order_note( 'Which colour?', 1 );
 		self::assertSame( array( array( 'customer_note', self::CUSTOMER ) ), $this->take_emails() );
+	}
+
+	// The customer cannot open a quote that staff have not sent yet.
+	public function test_a_note_that_is_not_for_the_customer_or_on_a_quote_they_do_not_know_sends_no_email(): void {
+		$sent   = $this->create_offer();
+		$unsent = $this->create_offer( 0, 'quote-request' );
+		$this->take_emails();
+
+		$sent->add_order_note( 'He called twice.' );
+		$unsent->add_order_note( 'Which colour?', 1 );
+
+		self::assertSame( array(), $this->take_emails() );
 	}
 
 	// The migration copies the texts a shop wrote for v1's emails as they are.
@@ -300,7 +328,7 @@ final class QuoteEmailsTest extends TestCase {
 	public function test_each_email_has_a_settings_page_and_a_preview_of_a_sample(): void {
 		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-settings.php';
 		$emails = \array_filter( WC()->mailer()->get_emails(), static fn ( \WC_Email $email ): bool => $email instanceof AbstractQuoteEmail );
-		self::assertCount( 8, $emails );
+		self::assertCount( 9, $emails );
 
 		$preview = wc_get_container()->get( EmailPreview::class );
 		foreach ( $emails as $key => $email ) {
@@ -311,9 +339,9 @@ final class QuoteEmailsTest extends TestCase {
 
 			$preview->set_email_type( $email::class );
 			$text = self::text( self::parse( $preview->render() )->body );
-			self::assertStringContainsString( 'Product 1', $text, $key );
+			self::assertStringContainsString( 'tiparna_qrwc_customer_quote_note' === $key ? 'We can deliver in two weeks.' : 'Product 1', $text, $key );
 			self::assertStringNotContainsString( '{', $email->get_subject(), $key );
-			self::assertSame( 'tiparna_qrwc_customer_request_received' !== $key, \str_contains( $text, '250' ), $key );
+			self::assertSame( ! \in_array( $key, array( 'tiparna_qrwc_customer_request_received', 'tiparna_qrwc_customer_quote_note' ), true ), \str_contains( $text, '250' ), $key );
 			self::assertSame( array(), $email->get_attachments(), $key );
 		}
 	}

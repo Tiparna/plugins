@@ -12,7 +12,8 @@
  * @var     Tiparna_QRWC_Quote                 $quote              The quote.
  * @var     string                             $introduction       What the email says before the items, as HTML.
  * @var     array{url: string, label: string}  $button             The button's address, which can be empty, and label.
- * @var     bool                               $show_amounts       Whether the reader may see the amounts and conditions.
+ * @var     bool                               $show_items         Whether the email shows the items and addresses.
+ * @var     bool                               $show_amounts       Whether it shows the amounts and conditions too, which the customer reads only once there is an offer.
  * @var     string                             $email_heading      The heading.
  * @var     string                             $additional_content The text the shop adds to the email.
  * @var     bool                               $sent_to_admin      Whether the email goes to the shop.
@@ -42,7 +43,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 
 if ( $show_amounts ) {
 	WC()->mailer()->order_details( $quote, $sent_to_admin, $plain_text, $email );
-} else {
+} elseif ( $show_items ) {
 	?>
 	<h2 class="email-order-detail-heading"><?php esc_html_e( 'Quote details', 'quote-requests-for-woocommerce' ); ?></h2>
 	<ul>
@@ -64,7 +65,9 @@ if ( $show_amounts && '' !== $quote->get_conditions() ) {
 	<?php
 }
 
-WC()->mailer()->email_addresses( $quote, $sent_to_admin, $plain_text );
+if ( $show_items ) {
+	WC()->mailer()->email_addresses( $quote, $sent_to_admin, $plain_text );
+}
 
 if ( '' !== $additional_content ) {
 	?>

@@ -184,10 +184,9 @@ final class AdminScreens implements ComponentInterface {
 			'Custom fields can be used to add extra metadata to an order that you can %1$suse in your theme%2$s.' => __( 'Custom fields can be used to add extra metadata to a quote that you can %1$suse in your theme%2$s.', 'quote-requests-for-woocommerce' ),
 			/* translators: %s: The name of the user who edits the quote. */
 			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
-			'Send note to customer →' => __( 'Add note for the customer', 'quote-requests-for-woocommerce' ), // No email brings a quote's note to the customer.
-			'Preview or edit %s' => '', // The link to the settings of that email.
+			'Send note to customer →' => __( 'Add note for the customer', 'quote-requests-for-woocommerce' ), // No email goes out while the customer cannot open the quote.
+			'Preview or edit %s' => '', // The link to the settings of the email on an order's note.
 			'Order note added.', 'Order note added and emailed to the customer.' => __( 'Quote note added.', 'quote-requests-for-woocommerce' ),
-			'Are you sure you wish to delete this note? This action cannot be undone. Caution: This only removes the note from your records — it does not recall the email already sent to the customer.' => __( 'Are you sure you wish to delete this note? This action cannot be undone.', 'quote-requests-for-woocommerce' ),
 			"You may need to manually restore the item's stock." => '', // No quote takes anything from the stock.
 			'Could not load order notes.' => __( 'Could not load quote notes.', 'quote-requests-for-woocommerce' ),
 			'Amounts are before tax, and percentages apply to the order items after discounts.' => __( 'Amounts are before tax, and percentages apply to the quote items after discounts.', 'quote-requests-for-woocommerce' ),

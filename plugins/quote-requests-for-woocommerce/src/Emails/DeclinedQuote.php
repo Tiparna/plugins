@@ -64,7 +64,7 @@ final class DeclinedQuote extends AbstractQuoteEmail {
 		/* translators: %s: The customer's name. */
 		$text = \sprintf( esc_html__( '%s declined this quote.', 'quote-requests-for-woocommerce' ), $this->get_customer_name( $quote ) );
 		/* translators: %s: The reason a customer gave. */
-		return '' === $this->reason ? $text : "$text\n\n" . \sprintf( esc_html__( 'Reason given: %s', 'quote-requests-for-woocommerce' ), esc_html( $this->reason ) );
+		return '' === $this->message ? $text : "$text\n\n" . \sprintf( esc_html__( 'Reason given: %s', 'quote-requests-for-woocommerce' ), esc_html( $this->message ) );
 	}
 
 	// endregion

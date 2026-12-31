@@ -100,14 +100,13 @@ final class AdminScreensTest extends TestCase {
 		self::assertSame( \substr_count( $text, '%' ), \substr_count( $get(), '%' ) );
 	}
 
-	// No quote takes anything from the stock, and no email brings a note to the customer.
+	// No quote takes anything from the stock, and a note on one that staff have not sent yet goes out in no email.
 	public static function untrue_texts(): array {
 		return array(
 			'stock'          => array( "You may need to manually restore the item's stock.", '', 'includes/admin/class-wc-admin-assets.php' ),
 			'note-button'    => array( 'Send note to customer →', 'Add note for the customer', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'email-settings' => array( 'Preview or edit %s', '', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'note-sent'      => array( 'Order note added and emailed to the customer.', 'Quote note added.', 'includes/admin/class-wc-admin-assets.php' ),
-			'note-deleted'   => array( 'Are you sure you wish to delete this note? This action cannot be undone. Caution: This only removes the note from your records — it does not recall the email already sent to the customer.', 'Are you sure you wish to delete this note? This action cannot be undone.', 'includes/admin/class-wc-admin-assets.php' ),
 		);
 	}
 

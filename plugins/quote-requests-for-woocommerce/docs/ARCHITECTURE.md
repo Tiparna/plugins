@@ -82,7 +82,7 @@ WooCommerce's own hooks and `quote_requests_for_woocommerce/quote/status_changed
 
 ## Emails
 
-`QuoteEmails` adds eight emails to WooCommerce's, each a small class over `AbstractQuoteEmail`, with WooCommerce's own fields for its subject, heading and additional text, in which `{quote_number}` and `{quote_date}` stand for the quote's.
+`QuoteEmails` adds nine emails to WooCommerce's, each a small class over `AbstractQuoteEmail`, with WooCommerce's own fields for its subject, heading and additional text, in which `{quote_number}` and `{quote_date}` stand for the quote's.
 
 | The email `tiparna_qrwc_…` | goes to | when |
 | --- | --- | --- |
@@ -94,11 +94,12 @@ WooCommerce's own hooks and `quote_requests_for_woocommerce/quote/status_changed
 | `customer_quote_ready` | the customer | a quote starts to wait for the customer, each time, staff send it again, or the customer asks for its link |
 | `customer_quote_reminder` | the customer | the end date is as near as the email's setting says, once for each end date |
 | `customer_quote_expired` | the customer | a quote with an end date expires |
+| `customer_quote_note` | the customer | staff add a note for the customer to a quote they can open |
 
 - `ready`, `reminder` and `expired` show the offer as it was saved, so they go out at once. The others tell of something that is over, and take the way of WooCommerce's own emails, `woocommerce_email_actions`, which a shop can defer until after the customer's click. The order of an accepted quote exists before its email goes out.
 - `QuoteEmails::send()` catches and logs whatever is thrown while an email is made. WooCommerce notes each email on the quote.
 - A customer gets none where `is_visible_to_customer()` is false, such as after their personal data was erased, and reads amounts only where `has_offer()` is true.
-- WooCommerce's email on a note to the customer is off for quotes, because it calls the quote an order and prints the amounts of a request.
+- `customer_quote_note` shows the note and the way to the quote, without items. It stands in for WooCommerce's email, which is off for quotes, because it calls the quote an order and prints the amounts of a request.
 - All of them print `templates/quote-requests-for-woocommerce/email.php`, or `email-plain.php` as plain text, which a theme replaces with a copy in `woocommerce/quote-requests-for-woocommerce/`.
 
 ## End dates

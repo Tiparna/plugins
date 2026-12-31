@@ -14,14 +14,24 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The reason a customer gave with their answer, as plain text.
+	 * What the email passes on: the reason a customer gave with their answer, as plain text, or the note staff wrote, as HTML.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected string $reason = '';
+	protected string $message = '';
+
+	/**
+	 * Whether the email shows the quote's items and addresses.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     bool
+	 */
+	protected bool $shows_items = true;
 
 	// endregion
 
@@ -138,13 +148,13 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \Tiparna_QRWC_Quote $quote  The quote.
-	 * @param   string              $reason The reason a customer gave, as plain text.
+	 * @param   \Tiparna_QRWC_Quote $quote   The quote.
+	 * @param   string              $message The reason a customer gave, as plain text, or the note staff wrote, as HTML.
 	 *
 	 * @return  bool
 	 */
-	public function trigger( \Tiparna_QRWC_Quote $quote, string $reason = '' ): bool {
-		$this->reason = $reason;
+	public function trigger( \Tiparna_QRWC_Quote $quote, string $message = '' ): bool {
+		$this->message = $message;
 		$this->setup_locale();
 		try {
 			$this->set_object( $quote );
@@ -222,7 +232,8 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 				'quote'              => $quote,
 				'introduction'       => $this->get_introduction( $quote ),
 				'button'             => $this->get_button( $quote ),
-				'show_amounts'       => ! $this->customer_email || $quote->has_offer(), // Until staff send an offer, its amounts are theirs.
+				'show_items'         => $this->shows_items,
+				'show_amounts'       => $this->shows_items && ( ! $this->customer_email || $quote->has_offer() ), // Until staff send an offer, its amounts are theirs.
 				'email_heading'      => $this->get_heading(),
 				'additional_content' => $this->get_additional_content(),
 				'sent_to_admin'      => ! $this->customer_email,
