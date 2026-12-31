@@ -43,6 +43,7 @@ final class Options {
 		'bool' => array(
 			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
+			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
 			self::DELETE_DATA                        => array( 'default' => 'no' ),
 		),
 		'int'  => array(
@@ -98,6 +99,43 @@ final class Options {
 	public static function get_int( string $name ): int {
 		$setting = self::SETTINGS['int'][ $name ];
 		return \min( \max( \filter_var( get_option( $name ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? (int) $setting['default'], $setting['min'] ), $setting['max'] );
+	}
+
+	/**
+	 * Returns the id of the page on which customers without an account see their quotes, or 0 where the shop has none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  int
+	 */
+	public static function get_tracking_page(): int {
+		return \filter_var( get_option( 'tiparna_qrwc_tracking_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+	}
+
+	/**
+	 * Returns the text that tells a customer until when a quote is valid, or an empty string where the shop shows none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_end_date_message(): string {
+		$message = get_option( 'tiparna_qrwc_end_date_message' );
+		return \is_string( $message ) ? $message : self::get_default_end_date_message();
+	}
+
+	/**
+	 * Returns that text as it reads until the shop writes its own, in the site's language, which is why the list above does not hold it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_default_end_date_message(): string {
+		return __( 'This quote is valid until {expiration_date}.', 'quote-requests-for-woocommerce' );
 	}
 
 	/**

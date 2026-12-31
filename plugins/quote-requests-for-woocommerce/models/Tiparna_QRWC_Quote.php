@@ -2,6 +2,7 @@
 
 use Automattic\WooCommerce\Enums\OrderStatus;
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Tiparna\QuoteRequests\Answering;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\OrderType;
 
@@ -84,6 +85,96 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		return is_string( $conditions ) ? $conditions : '';
 	}
 
+	/**
+	 * Returns the order made from the accepted quote, or null when it has none or the order is gone.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  WC_Order|null
+	 */
+	public function get_accepted_order(): ?WC_Order {
+		$order = wc_get_order( filter_var( $this->get_meta( OrderType::META_ACCEPTED_ORDER ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE ) ?? 0 );
+		return $order instanceof WC_Order && ! $order instanceof self ? $order : null;
+	}
+
+	/**
+	 * Returns the status the customer reads: accepted once the quote names its order, and expired once its end date has passed without an answer, whatever its own status says by then.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_customer_status(): string {
+		return match ( true ) {
+			'' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) => OrderType::STATUS_ACCEPTED,
+			$this->has_status( OrderType::STATUS_WAITING ) && $this->has_ended() => OrderType::STATUS_EXPIRED,
+			default => $this->get_status(),
+		};
+	}
+
+	/**
+	 * Returns the label of the status the customer reads.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_customer_status_label(): string {
+		$status = $this->get_customer_status();
+		return match ( $status ) {
+			OrderType::STATUS_REQUEST   => _x( 'Request received', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_WAITING   => _x( 'Waiting for your answer', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_EXPIRED   => _x( 'Expired', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_REJECTED  => _x( 'Declined', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_ACCEPTED  => _x( 'Accepted', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_CANCELLED => _x( 'Cancelled', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			default                     => OrderType::get_statuses()[ "wc-$status" ] ?? '',
+		};
+	}
+
+	/**
+	 * Returns whether the customer may know of the quote: not while it is a draft or in the trash, and as a request or a cancelled quote only where they asked for it, since staff can still be working on theirs.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	public function is_visible_to_customer(): bool {
+		return $this->is_valid_status( $this->get_status() )
+			&& ( 'checkout' === $this->get_created_via() || ! in_array( $this->get_customer_status(), array( OrderType::STATUS_REQUEST, OrderType::STATUS_CANCELLED ), true ) )
+			&& 'yes' !== $this->get_meta( '_anonymized' ); // WooCommerce leaves the key of an order whose personal data it removed, and gives all of them the same email address.
+	}
+
+	/**
+	 * Returns whether the customer may see the quote's amounts, which staff can still be working on while it is a request.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	public function has_offer(): bool {
+		return ! in_array( $this->get_customer_status(), array( OrderType::STATUS_REQUEST, OrderType::STATUS_CANCELLED ), true );
+	}
+
+	/**
+	 * Returns a hash of everything the customer agrees to by accepting the stored quote, which changes when any part of it does.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_offer_hash(): string {
+		$data  = $this->get_base_data();
+		$offer = array( Answering::get_contents( $this ), $data['customer_id'], $data['billing'], $data['shipping'], $this->get_conditions(), $this->get_meta( OrderType::META_DATES['expiring'] ) );
+		return hash( 'sha256', maybe_serialize( map_deep( $offer, 'strval' ) ) );
+	}
+
 	// endregion
 
 	// region SETTERS
@@ -154,6 +245,34 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	public function is_editable(): bool {
 		/** This filter is documented in woocommerce/includes/class-wc-order.php */
 		return true === apply_filters( 'wc_order_is_editable', $this->has_status( array( OrderType::STATUS_REQUEST, OrderType::STATUS_REJECTED, OrderStatus::AUTO_DRAFT ) ), $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+	}
+
+	/**
+	 * Returns the address at which the customer sees the quote: in their account, or with its key on the shop's page for quotes, or an empty string where the shop has neither.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	#[\Override]
+	public function get_view_order_url(): string {
+		$page = Options::get_tracking_page();
+		$url  = match ( true ) {
+			0 !== $this->get_customer_id() && '' !== get_option( 'woocommerce_myaccount_view-quote_endpoint', 'view-quote' ) => wc_get_endpoint_url( 'view-quote', (string) $this->get_id(), wc_get_page_permalink( 'myaccount' ) ),
+			0 !== $page => add_query_arg(
+				array(
+					'quote_id'  => $this->get_id(),
+					'quote_key' => $this->get_order_key(),
+				),
+				(string) get_permalink( $page )
+			),
+			default => '',
+		};
+
+		/** This filter is documented in woocommerce/includes/class-wc-order.php */
+		$url = apply_filters( 'woocommerce_get_view_order_url', $url, $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+		return is_string( $url ) ? $url : '';
 	}
 
 	/**

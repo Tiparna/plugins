@@ -408,16 +408,20 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( $order->get_id(), $again instanceof \WC_Order ? $again->get_id() : null );
 	}
 
-	public function test_the_order_uses_the_quotes_coupon_once(): void {
+	// WooCommerce counts a coupon's use when its order is paid, as for an order from the checkout.
+	public function test_the_paid_order_uses_the_quotes_coupon_once(): void {
 		$coupon = new \WC_Coupon();
 		$coupon->set_code( 'spring' );
 		$coupon->save();
 		$quote = $this->create_offer();
 
 		try {
-			tiparna_qrwc_accept_quote( $quote->get_id() );
-			tiparna_qrwc_accept_quote( $quote->get_id() );
+			$order = tiparna_qrwc_accept_quote( $quote->get_id() );
+			self::assertInstanceOf( \WC_Order::class, $order );
+			self::assertSame( 0, new \WC_Coupon( 'spring' )->get_usage_count() );
 
+			$order->payment_complete();
+			tiparna_qrwc_accept_quote( $quote->get_id() );
 			self::assertSame( 1, new \WC_Coupon( 'spring' )->get_usage_count() );
 		} finally {
 			$coupon->delete( true );

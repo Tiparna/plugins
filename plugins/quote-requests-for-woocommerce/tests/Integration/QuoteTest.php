@@ -359,7 +359,7 @@ final class QuoteTest extends TestCase {
 			'line-product'      => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->set_props( array( 'product_id' => 0 ) ) ), true ),
 			'fee'               => array( $item( static fn ( \WC_Order_Item_Fee $item ) => $item->set_total( '21' ), 'fee' ), true ),
 			'shipping-method'   => array( $item( static fn ( \WC_Order_Item_Shipping $item ) => $item->set_method_title( 'Pick-up' ), 'shipping' ), true ),
-			'coupon'            => array( $item( static fn ( \WC_Order_Item_Coupon $item ) => $item->set_code( 'summer' ), 'coupon' ), true ),
+			'coupon'            => array( $item( static fn ( \WC_Order_Item_Coupon $item ) => $item->set_discount( '51.26' ), 'coupon' ), true ),
 			'line-meta'         => array( $item( static fn ( \WC_Order_Item_Product $item ) => $item->update_meta_data( 'Colour', 'Red' ) ), true ),
 			'new-line'          => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->add_item( new \WC_Order_Item_Fee() ), true ),
 			'removed-line'      => array( static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->remove_order_items( 'shipping' ), true ),
