@@ -141,7 +141,7 @@ final class Permissions implements ComponentInterface {
 
 		$is_allowed = match ( $method ) {
 			'get_item'    => $comment->can_see(),
-			'update_item' => $comment->can_edit(),
+			'update_item' => $comment->can_edit() && ( ! isset( $request['status'] ) || $comment->can_trash() ), // A status can trash the comment.
 			'delete_item' => $comment->can_trash(),
 			default       => true, // The listing ignores an id.
 		};

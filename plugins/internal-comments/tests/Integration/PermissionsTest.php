@@ -217,6 +217,30 @@ final class PermissionsTest extends TestCase {
 		self::assertSame( 200, rest_do_request( $update )->get_status() );
 	}
 
+	// Core's REST API trashes a comment it is sent a status for through the route that edits it.
+	public function test_a_status_sent_to_core_rest_needs_the_trash_capability_too(): void {
+		$comment = $this->comment( $this->post( 'administrator' ), 'administrator' );
+		$editor  = get_user_by( 'id', self::$users['editor'] );
+		$editor->add_cap( Capabilities::EDIT );
+		$editor->add_cap( Capabilities::EDIT_OTHERS );
+		wp_set_current_user( $editor->ID );
+		$update = static function ( array $fields ) use ( $comment ): int {
+			$request = new \WP_REST_Request( 'PUT', "/wp/v2/comments/$comment" );
+			$request->set_body_params( $fields );
+			return rest_do_request( $request )->get_status();
+		};
+
+		try {
+			$statuses = array( $update( array( 'content' => 'Edited' ) ), $update( array( 'status' => 'trash' ) ) );
+		} finally {
+			$editor->remove_cap( Capabilities::EDIT );
+			$editor->remove_cap( Capabilities::EDIT_OTHERS );
+		}
+
+		self::assertSame( array( 200, 403 ), $statuses );
+		self::assertSame( Comments::STATUS, get_comment( $comment )?->comment_approved );
+	}
+
 	// WordPress hands the replies of a deleted comment to its parent, which would drop the privacy they took from it.
 	public function test_the_replies_of_a_deleted_private_comment_stay_private(): void {
 		$post    = $this->post( 'author' );
