@@ -64,6 +64,7 @@ final class PersonalDataTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		update_option( 'woocommerce_erasure_request_removes_order_data', 'yes' );
 		$id = $this->create_offer()->get_id();
+		self::assertTrue( tiparna_qrwc_reject_quote( $id, array( 'reason' => 'I moved to Boston.' ) ) );
 		tiparna_qrwc_get_quote( $id )?->delete();
 
 		self::assertTrue( $this->use_tool( 'eraser', 'grace@example.com' )['items_removed'] );
@@ -71,7 +72,8 @@ final class PersonalDataTest extends TestCase {
 		wp_cache_flush();
 		self::assertSame( array( 'trash', '[deleted]', '' ), array( tiparna_qrwc_get_quote( $id )?->get_status(), tiparna_qrwc_get_quote( $id )?->get_billing_first_name(), tiparna_qrwc_get_quote( $id )?->get_conditions() ) );
 		self::assertTrue( tiparna_qrwc_get_quote( $id )?->untrash() );
-		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $id )?->get_status() );
+		self::assertSame( 'quote-rejected', tiparna_qrwc_get_quote( $id )?->get_status() );
+		self::assertStringNotContainsString( 'Boston', \implode( "\n", \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ) ) );
 	}
 
 	#[DataProvider( 'storages' )]

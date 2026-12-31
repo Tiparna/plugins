@@ -26,7 +26,7 @@ final class PersonalData implements ComponentInterface {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'add_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'add_eraser' ) );
 		add_filter( 'woocommerce_privacy_export_order_personal_data', array( $this, 'export_conditions' ), 10, 2 );
-		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( $this, 'remove_conditions' ) );
+		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( $this, 'remove_texts' ) );
 	}
 
 	// endregion
@@ -185,18 +185,27 @@ final class PersonalData implements ComponentInterface {
 	}
 
 	/**
-	 * Empties a quote's conditions while WooCommerce removes the person from it, which then saves the quote.
+	 * Empties a quote's conditions while WooCommerce removes the person from it, which then saves the quote, and deletes the notes that are in the trash with it, such as the reason a customer gave.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @param   \WC_Order $order The order.
 	 *
 	 * @return  void
 	 */
-	public function remove_conditions( \WC_Order $order ): void {
-		if ( $order instanceof \Tiparna_QRWC_Quote ) {
-			$order->set_conditions( '' );
+	public function remove_texts( \WC_Order $order ): void {
+		global $wpdb;
+
+		if ( ! $order instanceof \Tiparna_QRWC_Quote ) {
+			return;
+		}
+
+		$order->set_conditions( '' );
+		foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT comment_ID FROM %i WHERE comment_post_ID = %d AND comment_type = 'order_note' AND comment_approved = 'post-trashed'", $wpdb->comments, $order->get_id() ) ?? '' ) as $note_id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WooCommerce hides notes from WordPress's queries, and finds none in the trash itself.
+			wc_delete_order_note( absint( $note_id ) );
 		}
 	}
 
