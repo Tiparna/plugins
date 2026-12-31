@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
+use Automattic\WooCommerce\StoreApi\Payments\PaymentContext;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -127,6 +128,33 @@ final class OrderPaymentTest extends TestCase {
 		}
 	}
 
+	// The order keeps PayPal as its payment method after a customer went there and came back without paying.
+	public function test_an_order_first_tried_with_paypal_refuses_another_address_from_a_wallet_and_can_still_be_paid_with_paypal(): void {
+		$order = tiparna_qrwc_accept_quote( $this->create_offer()->get_id() );
+		self::assertInstanceOf( \WC_Order::class, $order );
+		$order->set_payment_method( 'paypal' );
+		$order->save();
+		$asked = array();
+		$ask   = static function ( PaymentContext $context ) use ( &$asked ): void {
+			$asked[] = $context->order->needs_shipping();
+		};
+		add_filter( 'pre_transient_wc_shipping_method_count', array( self::class, 'count_one_shipping_method' ) );
+		add_action( 'woocommerce_rest_checkout_process_payment_with_context', $ask, 1 );
+
+		try {
+			$refused = self::pay_through_the_store_api( $order, 'bacs', array( 'state' => 'HI' ) );
+			$paid    = self::pay_through_the_store_api( $order, 'paypal' );
+		} finally {
+			remove_filter( 'pre_transient_wc_shipping_method_count', array( self::class, 'count_one_shipping_method' ) );
+			remove_action( 'woocommerce_rest_checkout_process_payment_with_context', $ask, 1 );
+		}
+
+		self::assertSame( array( 400, 200 ), array( $refused->get_status(), $paid->get_status() ), (string) wp_json_encode( array( $refused->get_data(), $paid->get_data() ) ) );
+		self::assertSame( array( false ), $asked );
+		wp_cache_flush();
+		self::assertSame( $order->get_address( 'shipping' ), wc_get_order( $order->get_id() )->get_address( 'shipping' ) );
+	}
+
 	public static function count_one_shipping_method(): array {
 		return array(
 			'version'  => \WC_Cache_Helper::get_transient_version( 'shipping' ),
@@ -136,7 +164,7 @@ final class OrderPaymentTest extends TestCase {
 		);
 	}
 
-	protected static function pay_through_the_store_api( \WC_Order $order, string $method ): \WP_REST_Response {
+	protected static function pay_through_the_store_api( \WC_Order $order, string $method, array $shipping = array() ): \WP_REST_Response {
 		$request = new \WP_REST_Request( 'POST', "/WC/Store/checkout/{$order->get_id()}" );
 		$request->set_body_params(
 			array(
@@ -144,7 +172,7 @@ final class OrderPaymentTest extends TestCase {
 				'key'              => $order->get_order_key(),
 				'billing_email'    => $order->get_billing_email(),
 				'billing_address'  => $order->get_address(),
-				'shipping_address' => $order->get_address( 'shipping' ),
+				'shipping_address' => $shipping + $order->get_address( 'shipping' ),
 				'payment_method'   => $method,
 			)
 		);
