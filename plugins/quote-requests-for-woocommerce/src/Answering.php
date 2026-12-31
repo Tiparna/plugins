@@ -216,12 +216,12 @@ final class Answering {
 		$autocommits             = '1' === $wpdb->get_var( 'SELECT @@autocommit' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Another plugin can have switched it off.
 		$retries                 = $wpdb->reconnect_retries;
 		$wpdb->reconnect_retries = 0; // A lost connection ends the transaction, and WordPress would store the rest through a new one.
-		try {
-			if ( $autocommits ) {
-				$wpdb->query( 'SET autocommit = 0' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A deadlock ends the transaction too, and the database would keep each write that follows.
-			}
+		if ( $autocommits ) {
+			$wpdb->query( 'SET autocommit = 0' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A deadlock ends the transaction too, and the database would keep each write that follows.
+		}
 
-			wc_transaction_query( 'start', true );
+		wc_transaction_query( 'start', true );
+		try {
 			$order = self::make_order( $quote );
 
 			/**
@@ -278,7 +278,10 @@ final class Answering {
 	 */
 	protected static function store_order( \WC_Order $order, int $quote_id ): \WC_Order {
 		$contents     = self::get_contents( $order );
-		$get_customer = static fn ( \WC_Order $order ): mixed => map_deep( \array_intersect_key( \array_replace_recursive( $order->get_base_data(), $order->get_changes() ), \array_flip( array( 'customer_id', 'customer_note', 'billing', 'shipping' ) ) ), 'wp_kses_post' ); // The posts hold a guest's note as WordPress filters it.
+		$get_customer = static fn ( \WC_Order $order ): array => array(
+			wp_kses_post( $order->get_customer_note( 'edit' ) ), // The posts hold a guest's note as WordPress filters it.
+			map_deep( \array_intersect_key( \array_replace_recursive( $order->get_base_data(), $order->get_changes() ), \array_flip( array( 'customer_id', 'billing', 'shipping' ) ) ), 'strval' ),
+		);
 		$pending      = wc_get_orders(
 			array(
 				'type'       => 'shop_order',

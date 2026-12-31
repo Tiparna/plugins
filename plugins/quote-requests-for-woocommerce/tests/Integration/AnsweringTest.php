@@ -196,7 +196,7 @@ final class AnsweringTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_offer();
 		$left  = $this->leave_order( $quote );
-		// WordPress filters a post's text for a guest, not for staff.
+		// WordPress filters a post's text for a guest, not for an administrator.
 		foreach ( array( $left, tiparna_qrwc_get_quote( $quote->get_id() ) ) as $user_id => $order ) {
 			wp_set_current_user( $user_id );
 			$order?->set_customer_note( "Ring at Miller & Sons.\r\nThen wait." );
@@ -218,7 +218,7 @@ final class AnsweringTest extends TestCase {
 			'customer' => static fn ( \WC_Order $order ) => $order->set_customer_id( 1 ),
 			'note'     => static fn ( \WC_Order $order ) => $order->set_customer_note( 'Please ring twice.' ),
 			'billing'  => static fn ( \WC_Order $order ) => $order->set_billing_email( 'other@example.com' ),
-			'address'  => static fn ( \WC_Order $order ) => $order->set_shipping_address_1( '3 Old Street' ),
+			'address'  => static fn ( \WC_Order $order ) => $order->set_shipping_address_1( '2 Side Street<rear>' ), // WordPress would filter the difference away.
 			'line'     => static fn ( \WC_Order $order ) => $order->remove_order_items( 'fee' ),
 			'meta'     => static function ( \WC_Order $order ): void {
 				foreach ( $order->get_items() as $item ) {

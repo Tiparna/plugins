@@ -103,18 +103,20 @@ final class OrderPaymentTest extends TestCase {
 
 	public static function payment_methods(): array {
 		return array(
-			'paypal'                 => array( 'paypal', true, false ),
-			'paypal-without-a-quote' => array( 'paypal', false, true ),
-			'another-payment-method' => array( 'bacs', true, true ),
+			'paypal'                   => array( 'paypal', true, 'pending', false ),
+			'paypal-after-the-payment' => array( 'paypal', true, 'processing', true ),
+			'paypal-without-a-quote'   => array( 'paypal', false, 'pending', true ),
+			'another-payment-method'   => array( 'bacs', true, 'pending', true ),
 		);
 	}
 
 	// PayPal Standard lets the customer change the address at PayPal of an order that needs shipping, and WooCommerce then replaces its shipping with a rate of the shop.
 	#[DataProvider( 'payment_methods' )]
-	public function test_paypal_is_told_that_the_agreed_shipping_stays( string $method, bool $from_quote, bool $needs_shipping ): void {
+	public function test_paypal_is_told_that_the_agreed_shipping_stays( string $method, bool $from_quote, string $status, bool $needs_shipping ): void {
 		$order = tiparna_qrwc_accept_quote( $this->create_offer()->get_id() );
 		self::assertInstanceOf( \WC_Order::class, $order );
 		$order->set_payment_method( $method );
+		$order->set_status( $status );
 		$from_quote || $order->delete_meta_data( '_origin_quote_id' );
 		$order->save();
 		add_filter( 'pre_transient_wc_shipping_method_count', array( self::class, 'count_one_shipping_method' ) );
