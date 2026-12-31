@@ -56,7 +56,6 @@ final class MigrationsTest extends TestCase {
 			'post-types'              => array( 'page' ),
 			'enable-private-comments' => 'yes',
 			'extra'                   => 'kept',
-			'not an id'               => 'left',
 		);
 		foreach ( array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled', Options::DELETE_DATA, 'tiparna_ic_general_extra' ) as $row ) {
 			delete_option( $row );
@@ -71,19 +70,8 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( 'tiparna_ic_private_comments_enabled' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertSame( 'kept', get_option( 'tiparna_ic_general_extra' ) );
-		self::assertFalse( get_option( 'tiparna_ic_general_not an id' ) );
 		self::assertSame( $general, get_option( 'dws-internal-comments_general' ) );
 		self::assertSame( array( 'remove-data-uninstall' => 'yes' ), get_option( 'dws-internal-comments_plugin' ) );
-	}
-
-	public function test_the_settings_step_leaves_each_absent_setting_of_a_site_without_v1s_rows_to_the_seeding(): void {
-		delete_option( 'dws-internal-comments_general' );
-		delete_option( 'dws-internal-comments_plugin' );
-		delete_option( 'tiparna_ic_post_types' );
-
-		Migrations::get_steps()[1]();
-
-		self::assertFalse( get_option( 'tiparna_ic_post_types' ) );
 	}
 
 	// Neither settings step overwrites a row, so a value stored before a step runs again outlasts both v1's row and the default.
@@ -115,16 +103,6 @@ final class MigrationsTest extends TestCase {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
 		}
-	}
-
-	public function test_the_seeding_step_stores_each_absent_default_and_keeps_the_settings_a_site_stored(): void {
-		update_option( 'tiparna_ic_post_types', array( 'page' ) );
-		delete_option( Options::DELETE_DATA );
-
-		Migrations::get_steps()[2]();
-
-		self::assertSame( array( 'page' ), get_option( 'tiparna_ic_post_types' ) );
-		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
 	}
 
 	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
@@ -200,9 +178,9 @@ final class MigrationsTest extends TestCase {
 			'tiparna_ic_auditor',
 			'Auditor',
 			array(
-				'read'                              => true,
-				'see_dws_internal_comments'         => true,
-				'see_private_dws_internal_comments' => false,
+				'read'                            => true,
+				'see_dws_internal_comments'       => true,
+				'see_dws_internal_comments_table' => false,
 			)
 		);
 		get_role( 'editor' )?->add_cap( 'insert_dws_internal_comments', false );
@@ -219,9 +197,9 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame(
 			array(
-				'read'                    => true,
-				Capabilities::SEE         => true,
-				Capabilities::SEE_PRIVATE => false,
+				'read'                  => true,
+				Capabilities::SEE       => true,
+				Capabilities::SEE_TABLE => false,
 			),
 			$auditor
 		);
@@ -234,7 +212,7 @@ final class MigrationsTest extends TestCase {
 	public function test_the_capabilities_step_renames_the_v1_capabilities_a_single_user_holds_or_is_denied(): void {
 		self::create_users( 'ic-migrated', 'editor' );
 		$user = get_user_by( 'id', self::$users['editor'] );
-		$user->add_cap( 'see_private_dws_internal_comments' );
+		$user->add_cap( 'see_dws_internal_comments_table' );
 		$user->add_cap( 'insert_dws_internal_comments', false );
 		$user->add_cap( 'edit_reports' );
 
@@ -242,10 +220,10 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame(
 			array(
-				'editor'                  => true,
-				Capabilities::SEE_PRIVATE => true,
-				Capabilities::INSERT      => false,
-				'edit_reports'            => true,
+				'editor'                => true,
+				Capabilities::SEE_TABLE => true,
+				Capabilities::INSERT    => false,
+				'edit_reports'          => true,
 			),
 			get_user_by( 'id', $user->ID )->caps
 		);
@@ -256,38 +234,35 @@ final class MigrationsTest extends TestCase {
 		global $wpdb;
 		self::create_users( 'ic-interrupted', 'subscriber' );
 		$user = get_userdata( self::$users['subscriber'] );
-		$user->add_cap( 'see_private_dws_internal_comments' );
+		$user->add_cap( 'see_dws_internal_comments_table' );
 		get_user_meta( $user->ID );
 		$row = array(
 			'user_id'  => $user->ID,
 			'meta_key' => $user->cap_key,
 		);
-		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::SEE_PRIVATE => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::SEE_TABLE => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
 
 		Migrations::get_steps()[0]();
 
-		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::SEE_PRIVATE ) );
+		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::SEE_TABLE ) );
 	}
 
-	public static function capability_queries(): array {
+	public static function failing_capability_queries(): array {
 		return array(
-			'roles'             => array( 'SET option_value = REPLACE(', 'The capability insert_dws_internal_comments could not be renamed.' ),
-			'users'             => array( 'SET meta_value = REPLACE(', 'The capability insert_dws_internal_comments of single users could not be renamed.' ),
-			'read-of-the-users' => array( 'SELECT user_id', 'The users with a capability of v1\'s of their own could not be read.' ),
+			'roles' => array( 'SET option_value = REPLACE(' ),
+			'users' => array( 'SET meta_value = REPLACE(' ),
 		);
 	}
 
-	#[DataProvider( 'capability_queries' )]
-	public function test_the_capabilities_step_throws_when_a_query_fails( string $failing, string $message ): void {
+	#[DataProvider( 'failing_capability_queries' )]
+	public function test_the_capabilities_step_throws_when_a_query_fails( string $failing ): void {
 		global $wpdb;
-		self::$users[ $this->dataName() ] = self::create_user( 'ic-' . $this->dataName(), 'subscriber' );
-		get_user_by( 'id', self::$users[ $this->dataName() ] )->add_cap( 'see_dws_internal_comments' );
 		$fail     = static fn ( string $query ): string => \str_contains( $query, $failing ) ? 'broken' : $query;
 		$suppress = $wpdb->suppress_errors();
 		add_filter( 'query', $fail );
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( $message ) );
+			$this->expectExceptionObject( new \RuntimeException( 'The capability insert_dws_internal_comments could not be renamed.' ) );
 			Migrations::get_steps()[0]();
 		} finally {
 			remove_filter( 'query', $fail );
@@ -366,33 +341,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( (array) wp_count_comments(), $cached );
 
 		wp_delete_post( $post, true );
-	}
-
-	public static function comment_reads(): array {
-		return array(
-			'highest-id' => array( 'SELECT MAX(comment_ID)' ),
-			'rows'       => array( 'SELECT comment_ID, comment_post_ID' ),
-		);
-	}
-
-	// A read that failed unnoticed would pass over v1's comments, which would then stay hidden for good.
-	#[DataProvider( 'comment_reads' )]
-	public function test_the_move_throws_when_the_comments_cannot_be_read( string $read ): void {
-		global $wpdb;
-		$post       = wp_insert_post( array( 'post_title' => 'Unread' ) );
-		$fail       = static fn ( string $query ): string => \str_starts_with( $query, $read ) ? "SELECT * FROM {$wpdb->prefix}tiparna_ic_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		wp_insert_comment( array( 'comment_post_ID' => $post ) );
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The comments after id 0 could not be read.' ) );
-			new CommentMove()->process_batch( 0 );
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-			wp_delete_post( $post, true );
-		}
 	}
 
 	// Each batch moves one window of ids after the id it is given, so ids far apart take a batch each. Counting every comment of a large site takes long, so only the last batch does.

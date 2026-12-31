@@ -55,7 +55,7 @@ final class FootprintTest extends TestCase {
 	public function test_it_covers_every_capability_under_its_name_and_the_one_v1_granted(): void {
 		$names = \array_values( \array_filter( new \ReflectionClass( Capabilities::class )->getConstants(), 'is_string' ) );
 
-		self::assertEqualsCanonicalizing( $names, \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ) );
+		self::assertEqualsCanonicalizing( \array_diff( $names, array( Capabilities::INSERT_PRIVATE, Capabilities::SEE_PRIVATE ) ), \str_replace( 'dws', 'tiparna', Capabilities::V1_NAMES ) ); // v1 on wordpress.org had no private comments.
 		self::assertSame( array(), \array_diff( array( ...$names, ...Capabilities::V1_NAMES ), Plugin::FOOTPRINT['capabilities'] ) );
 	}
 }

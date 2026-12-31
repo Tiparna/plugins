@@ -11,7 +11,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Migration\BatchedMigr
  * Holds the plugin's migration steps, which bring its stored data to the revision its code expects.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @phpstan-import-type Name from Options
  */
@@ -107,25 +107,21 @@ final class Migrations {
 	/**
 	 * Copies each field of v1's two settings rows into the field's own row, where the site has not stored that row yet, and leaves v1's rows in place until the plugin is uninstalled.
 	 *
-	 * A field an extension added to a group moves to the row tiparna_ic_{group}_{id}, where v1's getters read it, unless its id cannot name an option. The seeding step that follows stores the default of each setting this step leaves absent.
+	 * A field an extension added to a group moves to the row tiparna_ic_{group}_{id}, where v1's getters read it. The seeding step that follows stores the default of each setting this step leaves absent.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @throws  \RuntimeException Thrown when a field could not be stored.
 	 *
 	 * @return  void
 	 */
 	protected static function copy_v1_settings(): void {
-		foreach ( \array_keys( self::V1_SETTINGS ) as $group ) {
+		foreach ( self::V1_SETTINGS as $group => $fields ) {
 			$row = get_option( "dws-internal-comments_$group" );
 			foreach ( \is_array( $row ) ? $row : array() as $id => $value ) {
-				$key = 1 === \preg_match( '/^[a-z0-9_-]+$/', (string) $id ) ? self::find_v1_setting( (string) $id, $group )['name'] ?? null : null;
-				if ( \is_null( $key ) || false !== get_option( $key ) ) {
-					continue;
-				}
-
-				if ( ! add_option( $key, $value, '', true ) ) {
+				$key = $fields[ $id ] ?? "tiparna_ic_{$group}_$id";
+				if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
 					throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 				}
 			}
@@ -160,22 +156,26 @@ final class Migrations {
 	 * It renames each capability inside the stored rows in one statement, since another plugin's migration can write the same rows at the same moment.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @throws  \RuntimeException Thrown when a query fails or the grants could not be stored.
+	 * @throws  \RuntimeException Thrown when a capability could not be renamed or the grants could not be stored.
 	 *
 	 * @return  void
 	 */
 	protected static function carry_over_v1_capabilities(): void {
 		global $wpdb;
 
-		$option = wp_roles()->role_key;
-		$token  = static fn ( string $name ): string => \sprintf( 's:%d:"%s";', \strlen( $name ), $name ); // A name as PHP serializes it.
+		$option   = wp_roles()->role_key;
+		$meta_key = $wpdb->get_blog_prefix() . 'capabilities';
+		$token    = static fn ( string $name ): string => \sprintf( 's:%d:"%s";', \strlen( $name ), $name ); // A name as PHP serializes it.
 		foreach ( Capabilities::V1_NAMES as $v1_name ) {
-			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale, and the cache is cleared below.
-			if ( false === $renamed ) {
+			$v1_token  = $token( $v1_name );
+			$new_token = $token( \str_replace( 'dws', 'tiparna', $v1_name ) );
+			$roles     = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $v1_token, $new_token, $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale, and the cache is cleared below.
+			$users     = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $v1_token, $new_token, $meta_key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
+			if ( false === $roles || false === $users ) {
 				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
@@ -183,48 +183,20 @@ final class Migrations {
 		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
 		wp_roles()->for_site();
 
-		$key = $wpdb->get_blog_prefix() . 'capabilities';
-		$wpdb->flush();
-		// The pattern matches the present names too, so a run after an interrupted one still cleans the caches of the users it had renamed.
-		$users = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $key, '%' . $wpdb->esc_like( '_internal_comments' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query by capability also finds the users whose role holds it.
-		if ( '' !== $wpdb->last_error ) {
-			throw new \RuntimeException( "The users with a capability of v1's of their own could not be read." );
-		}
+		// The present names also find the users an interrupted run had renamed, whose caches it may have left.
+		$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( '_tiparna_internal_comments' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query by capability also finds the users whose role holds it.
+		wp_cache_delete_multiple( $user_ids, 'user_meta' );
 
-		foreach ( array() === $users ? array() : Capabilities::V1_NAMES as $v1_name ) {
-			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A one-time rename, whose cache is cleaned below.
-			if ( false === $renamed ) {
-				throw new \RuntimeException( "The capability $v1_name of single users could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
-		}
-
-		\array_map( 'clean_user_cache', wp_parse_id_list( $users ) );
-
-		$contributing = array( 'insert_dws_internal_comments', 'see_dws_internal_comments', 'see_dws_internal_comments_metabox', 'see_dws_internal_comments_column', 'insert_private_dws_internal_comments' );
-		$granted      = array(
-			'administrator' => Capabilities::V1_NAMES,
-			'editor'        => $contributing,
-			'author'        => $contributing,
-			'contributor'   => $contributing,
-			'shop_manager'  => $contributing,
-		);
-		$recorded     = \implode( '', \array_filter( (array) get_option( 'internal_comments_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON, where a premium capability is absent on a free site.
-		$grants       = array();
-		foreach ( $granted as $role => $v1_names ) {
-			foreach ( $v1_names as $v1_name ) {
-				if ( \str_contains( $recorded, "\"$v1_name\"" ) ) {
-					$grants[ $role ][] = \str_replace( 'dws', 'tiparna', $v1_name );
-				}
-			}
-		}
-
-		$ledger = array(
+		$recorded     = \implode( '', \array_filter( (array) get_option( 'internal_comments_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON.
+		$granted      = \array_values( \array_filter( Capabilities::V1_NAMES, static fn ( string $v1_name ): bool => \str_contains( $recorded, "\"$v1_name\"" ) ) );
+		$contributing = \array_values( \array_intersect( $granted, array( 'insert_dws_internal_comments', 'see_dws_internal_comments', 'see_dws_internal_comments_metabox', 'see_dws_internal_comments_column' ) ) );
+		$ledger       = array(
 			'v'           => 1,
 			'fingerprint' => '',
-			'grants'      => $grants,
+			'grants'      => array( 'administrator' => \str_replace( 'dws', 'tiparna', $granted ) ) + \array_fill_keys( array( 'editor', 'author', 'contributor', 'shop_manager' ), \str_replace( 'dws', 'tiparna', $contributing ) ),
 			'pending'     => array(),
 		);
-		if ( array() !== $grants && false === get_option( 'tiparna_ic_capabilities' ) && ! add_option( 'tiparna_ic_capabilities', $ledger, '', true ) ) {
+		if ( array() !== $granted && false === get_option( 'tiparna_ic_capabilities' ) && ! add_option( 'tiparna_ic_capabilities', $ledger, '', true ) ) {
 			throw new \RuntimeException( 'The option tiparna_ic_capabilities could not be stored.' );
 		}
 	}
