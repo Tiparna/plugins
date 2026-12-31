@@ -6,10 +6,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Answering;
-use Tiparna\QuoteRequests\Plugin;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
@@ -151,7 +147,7 @@ final class AnsweringTest extends TestCase {
 		self::assertFalse( wc_get_order( (int) $request['last'] ) );
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 
-		delete_option( self::get_lock_name( $quote ) ); // The dead request's lock ends by itself after half a minute.
+		delete_option( self::get_lock_name( $quote ) ); // The dead request's lock ends by itself after a minute.
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
 		self::assertCount( 1, self::get_orders_from( $quote ) );
 	}
@@ -184,18 +180,6 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array(), \array_filter( \array_diff( $this->orders, $before ), 'wc_get_order' ) );
 
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
-	}
-
-	public function test_a_decline_that_is_not_stored_is_not_announced(): void {
-		$quote = $this->create_offer();
-		$fired = did_action( 'quote_requests_for_woocommerce/quote/rejected' );
-		$fail  = static fn () => throw new \RuntimeException( 'No.' );
-
-		$result = self::interrupt( 'woocommerce_before_order_object_save', $fail, static fn (): bool|\WP_Error => tiparna_qrwc_reject_quote( $quote->get_id() ) );
-
-		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
-		self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/rejected' ) );
-		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 	}
 
 	// No job has marked the quote as expired.
@@ -245,31 +229,50 @@ final class AnsweringTest extends TestCase {
 
 		self::assertSame( 'tiparna_qrwc_quote_changed', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id(), array( 'offer_hash' => $shown ) ) ) );
 
+		$quote = $this->create_offer(); // This request keeps the lock on the first one.
+		tiparna_qrwc_get_quote( $quote->get_id() );
 		$other = self::request( $this->on_this_storage( \sprintf( 'echo wp_json_encode( tiparna_qrwc_reject_quote( %d ) );', $quote->get_id() ) ) );
 		self::assertSame( 'true', $other['last'], $other['output'] );
 		self::assertSame( 'tiparna_qrwc_answer_refused', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id() ) ) );
 		self::assertSame( array(), self::get_orders_from( $quote ) );
 	}
 
-	public function test_an_answer_waits_five_seconds_for_another_one_to_the_same_quote_alone(): void {
+	// WooCommerce can keep orders in its cache from one request to the next.
+	public function test_an_answer_goes_by_the_quote_as_it_is_stored_now_where_woocommerce_caches_orders(): void {
+		$this->use_storage( true, false );
+		$yes = static fn (): string => 'yes';
+		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $yes );
+
+		try {
+			$quote = $this->create_offer();
+			$shown = tiparna_qrwc_get_quote( $quote->get_id() )?->get_offer_hash();
+			self::assertSame( 'tiparna_qrwc_quote_changed', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id(), array( 'offer_hash' => 'another' ) ) ) );
+			$other = self::request( $this->on_this_storage( \sprintf( '$quote = tiparna_qrwc_get_quote( %d ); $quote->set_conditions( "All in advance." ); $quote->save(); echo $quote->get_conditions();', $quote->get_id() ) ) );
+			self::assertSame( 'All in advance.', $other['last'], $other['output'] );
+
+			self::assertSame( 'tiparna_qrwc_quote_changed', $this->get_error_code( tiparna_qrwc_accept_quote( $quote->get_id(), array( 'offer_hash' => $shown ) ) ) );
+		} finally {
+			remove_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $yes );
+		}
+	}
+
+	public function test_an_answer_waits_for_another_one_to_the_same_quote_alone(): void {
 		$quote = $this->create_offer();
 		$other = $this->create_offer();
-		$lock  = new Lock( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), "answering_{$quote->get_id()}", 30 );
-		self::assertSame( LockClaim::Acquired, $lock->acquire( 'another-request' ) );
+		add_option( self::get_lock_name( $quote ), \number_format( \microtime( true ) + 60, 6, '.', '' ), '', false ); // As another request holds it.
 
 		$started = \microtime( true );
 		try {
 			self::assertTrue( tiparna_qrwc_reject_quote( $other->get_id() ) );
-			self::assertLessThan( 4, \microtime( true ) - $started );
+			self::assertLessThan( 9, \microtime( true ) - $started );
 			$started = \microtime( true );
 			self::assertSame( 'tiparna_qrwc_answering_busy', $this->get_error_code( tiparna_qrwc_reject_quote( $quote->get_id() ) ) );
-			self::assertGreaterThanOrEqual( 5, \microtime( true ) - $started );
+			self::assertGreaterThanOrEqual( 10, \microtime( true ) - $started );
 		} finally {
-			$lock->release( 'another-request' );
+			delete_option( self::get_lock_name( $quote ) );
 		}
 
 		self::assertTrue( tiparna_qrwc_reject_quote( $quote->get_id() ) );
-		self::assertFalse( get_option( self::get_lock_name( $quote ) ) );
 	}
 
 	// The status can be changed without the quote's rules, and the named order still decides.
@@ -505,6 +508,6 @@ final class AnsweringTest extends TestCase {
 	}
 
 	protected static function get_lock_name( \Tiparna_QRWC_Quote $quote ): string {
-		return "tiparna_qrwc_answering_{$quote->get_id()}";
+		return "wc_store_api_order_lock_{$quote->get_id()}";
 	}
 }

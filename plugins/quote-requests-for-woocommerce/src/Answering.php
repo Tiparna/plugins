@@ -2,10 +2,8 @@
 
 namespace Tiparna\QuoteRequests;
 
-use Automattic\WooCommerce\Caches\OrderCache;
 use Automattic\WooCommerce\Enums\OrderStatus;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
+use Automattic\WooCommerce\StoreApi\Utilities\OrderController;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommerceLogger;
 
@@ -31,14 +29,14 @@ final class Answering {
 	public const string META_ORIGIN = '_origin_quote_id';
 
 	/**
-	 * The pattern of the meta keys an order takes over from its quote: whether the customer pays no tax, and the fields that other plugins add to WooCommerce's checkout and addresses, but not the text WooCommerce searches an address by.
+	 * The pattern of the meta keys an order takes over from its quote: whether the customer pays no tax, and the fields that other plugins add to WooCommerce's checkout and addresses.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     string
 	 */
-	protected const string COPIED_META = '~^(is_vat_exempt$|_(billing|shipping)_(?!address_index$)|_wc_(billing|shipping|other)/)~';
+	protected const string COPIED_META = '~^(is_vat_exempt$|_(billing|shipping)_|_wc_(billing|shipping|other)/)~';
 
 	/**
 	 * The types of the items in an order and in a quote.
@@ -69,7 +67,7 @@ final class Answering {
 	/**
 	 * Gives a quote the status its answer leads to and returns it, also where it was answered this way before, or the error that says why it does not take the answer.
 	 *
-	 * Two answers at once would both find the quote waiting, so an answer holds a lock on the quote and reads it again under it.
+	 * Two answers at once would both find the quote waiting, so an answer takes WooCommerce's lock on the quote, which the request keeps until it ends, and reads the quote again under it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -85,47 +83,40 @@ final class Answering {
 			return new \WP_Error( 'tiparna_qrwc_not_booted', __( 'Quote Requests is not running.', 'quote-requests-for-woocommerce' ) );
 		}
 
-		$owner = wp_generate_uuid4();
-		$lock  = self::acquire_lock( $quote_id, $owner );
-		if ( \is_null( $lock ) ) {
+		if ( ! OrderController::lock_order( $quote_id ) ) {
 			return new \WP_Error( 'tiparna_qrwc_answering_busy', __( 'Another answer to this quote was being saved at the same time. Please try again.', 'quote-requests-for-woocommerce' ) );
 		}
 
-		$reason = $args['reason'] ?? '';
-		try {
-			$quote = self::read( $quote_id );
-			if ( \is_null( $quote ) ) {
-				/* translators: %d: The quote's id. */
-				return new \WP_Error( 'tiparna_qrwc_missing_quote', \sprintf( __( 'There is no quote %d.', 'quote-requests-for-woocommerce' ), $quote_id ) );
-			}
-
-			$has_order = '' !== $quote->get_meta( OrderType::META_ACCEPTED_ORDER );
-			if ( $has_order ? OrderType::STATUS_ACCEPTED === $status : $status === $quote->get_status() ) {
-				return $quote;
-			}
-
-			if ( $has_order || ! $quote->can_change_status_to( $status ) ) {
-				return new \WP_Error(
-					'tiparna_qrwc_answer_refused',
-					match ( $status ) {
-						OrderType::STATUS_ACCEPTED => __( 'This quote cannot be accepted.', 'quote-requests-for-woocommerce' ),
-						OrderType::STATUS_REJECTED => __( 'This quote cannot be declined.', 'quote-requests-for-woocommerce' ),
-						default                    => __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ),
-					}
-				);
-			}
-
-			if ( isset( $args['offer_hash'] ) && ! \hash_equals( $quote->get_offer_hash(), $args['offer_hash'] ) ) {
-				return new \WP_Error( 'tiparna_qrwc_quote_changed', __( 'This quote has changed since you opened it. Please check it again.', 'quote-requests-for-woocommerce' ) );
-			}
-
-			/* translators: %s: The reason a customer gave. */
-			$note   = '' === $reason ? '' : \sprintf( __( 'Reason given: %s', 'quote-requests-for-woocommerce' ), esc_html( $reason ) );
-			$stored = OrderType::STATUS_ACCEPTED === $status ? self::store_accepted( $quote ) : $quote->update_status( $status, $note );
-		} finally {
-			$lock->release( $owner );
+		$quote = self::read( $quote_id );
+		if ( \is_null( $quote ) ) {
+			/* translators: %d: The quote's id. */
+			return new \WP_Error( 'tiparna_qrwc_missing_quote', \sprintf( __( 'There is no quote %d.', 'quote-requests-for-woocommerce' ), $quote_id ) );
 		}
 
+		$present = $quote->get_customer_status(); // Accepted once the quote names its order, whatever its own status says.
+		if ( $status === $present ) {
+			return $quote;
+		}
+
+		if ( OrderType::STATUS_ACCEPTED === $present || ! $quote->can_change_status_to( $status ) ) {
+			return new \WP_Error(
+				'tiparna_qrwc_answer_refused',
+				match ( $status ) {
+					OrderType::STATUS_ACCEPTED => __( 'This quote cannot be accepted.', 'quote-requests-for-woocommerce' ),
+					OrderType::STATUS_REJECTED => __( 'This quote cannot be declined.', 'quote-requests-for-woocommerce' ),
+					default                    => __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ),
+				}
+			);
+		}
+
+		if ( isset( $args['offer_hash'] ) && ! \hash_equals( $quote->get_offer_hash(), $args['offer_hash'] ) ) {
+			return new \WP_Error( 'tiparna_qrwc_quote_changed', __( 'This quote has changed since you opened it. Please check it again.', 'quote-requests-for-woocommerce' ) );
+		}
+
+		$reason = $args['reason'] ?? '';
+		/* translators: %s: The reason a customer gave. */
+		$note   = '' === $reason ? '' : \sprintf( __( 'Reason given: %s', 'quote-requests-for-woocommerce' ), esc_html( $reason ) );
+		$stored = OrderType::STATUS_ACCEPTED === $status ? self::store_accepted( $quote ) : $quote->update_status( $status, $note );
 		if ( ! $stored ) {
 			return new \WP_Error( 'tiparna_qrwc_answer_not_stored', __( 'The answer could not be saved. Please try again.', 'quote-requests-for-woocommerce' ) );
 		}
@@ -153,31 +144,6 @@ final class Answering {
 	// region HELPERS
 
 	/**
-	 * Waits up to five seconds for the lock on a quote's answers and returns it once the owner holds it, or null when another request still holds it.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int    $quote_id The quote's id.
-	 * @param   string $owner    The token that identifies the holder.
-	 *
-	 * @return  Lock|null
-	 */
-	protected static function acquire_lock( int $quote_id, string $owner ): ?Lock {
-		$lock     = new Lock( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), "answering_$quote_id", 30 );
-		$deadline = \microtime( true ) + 5;
-		while ( LockClaim::Busy === $lock->acquire( $owner ) ) {
-			if ( \microtime( true ) >= $deadline ) {
-				return null;
-			}
-
-			\usleep( 50000 );
-		}
-
-		return $lock;
-	}
-
-	/**
 	 * Stores the order of a quote and the quote as accepted, both or neither, and returns whether they are stored.
 	 *
 	 * @since   2.0.0
@@ -185,15 +151,12 @@ final class Answering {
 	 *
 	 * @param   \Tiparna_QRWC_Quote $quote The quote.
 	 *
-	 * @throws  \Exception Thrown, and caught again, when WooCommerce could not save the order or the quote.
-	 *
 	 * @return  bool
 	 */
 	protected static function store_accepted( \Tiparna_QRWC_Quote $quote ): bool {
+		$order = self::make_order( $quote );
 		wc_transaction_query( 'start', true );
 		try {
-			$order = self::make_order( $quote );
-
 			/**
 			 * Fires before the order of an accepted quote is stored, to change it.
 			 *
@@ -212,30 +175,29 @@ final class Answering {
 			if ( \is_null( $error ) ) {
 				$quote->update_meta_data( OrderType::META_ACCEPTED_ORDER, (string) $order->get_id() );
 				/* translators: %s: The order's number. */
-				$quote->set_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) );
-				$quote->save();
+				if ( $quote->update_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) ) ) {
+					wc_transaction_query( 'commit', true );
+					return true;
+				}
+
 				$error = $quote->get_last_save_error();
 			}
-
-			if ( ! \is_null( $error ) ) {
-				throw $error;
-			}
-
-			wc_transaction_query( 'commit', true );
-			return true;
-		} catch ( \Throwable $error ) {
-			wc_transaction_query( 'rollback', true );
-			wp_cache_flush(); // Any plugin's hooks can have cached what the rollback takes back.
-			new WooCommerceLogger( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ) )->error(
-				'Quote {quote} was not accepted: {reason}',
-				array(
-					'quote'     => $quote->get_id(),
-					'reason'    => $error->getMessage(),
-					'exception' => $error,
-				)
-			);
-			return false;
+		} catch ( \Throwable $exception ) {
+			$error = $exception;
 		}
+
+		wc_transaction_query( 'rollback', true );
+		wp_cache_flush(); // Any plugin's hooks can have cached what the rollback takes back.
+		new WooCommerceLogger( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ) )->error(
+			'Quote {quote} was not accepted: {reason}',
+			array(
+				'quote'     => $quote->get_id(),
+				'reason'    => $error?->getMessage() ?? 'it did not take the status.',
+				'exception' => $error,
+			)
+		);
+
+		return false;
 	}
 
 	/**
@@ -321,8 +283,7 @@ final class Answering {
 	 */
 	protected static function read( int $quote_id ): ?\Tiparna_QRWC_Quote {
 		clean_post_cache( $quote_id );
-		wc_get_container()->get( OrderCache::class )->remove( $quote_id );
-		\WC_Cache_Helper::invalidate_cache_group( "object_$quote_id" );
+		\WC_Cache_Helper::invalidate_cache_group( 'orders' ); // As WooCommerce does whenever it saves an order.
 
 		$no_data_caching = static fn (): string => 'no';
 		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );

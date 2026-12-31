@@ -29,16 +29,6 @@ final class QuoteCreation implements ComponentInterface {
 	 */
 	protected const string ACTION = 'tiparna_qrwc_create_quote';
 
-	/**
-	 * The URL of the editor of each quote the request created, keyed by the id of the order it was created from.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     array<int, string>
-	 */
-	protected array $urls = array();
-
 	// endregion
 
 	// region MAGIC METHODS
@@ -71,8 +61,6 @@ final class QuoteCreation implements ComponentInterface {
 	public function register_hooks(): void {
 		add_action( 'woocommerce_order_actions_end', array( $this, 'render_button' ) );
 		add_action( 'woocommerce_order_action_' . self::ACTION, array( $this, 'create_quote' ) );
-		add_filter( 'woocommerce_redirect_order_location', array( $this, 'redirect_to_quote' ), 10, 2 );
-		add_filter( 'redirect_post_location', array( $this, 'redirect_to_quote' ), 10, 2 );
 	}
 
 	// endregion
@@ -103,7 +91,7 @@ final class QuoteCreation implements ComponentInterface {
 	}
 
 	/**
-	 * Creates a quote for the saved order's customer, or reports why there is none, for a user who may create quotes.
+	 * Creates a quote for the saved order's customer and has the order's editor lead on to it, or reports why there is none, for a user who may create quotes.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -119,7 +107,9 @@ final class QuoteCreation implements ComponentInterface {
 
 		$quote = tiparna_qrwc_create_quote_from_order( $order->get_id(), array( 'created_via' => 'admin' ) );
 		if ( ! is_wp_error( $quote ) ) {
-			$this->urls[ $order->get_id() ] = $quote->get_edit_order_url();
+			$open_quote = static fn (): string => $quote->get_edit_order_url();
+			add_filter( 'woocommerce_redirect_order_location', $open_quote ); // Where the order tables' editor leads once it has saved the order.
+			add_filter( 'redirect_post_location', $open_quote ); // Where the posts' editor does.
 			return;
 		}
 
@@ -131,21 +121,6 @@ final class QuoteCreation implements ComponentInterface {
 			)
 		);
 		$this->notices->add( new Notice( 'quote-failed', esc_html( \sprintf( /* translators: %s: Why the quote could not be created. */ __( 'No quote was created from this order: %s', 'quote-requests-for-woocommerce' ), $quote->get_error_message() ) ) ) );
-	}
-
-	/**
-	 * Replaces the address the editor returns to with that of the quote the request created from the order.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $location The URL the request redirects to.
-	 * @param   int    $order_id The id of the saved order or post.
-	 *
-	 * @return  string
-	 */
-	public function redirect_to_quote( string $location, int $order_id ): string {
-		return $this->urls[ $order_id ] ?? $location;
 	}
 
 	// endregion
