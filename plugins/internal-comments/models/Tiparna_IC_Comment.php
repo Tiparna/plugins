@@ -131,13 +131,13 @@ final class Tiparna_IC_Comment {
 	 * Returns the link to the comment's edit screen, or null when the current user cannot edit it.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.2
+	 * @version 2.0.0
 	 *
 	 * @return  string|null
 	 */
 	public function get_edit_comment_link(): ?string {
 		$link = get_edit_comment_link( (int) $this->comment->comment_ID );
-		return is_string( $link ) ? $link : null; // Another plugin switches the link off with a filter that returns false.
+		return is_string( $link ) ? $link : null;
 	}
 
 	// endregion
