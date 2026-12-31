@@ -405,7 +405,7 @@ final class ListTable implements ComponentInterface {
 	 * Returns the supported order type a screen lists, or null for any other screen.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   \WP_Screen|null $screen The screen.
 	 *
@@ -417,8 +417,14 @@ final class ListTable implements ComponentInterface {
 			return null;
 		}
 
+		// The order tables' editor shares its list's screen, and WooCommerce tells the two apart by the action.
+		$is_hpos = OrderUtil::custom_orders_table_usage_is_enabled();
+		if ( $is_hpos && \in_array( $_GET['action'] ?? null, array( 'edit', 'new' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- It only names the screen.
+			return null;
+		}
+
 		foreach ( tiparna_lowc_get_supported_order_types() as $type ) {
-			if ( ( OrderUtil::custom_orders_table_usage_is_enabled() ? wc_get_page_screen_id( $type ) : "edit-$type" ) === $screen->id ) {
+			if ( ( $is_hpos ? wc_get_page_screen_id( $type ) : "edit-$type" ) === $screen->id ) {
 				return $type;
 			}
 		}

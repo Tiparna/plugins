@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\ChildCreation;
@@ -55,7 +56,7 @@ final class ListTableTest extends TestCase {
 			remove_all_actions( "manage_{$type}_posts_custom_column" );
 		}
 
-		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $_GET['_tiparna_lowc_depth'], $_GET['_guest_customer_user'], $_GET['_tiparna_linked_order_id'], $_GET['_customer_user'] );
+		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $_GET['_tiparna_lowc_depth'], $_GET['_guest_customer_user'], $_GET['_tiparna_linked_order_id'], $_GET['_customer_user'], $_GET['action'] );
 		wp_dequeue_script( Plugin::SLUG . '-orders-list-table' );
 		wp_dequeue_style( Plugin::SLUG . '-orders-list-table-icons' );
 		wp_deregister_script( Plugin::SLUG . '-orders-list-table' );
@@ -92,6 +93,26 @@ final class ListTableTest extends TestCase {
 		self::assertSame( '', $this->render_filters() );
 		$_GET['_tiparna_lowc_depth'] = '1'; // A narrowed list would tell the user which orders are children.
 		self::assertSame( array( $order->get_id(), $child->get_id() ), \array_values( \array_intersect( $this->query(), array( $order->get_id(), $child->get_id() ) ) ) );
+	}
+
+	// The order tables' editor shares its list's screen, whose options would offer the list's column, and WordPress shows every hidden column of the list again once the box is clicked there.
+	#[TestWith( array( 'edit' ), 'edited-order' )]
+	#[TestWith( array( 'new' ), 'new-order' )]
+	public function test_an_orders_editor_does_not_offer_the_lists_column( string $action ): void {
+		$this->use_storage( true, false );
+		$_GET['action'] = $action;
+		$screen         = $this->open_list();
+
+		self::assertSame( self::COLUMNS, apply_filters( "manage_{$screen}_columns", self::COLUMNS ) );
+	}
+
+	// The posts list's form sends the chosen bulk action along when its Filter button is clicked, and another plugin's order type can offer WordPress's Edit.
+	public function test_the_posts_list_keeps_the_column_while_a_bulk_edit_is_chosen(): void {
+		$this->use_storage( false, false );
+		$_GET['action'] = 'edit';
+		$screen         = $this->open_list();
+
+		self::assertArrayHasKey( 'tiparna_lowc_depth', apply_filters( "manage_{$screen}_columns", self::COLUMNS ) );
 	}
 
 	// Sites hide the links or the column from a role by taking one of the two capabilities from it, so each refuses on its own.
@@ -365,11 +386,11 @@ final class ListTableTest extends TestCase {
 		self::assertArrayNotHasKey( 'view_all_customer_orders', apply_filters( 'woocommerce_admin_order_actions', array(), $guest ) );
 	}
 
-	// The order tables' editor shares its list's screen, so only the posts storage tells the two apart. A request registers the assets once, so each screen starts without them.
+	// A request registers the assets once, so each screen starts without them.
 	#[DataProvider( 'storages' )]
 	public function test_the_list_loads_the_script_and_the_icons_only_on_order_lists_for_a_user_who_sees_the_column( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$enqueued = static function ( string $screen ): bool {
+		$enqueued = static function ( string $screen ): array {
 			wp_dequeue_script( Plugin::SLUG . '-orders-list-table' );
 			wp_dequeue_style( Plugin::SLUG . '-orders-list-table-icons' );
 			wp_deregister_script( Plugin::SLUG . '-orders-list-table' );
@@ -377,18 +398,18 @@ final class ListTableTest extends TestCase {
 			set_current_screen( $screen );
 			do_action( 'admin_enqueue_scripts', 'edit.php' );
 
-			return wp_script_is( Plugin::SLUG . '-orders-list-table' ) && wp_style_is( Plugin::SLUG . '-orders-list-table-icons' );
+			return array( wp_script_is( Plugin::SLUG . '-orders-list-table' ), wp_style_is( Plugin::SLUG . '-orders-list-table-icons' ) );
 		};
 		$list     = $this->open_list();
 
-		self::assertTrue( $enqueued( $list ) );
-		self::assertFalse( $enqueued( 'edit-post' ) );
-		if ( ! $hpos ) {
-			self::assertFalse( $enqueued( 'shop_order' ) );
-		}
+		self::assertSame( array( true, true ), $enqueued( $list ) );
+		self::assertSame( array( false, false ), $enqueued( 'edit-post' ) );
+		$_GET['action'] = 'edit';
+		self::assertSame( array( false, false ), $enqueued( $hpos ? $list : 'shop_order' ) );
+		unset( $_GET['action'] );
 
 		wp_set_current_user( $this->create_user( 'tiparna-lowc-list-table-assets-editor', 'editor' ) );
-		self::assertFalse( $enqueued( $list ) );
+		self::assertSame( array( false, false ), $enqueued( $list ) );
 	}
 
 	// v1 1.2.0 linked any order type its filter named, such as another plugin's.
