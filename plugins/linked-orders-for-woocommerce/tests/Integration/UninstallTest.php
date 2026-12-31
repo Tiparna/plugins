@@ -2,8 +2,8 @@
 
 namespace Tiparna\LinkedOrders\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -19,11 +19,6 @@ final class UninstallTest extends TestCase {
 	protected const int USER = 1;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
-
-	#[AfterClass]
-	public static function forget_the_rows_the_uninstall_deleted(): void {
-		wp_cache_flush(); // The uninstall ran in a child process, so this process still caches the rows it deleted, such as a setting the section saved.
-	}
 
 	#[Group( 'changes-files' )]
 	#[RunInSeparateProcess]
@@ -180,40 +175,28 @@ final class UninstallTest extends TestCase {
 		}
 	}
 
-	#[RunInSeparateProcess]
-	public function test_an_uninstall_keeps_the_links_where_the_stored_setting_refuses_whatever_v1s_row_holds(): void {
-		update_option( Options::DELETE_DATA, 'no' );
-		update_option( 'dws-lowc_plugin_remove-data-uninstall', 'yes' );
-		$order = wc_create_order();
-		$order->update_meta_data( '_tiparna_lowc_depth', 1 );
-		$order->save();
-
-		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_LOWC_FILE ) ) );
-			wp_cache_flush();
-
-			self::assertSame( '1', wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
-			self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
-		} finally {
-			delete_option( 'dws-lowc_plugin_remove-data-uninstall' );
-			$order->delete( true );
-		}
+	public static function refusals(): array {
+		return array(
+			'the-stored-setting-refuses'    => array( 'no', '_tiparna_lowc_depth' ),
+			'the-site-never-ran-the-update' => array( false, '_dws_lo_depth' ), // The update copies v1's consent with the other settings.
+		);
 	}
 
-	// The update copies v1's consent with the other settings, so a site that never ran it consents to nothing.
+	#[DataProvider( 'refusals' )]
 	#[RunInSeparateProcess]
-	public function test_an_uninstall_on_a_site_that_never_ran_the_update_keeps_its_data_whatever_v1s_row_holds(): void {
-		delete_option( Options::DELETE_DATA );
+	public function test_an_uninstall_keeps_the_data_without_the_plugins_own_consent_whatever_v1s_row_holds( string|false $setting, string $meta_key ): void {
+		false === $setting ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $setting );
 		update_option( 'dws-lowc_plugin_remove-data-uninstall', 'yes' );
 		$order = wc_create_order();
-		$order->update_meta_data( '_dws_lo_depth', 1 );
+		$order->update_meta_data( $meta_key, 1 );
 		$order->save();
 
 		try {
 			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_LOWC_FILE ) ) );
 			wp_cache_flush();
 
-			self::assertSame( '1', wc_get_order( $order->get_id() )->get_meta( '_dws_lo_depth' ) );
+			self::assertSame( '1', wc_get_order( $order->get_id() )->get_meta( $meta_key ) );
+			self::assertSame( $setting, get_option( Options::DELETE_DATA ) );
 			self::assertSame( 'yes', get_option( 'dws-lowc_plugin_remove-data-uninstall' ) );
 		} finally {
 			delete_option( 'dws-lowc_plugin_remove-data-uninstall' );

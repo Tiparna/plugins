@@ -357,7 +357,7 @@ final class ListTable implements ComponentInterface {
 	 * Loads the script that opens the list actions in a new tab and the actions' icons, on the list of a supported order type.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  void
 	 */
@@ -366,13 +366,11 @@ final class ListTable implements ComponentInterface {
 			return;
 		}
 
-		if ( $this->assets->register_script( Plugin::SLUG . '-orders-list-table', 'assets/build/orders-list-table.js', array(), array( 'strategy' => 'defer' ) ) ) {
-			wp_enqueue_script( Plugin::SLUG . '-orders-list-table' );
-		}
+		$this->assets->register_script( Plugin::SLUG . '-orders-list-table', 'assets/build/orders-list-table.js', array(), array( 'strategy' => 'defer' ) );
+		wp_enqueue_script( Plugin::SLUG . '-orders-list-table' );
 
-		if ( $this->assets->register_style( Plugin::SLUG . '-orders-list-table-icons', 'assets/build/orders-list-table-icons.css' ) ) {
-			wp_enqueue_style( Plugin::SLUG . '-orders-list-table-icons' );
-		}
+		$this->assets->register_style( Plugin::SLUG . '-orders-list-table-icons', 'assets/build/orders-list-table-icons.css' );
+		wp_enqueue_style( Plugin::SLUG . '-orders-list-table-icons' );
 	}
 
 	// endregion
