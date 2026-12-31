@@ -305,9 +305,10 @@ final class PermissionsTest extends TestCase {
 
 	// Comments and posts number their ids apart, so most internal comments share their id with a post.
 	public function test_a_post_with_the_id_of_an_internal_comment_stays_readable_over_rest(): void {
+		$parent = $this->post( 'administrator' );
 		do {
-			$comment = $this->comment( $this->post( 'administrator' ), 'administrator' );
-		} while ( ! \is_null( get_post( $comment ) ) );
+			$comment = $this->comment( $parent, 'administrator' );
+		} while ( ! \is_null( get_post( $comment ) ) ); // Only the comments' ids move, so they pass the last post's.
 
 		$this->posts[] = (int) wp_insert_post(
 			array(
