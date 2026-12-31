@@ -53,7 +53,7 @@ final class ListTableTest extends TestCase {
 		self::assertSame( '', $this->render_cell( $dated->get_id(), 'acme' ) );
 	}
 
-	// v1's free edition stored no end date, and a quote that went out without one never ends.
+	// The shop's default counts from the day a quote goes to the customer, so one already there takes none.
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_that_gets_no_end_date_any_more_is_listed_without_one( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );

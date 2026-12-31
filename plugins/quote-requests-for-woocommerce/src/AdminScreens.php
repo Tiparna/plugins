@@ -118,7 +118,7 @@ final class AdminScreens implements ComponentInterface {
 	/**
 	 * Hooks what the quotes' list and editor need for the rest of their request.
 	 *
-	 * The statuses join WooCommerce's list on these screens alone, because it also feeds its reports and its customers' totals.
+	 * The statuses join WooCommerce's list only on the quotes' own, because it also feeds WooCommerce's reports and its customers' totals.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -132,7 +132,10 @@ final class AdminScreens implements ComponentInterface {
 			return;
 		}
 
-		add_filter( 'wc_order_statuses', array( $this, 'add_statuses' ) );
+		if ( OrderUtil::is_order_list_table_screen( OrderType::NAME ) ) {
+			add_filter( 'wc_order_statuses', array( $this, 'add_statuses' ) );
+		}
+
 		add_filter( 'gettext_woocommerce', array( $this, 'replace_text' ), 10, 2 );
 		add_filter( 'ngettext_woocommerce', array( $this, 'replace_plural' ), 10, 4 );
 		add_filter( 'admin_body_class', array( $this, 'add_body_class' ) );

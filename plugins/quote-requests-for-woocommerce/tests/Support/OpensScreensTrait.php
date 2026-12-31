@@ -3,11 +3,12 @@
 namespace Tiparna\QuoteRequests\Tests\Support;
 
 use Automattic\WooCommerce\Internal\Admin\Orders\Edit;
+use Automattic\WooCommerce\Internal\Admin\Orders\PageController;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 
-// A screen hooks what it changes for the rest of its request, which the suite's process outlives, so a closing screen takes back the hooks added since it opened. What WordPress's own admin pages add around a screen is covered by the EndToEnd suite.
+// A screen hooks what it changes for the rest of its request, which the suite's process outlives, so a closing screen takes back the hooks added since it opened.
 trait OpensScreensTrait {
 	use LoadsAdminScreensTrait;
 
@@ -29,14 +30,14 @@ trait OpensScreensTrait {
 	}
 
 	protected function open_editor( \WC_Order $order ): string {
-		$screen          = $this->open_screen( wc_get_page_screen_id( $order->get_type() ), $order->get_type() );
+		$screen          = $this->open_screen( wc_get_page_screen_id( $order->get_type() ), $order->get_type(), 'edit' );
 		$edited          = self::get_edited( $order );
 		$GLOBALS['post'] = $edited instanceof \WP_Post ? $edited : null;
 
 		return $screen;
 	}
 
-	protected function open_screen( string $screen, string $type ): string {
+	protected function open_screen( string $screen, string $type, string $action = '' ): string {
 		$this->leave_screen();
 		$this->hooks        = \array_map( static fn ( \WP_Hook $hook ): array => $hook->callbacks, $GLOBALS['wp_filter'] );
 		$GLOBALS['typenow'] = $type;
@@ -48,6 +49,14 @@ trait OpensScreensTrait {
 			if ( true === require_once WC_ABSPATH . 'includes/admin/class-' . \strtolower( \str_replace( '_', '-', $class ) ) . '.php' ) {
 				new $class();
 			}
+		}
+
+		// The order tables' list and editor share a screen, and WooCommerce tells them apart by the request.
+		if ( OrderUtil::custom_orders_table_usage_is_enabled() && \in_array( $type, wc_get_order_types( 'admin-menu' ), true ) ) {
+			$GLOBALS['pagenow']     = 'admin.php';
+			$GLOBALS['plugin_page'] = 'shop_order' === $type ? 'wc-orders' : "wc-orders--$type";
+			$_GET['action']         = $action;
+			wc_get_container()->get( PageController::class )->setup();
 		}
 
 		set_current_screen( $screen );
@@ -119,6 +128,7 @@ trait OpensScreensTrait {
 		$_POST                        = array();
 		$GLOBALS['wp_meta_boxes']     = array();
 		$GLOBALS['wp_current_filter'] = array(); // A hook left through an exception never ends.
-		unset( $GLOBALS['current_screen'], $GLOBALS['typenow'], $GLOBALS['post'], $GLOBALS['theorder'], $GLOBALS['thepostid'] );
+		$GLOBALS['pagenow']           = 'index.php';
+		unset( $_GET['action'], $GLOBALS['plugin_page'], $GLOBALS['current_screen'], $GLOBALS['typenow'], $GLOBALS['post'], $GLOBALS['theorder'], $GLOBALS['thepostid'] );
 	}
 }

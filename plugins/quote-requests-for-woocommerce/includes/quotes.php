@@ -39,11 +39,11 @@ function tiparna_qrwc_get_quote( mixed $quote ): ?Tiparna_QRWC_Quote {
  * @since   2.0.0
  * @version 2.0.0
  *
+ * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
+ *
  * @param   array<string, mixed> $args Optional. The quote's status without its 'wc-' prefix, customer_id, customer_note, created_via and currency, and its billing and shipping address as WC_Order::get_address() returns them. Default is a new request in the shop's currency without a customer.
  *
  * @return  Tiparna_QRWC_Quote|WP_Error
- *
- * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
  */
 function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|WP_Error {
 	if ( 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) {
@@ -84,6 +84,7 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
 
 	$quote->save();
 	if ( isset( $quote->get_changes()['status'] ) ) {
+		$quote->delete( true ); // The order tables can hold its first rows.
 		return new WP_Error( 'tiparna_qrwc_quote_not_stored', $quote->get_last_save_error()?->getMessage() ?? __( 'The quote could not be stored.', 'quote-requests-for-woocommerce' ) );
 	}
 
@@ -100,12 +101,12 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
  * @since   2.0.0
  * @version 2.0.0
  *
+ * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
+ *
  * @param   int                  $order_id The order's id.
  * @param   array<string, mixed> $args     Optional. Data that replaces what the quote takes from the order, as tiparna_qrwc_create_quote() accepts it. Default is none.
  *
  * @return  Tiparna_QRWC_Quote|WP_Error
- *
- * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
  */
 function tiparna_qrwc_create_quote_from_order( int $order_id, array $args = array() ): Tiparna_QRWC_Quote|WP_Error {
 	if ( 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) {
@@ -124,10 +125,10 @@ function tiparna_qrwc_create_quote_from_order( int $order_id, array $args = arra
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
+	 *
 	 * @param   array<string, mixed> $args  The arguments, as tiparna_qrwc_create_quote() accepts them.
 	 * @param   WC_Order             $order The order.
-	 *
-	 * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
 	 */
 	$args  = apply_filters(
 		'quote_requests_for_woocommerce/quote_from_order/creation_args',

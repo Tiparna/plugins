@@ -102,6 +102,19 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( "Days a quote is valid was not saved and keeps its previous value. The other changes were saved. $reason" ), $this->errors() );
 	}
 
+	public function test_an_emptied_number_of_days_reads_as_the_default_its_placeholder_shows(): void {
+		update_option( 'tiparna_qrwc_validity_days', '30' );
+
+		$this->save( array( 'tiparna_qrwc_validity_days' => '' ) );
+		$control = $this->render()->getElementById( 'tiparna_qrwc_validity_days' );
+
+		self::assertSame( '', get_option( 'tiparna_qrwc_validity_days' ) );
+		self::assertSame( 14, Options::get_int( 'tiparna_qrwc_validity_days' ) );
+		self::assertSame( array(), $this->errors() );
+		self::assertSame( '', $control?->getAttribute( 'value' ) );
+		self::assertSame( '14', $control?->getAttribute( 'placeholder' ) );
+	}
+
 	public function test_without_linked_orders_the_tab_has_no_switches_for_it(): void {
 		$request = self::request( 'echo wp_json_encode( array_column( new ' . Settings::class . '()->get_section_fields( "' . self::TAB . '", "" ), "id" ) );', '--skip-plugins=linked-orders-for-woocommerce' );
 

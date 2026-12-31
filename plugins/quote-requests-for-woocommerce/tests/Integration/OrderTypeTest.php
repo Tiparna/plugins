@@ -28,7 +28,6 @@ final class OrderTypeTest extends TestCase {
 		self::assertNotContains( $id, wc_get_orders( $query ) );
 	}
 
-	// With order tables on, WooCommerce empties the trash and drops abandoned drafts itself, and only of the types its lists of orders show.
 	#[DataProvider( 'storages' )]
 	public function test_woocommerces_clean_up_deletes_old_trashed_quotes_and_abandoned_drafts( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -78,7 +77,6 @@ final class OrderTypeTest extends TestCase {
 		self::assertNull( tiparna_qrwc_get_quote( \PHP_INT_MAX ) );
 	}
 
-	// wc_get_order() reads the global post for false, which on the classic order screen is the quote being edited.
 	public function test_false_names_no_quote_on_the_classic_order_screen(): void {
 		$this->use_storage( false, false );
 		$order               = $GLOBALS['theorder'] ?? null;

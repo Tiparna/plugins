@@ -111,6 +111,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 		$form['fields'] = array(
 			$end_date + array(
 				'default'  => $has_default ? 'default' : '',
+				// The plain field, since Forms::render_control() would call the renderer of this one again.
 				'render'   => fn ( array $field, mixed $value, string $name, string $id ): string => $this->render_end_date( $end_date, $value, $name, $id ),
 				'validate' => fn ( mixed $raw ): string|\WP_Error|null => $this->validate_end_date( $raw, $quote ),
 			),
@@ -165,6 +166,11 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 		$has_date = ! \in_array( $value, array( 'default', '' ), true );
 		$choice   = $has_date ? 'date' : ( '' === $value ? 'none' : 'default' );
 		$day      = $has_date && \is_string( $value ) ? get_date_from_gmt( $value, 'Y-m-d' ) : current_datetime()->modify( '+' . Options::get_int( 'tiparna_qrwc_validity_days' ) . ' days' )->format( 'Y-m-d' );
+		$saved    = '';
+		if ( $has_date && \is_string( $value ) && '23:59:59' !== get_date_from_gmt( $value, 'H:i:s' ) ) {
+			/* translators: 1: A date. 2: A time of day. */
+			$saved = '<p class="description">' . esc_html( \sprintf( __( 'As saved, the quote ends on %1$s at %2$s.', 'quote-requests-for-woocommerce' ), get_date_from_gmt( $value, wc_date_format() ), get_date_from_gmt( $value, wc_time_format() ) ) ) . '</p>';
+		}
 
 		return Forms::render_control( $field, $choice, "{$name}[choice]", $id ) . \sprintf(
 			'<input type="date" class="tiparna-quote-requests__end-date" name="%1$s" value="%2$s" aria-label="%3$s"%4$s />',
@@ -172,7 +178,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			esc_attr( $day ),
 			esc_attr__( 'Last day the quote is valid', 'quote-requests-for-woocommerce' ),
 			disabled( Forms::is_disabled( $field ), true, false )
-		);
+		) . $saved;
 	}
 
 	/**
@@ -198,7 +204,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			return null;
 		}
 
-		$status  = OrderUtil::remove_status_prefix( \is_string( $_POST['order_status'] ?? null ) ? sanitize_key( wp_unslash( $_POST['order_status'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form checked its nonce.
+		$status  = OrderUtil::remove_status_prefix( \is_string( $_POST['order_status'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['order_status'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form checked its nonce.
 		$is_sent = OrderType::STATUS_WAITING === $status && ! $quote->has_status( OrderType::STATUS_WAITING );
 		$day     = \is_array( $raw ) && 'date' === $choice && \is_string( $raw['day'] ?? null ) ? $raw['day'] : '';
 		$stored  = $quote->get_date( 'expiring' );
@@ -215,7 +221,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			return new \WP_Error( 'tiparna_qrwc_invalid_end_date', __( 'Choose today or a later day.', 'quote-requests-for-woocommerce' ) );
 		}
 
-		// WooCommerce reads the status after this form and would send the quote with an end date staff did not choose. A new quote becomes a request, because WooCommerce deletes drafts.
+		// WooCommerce reads the status after this form, so the quote keeps the one it has, or becomes a request where it is a draft, which WooCommerce would delete.
 		$_POST['order_status'] = 'wc-' . ( $quote->has_status( array( OrderStatus::AUTO_DRAFT, OrderStatus::DRAFT ) ) ? OrderType::STATUS_REQUEST : $quote->get_status() );
 		return new \WP_Error( 'tiparna_qrwc_invalid_end_date', __( 'Choose today or a later day. The quote did not go to the customer.', 'quote-requests-for-woocommerce' ) );
 	}

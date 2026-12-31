@@ -27,9 +27,8 @@ test.describe( 'Quotes', () => {
 		restoreOptions = keepOptions( { tiparna_qrwc_validity_days: '14' } );
 	} );
 
-	test.afterAll( () => restoreOptions() );
-
 	test.afterAll( async ( { requestUtils } ) => {
+		restoreOptions();
 		for ( const id of created ) {
 			await requestUtils.rest( {
 				method: 'DELETE',
@@ -70,6 +69,10 @@ test.describe( 'Quotes', () => {
 			terms.getByLabel( '14 days from the day it goes to the customer' )
 		).toBeChecked();
 		await expect( day ).toBeHidden();
+		await terms.getByLabel( 'Until the end of this day' ).check();
+		await day.press( 'Backspace' );
+		await terms.getByLabel( 'No end date' ).check();
+		await expect( day ).toBeVisible();
 		await terms.getByLabel( 'Until the end of this day' ).check();
 		await day.fill( '2099-01-15' );
 		await terms.getByLabel( 'Conditions' ).fill( 'Half in advance.' );

@@ -28,7 +28,7 @@ trait RecordsMessagesTrait {
 		$this->remove_notices();
 	}
 
-	// Keyed by message, since WooCommerce filters a message once for each of its log handlers. A message returned as null is not written.
+	// WooCommerce filters a message once for each of its log handlers, so the record is keyed by message, and does not write one returned as null.
 	public function record_message( mixed $message, string $level, array $context ): mixed {
 		if ( Plugin::SLUG !== ( $context['source'] ?? null ) ) {
 			return $message;

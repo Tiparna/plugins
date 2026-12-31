@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-Works with WooCommerce's order tables as well as with orders stored as posts, with or without the sync between them.
+Works with WooCommerce's order tables as well as with orders stored as posts, with or without the sync between them: the quotes' list and editor, the button on an order, the clean-up of trashed quotes and abandoned drafts, and uninstall.

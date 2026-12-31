@@ -33,8 +33,9 @@ final class AdminScreensTest extends TestCase {
 		wp_deregister_style( self::STYLE );
 	}
 
+	// WooCommerce counts a customer's orders by the statuses alone when they are in its order tables, and stores the count.
 	#[DataProvider( 'storages' )]
-	public function test_woocommerce_knows_the_quotes_statuses_on_their_own_screens_alone( bool $hpos, bool $sync ): void {
+	public function test_woocommerce_knows_the_quotes_statuses_on_their_list_alone( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$statuses = wc_get_order_statuses();
 		self::assertArrayNotHasKey( 'wc-quote-waiting', $statuses );
@@ -43,7 +44,7 @@ final class AdminScreensTest extends TestCase {
 		self::assertSame( 'Waiting on customer', wc_get_order_statuses()['wc-quote-waiting'] ?? null );
 		self::assertSame( $statuses, \array_intersect_key( wc_get_order_statuses(), $statuses ) );
 		$this->open_editor( $this->create_quote() );
-		self::assertSame( 'New request', wc_get_order_status_name( 'quote-request' ) );
+		self::assertSame( $statuses, wc_get_order_statuses() );
 
 		$this->open_list( 'shop_order' );
 		self::assertSame( $statuses, wc_get_order_statuses() );

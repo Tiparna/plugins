@@ -46,11 +46,15 @@ ul.order_actions li#actions:not(:has(option:not([value=""]))) {
 	display: none;
 }
 
-// The day belongs to the last choice.
+// The day belongs to the last choice. One typed in part stays in sight under
+// any choice, since the browser does not send the form with it.
 .tiparna-quote-requests__end-date {
 	margin-top: 4px;
 }
 
-fieldset:not(:has([value="date"]:checked)) + .tiparna-quote-requests__end-date {
-	display: none;
+fieldset:not(:has([value="date"]:checked)) {
+
+	+ .tiparna-quote-requests__end-date:not(:invalid) {
+		display: none;
+	}
 }

@@ -78,7 +78,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 					'type'  => 'checkbox',
 					'id'    => 'tiparna_qrwc_linked_orders_link_quotes',
 					'title' => __( 'Link quotes to each other', 'quote-requests-for-woocommerce' ),
-					'desc'  => __( 'Give a quote the box of Linked Orders, from which staff add child quotes', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Let staff add child quotes from the Linked Orders box of a quote', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			Options::prepare_field(

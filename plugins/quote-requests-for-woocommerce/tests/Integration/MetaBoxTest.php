@@ -13,7 +13,7 @@ use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
-// The form reads each quote once per request and saves it once, so each step takes a quote of its own.
+// The form builds a quote's fields once per request, so each case takes a quote of its own.
 #[CoversClass( MetaBox::class )]
 final class MetaBoxTest extends TestCase {
 	use CreatesQuotesTrait;
@@ -66,12 +66,17 @@ final class MetaBoxTest extends TestCase {
 
 		// Once it went out, there is no such day to count from.
 		$sent = $this->create_quote( 'quote-waiting' );
-		$sent->set_date_expiring( new \DateTimeImmutable( '2099-01-15 23:30:00 UTC' ) );
+		$sent->set_date_expiring( new \DateTimeImmutable( '2099-01-15 23:30:00 UTC' ) ); // A time of day, as v1 and other plugins give one.
 		$sent->save();
 		$box = $this->render_terms( $sent );
 		self::assertSame( array( 'none', 'date' ), \array_keys( self::get_choices( $box ) ) );
 		self::assertSame( 'date', self::get_checked( $box ) );
 		self::assertSame( '2099-01-16', $box->querySelector( 'input[type="date"]' )?->getAttribute( 'value' ) );
+		self::assertStringContainsString( 'As saved, the quote ends on January 16, 2099 at 12:30 am.', self::text( $box->body ) );
+
+		$sent->set_date_expiring( new \DateTimeImmutable( '2099-01-15 22:59:59 UTC' ) );
+		$sent->save();
+		self::assertStringNotContainsString( 'As saved', self::text( $this->render_terms( $sent )->body ) );
 
 		$endless = $this->create_quote();
 		$endless->update_meta_data( '_date_expiring', '' );
@@ -142,11 +147,13 @@ final class MetaBoxTest extends TestCase {
 		}
 	}
 
-	// The status is as valid without its prefix, and WooCommerce takes both.
-	public function test_a_quote_is_not_sent_with_a_refused_end_date_when_its_status_comes_without_a_prefix(): void {
-		$quote = $this->submit_terms( $this->create_quote(), 'date', '2020-01-15', 'Changed.', 'quote-waiting' );
+	// WooCommerce takes a status without its prefix too, and strips tags from it.
+	public function test_a_quote_is_not_sent_with_a_refused_end_date_in_whatever_form_its_status_comes(): void {
+		foreach ( array( 'quote-waiting', '<b>wc-quote-waiting</b>' ) as $status ) {
+			$quote = $this->submit_terms( $this->create_quote(), 'date', '2020-01-15', 'Changed.', $status );
 
-		self::assertSame( array( 'quote-request', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_conditions(), $this->sent ) );
+			self::assertSame( array( 'quote-request', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_conditions(), $this->sent ), $status );
+		}
 	}
 
 	// Sent again as it stands, the quote would get the shop's end date in place of the one the form showed.

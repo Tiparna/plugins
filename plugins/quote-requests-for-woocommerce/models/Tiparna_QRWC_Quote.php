@@ -250,7 +250,8 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function update_status( $new_status, $note = '', $manual = false ): bool {
-		return parent::update_status( $new_status, $note, $manual ) && $this->has_status( OrderUtil::remove_status_prefix( (string) $new_status ) );
+		parent::update_status( $new_status, $note, $manual ); // Its answer is no where another plugin throws once the status is stored.
+		return 0 !== $this->get_id() && ! isset( $this->get_changes()['status'] ) && $this->has_status( OrderUtil::remove_status_prefix( (string) $new_status ) );
 	}
 
 	/**

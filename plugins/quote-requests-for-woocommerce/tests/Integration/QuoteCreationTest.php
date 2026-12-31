@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
+use Automattic\WooCommerce\Internal\DataStores\Orders\OrdersTableDataStore;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -9,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\QuoteCreation;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
@@ -16,6 +18,7 @@ use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 #[CoversClass( QuoteCreation::class )]
 final class QuoteCreationTest extends TestCase {
 	use CreatesQuotesTrait;
+	use InterruptsHooksTrait;
 	use OpensScreensTrait;
 	use RecordsMessagesTrait;
 	use RunsRequestsTrait;
@@ -120,13 +123,8 @@ final class QuoteCreationTest extends TestCase {
 				throw new \RuntimeException( 'The disk is full.' );
 			}
 		};
-		add_action( 'woocommerce_before_order_object_save', $fail );
 
-		try {
-			$this->submit( $order, array( 'wc_order_action' => self::ACTION ) );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
+		self::interrupt( 'woocommerce_before_order_object_save', $fail, fn () => $this->submit( $order, array( 'wc_order_action' => self::ACTION ) ) );
 
 		self::assertSame( 'order', $hpos ? apply_filters( 'woocommerce_redirect_order_location', 'order', $order->get_id(), $order ) : apply_filters( 'redirect_post_location', 'order', $order->get_id() ) );
 		self::assertSame( array(), $this->created );
@@ -144,19 +142,28 @@ final class QuoteCreationTest extends TestCase {
 		$order = $this->create_customers_order();
 		$fail  = static fn () => throw new \RuntimeException( 'The webhook failed.' );
 		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
-		add_action( 'woocommerce_new_order', $fail );
 
-		try {
-			$quote = tiparna_qrwc_create_quote_from_order( $order->get_id(), array( 'customer_note' => 'Please call.' ) );
-		} finally {
-			remove_action( 'woocommerce_new_order', $fail );
-		}
+		$quote = self::interrupt( 'woocommerce_new_order', $fail, static fn (): \Tiparna_QRWC_Quote|\WP_Error => tiparna_qrwc_create_quote_from_order( $order->get_id(), array( 'customer_note' => 'Please call.' ) ) );
 
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
 		self::assertSame( array( array( $quote->get_id(), $order->get_id() ) ), $this->created );
 		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
 		wp_cache_flush();
 		self::assertSame( array( 'quote-request', 'Please call.' ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_customer_note() ) );
+	}
+
+	// The order tables take a quote in several rows, and a second try would make another beside a half-stored one.
+	public function test_a_quote_stored_only_in_part_is_not_kept(): void {
+		foreach ( array( false, true ) as $sync ) {
+			$this->use_storage( true, $sync );
+			$stored = self::get_stored_quotes();
+			$fail   = static fn ( string $query ): string => \str_starts_with( $query, 'INSERT' ) && \str_contains( $query, OrdersTableDataStore::get_addresses_table_name() ) ? '' : $query;
+
+			$result = self::interrupt( 'query', $fail, static fn (): \Tiparna_QRWC_Quote|\WP_Error => tiparna_qrwc_create_quote( array( 'billing' => array( 'first_name' => 'Ada' ) ) ) );
+
+			self::assertSame( 'tiparna_qrwc_quote_not_stored', $this->get_error_code( $result ) );
+			self::assertSame( $stored, self::get_stored_quotes() );
+		}
 	}
 
 	#[DataProvider( 'storages' )]
@@ -228,12 +235,7 @@ final class QuoteCreationTest extends TestCase {
 
 		self::assertSame( $stored, self::get_stored_quotes() );
 
-		add_action( 'woocommerce_before_order_object_save', $fail );
-		try {
-			self::assertSame( 'tiparna_qrwc_quote_not_stored', $this->get_error_code( tiparna_qrwc_create_quote() ) );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
+		self::assertSame( 'tiparna_qrwc_quote_not_stored', $this->get_error_code( self::interrupt( 'woocommerce_before_order_object_save', $fail, tiparna_qrwc_create_quote( ... ) ) ) );
 	}
 
 	public function test_with_woocommerce_inactive_no_quote_is_made(): void {

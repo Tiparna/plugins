@@ -7,11 +7,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
 final class QuoteTest extends TestCase {
 	use CreatesQuotesTrait;
+	use InterruptsHooksTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days' );
@@ -193,7 +195,7 @@ final class QuoteTest extends TestCase {
 		}
 	}
 
-	// Each row holds the shop's days, the end date chosen, if any, and the one the quote goes out with. The days count from the day the quote goes out, however long the request lay before.
+	// The days count from the day the quote goes to the customer, however long the request lay before.
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_goes_to_the_customer_with_the_chosen_end_date_or_the_shops( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -225,7 +227,6 @@ final class QuoteTest extends TestCase {
 		}
 	}
 
-	// v1's free edition stored no end date, and going to the trash and back is no reason for one.
 	#[DataProvider( 'storages' )]
 	public function test_a_waiting_quote_gets_no_end_date_by_being_saved_or_restored( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -387,13 +388,8 @@ final class QuoteTest extends TestCase {
 		$fail  = static fn () => throw new \RuntimeException( 'The disk is full.' );
 		$count = static fn (): array => \array_map( did_action( ... ), array( 'quote_requests_for_woocommerce/quote/status_changed', 'woocommerce_order_status_quote-waiting' ) );
 		$fired = $count();
-		add_action( 'woocommerce_before_order_object_save', $fail );
 
-		try {
-			$quote->update_status( 'quote-waiting' );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
+		self::assertFalse( self::interrupt( 'woocommerce_before_order_object_save', $fail, static fn (): bool => $quote->update_status( 'quote-waiting' ) ) );
 
 		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 		self::assertSame( $fired, $count() );
@@ -412,13 +408,8 @@ final class QuoteTest extends TestCase {
 		$quote = $this->create_quote();
 		$fail  = static fn () => throw new \RuntimeException( 'The webhook failed.' );
 		$fired = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
-		add_action( 'woocommerce_update_order', $fail );
 
-		try {
-			$quote->update_status( 'quote-waiting' );
-		} finally {
-			remove_action( 'woocommerce_update_order', $fail );
-		}
+		self::assertTrue( self::interrupt( 'woocommerce_update_order', $fail, static fn (): bool => $quote->update_status( 'quote-waiting' ) ) );
 
 		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
 
@@ -427,6 +418,10 @@ final class QuoteTest extends TestCase {
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
 		self::assertContains( 'Quote status changed from New request to Waiting on customer.', \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
+	}
+
+	public function test_a_quote_that_is_not_stored_yet_answers_that_it_took_no_status(): void {
+		self::assertFalse( new \Tiparna_QRWC_Quote()->update_status( 'quote-request' ) );
 	}
 
 	public function test_a_filter_opens_and_closes_a_change(): void {

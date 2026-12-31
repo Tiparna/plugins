@@ -154,7 +154,7 @@ final class OrderType implements ComponentInterface {
 	 * @return  \Tiparna_QRWC_Quote|null
 	 */
 	public static function get_quote( mixed $quote ): ?\Tiparna_QRWC_Quote {
-		if ( false === $quote || 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) { // wc_get_order() reads the global post for false.
+		if ( false === $quote || 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) { // wc_get_order() reads the global order for false.
 			return null;
 		}
 
@@ -221,7 +221,7 @@ final class OrderType implements ComponentInterface {
 					'search_items'       => __( 'Search quotes', 'quote-requests-for-woocommerce' ),
 					'not_found'          => __( 'No quotes found', 'quote-requests-for-woocommerce' ),
 					'not_found_in_trash' => __( 'No quotes found in the trash', 'quote-requests-for-woocommerce' ),
-					'linked_orders_for_woocommerce_add_new_child' => __( 'Add new child quote', 'quote-requests-for-woocommerce' ), // Linked Orders names its button by it.
+					'linked_orders_for_woocommerce_add_new_child' => __( 'Add new child quote', 'quote-requests-for-woocommerce' ),
 				),
 				'description'                      => __( 'This is where quotes are stored.', 'quote-requests-for-woocommerce' ),
 				'public'                           => false,
@@ -292,7 +292,7 @@ final class OrderType implements ComponentInterface {
 	}
 
 	/**
-	 * Adds the quotes to the types WooCommerce's order tables empty from the trash and clear of abandoned drafts, which are those its orders screen lists.
+	 * Adds quotes to the types of WooCommerce's order views while it empties the trash and deletes abandoned drafts, since both jobs query those types when the orders are in its order tables.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
