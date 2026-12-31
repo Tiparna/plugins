@@ -7,11 +7,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
 final class QuoteTest extends TestCase {
 	use CreatesOffersTrait;
+	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_tracking_page', 'woocommerce_myaccount_view-quote_endpoint' );
@@ -318,6 +320,107 @@ final class QuoteTest extends TestCase {
 		wp_cache_flush();
 
 		self::assertSame( $expected, tiparna_qrwc_get_quote( $quote->get_id() )?->get_offer_hash() !== $before );
+	}
+
+	// Staff can mistype an address, and the link sent there would go on showing the customer's name, address and prices to a stranger.
+	#[DataProvider( 'storages' )]
+	public function test_a_quotes_link_stops_working_once_its_email_address_changes( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$rows = array(
+			'another-address'  => array( 'grace@example.com', static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_email( 'hopper@example.com' ), true ),
+			'removed-address'  => array( 'grace@example.com', static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_email( '' ), true ),
+			'first-address'    => array( '', static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_email( 'grace@example.com' ), false ),
+			'capital-letters'  => array( 'grace@example.com', static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_email( 'Grace@Example.com' ), false ),
+			'postal-address'   => array( 'grace@example.com', static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_billing_city( 'Berlin' ), false ),
+			'customer-account' => array( 'grace@example.com', static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_customer_id( 1 ), false ),
+		);
+		foreach ( $rows as $row => list( $email, $change, $expected ) ) {
+			$quote = $this->create_quote( 'quote-waiting' );
+			$quote->set_billing_email( $email );
+			$quote->save();
+			$key = $quote->get_order_key();
+
+			$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+			$change( $quote );
+			$quote->save();
+			wp_cache_flush();
+
+			$stored = tiparna_qrwc_get_quote( $quote->get_id() );
+			self::assertSame( array( ! $expected, true ), array( $stored?->key_is_valid( $key ), $stored?->key_is_valid( $quote->get_order_key() ) ), $row );
+			self::assertStringStartsWith( 'wc_order_', $quote->get_order_key(), $row );
+		}
+	}
+
+	// The email about a change of status goes out during the save.
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_sent_together_with_its_new_email_address_goes_out_with_the_new_link( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote    = $this->create_quote();
+		$key      = $quote->get_order_key();
+		$urls     = array();
+		$listener = static function ( \Tiparna_QRWC_Quote $sent ) use ( &$urls ): void {
+			$urls[] = array( $sent->get_view_order_url(), tiparna_qrwc_get_quote( $sent->get_id() )?->get_view_order_url() );
+		};
+		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $listener );
+
+		try {
+			$quote->set_billing_email( 'hopper@example.com' );
+			$quote->update_status( 'quote-waiting' );
+		} finally {
+			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $listener );
+		}
+
+		$url = tiparna_qrwc_get_quote( $quote->get_id() )?->get_view_order_url();
+		self::assertSame( array( array( $url, $url ) ), $urls );
+		self::assertStringNotContainsString( $key, (string) $url );
+	}
+
+	// WooCommerce fills an empty address from the customer's account while it saves.
+	public function test_a_quotes_link_stays_where_its_account_gives_back_the_email_address_staff_removed(): void {
+		$user  = $this->create_user( 'grace', 'customer' );
+		$quote = $this->create_quote( 'quote-waiting' );
+		$quote->set_customer_id( $user );
+		$quote->set_billing_email( 'grace@example.org' );
+		$quote->save();
+		$key = $quote->get_order_key();
+
+		$quote->set_billing_email( '' );
+		$quote->save();
+
+		self::assertSame( array( 'grace@example.org', $key ), array( $quote->get_billing_email(), $quote->get_order_key() ) );
+	}
+
+	public static function quotes_with_a_new_email_address(): array {
+		$note = 'The email address changed, so the link sent before no longer works.';
+
+		return array(
+			'waiting'                    => array( 'quote-waiting', 0, 0, null, array( "$note Send the quote again." ) ),
+			'declined'                   => array( 'quote-rejected', 0, 0, null, array( $note ) ),
+			'not-sent-yet'               => array( 'quote-request', 0, 0, null, array() ),
+			'sent-with-the-same-save'    => array( 'quote-rejected', 0, 0, 'quote-waiting', array( 'Quote status changed from Rejected by customer to Waiting on customer.' ) ),
+			'seen-in-the-account-alone'  => array( 'quote-waiting', 1, 1, null, array() ),
+			'moved-to-an-account'        => array( 'quote-waiting', 0, 1, null, array( "$note Send the quote again." ) ),
+			'account-without-quote-page' => array( 'quote-waiting', 1, 1, null, array( "$note Send the quote again." ), '' ),
+		);
+	}
+
+	#[DataProvider( 'quotes_with_a_new_email_address' )]
+	public function test_staff_learn_that_a_customers_link_stopped_working( string $status, int $customer_id, int $new_customer_id, ?string $next, array $expected, string $endpoint = 'view-quote' ): void {
+		update_option( 'woocommerce_myaccount_view-quote_endpoint', $endpoint );
+		$quote = $this->create_quote( $status );
+		$quote->set_customer_id( $customer_id );
+		$quote->save();
+
+		$quote->set_customer_id( $new_customer_id );
+		$quote->set_billing_email( 'hopper@example.com' );
+		if ( ! \is_null( $next ) ) {
+			$quote->set_status( $next );
+		}
+
+		$quote->save();
+		$quote->save();
+
+		self::assertSame( $expected, \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
 	}
 
 	public function test_a_quotes_address_is_the_accounts_page_or_the_shops_page_with_its_key(): void {

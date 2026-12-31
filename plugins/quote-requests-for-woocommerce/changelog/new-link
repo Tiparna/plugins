@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+When staff change the email address of a quote, the link sent to the old address stops working, and a note on the quote says so.

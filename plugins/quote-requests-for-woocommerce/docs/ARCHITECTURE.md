@@ -67,6 +67,7 @@ A customer sees a quote from the moment it goes out. A request or a cancelled qu
 | has none of these | reads that there is no such quote, whether there is one or not | the same |
 
   The names, addresses and notes on a quote show only to who may answer it.
+- A quote's key follows its email address: where a stored address changes, `Tiparna_QRWC_Quote::save()` gives the quote a new key, so the link sent to the old address stops working. A first address, other capital letters, another account and another postal address leave the key. Staff read in a note that the customer's link no longer works, except where the same save sends the quote.
 - `CustomerAnswers` takes the forms' answers. Each carries the quote's key, a nonce and a hash of the offer the page showed, so nobody accepts an amount, a condition or an end date that changed after they opened the page.
 - `Permissions` also closes the ways by which WooCommerce opens an order to who knows its number, key or email address: the capabilities of an order's customer, the page after a purchase, order tracking and the Store API.
 

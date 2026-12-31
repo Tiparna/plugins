@@ -386,7 +386,9 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	}
 
 	/**
-	 * Saves the quote, one without a status as a new request, where WooCommerce would store an order pending payment.
+	 * Saves the quote, one without a status as a new request, where WooCommerce would store an order pending payment, and one whose email address changed with a new key.
+	 *
+	 * The key in the link opens a guest's quote to anyone, so the link sent to the old address stops working, which staff read in a note.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -399,7 +401,30 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 			$this->set_status( OrderType::STATUS_REQUEST );
 		}
 
-		return parent::save();
+		$this->maybe_set_user_billing_email(); // An empty address becomes the one of the customer's account, which WooCommerce fills in only on its way to storing the quote.
+
+		/**
+		 * The quote's data as it is stored.
+		 *
+		 * @var array{billing: array{email: string}} $stored
+		 */
+		$stored    = $this->get_base_data();
+		$old_email = $stored['billing']['email'];
+		$is_moved  = '' !== $old_email && 0 !== strcasecmp( $old_email, $this->get_billing_email( 'edit' ) );
+		$is_sent   = OrderType::STATUS_WAITING === ( $this->status_transition['to'] ?? '' );
+		$old_url   = '';
+		if ( $is_moved ) {
+			$old_url = OrderType::get_quote( $this->get_id() )?->get_view_order_url();
+			$this->set_order_key( wc_generate_order_key() );
+		}
+
+		$id = parent::save();
+		if ( $is_moved && ! $is_sent && $this->is_visible_to_customer() && $old_url !== $this->get_view_order_url() ) { // The address of an account's page holds no key.
+			$note = __( 'The email address changed, so the link sent before no longer works.', 'quote-requests-for-woocommerce' );
+			$this->add_order_note( $this->has_status( OrderType::STATUS_WAITING ) ? $note . ' ' . __( 'Send the quote again.', 'quote-requests-for-woocommerce' ) : $note );
+		}
+
+		return $id;
 	}
 
 	/**
