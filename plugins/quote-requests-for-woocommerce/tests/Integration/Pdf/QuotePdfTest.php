@@ -83,6 +83,36 @@ final class QuotePdfTest extends TestCase {
 		}
 	}
 
+	// PHP cannot catch that it ran out of memory, and the request would end without the email.
+	public static function long_notes(): array {
+		return array(
+			'lines' => array( \str_repeat( "\n", 9000 ) ),
+			'text'  => array( \str_repeat( 'Bolt. ', 20000 ) ),
+		);
+	}
+
+	#[DataProvider( 'long_notes' )]
+	public function test_a_quote_that_is_too_long_gets_no_pdf( string $note ): void {
+		$quote = $this->create_offer();
+		$quote->set_customer_note( "First.{$note}Last." );
+
+		self::assertNull( $this->get_pdf()->make( $quote ) );
+		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+	}
+
+	public function test_an_option_of_an_item_prints_as_text_without_its_link(): void {
+		$quote = $this->create_offer();
+		foreach ( $quote->get_items() as $item ) {
+			$item->add_meta_data( 'Drawing', '<a href="wp-config.php">plan.png</a>' );
+			$item->save();
+		}
+
+		list( $html, $pdf ) = $this->make( tiparna_qrwc_get_quote( $quote->get_id() ) ?? $quote );
+
+		self::assertMatchesRegularExpression( '~Drawing:</strong>\s*(<p>)?plan\.png~', $html );
+		self::assertStringNotContainsString( '/URI', (string) $pdf );
+	}
+
 	public static function addresses(): array {
 		return array(
 			'file'       => array( '<img src="%s">' ),

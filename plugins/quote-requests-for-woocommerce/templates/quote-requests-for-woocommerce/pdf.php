@@ -18,10 +18,11 @@ use Tiparna\QuoteRequests\Options;
 
 defined( 'ABSPATH' ) || exit;
 
-$tiparna_qrwc_shop     = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-$tiparna_qrwc_validity = Options::get_end_date_message( $quote );
-$tiparna_qrwc_shipping = $quote->get_formatted_shipping_address();
-$tiparna_qrwc_base     = WC()->countries;
+$tiparna_qrwc_shop      = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+$tiparna_qrwc_validity  = Options::get_end_date_message( $quote );
+$tiparna_qrwc_shipping  = $quote->get_formatted_shipping_address();
+$tiparna_qrwc_countries = WC()->countries;
+$tiparna_qrwc_meta_tags = array_fill_keys( array( 'ul', 'li', 'p', 'strong', 'br' ), array( 'class' => true ) ); // In a PDF, the link of an option would lead to a file of the server.
 
 ?>
 <!DOCTYPE html>
@@ -66,14 +67,14 @@ $tiparna_qrwc_base     = WC()->countries;
 				<strong><?php echo esc_html( $tiparna_qrwc_shop ); ?></strong><br />
 				<?php
 				echo wp_kses_post(
-					$tiparna_qrwc_base->get_formatted_address(
+					$tiparna_qrwc_countries->get_formatted_address(
 						array(
-							'address_1' => $tiparna_qrwc_base->get_base_address(),
-							'address_2' => $tiparna_qrwc_base->get_base_address_2(),
-							'city'      => $tiparna_qrwc_base->get_base_city(),
-							'state'     => $tiparna_qrwc_base->get_base_state(),
-							'postcode'  => $tiparna_qrwc_base->get_base_postcode(),
-							'country'   => $tiparna_qrwc_base->get_base_country(),
+							'address_1' => $tiparna_qrwc_countries->get_base_address(),
+							'address_2' => $tiparna_qrwc_countries->get_base_address_2(),
+							'city'      => $tiparna_qrwc_countries->get_base_city(),
+							'state'     => $tiparna_qrwc_countries->get_base_state(),
+							'postcode'  => $tiparna_qrwc_countries->get_base_postcode(),
+							'country'   => $tiparna_qrwc_countries->get_base_country(),
 						)
 					)
 				);
@@ -121,7 +122,7 @@ $tiparna_qrwc_base     = WC()->countries;
 				<tr>
 					<td>
 						<?php echo esc_html( $tiparna_qrwc_item->get_name() ); ?>
-						<?php echo wp_kses_post( wc_display_item_meta( $tiparna_qrwc_item, array( 'echo' => false ) ) ); ?>
+						<?php echo wp_kses( wc_display_item_meta( $tiparna_qrwc_item, array( 'echo' => false ) ), $tiparna_qrwc_meta_tags ); ?>
 					</td>
 					<td class="number"><?php echo esc_html( (string) $tiparna_qrwc_item->get_quantity() ); ?></td>
 					<td class="number"><?php echo wp_kses_post( $quote->get_formatted_line_subtotal( $tiparna_qrwc_item ) ); ?></td>

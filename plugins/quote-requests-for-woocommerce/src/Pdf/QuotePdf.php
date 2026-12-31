@@ -15,6 +15,30 @@ use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
  * @version 2.0.0
  */
 final class QuotePdf {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * How many tags a document may have, which leaves half of the 256 MB free that WordPress allows such work. A few hundred items stay below it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     int
+	 */
+	protected const int MAX_TAGS = 8000;
+
+	/**
+	 * How many bytes of text a document may have, since far longer ones take a minute.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     int
+	 */
+	protected const int MAX_TEXT = 100000;
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -32,7 +56,7 @@ final class QuotePdf {
 	// region METHODS
 
 	/**
-	 * Returns the PDF of a quote in the site's language, or null where it could not be made.
+	 * Returns the PDF of a quote, or null where it could not be made.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -43,7 +67,6 @@ final class QuotePdf {
 	 */
 	public function make( \Tiparna_QRWC_Quote $quote ): ?string {
 		$level = \ob_get_level();
-		wc_switch_to_site_locale();
 		try {
 			$html = wc_get_template_html(
 				'quote-requests-for-woocommerce/pdf.php',
@@ -82,8 +105,6 @@ final class QuotePdf {
 				)
 			);
 			return null;
-		} finally {
-			wc_restore_locale();
 		}
 	}
 
@@ -115,9 +136,16 @@ final class QuotePdf {
 	 *
 	 * @param   string $html The document.
 	 *
+	 * @throws  \LengthException If the document is so long that PHP could run out of memory, which would end the request before the email goes out.
+	 *
 	 * @return  string
 	 */
 	protected static function render( string $html ): string {
+		if ( self::MAX_TAGS < \substr_count( $html, '<' ) || self::MAX_TEXT < \strlen( wp_strip_all_tags( $html ) ) ) {
+			throw new \LengthException( 'The quote is too long for a PDF.' );
+		}
+
+		wp_raise_memory_limit( 'tiparna_qrwc_pdf' );
 		$dompdf = new Dompdf(
 			array(
 				'isRemoteEnabled'     => false,

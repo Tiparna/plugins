@@ -73,11 +73,11 @@ Copies of version 1's templates in your theme are no longer used.
 
 = Can I change the emails and the PDF? =
 
-Yes. Under `WooCommerce > Settings > Emails` you can switch each email on or off, change its subject, its heading and the text at its end, choose how many days before the end date the reminder goes out, and choose whether the email with the quote carries the PDF. Your logo, a footer and the paper size of the PDF are in the `Quotes` tab. A theme can replace the plugin's templates for both, in its folder `woocommerce/quote-requests-for-woocommerce/`.
+Yes. Under `WooCommerce > Settings > Emails` you can switch each email on or off, change its subject, its heading and the text at its end, choose how many days before the end date the reminder goes out, and choose whether the email with the quote carries the PDF. A quote with more than a few hundred items goes out without one. Your logo, a footer and the paper size of the PDF are in the `Quotes` tab. A theme can replace the plugin's templates for both, in its folder `woocommerce/quote-requests-for-woocommerce/`.
 
 = Which languages can the PDF show? =
 
-All that are written in Latin, Greek or Cyrillic letters. The PDF has no letters for Arabic, Hebrew, Chinese, Japanese or Korean. For those, switch the PDF off in the settings of the email `Quote ready`, or have a developer connect another PDF library through the plugin's filter.
+All that are written in Latin, Greek or Cyrillic letters. The PDF has no letters for Chinese, Japanese, Korean or Thai, and sets Arabic and Hebrew in the wrong direction. For those, have a developer connect another PDF library through the plugin's filter, or switch the PDF off in the settings of the email `Quote ready` and remove its link from your page for quotes.
 
 = What happens to my quotes when I uninstall the plugin? =
 
