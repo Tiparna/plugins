@@ -172,12 +172,14 @@ final class AnsweringTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$quote  = $this->create_offer();
 		$before = $this->orders;
+		$fired  = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
 		$fail   = static fn ( \WC_Data $data ) => $is_quote === $data instanceof \Tiparna_QRWC_Quote ? throw new \RuntimeException( 'No.' ) : null;
 
 		$result = self::interrupt( 'woocommerce_before_order_object_save', $fail, static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
 
 		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
 		self::assertSame( array( 'error' ), \array_values( \array_unique( $this->logged ) ) );
+		$is_quote || self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
 		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
 		self::assertSame( array(), \array_filter( \array_diff( $this->orders, $before ), 'wc_get_order' ) );
 

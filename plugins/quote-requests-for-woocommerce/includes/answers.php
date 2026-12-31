@@ -33,10 +33,6 @@ defined( 'ABSPATH' ) || exit;
  * @return  WC_Order|WP_Error
  */
 function tiparna_qrwc_accept_quote( int $quote_id, array $args = array() ): WC_Order|WP_Error {
-	if ( 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) {
-		return new WP_Error( 'tiparna_qrwc_not_booted', __( 'Quote Requests is not running.', 'quote-requests-for-woocommerce' ) );
-	}
-
 	$quote = Answering::answer( $quote_id, OrderType::STATUS_ACCEPTED, $args );
 	return is_wp_error( $quote ) ? $quote : $quote->get_accepted_order() ?? new WP_Error( 'tiparna_qrwc_missing_order', __( 'The order of this quote no longer exists.', 'quote-requests-for-woocommerce' ) );
 }
@@ -59,10 +55,6 @@ function tiparna_qrwc_accept_quote( int $quote_id, array $args = array() ): WC_O
  * @return  true|WP_Error
  */
 function tiparna_qrwc_reject_quote( int $quote_id, array $args = array() ): true|WP_Error {
-	if ( 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) {
-		return new WP_Error( 'tiparna_qrwc_not_booted', __( 'Quote Requests is not running.', 'quote-requests-for-woocommerce' ) );
-	}
-
 	$quote = Answering::answer( $quote_id, OrderType::STATUS_REJECTED, $args );
 	return is_wp_error( $quote ) ? $quote : true;
 }
@@ -85,10 +77,6 @@ function tiparna_qrwc_reject_quote( int $quote_id, array $args = array() ): true
  * @return  true|WP_Error
  */
 function tiparna_qrwc_cancel_quote( int $quote_id, array $args = array() ): true|WP_Error {
-	if ( 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) {
-		return new WP_Error( 'tiparna_qrwc_not_booted', __( 'Quote Requests is not running.', 'quote-requests-for-woocommerce' ) );
-	}
-
 	$quote = Answering::answer( $quote_id, OrderType::STATUS_CANCELLED, $args );
 	return is_wp_error( $quote ) ? $quote : true;
 }

@@ -81,6 +81,10 @@ final class Answering {
 	 * @return  \Tiparna_QRWC_Quote|\WP_Error
 	 */
 	public static function answer( int $quote_id, string $status, array $args ): \Tiparna_QRWC_Quote|\WP_Error {
+		if ( 0 === did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) ) {
+			return new \WP_Error( 'tiparna_qrwc_not_booted', __( 'Quote Requests is not running.', 'quote-requests-for-woocommerce' ) );
+		}
+
 		$owner = wp_generate_uuid4();
 		$lock  = self::acquire_lock( $quote_id, $owner );
 		if ( \is_null( $lock ) ) {
@@ -204,12 +208,15 @@ final class Answering {
 			do_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $order, $quote );
 
 			$order->save();
-			$quote->update_meta_data( OrderType::META_ACCEPTED_ORDER, (string) $order->get_id() );
-			/* translators: %s: The order's number. */
-			$quote->set_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) );
-			$quote->save();
+			$error = $order->get_last_save_error(); // WooCommerce catches what is thrown while it saves.
+			if ( \is_null( $error ) ) {
+				$quote->update_meta_data( OrderType::META_ACCEPTED_ORDER, (string) $order->get_id() );
+				/* translators: %s: The order's number. */
+				$quote->set_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) );
+				$quote->save();
+				$error = $quote->get_last_save_error();
+			}
 
-			$error = $order->get_last_save_error() ?? $quote->get_last_save_error(); // WooCommerce catches what is thrown while it saves.
 			if ( ! \is_null( $error ) ) {
 				throw $error;
 			}
