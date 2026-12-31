@@ -69,13 +69,14 @@ final class LinkedOrdersTest extends TestCase {
 	public function test_the_new_child_of_a_quote_in_any_status_is_a_quote( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		update_option( self::LINK, 'yes' );
-		$emails = array();
-		$listen = static function ( \Tiparna_QRWC_Quote $quote ) use ( &$emails ): void {
-			$emails[ $quote->get_id() ] = $quote->get_billing_email();
+		$addresses = array();
+		$listen    = static function ( \Tiparna_QRWC_Quote $quote ) use ( &$addresses ): void {
+			$addresses[ $quote->get_id() ] = array( $quote->get_billing_email(), $quote->get_shipping_city() );
 		};
 		foreach ( array( 'quote-request', 'quote-accepted', 'quote-cancelled' ) as $status ) {
 			$parent = $this->create_quote( $status );
 			$parent->set_currency( 'JPY' );
+			$parent->set_shipping_city( 'Springfield' );
 			$parent->save();
 			self::assertTrue( tiparna_lowc_get_order_node( $parent->get_id() )?->can_create_child() );
 
@@ -85,7 +86,7 @@ final class LinkedOrdersTest extends TestCase {
 
 			self::assertIsInt( $child );
 			$this->orders[] = $child;
-			self::assertSame( 'grace@example.com', $emails[ $child ] ?? null );
+			self::assertSame( array( 'grace@example.com', 'Springfield' ), $addresses[ $child ] ?? null );
 			$child = tiparna_qrwc_get_quote( $child );
 			self::assertSame( array( 'quote-request', 'grace@example.com', 'JPY' ), array( $child?->get_status(), $child?->get_billing_email(), $child?->get_currency() ) );
 			self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $child )?->get_parent()?->get_order()->get_id() );

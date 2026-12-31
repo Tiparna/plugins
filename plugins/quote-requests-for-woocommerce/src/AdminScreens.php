@@ -212,6 +212,12 @@ final class AdminScreens implements ComponentInterface {
 			'Custom fields can be used to add extra metadata to an order that you can %1$suse in your theme%2$s.' => __( 'Custom fields can be used to add extra metadata to a quote that you can %1$suse in your theme%2$s.', 'quote-requests-for-woocommerce' ),
 			/* translators: %s: The name of the user who edits the quote. */
 			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
+			'Order note added.' => __( 'Quote note added.', 'quote-requests-for-woocommerce' ),
+			'Order note added and emailed to the customer.' => __( 'Quote note added and emailed to the customer.', 'quote-requests-for-woocommerce' ),
+			'Order notes pagination' => __( 'Quote notes pagination', 'quote-requests-for-woocommerce' ),
+			'Could not load order notes.' => __( 'Could not load quote notes.', 'quote-requests-for-woocommerce' ),
+			'Amounts are before tax, and percentages apply to the order items after discounts.' => __( 'Amounts are before tax, and percentages apply to the quote items after discounts.', 'quote-requests-for-woocommerce' ),
+			'This action cannot be reversed. Are you sure you wish to erase personal data from the selected orders?' => __( 'This action cannot be reversed. Are you sure you wish to erase personal data from the selected quotes?', 'quote-requests-for-woocommerce' ),
 			'This order is no longer editable.' => __( 'The items of this quote are no longer editable.', 'quote-requests-for-woocommerce' ),
 			'To edit this order change the status back to "Pending payment"' => $this->get_locked_hint(),
 			default => $translation,

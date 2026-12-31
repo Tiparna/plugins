@@ -71,12 +71,12 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
 		$quote->set_created_via( $args['created_via'] );
 		$quote->set_address( $args['billing'], 'billing' );
 		$quote->set_address( $args['shipping'], 'shipping' );
-		$quote->set_status( $status );
+		$change = $quote->set_status( $status );
 	} catch ( WC_Data_Exception $exception ) {
 		return new WP_Error( $exception->getErrorCode(), $exception->getMessage() );
 	}
 
-	if ( ! isset( OrderType::get_statuses()[ "wc-$status" ] ) || ! $quote->has_status( $status ) ) {
+	if ( ! isset( OrderType::get_statuses()[ "wc-$status" ] ) || $status !== $change['to'] ) {
 		/* translators: %s: The status. */
 		return new WP_Error( 'tiparna_qrwc_invalid_status', sprintf( __( 'A new quote cannot have the status %s.', 'quote-requests-for-woocommerce' ), $status ) );
 	}

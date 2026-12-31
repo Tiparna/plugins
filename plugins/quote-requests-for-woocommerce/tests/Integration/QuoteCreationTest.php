@@ -166,7 +166,23 @@ final class QuoteCreationTest extends TestCase {
 		}
 
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
+		$this->orders[] = $quote->get_id();
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+	}
+
+	public function test_a_filter_on_the_status_other_code_shows_does_not_keep_a_quote_from_being_made(): void {
+		$show = static fn (): string => 'pending';
+		add_filter( 'woocommerce_order_get_status', $show );
+
+		try {
+			$quote = tiparna_qrwc_create_quote();
+		} finally {
+			remove_filter( 'woocommerce_order_get_status', $show );
+		}
+
+		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
+		$this->orders[] = $quote->get_id();
+		self::assertSame( 'quote-request', $quote->get_status() );
 	}
 
 	// The order tables take a quote in several rows, and a second try would make another beside a half-stored one.
