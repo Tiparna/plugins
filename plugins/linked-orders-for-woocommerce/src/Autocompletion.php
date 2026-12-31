@@ -10,7 +10,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Completes an order's descendants when the order is completed, where the site turned the setting on.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class Autocompletion implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -47,10 +47,10 @@ final class Autocompletion implements ComponentInterface {
 	/**
 	 * Completes an order's descendants.
 	 *
-	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is trashed, cancelled or refunded or a filter decides otherwise. The completed order itself changes only through a filter.
+	 * Each order of the tree, the completed one first, is set to completed with a note, unless it is trashed, cancelled or refunded or a filter decides otherwise. The completed order itself changes only through a filter, and gets a note that names each order left alone for its own state and says why.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   int $order_id The id of the completed order.
 	 *
@@ -62,24 +62,39 @@ final class Autocompletion implements ComponentInterface {
 			return;
 		}
 
-		$tree = tiparna_lowc_get_orders_tree( $order_id ) ?? array();
-		$pass = \array_diff_key( \array_fill_keys( $tree, true ), $this->covered );
+		$tree  = tiparna_lowc_get_orders_tree( $order_id ) ?? array();
+		$pass  = \array_diff_key( \array_fill_keys( $tree, true ), $this->covered );
+		$notes = array();
 		try {
 			$this->covered += $pass;
 			foreach ( $tree as $descendant_id ) {
-				$is_left_alone = tiparna_lowc_get_order_node( $descendant_id )?->get_order()->has_status( array( 'trash', 'cancelled', 'refunded' ) );
+				$order = tiparna_lowc_get_order_node( $descendant_id )?->get_order();
+				if ( \is_null( $order ) ) { // A callback of this pass deleted the order.
+					continue;
+				}
+
+				$note = match ( true ) {
+					$order->has_status( 'trash' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is in the trash.', 'linked-orders-for-woocommerce' ),
+					$order->has_status( 'cancelled' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is cancelled.', 'linked-orders-for-woocommerce' ),
+					$order->has_status( 'refunded' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has been refunded.', 'linked-orders-for-woocommerce' ),
+					default => null,
+				};
 
 				/**
 				 * Filters whether an order of the completed order's tree is completed too, the completed order itself included.
 				 *
 				 * @since   1.0.0
-				 * @version 2.0.0
+				 * @version 2.1.0
 				 *
 				 * @param   bool $should_autocomplete Whether the order is completed, which is false for a trashed, cancelled or refunded one.
 				 * @param   int  $descendant_id       The order's id.
 				 */
-				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', false === $is_left_alone, $descendant_id );
+				$should_autocomplete = apply_filters( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', \is_null( $note ), $descendant_id );
 				if ( true !== $should_autocomplete ) {
+					if ( ! \is_null( $note ) ) { // An order that only a site's own filter keeps back needs no word from the plugin.
+						$notes[] = \sprintf( $note, \sprintf( '<a href="%s">#%s</a>', esc_url( $order->get_edit_order_url() ), esc_html( $order->get_order_number() ) ) );
+					}
+
 					continue;
 				}
 
@@ -107,6 +122,10 @@ final class Autocompletion implements ComponentInterface {
 			}
 		} finally {
 			$this->covered = \array_diff_key( $this->covered, $pass );
+		}
+
+		if ( array() !== $notes ) {
+			tiparna_lowc_get_order_node( $order_id )?->get_order()->add_order_note( \implode( "\n", $notes ) );
 		}
 	}
 

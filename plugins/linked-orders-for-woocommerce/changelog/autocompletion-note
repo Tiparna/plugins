@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+A completed order gets a note that names each linked order autocompletion left alone, with a link to it and the reason.
