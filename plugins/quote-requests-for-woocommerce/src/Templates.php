@@ -2,8 +2,6 @@
 
 namespace Tiparna\QuoteRequests;
 
-use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
-
 \defined( 'ABSPATH' ) || exit;
 
 /**
@@ -20,17 +18,15 @@ final class Templates {
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
-	 *
-	 * @param   PsrLoggerInterface $logger The plugin's logger, which records a theme's copy that failed.
 	 */
-	public function __construct( protected PsrLoggerInterface $logger ) {}
+	protected function __construct() {}
 
 	// endregion
 
 	// region METHODS
 
 	/**
-	 * Returns a template's output, and the plugin's own where a theme's copy fails, since a copy made for another version can call what is not there any more.
+	 * Returns a template's output.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -40,34 +36,8 @@ final class Templates {
 	 *
 	 * @return  string
 	 */
-	public function render( string $name, array $args ): string {
-		$directory = \dirname( TIPARNA_QRWC_FILE ) . '/templates/';
-		$template  = "quote-requests/$name.php";
-		$level     = \ob_get_level();
-		try {
-			return wc_get_template_html( $template, $args, '', $directory );
-		} catch ( \Throwable $error ) {
-			while ( \ob_get_level() > $level ) {
-				\ob_end_clean();
-			}
-
-			$this->logger->error(
-				'The template {template} failed, so the plugin\'s own takes the place of a copy: {reason}',
-				array(
-					'template'  => $template,
-					'reason'    => $error->getMessage(),
-					'exception' => $error,
-				)
-			);
-		}
-
-		$use_own = static fn ( string $located, string $name ): string => $template === $name ? $directory . $template : $located;
-		add_filter( 'wc_get_template', $use_own, \PHP_INT_MAX, 2 );
-		try {
-			return wc_get_template_html( $template, $args, '', $directory );
-		} finally {
-			remove_filter( 'wc_get_template', $use_own, \PHP_INT_MAX );
-		}
+	public static function render( string $name, array $args ): string {
+		return wc_get_template_html( "quote-requests/$name.php", $args, '', \dirname( TIPARNA_QRWC_FILE ) . '/templates/' );
 	}
 
 	/**
@@ -81,7 +51,7 @@ final class Templates {
 	 *
 	 * @return  string
 	 */
-	public function render_quote( ?\Tiparna_QRWC_Quote $quote, QuoteAccess $access ): string {
+	public static function render_quote( ?\Tiparna_QRWC_Quote $quote, QuoteAccess $access ): string {
 		$message = $access->get_message();
 		$message = '' === $message ? '' : '<p class="tiparna-quote-requests__message">' . esc_html( $message ) . '</p>';
 		if ( ! \is_null( $quote ) && \in_array( $access, array( QuoteAccess::LoginToSee, QuoteAccess::LoginToAnswer ), true ) ) {
@@ -95,13 +65,13 @@ final class Templates {
 		}
 
 		$is_customer = QuoteAccess::Full === $access;
-		return $this->render(
+		return self::render(
 			'quote',
 			array(
 				'quote'       => $quote,
 				'is_customer' => $is_customer,
-				'validity'    => $this->get_validity( $quote ),
-				'answer'      => $is_customer ? $this->render_answer( $quote ) : $message,
+				'validity'    => self::get_validity( $quote ),
+				'answer'      => $is_customer ? self::render_answer( $quote ) : $message,
 			)
 		);
 	}
@@ -133,8 +103,8 @@ final class Templates {
 	 *
 	 * @return  string
 	 */
-	protected function render_answer( \Tiparna_QRWC_Quote $quote ): string {
-		return $this->render(
+	protected static function render_answer( \Tiparna_QRWC_Quote $quote ): string {
+		return self::render(
 			'quote-answer',
 			array(
 				'quote'        => $quote,
@@ -157,7 +127,7 @@ final class Templates {
 	 *
 	 * @return  string
 	 */
-	protected function get_validity( \Tiparna_QRWC_Quote $quote ): string {
+	protected static function get_validity( \Tiparna_QRWC_Quote $quote ): string {
 		$date = $quote->get_date( 'expiring' );
 		if ( \is_null( $date ) || OrderType::STATUS_WAITING !== $quote->get_customer_status() ) {
 			return '';

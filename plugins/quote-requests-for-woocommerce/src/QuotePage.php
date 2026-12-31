@@ -27,20 +27,6 @@ final class QuotePage implements ComponentInterface {
 
 	// endregion
 
-	// region MAGIC METHODS
-
-	/**
-	 * Constructor.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   Templates $templates The renderer of the plugin's templates.
-	 */
-	public function __construct( protected Templates $templates ) {}
-
-	// endregion
-
 	// region INHERITED METHODS
 
 	/**
@@ -117,7 +103,7 @@ final class QuotePage implements ComponentInterface {
 	 */
 	public function render(): string {
 		if ( \is_null( WC()->session ) ) { // The editor's preview has no visitor.
-			return $this->wrap( $this->templates->render( 'quote-lookup', $this->get_lookup_args( '', '' ) ) );
+			return $this->wrap( Templates::render( 'quote-lookup', $this->get_lookup_args( '', '' ) ) );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- A link carries the quote's key in place of a nonce.
@@ -132,11 +118,11 @@ final class QuotePage implements ComponentInterface {
 		$access = $is_lookup ? Permissions::get_access( $quote, '', $email ) : Permissions::get_access( $quote, $key ?? '' );
 		$output = wc_print_notices( true );
 		if ( $is_lookup || ! \is_null( $key ) || QuoteAccess::None !== $access ) {
-			$output .= $this->templates->render_quote( $quote, $access );
+			$output .= Templates::render_quote( $quote, $access );
 		}
 
 		if ( QuoteAccess::None === $access ) {
-			$output .= $this->templates->render( 'quote-lookup', $this->get_lookup_args( $number, $email ) );
+			$output .= Templates::render( 'quote-lookup', $this->get_lookup_args( $number, $email ) );
 		}
 
 		return $this->wrap( $output );

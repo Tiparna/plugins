@@ -13,20 +13,6 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @version 2.0.0
  */
 final class AccountPages implements ComponentInterface {
-	// region MAGIC METHODS
-
-	/**
-	 * Constructor.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   Templates $templates The renderer of the plugin's templates.
-	 */
-	public function __construct( protected Templates $templates ) {}
-
-	// endregion
-
 	// region INHERITED METHODS
 
 	/**
@@ -212,7 +198,7 @@ final class AccountPages implements ComponentInterface {
 			'max_pages'    => $max_pages,
 			'button_class' => Templates::get_button_class(),
 		);
-		echo $this->templates->render( 'quotes', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The template escapes what it prints.
+		echo Templates::render( 'quotes', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The template escapes what it prints.
 	}
 
 	/**
@@ -227,7 +213,7 @@ final class AccountPages implements ComponentInterface {
 	 */
 	public function render_quote( string $value ): void {
 		$quote = OrderType::get_quote( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0 );
-		echo '<div class="tiparna-quote-requests">' . $this->templates->render_quote( $quote, Permissions::get_access( $quote ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The templates escape what they print.
+		echo '<div class="tiparna-quote-requests">' . Templates::render_quote( $quote, Permissions::get_access( $quote ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The templates escape what they print.
 	}
 
 	// endregion

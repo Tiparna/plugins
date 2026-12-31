@@ -8,13 +8,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Templates;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
-use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
 #[CoversClass( Templates::class )]
 final class TemplatesTest extends TestCase {
 	use CreatesOffersTrait;
-	use RecordsMessagesTrait;
 	use VisitsQuotesTrait;
 
 	protected string $theme = '';
@@ -50,22 +48,6 @@ final class TemplatesTest extends TestCase {
 		$quote = $this->create_offer();
 
 		self::assertSame( "Offer {$quote->get_id()} for you", self::text( $this->visit_with_key( $quote )->body ) );
-		self::assertSame( array(), $this->logged );
-	}
-
-	// A copy made for another version can call what is not there any more.
-	public function test_a_copy_that_fails_gives_way_to_the_plugins_template_and_the_error_is_logged(): void {
-		$this->copy( 'quote.php', '<p>Half of it</p><?php ob_start(); $quote->get_what_is_gone();' );
-		$quote  = $this->create_offer();
-		$levels = \ob_get_level();
-
-		$text = self::text( $this->visit_with_key( $quote )->body );
-
-		self::assertSame( $levels, \ob_get_level() );
-		self::assertStringContainsString( 'Engine', $text );
-		self::assertStringNotContainsString( 'Half of it', $text );
-		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
-		self::assertStringContainsString( 'quote-requests/quote.php', \array_key_first( $this->logged ) );
 	}
 
 	// v1's copies lie under other names, since what they call is gone.
