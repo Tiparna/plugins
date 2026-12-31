@@ -143,7 +143,6 @@ final class AdminScreens implements ComponentInterface {
 		add_filter( 'admin_body_class', array( $this, 'add_body_class' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 
-		// WooCommerce prints its page header only on the screens it knows.
 		wc_admin_connect_page(
 			array(
 				'id'        => 'tiparna-quotes',
