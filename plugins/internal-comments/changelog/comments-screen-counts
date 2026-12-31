@@ -1,0 +1,4 @@
+Significance: patch
+Type: removed
+
+Tiparna\InternalComments\CommentsScreen::count_listed_comments(), which wp_count_comments ran on the Comments screen; the counts of WordPress and WooCommerce leave internal comments out without it.

@@ -32,7 +32,6 @@ final class CommentsScreen implements ComponentInterface {
 		add_filter( 'comment_status_links', array( $this, 'filter_status_links' ) );
 		add_filter( 'the_title', array( $this, 'name_order' ), 10, 2 );
 		add_filter( 'comment_class', array( $this, 'mark_order_comment' ), 10, 4 );
-		add_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20, 2 ); // After WooCommerce, which answers with counts of its own at the default priority.
 		add_filter( 'the_comments', array( $this, 'filter_list_table_comments' ), 10, 2 );
 		add_filter( 'comment_row_actions', array( $this, 'filter_row_actions' ), \PHP_INT_MAX, 2 );
 		add_filter( 'bulk_actions-edit-comments', array( $this, 'filter_bulk_actions' ), \PHP_INT_MAX );
@@ -152,46 +151,6 @@ final class CommentsScreen implements ComponentInterface {
 	 */
 	public function filter_bulk_actions( array $actions ): array {
 		return $this->is_internal_view() ? \array_intersect_key( $actions, \array_flip( array( 'trash', 'untrash', 'delete' ) ) ) : $actions;
-	}
-
-	/**
-	 * Returns the Comments screen's counts with a Trash count that leaves out the trashed internal comments its general views leave out.
-	 *
-	 * WooCommerce answers with counts of its own, which include them, and it and WordPress cache the counts for every user, so the plugin answers with an adjusted copy and leaves their caches alone.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   mixed $count   The counts another filter answered with, or an empty array.
-	 * @param   int   $post_id The post whose comments are counted, or 0 for every post.
-	 *
-	 * @return  mixed
-	 */
-	public function count_listed_comments( mixed $count, int $post_id ): mixed {
-		if ( ! $this->is_comments_screen() ) {
-			return $count;
-		}
-
-		if ( ! \is_object( $count ) ) {
-			remove_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20 );
-			try {
-				$count = wp_count_comments( $post_id );
-			} finally {
-				add_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20, 2 );
-			}
-		}
-
-		$listed          = get_comments(
-			array(
-				'post_id' => $post_id,
-				'status'  => 'trash',
-				'count'   => true,
-			)
-		);
-		$counts          = \get_object_vars( $count );
-		$counts['trash'] = \is_int( $listed ) ? $listed : 0;
-
-		return (object) $counts;
 	}
 
 	/**
