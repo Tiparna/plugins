@@ -24,9 +24,9 @@ defined( 'ABSPATH' ) || exit;
 		sprintf(
 			/* translators: 1: The quote's number. 2: Its date. 3: Its status. */
 			__( 'Quote #%1$s of %2$s: %3$s', 'quote-requests-for-woocommerce' ),
-			'<mark class="order-number">' . esc_html( $quote->get_order_number() ) . '</mark>',
-			'<mark class="order-date">' . esc_html( wc_format_datetime( $quote->get_date_created() ) ) . '</mark>',
-			'<mark class="order-status">' . esc_html( $quote->get_customer_status_label() ) . '</mark>'
+			'<strong class="order-number">' . esc_html( $quote->get_order_number() ) . '</strong>',
+			'<strong class="order-date">' . esc_html( wc_format_datetime( $quote->get_date_created() ) ) . '</strong>',
+			'<strong class="order-status">' . esc_html( $quote->get_customer_status_label() ) . '</strong>'
 		)
 	);
 	?>
