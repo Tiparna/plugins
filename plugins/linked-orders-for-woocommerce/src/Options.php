@@ -69,7 +69,7 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns whether a setting is on, or its default where its option holds neither yes nor no, through v1's filter on its value.
+	 * Returns whether a setting is on, or its default where the site has stored none, through v1's filter on its value.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -215,7 +215,7 @@ final class Options {
 	}
 
 	/**
-	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
+	 * Returns a value as a boolean, false for one that reads as neither yes nor no, or the setting's default for none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0

@@ -72,6 +72,15 @@ final class UnlockStrategiesTest extends TestCase {
 		}
 	}
 
+	public function test_an_integration_whose_plugin_is_switched_off_registers_nothing_while_its_own_switch_is_on(): void {
+		update_option( 'tiparna_lpmwc_unlock_via_groups', 'yes' );
+		update_option( 'tiparna_lpmwc_unlock_via_wc_memberships', 'yes' );
+
+		$request = self::request( 'echo wp_json_encode( array_keys( tiparna_lpmwc_get_unlock_strategies() ) );', '--skip-plugins=groups' );
+
+		self::assertSame( array( 'user_role', 'user_profile' ), \json_decode( $request['last'], true ), $request['output'] );
+	}
+
 	public function test_without_the_boot_no_strategy_registers_and_every_locked_method_stays_locked(): void {
 		$request = self::request( 'echo wp_json_encode( array( tiparna_lpmwc_get_unlock_strategies(), tiparna_lpmwc_get_unlock_strategy( "user_role" ), tiparna_lpmwc_is_payment_method_locked( "cod", ' . self::$users['shop_manager'] . ' ) ) );', '--skip-plugins=woocommerce' );
 
