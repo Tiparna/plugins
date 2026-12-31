@@ -204,7 +204,7 @@ final class UserProfileStrategy implements ComponentInterface, ConditionalCompon
 	 * Adds the column of the unlocked payment methods after the Users screen's role column.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   array<string, string> $columns The screen's column titles, by column id.
 	 *

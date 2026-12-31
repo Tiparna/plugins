@@ -131,8 +131,7 @@ final class Migrations {
 		}
 
 		foreach ( $names as $name ) {
-			// v1's paid build alone stored this switch, and none of its switches is carried over.
-			if ( 'dws-wc-lpm_general_unlock-via-order-meta' === $name || 1 !== \preg_match( '/^dws-wc-lpm_(general|plugin)_(.+)$/', (string) $name, $parts ) ) {
+			if ( 1 !== \preg_match( '/^dws-wc-lpm_(general|plugin)_(.+)$/', (string) $name, $parts ) ) {
 				continue;
 			}
 
