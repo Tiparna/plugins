@@ -468,9 +468,19 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// A failed read of the parent finds no order either, as if it had been deleted.
-	#[DataProvider( 'storages' )]
-	public function test_the_link_repair_throws_and_keeps_the_link_when_the_parent_cannot_be_read( bool $hpos, bool $sync ): void {
+	public static function unread_orders(): array {
+		$rows = array();
+		foreach ( self::storages() as $storage => $arguments ) {
+			$rows[ "parent-$storage" ] = array( ...$arguments, 0 );
+			$rows[ "child-$storage" ]  = array( ...$arguments, 1 );
+		}
+
+		return $rows;
+	}
+
+	// A failed read finds no order either, as if it had been deleted or its type switched off.
+	#[DataProvider( 'unread_orders' )]
+	public function test_the_link_repair_throws_and_keeps_the_link_when_an_order_cannot_be_read( bool $hpos, bool $sync, int $unread ): void {
 		global $wpdb;
 		$this->use_storage( $hpos, $sync );
 		$parent = $this->create_order();
@@ -478,7 +488,8 @@ final class MigrationsTest extends TestCase {
 		self::store_links( $parent, 0, 0, array( $child->get_id() ) );
 		self::store_links( $child, 1, $parent->get_id(), array() );
 		wp_cache_flush();
-		$fail       = static fn ( string $query ): string => 1 === \preg_match( "~^\s*SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \() {$parent->get_id()}\b~i", $query ) ? 'broken' : $query;
+		$unread_id  = array( $parent, $child )[ $unread ]->get_id();
+		$fail       = static fn ( string $query ): string => 1 === \preg_match( "~^\s*SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \() $unread_id\b~i", $query ) ? 'broken' : $query;
 		$suppressed = $wpdb->suppress_errors();
 		$message    = '';
 		add_filter( 'query', $fail );
@@ -492,7 +503,7 @@ final class MigrationsTest extends TestCase {
 			$wpdb->suppress_errors( $suppressed );
 		}
 
-		self::assertSame( "The order {$parent->get_id()} could not be read.", $message );
+		self::assertSame( "The order $unread_id could not be read.", $message );
 		self::assertSame( (string) $parent->get_id(), wc_get_order( $child->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
 	}
 

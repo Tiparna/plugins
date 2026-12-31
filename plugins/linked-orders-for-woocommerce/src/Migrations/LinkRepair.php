@@ -100,14 +100,16 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * Returns an order of a supported type with a registered post type once the plugin has booted, or null.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   mixed $id The order's id.
+	 *
+	 * @throws  \RuntimeException Thrown when the order cannot be read.
 	 *
 	 * @return  \WC_Order|null
 	 */
 	protected function load( mixed $id ): ?\WC_Order {
-		$order = \is_int( $id ) ? OrderTypes::get_order( $id ) : null;
+		$order = \is_int( $id ) ? $this->read( $id, OrderTypes::get_order( ... ) ) : null;
 		return ! \is_null( $order ) && \in_array( $order->get_type(), tiparna_lowc_get_supported_order_types(), true ) && ! \is_null( get_post_type_object( $order->get_type() ) ) ? $order : null;
 	}
 
@@ -133,8 +135,6 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @since   2.1.0
 	 * @version 2.1.0
 	 *
-	 * @global  \wpdb $wpdb The WordPress database connection.
-	 *
 	 * @param   int $id The order's id.
 	 *
 	 * @throws  \RuntimeException Thrown when the order's row cannot be read.
@@ -142,15 +142,38 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @return  bool
 	 */
 	protected function exists( int $id ): bool {
+		return 0 !== $id && \is_string( $this->read( $id, static fn ( int $id ): ?string => OrderUtil::get_order_type( $id ) ?: null ) ); // On the posts storage, WordPress reads the global post for 0 and returns false for a missing one.
+	}
+
+	/**
+	 * Returns what a callback reads of an order, or null where the database holds nothing.
+	 *
+	 * A failed query finds nothing either, and the repair would then pass over the order or drop the links to it for good.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @template TValue
+	 *
+	 * @param   int                      $id   The order's id.
+	 * @param   \Closure( int ): ?TValue $read The callback, which takes the id.
+	 *
+	 * @throws  \RuntimeException Thrown when the query failed.
+	 *
+	 * @return  TValue|null
+	 */
+	protected function read( int $id, \Closure $read ): mixed {
 		global $wpdb;
 
 		$wpdb->flush();
-		$type = 0 === $id ? '' : (string) OrderUtil::get_order_type( $id ); // On the posts storage, WordPress reads the global post for 0 and returns false for a missing one.
-		if ( '' !== $wpdb->last_error ) { // A failed query finds no order either, and the repair would drop the links to it for good.
+		$value = $read( $id );
+		if ( \is_null( $value ) && '' !== $wpdb->last_error ) {
 			throw new \RuntimeException( "The order $id could not be read." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 		}
 
-		return '' !== $type;
+		return $value;
 	}
 
 	/**
