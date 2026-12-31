@@ -58,7 +58,35 @@ final class AdminScreens implements ComponentInterface {
 		add_action( 'woocommerce_admin_order_item_headers', array( $this, 'set_up_items' ) );
 		add_filter( 'woocommerce_order_updated_messages', array( $this, 'add_updated_messages' ) );
 		add_filter( 'post_updated_messages', array( $this, 'add_updated_messages' ) );
-		add_filter( 'bulk_post_updated_messages', array( $this, 'add_bulk_updated_messages' ), 11 );
+		add_filter( 'bulk_post_updated_messages', array( $this, 'add_bulk_updated_messages' ), 11 ); // After WooCommerce, which adds the orders' messages at the default priority.
+	}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns the ids of the screens that list and edit an order type on the active order storage, or none outside wp-admin.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $order_type The order type.
+	 *
+	 * @return  array{list?: string, editor?: string}
+	 */
+	public static function get_screen_ids( string $order_type ): array {
+		// WooCommerce defines the function only in wp-admin, where its screens are, while another plugin may set a screen outside it.
+		if ( ! \function_exists( 'wc_get_page_screen_id' ) ) {
+			return array();
+		}
+
+		$editor = wc_get_page_screen_id( $order_type );
+
+		return array(
+			'list'   => OrderUtil::custom_orders_table_usage_is_enabled() ? $editor : "edit-$order_type",
+			'editor' => $editor,
+		);
 	}
 
 	// endregion
@@ -76,7 +104,7 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function open_quote( \WP_Screen $screen ): void {
-		if ( ! OrderUtil::custom_orders_table_usage_is_enabled() || ! $this->is_screen_of( 'shop_order', $screen ) ) {
+		if ( ! OrderUtil::custom_orders_table_usage_is_enabled() || ! \in_array( $screen->id, self::get_screen_ids( 'shop_order' ), true ) ) {
 			return;
 		}
 
@@ -100,7 +128,7 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function set_up_screen( \WP_Screen $screen ): void {
-		if ( ! $this->is_screen_of( OrderType::NAME, $screen ) ) {
+		if ( ! \in_array( $screen->id, self::get_screen_ids( OrderType::NAME ), true ) ) {
 			return;
 		}
 
@@ -267,30 +295,14 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function enqueue_assets(): void {
-		if ( $this->assets->register_style( Plugin::SLUG . '-admin', 'assets/build/admin.css' ) ) {
-			wp_enqueue_style( Plugin::SLUG . '-admin' );
+		if ( $this->assets->register_style( Plugin::SLUG . '-quotes-screens', 'assets/build/quotes-screens.css' ) ) {
+			wp_enqueue_style( Plugin::SLUG . '-quotes-screens' );
 		}
 	}
 
 	// endregion
 
 	// region HELPERS
-
-	/**
-	 * Returns whether a screen is the list or the editor of an order type, on either order storage.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string     $order_type The order type.
-	 * @param   \WP_Screen $screen     The screen.
-	 *
-	 * @return  bool
-	 */
-	protected function is_screen_of( string $order_type, \WP_Screen $screen ): bool {
-		// WooCommerce defines the function only in wp-admin, where its screens are, while another plugin may set a screen outside it.
-		return \function_exists( 'wc_get_page_screen_id' ) && \in_array( $screen->id, array( "edit-$order_type", wc_get_page_screen_id( $order_type ) ), true );
-	}
 
 	/**
 	 * Returns what makes the printed quote's items editable again.

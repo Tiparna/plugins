@@ -44,9 +44,9 @@
 		"packages-update:wp": "wp-scripts packages-update",
 
 		"build": "npm run build:assets",
-		"build:assets": "wp-scripts build admin=./assets/src/admin.scss --output-path=assets/build",
+		"build:assets": "wp-scripts build quotes-screens=./assets/src/quotes-screens.scss --output-path=assets/build",
 		"start": "npm run start:assets",
-		"start:assets": "wp-scripts start admin=./assets/src/admin.scss --output-path=assets/build",
+		"start:assets": "wp-scripts start quotes-screens=./assets/src/quotes-screens.scss --output-path=assets/build",
 
 		"format": "npm run format:scripts && npm run format:styles",
 		"format:scripts": "wp-scripts format tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",

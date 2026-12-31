@@ -90,7 +90,7 @@ final class EditScreen implements ComponentInterface {
 	 * @version 2.0.0
 	 *
 	 * @param   array<string, string> $actions The label of each action by its name.
-	 * @param   \WC_Order|null        $order   Optional. The order. Default is none, as in plugins that apply the filter as WooCommerce once did.
+	 * @param   \WC_Order|null        $order   Optional. The order. Default is none, since other plugins apply the filter with the actions alone.
 	 *
 	 * @return  array<string, string>
 	 */
@@ -99,7 +99,7 @@ final class EditScreen implements ComponentInterface {
 	}
 
 	/**
-	 * Narrows WooCommerce's list of statuses before it prints a quote's status field.
+	 * Hooks the limit on the statuses before WooCommerce prints a quote's status field.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -128,7 +128,7 @@ final class EditScreen implements ComponentInterface {
 	}
 
 	/**
-	 * Returns the printed quote's status and those staff can give it now, which never include that the customer accepted it.
+	 * Limits the statuses to the printed quote's own and those staff can give it now, which never include that the customer accepted it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

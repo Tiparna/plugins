@@ -10,7 +10,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsT
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Adds the plugin's WooCommerce settings tab.
+ * Adds the plugin's tab to WooCommerce's settings, and links to it and to the support forum from the plugin's row.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -70,15 +70,15 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 		$linked_orders = LinkedOrders::should_load() ? array(
 			array(
 				'type'  => 'title',
-				'id'    => 'tiparna_qrwc_linked_orders',
-				'title' => __( 'Linked Orders', 'quote-requests-for-woocommerce' ),
+				'id'    => 'tiparna_qrwc_integrations',
+				'title' => __( 'Integrations settings', 'quote-requests-for-woocommerce' ),
 			),
 			Options::prepare_field(
 				array(
 					'type'  => 'checkbox',
 					'id'    => 'tiparna_qrwc_linked_orders_link_quotes',
 					'title' => __( 'Link quotes to each other', 'quote-requests-for-woocommerce' ),
-					'desc'  => __( 'Give a quote the Linked orders box, from which staff add child quotes', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Give a quote the box of Linked Orders, from which staff add child quotes', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			Options::prepare_field(
@@ -86,20 +86,20 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 					'type'  => 'checkbox',
 					'id'    => 'tiparna_qrwc_linked_orders_quotes_as_children',
 					'title' => __( 'Link quotes to orders', 'quote-requests-for-woocommerce' ),
-					'desc'  => __( 'Make a quote created from an order a child of that order', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Make a quote created from an order a child of that order in Linked Orders', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			array(
 				'type' => 'sectionend',
-				'id'   => 'tiparna_qrwc_linked_orders',
+				'id'   => 'tiparna_qrwc_integrations',
 			),
 		) : array();
 
 		return array(
 			array(
 				'type'  => 'title',
-				'id'    => 'tiparna_qrwc_quotes',
-				'title' => __( 'Quotes', 'quote-requests-for-woocommerce' ),
+				'id'    => 'tiparna_qrwc_general',
+				'title' => __( 'General settings', 'quote-requests-for-woocommerce' ),
 			),
 			Options::prepare_field(
 				array(
@@ -111,7 +111,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 			),
 			array(
 				'type' => 'sectionend',
-				'id'   => 'tiparna_qrwc_quotes',
+				'id'   => 'tiparna_qrwc_general',
 			),
 			...$linked_orders,
 			array(
@@ -125,7 +125,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 					'id'       => Options::DELETE_DATA,
 					'title'    => __( 'Remove settings on uninstallation', 'quote-requests-for-woocommerce' ),
 					'desc'     => __( 'Delete the plugin\'s settings when it is uninstalled, so it must be configured again if it is installed later', 'quote-requests-for-woocommerce' ),
-					/* translators: %s: a line of PHP */
+					/* translators: %s: A line of PHP. */
 					'desc_tip' => \sprintf( __( 'Quotes stay, as orders do when WooCommerce is uninstalled. To delete them too, add %s to wp-config.php first.', 'quote-requests-for-woocommerce' ), '<code>define( \'' . QuoteDeletion::CONSENT . '\', true );</code>' ),
 				)
 			),

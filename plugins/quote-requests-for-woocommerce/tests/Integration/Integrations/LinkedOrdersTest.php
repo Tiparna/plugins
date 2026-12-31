@@ -8,19 +8,18 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Integrations\LinkedOrders;
-use Tiparna\QuoteRequests\Plugin;
-use Tiparna\QuoteRequests\Scoped\Psr\Log\NullLogger as PsrNullLogger;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
+use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( LinkedOrders::class )]
 final class LinkedOrdersTest extends TestCase {
 	use CreatesQuotesTrait;
+	use CreatesUsersTrait;
+	use RecordsMessagesTrait;
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
@@ -30,41 +29,17 @@ final class LinkedOrdersTest extends TestCase {
 
 	protected const array OPTIONS = array( self::LINK, self::AS_CHILDREN, 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants' );
 
-	protected AdminNotices $notices;
-
-	protected array $logged = array();
-
 	#[Before]
 	protected function prepare_shop(): void {
-		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		update_option( self::LINK, 'no' );
 		update_option( self::AS_CHILDREN, 'no' );
 		update_option( 'tiparna_lowc_max_depth', '1' );
 		wp_set_current_user( 1 );
-		add_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ), 10, 3 );
 	}
 
 	#[After]
-	protected function clean_up(): void {
-		remove_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ) );
-		foreach ( $this->notices->get_notices( NoticeScope::User, 1 ) as $notice ) {
-			$this->notices->remove( $notice->id, NoticeScope::User, 1 );
-		}
-
+	protected function log_out(): void {
 		wp_set_current_user( 0 );
-	}
-
-	// A message returned as null is not written, and WooCommerce filters each once for each of its log handlers.
-	public function record_message( mixed $message, string $level, array $context ): mixed {
-		if ( Plugin::SLUG !== ( $context['source'] ?? null ) ) {
-			return $message;
-		}
-
-		if ( ! \in_array( $message, $this->logged, true ) ) {
-			$this->logged[] = $message;
-		}
-
-		return null;
 	}
 
 	public function test_the_plugin_boots_without_linked_orders(): void {
@@ -146,15 +121,8 @@ final class LinkedOrdersTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		update_option( self::AS_CHILDREN, 'yes' );
 		$order    = $this->create_order();
-		$customer = wp_insert_user(
-			array(
-				'user_login' => 'tiparna-qrwc-customer',
-				'user_pass'  => wp_generate_password(),
-				'role'       => 'customer',
-			)
-		);
-		self::assertIsInt( $customer );
-		$refuse = static fn ( array $order_types ): array => \array_diff( $order_types, array( 'shop_order' ) );
+		$customer = $this->create_user( 'tiparna-qrwc-customer', 'customer' );
+		$refuse   = static fn ( array $order_types ): array => \array_diff( $order_types, array( 'shop_order' ) );
 
 		try {
 			foreach ( array( 0, $customer ) as $user_id ) {
@@ -167,12 +135,10 @@ final class LinkedOrdersTest extends TestCase {
 			}
 
 			self::assertSame( array(), $this->notices->get_notices( NoticeScope::User, $customer ) );
-			self::assertCount( 2, $this->logged );
-			self::assertStringContainsString( "was not linked to order {$order->get_id()}: ", $this->logged[0] );
+			self::assertSame( array( 'error', 'error' ), \array_values( $this->logged ) );
+			self::assertStringContainsString( "was not linked to order {$order->get_id()}: ", \array_key_first( $this->logged ) );
 		} finally {
 			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
-			require_once ABSPATH . 'wp-admin/includes/user.php';
-			wp_delete_user( $customer );
 		}
 	}
 
@@ -249,9 +215,5 @@ final class LinkedOrdersTest extends TestCase {
 		self::assertNotNull( tiparna_qrwc_get_quote( $quote->get_id() ) );
 
 		return tiparna_lowc_get_order_node( $quote->get_id() )?->get_parent()?->get_order()->get_id();
-	}
-
-	protected function get_messages(): array {
-		return \array_map( static fn ( Notice $notice ): string => $notice->message, \array_values( $this->notices->get_notices( NoticeScope::User, 1 ) ) );
 	}
 }

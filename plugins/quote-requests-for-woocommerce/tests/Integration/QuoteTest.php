@@ -185,24 +185,21 @@ final class QuoteTest extends TestCase {
 		}
 	}
 
-	public static function end_dates(): array {
-		return array(
-			'undecided'                  => array( '10', null, '+10 days' ),
+	// Each row holds the shop's days, the end date chosen, if any, and the one the quote goes out with. The days count from the day the quote goes out, however long the request lay before.
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_goes_to_the_customer_with_the_chosen_end_date_or_the_shops( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$default = \gmdate( 'Y-m-d H:i:s', current_datetime()->modify( '+10 days' )->setTime( 23, 59, 59 )->getTimestamp() );
+		$rows    = array(
+			'undecided'                  => array( '10', null, $default ),
 			'undecided-without-default'  => array( '0', null, '' ),
 			'no-end'                     => array( '10', '', '' ),
 			'day-to-come'                => array( '10', '2031-01-15 22:59:59', '2031-01-15 22:59:59' ),
-			'passed-day'                 => array( '10', '2020-01-15 22:59:59', '+10 days' ),
+			'passed-day'                 => array( '10', '2020-01-15 22:59:59', $default ),
 			'passed-day-without-default' => array( '0', '2020-01-15 22:59:59', '' ),
 		);
-	}
-
-	// The shop's number of days counts from the day the quote goes out, however long the request lay before.
-	#[DataProvider( 'end_dates' )]
-	public function test_a_quote_goes_to_the_customer_with_the_chosen_end_date_or_the_shops( string $days, ?string $chosen, string $expected ): void {
-		update_option( 'tiparna_qrwc_validity_days', $days );
-		$expected = \str_starts_with( $expected, '+' ) ? \gmdate( 'Y-m-d H:i:s', current_datetime()->modify( $expected )->setTime( 23, 59, 59 )->getTimestamp() ) : $expected;
-		foreach ( self::storages() as list( $hpos, $sync ) ) {
-			$this->use_storage( $hpos, $sync );
+		foreach ( $rows as $row => list( $days, $chosen, $expected ) ) {
+			update_option( 'tiparna_qrwc_validity_days', $days );
 			$quote = $this->create_quote();
 			$quote->set_date_created( \time() - 3 * DAY_IN_SECONDS );
 			if ( ! \is_null( $chosen ) ) {
@@ -211,13 +208,12 @@ final class QuoteTest extends TestCase {
 
 			$quote->save();
 
-			self::assertSame( ! \is_null( $chosen ), tiparna_qrwc_get_quote( $quote->get_id() )?->meta_exists( '_date_expiring' ) );
-			self::assertTrue( $quote->update_status( 'quote-waiting' ) );
-			self::assertFalse( $quote->has_ended() );
+			self::assertSame( ! \is_null( $chosen ), tiparna_qrwc_get_quote( $quote->get_id() )?->meta_exists( '_date_expiring' ), $row );
+			self::assertTrue( $quote->update_status( 'quote-waiting' ), $row );
+			self::assertFalse( $quote->has_ended(), $row );
 
 			$quote = tiparna_qrwc_get_quote( $quote->get_id() );
-			self::assertSame( array( true, $expected ), array( $quote?->meta_exists( '_date_expiring' ), $quote?->get_meta( '_date_expiring' ) ) );
-			$this->delete_orders_and_restore_storage();
+			self::assertSame( array( true, $expected ), array( $quote?->meta_exists( '_date_expiring' ), $quote?->get_meta( '_date_expiring' ) ), $row );
 		}
 	}
 

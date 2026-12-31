@@ -18,7 +18,12 @@ final class AdminScreensTest extends TestCase {
 	use CreatesQuotesTrait;
 	use OpensScreensTrait;
 
-	protected const string STYLE = Plugin::SLUG . '-admin';
+	protected const array HINTS = array(
+		'quote-waiting'  => 'To edit this quote, change its status back to "New request".',
+		'quote-accepted' => 'An accepted quote no longer changes.',
+	);
+
+	protected const string STYLE = Plugin::SLUG . '-quotes-screens';
 
 	#[After]
 	protected function clear_request(): void {
@@ -28,7 +33,6 @@ final class AdminScreensTest extends TestCase {
 		wp_deregister_style( self::STYLE );
 	}
 
-	// WooCommerce feeds its reports and its customers' totals from the same list of statuses.
 	#[DataProvider( 'storages' )]
 	public function test_woocommerce_knows_the_quotes_statuses_on_their_own_screens_alone( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -86,17 +90,10 @@ final class AdminScreensTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/order/i', $replaced[0] );
 	}
 
-	public static function locked_items(): array {
-		return array(
-			'waiting'  => array( 'quote-waiting', 'To edit this quote, change its status back to "New request".' ),
-			'accepted' => array( 'quote-accepted', 'An accepted quote no longer changes.' ),
-		);
-	}
-
-	#[DataProvider( 'locked_items' )]
-	public function test_the_item_box_says_what_makes_a_quote_editable( string $status, string $hint ): void {
-		foreach ( self::storages() as list( $hpos, $sync ) ) {
-			$this->use_storage( $hpos, $sync );
+	#[DataProvider( 'storages' )]
+	public function test_the_item_box_says_what_makes_a_quote_editable( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		foreach ( self::HINTS as $status => $hint ) {
 			$quote = $this->create_quote( $status );
 			$this->open_editor( $quote );
 
@@ -105,8 +102,6 @@ final class AdminScreensTest extends TestCase {
 			self::assertStringContainsString( 'This quote is no longer editable.', self::text( $box->body ) );
 			self::assertStringContainsString( 'Quote Total', self::text( $box->body ) );
 			self::assertSame( $hint, $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
-			$this->leave_screen();
-			$this->delete_orders_and_restore_storage();
 		}
 	}
 

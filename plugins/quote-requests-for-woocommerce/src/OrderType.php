@@ -85,6 +85,42 @@ final class OrderType implements ComponentInterface {
 	 */
 	public const string STATUS_CANCELLED = 'quote-cancelled';
 
+	/**
+	 * The meta key that holds the id of the order made from an accepted quote.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_ACCEPTED_ORDER = '_accepted_order_id';
+
+	/**
+	 * The meta key that holds the conditions a quote is offered under.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_CONDITIONS = '_conditions';
+
+	/**
+	 * The meta key of each of a quote's dates, stored in UTC.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     array<string, string>
+	 */
+	public const array META_DATES = array(
+		'accepted'  => '_date_accepted',
+		'rejected'  => '_date_rejected',
+		'expired'   => '_date_expired',
+		'cancelled' => '_date_cancelled',
+		'expiring'  => '_date_expiring',
+	);
+
 	// endregion
 
 	// region INHERITED METHODS

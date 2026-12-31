@@ -7,60 +7,35 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\QuoteCreation;
-use Tiparna\QuoteRequests\Scoped\Psr\Log\NullLogger as PsrNullLogger;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
+use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( QuoteCreation::class )]
 final class QuoteCreationTest extends TestCase {
 	use CreatesQuotesTrait;
 	use OpensScreensTrait;
+	use RecordsMessagesTrait;
 	use RunsRequestsTrait;
 
 	protected const string ACTION = 'tiparna_qrwc_create_quote';
 
 	protected const array ITEMS = array( 'line_item', 'fee' );
 
-	protected AdminNotices $notices;
-
-	protected array $logged = array();
-
 	protected array $created = array();
 
 	#[Before]
 	protected function prepare_request(): void {
-		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
-		add_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ), 10, 3 );
 		add_action( 'quote_requests_for_woocommerce/quote_from_order/created', array( $this, 'record_quote' ), 10, 2 );
 	}
 
 	// WooCommerce runs an order action once per request.
 	#[After]
 	protected function end_request(): void {
-		foreach ( $this->notices->get_notices( NoticeScope::User, 1 ) as $notice ) {
-			$this->notices->remove( $notice->id, NoticeScope::User, 1 );
-		}
-
-		remove_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ) );
 		remove_action( 'quote_requests_for_woocommerce/quote_from_order/created', array( $this, 'record_quote' ) );
 		unset( $GLOBALS['wp_actions'][ 'woocommerce_order_action_' . self::ACTION ] );
-	}
-
-	// Keyed by message, since WooCommerce filters a message once for each of its log handlers. A message returned as null is not written.
-	public function record_message( mixed $message, string $level, array $context ): mixed {
-		if ( Plugin::SLUG !== ( $context['source'] ?? null ) ) {
-			return $message;
-		}
-
-		$this->logged[ $message ] = $level;
-		return null;
 	}
 
 	public function record_quote( \Tiparna_QRWC_Quote $quote, \WC_Order $order ): void {
@@ -278,9 +253,5 @@ final class QuoteCreationTest extends TestCase {
 
 	protected function get_note_texts( \WC_Order $order ): array {
 		return \array_column( wc_get_order_notes( array( 'order_id' => $order->get_id() ) ), 'content' );
-	}
-
-	protected function get_messages(): array {
-		return \array_map( static fn ( Notice $notice ): string => $notice->message, \array_values( $this->notices->get_notices( NoticeScope::User, 1 ) ) );
 	}
 }

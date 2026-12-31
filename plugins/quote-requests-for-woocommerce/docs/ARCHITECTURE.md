@@ -28,7 +28,7 @@ The request that activates the plugin does not boot it, because WordPress includ
 
 ## Where code lives
 
-- `src/` holds the plugin's classes, each final and named for its concept: the composition root; the components, which implement the framework's `ComponentInterface` and add their hooks in `register_hooks()`; and classes that register no hooks, `Options`, `Migrations` and `QuoteDeletion`. A component takes the plugin's identity and ungated services in its constructor, such as the logger, the scheduler or `AdminNotices`; the container hands out the objects `Plugin::get_definitions()` lists and builds the rest from their constructors.
+- `src/` holds the plugin's classes, each final and named for its concept: the composition root; the components, which implement the framework's `ComponentInterface` and add their hooks in `register_hooks()`; and classes that register no hooks, such as `Options`, `Migrations` and `QuoteDeletion`. A component takes the plugin's identity and ungated services in its constructor, such as the logger, the scheduler, `AdminNotices` or `Assets`; the container hands out the objects `Plugin::get_definitions()` lists and builds the rest from their constructors.
 - `models/Tiparna_QRWC_Quote.php` holds the global quote class on Composer's classmap, which WooCommerce builds for every order of the plugin's type.
 - `includes/` extends `functions.php` with the `@api` functions, grouped by topic: those that return and create quotes (`quotes.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`).
 - `templates/` is an empty extension point, for template partials.
@@ -42,6 +42,7 @@ Staff work with quotes on WooCommerce's own list and editor of orders, which Woo
 - `ListTable` and `EditScreen` add and take out single parts. The status field offers what `can_change_status_to()` allows for the present status, and never that the customer accepted the quote.
 - `MetaBox` holds the end date, which has three states: a date, an empty value for a quote that never ends, and no value, which becomes the date the shop's settings give once the quote goes to the customer. A submitted date that is refused keeps the quote with staff, and the rest of the form is saved.
 - `QuoteCreation` prints the button in an order's editor as one of WooCommerce's order actions, so WooCommerce saves the order before `tiparna_qrwc_create_quote_from_order()` creates the quote.
+- `Integrations\LinkedOrders` loads only beside Linked Orders. As its two settings allow, it lets quotes have child quotes and makes a quote created from an order that order's child.
 
 ## Data
 

@@ -163,7 +163,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 			return;
 		}
 
-		$this->logger->warning(
+		$this->logger->error(
 			'Quote {quote} was not linked to order {order}: {reason}',
 			array(
 				'quote'  => $quote->get_id(),

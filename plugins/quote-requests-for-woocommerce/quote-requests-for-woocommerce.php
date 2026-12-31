@@ -37,7 +37,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'TIPARNA_QRWC_FILE', __FILE__ );
 
 $tiparna_qrwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
-if ( ! is_readable( $tiparna_qrwc_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/admin.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the style build lacks its style, so nothing built may load.
+if ( ! is_readable( $tiparna_qrwc_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/quotes-screens.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the style build lacks its style, so nothing built may load.
 	add_action(
 		'all_admin_notices',
 		static function (): void {

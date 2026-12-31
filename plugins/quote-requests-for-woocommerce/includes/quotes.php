@@ -30,7 +30,9 @@ function tiparna_qrwc_get_quote( mixed $quote ): ?Tiparna_QRWC_Quote {
 }
 
 /**
- * Creates a quote, or returns an error when an argument is invalid, the quote could not be stored or the plugin has not booted.
+ * Creates a quote.
+ *
+ * On a failure it returns an error with the code tiparna_qrwc_not_booted until the plugin has booted, tiparna_qrwc_invalid_status when a new quote cannot have the status, tiparna_qrwc_quote_not_stored when the save fails, or WooCommerce's own when it refuses another argument.
  *
  * @api
  *
@@ -90,9 +92,9 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
 }
 
 /**
- * Creates a quote for an order's customer, without the order's items, or returns an error when there is no such order or no quote could be created.
+ * Creates a quote for an order's customer, without the order's items, and leaves a note on each that names the other.
  *
- * A note on each names the other.
+ * On a failure it returns an error with the code tiparna_qrwc_not_booted until the plugin has booted, tiparna_qrwc_missing_order when there is no such order or it is a quote, or tiparna_qrwc_create_quote()'s.
  *
  * @api
  *

@@ -18,26 +18,6 @@ defined( 'ABSPATH' ) || exit;
  * @version 2.0.0
  */
 final class Tiparna_QRWC_Quote extends WC_Order {
-	// region FIELDS AND CONSTANTS
-
-	/**
-	 * The meta key of each of the quote's dates, stored in UTC.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     array<string, string>
-	 */
-	protected const array DATES = array(
-		'accepted'  => '_date_accepted',
-		'rejected'  => '_date_rejected',
-		'expired'   => '_date_expired',
-		'cancelled' => '_date_cancelled',
-		'expiring'  => '_date_expiring',
-	);
-
-	// endregion
-
 	// region MAGIC METHODS
 
 	/**
@@ -73,7 +53,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @return  WC_DateTime|null
 	 */
 	public function get_date( string $type ): ?WC_DateTime {
-		$date = $this->get_meta( self::DATES[ $type ] ?? '' );
+		$date = $this->get_meta( OrderType::META_DATES[ $type ] ?? '' );
 		$date = is_string( $date ) ? DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $date, new DateTimeZone( 'UTC' ) ) : false;
 		return false === $date ? null : wc_string_to_datetime( $date->format( 'Y-m-d\TH:i:s\Z' ) ); // In the site's time zone, as WooCommerce's own dates.
 	}
@@ -100,7 +80,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @return  string
 	 */
 	public function get_conditions(): string {
-		$conditions = $this->get_meta( '_conditions' );
+		$conditions = $this->get_meta( OrderType::META_CONDITIONS );
 		return is_string( $conditions ) ? $conditions : '';
 	}
 
@@ -121,7 +101,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @return  void
 	 */
 	public function set_date_expiring( ?DateTimeInterface $date ): void {
-		$this->update_meta_data( self::DATES['expiring'], is_null( $date ) ? '' : gmdate( 'Y-m-d H:i:s', $date->getTimestamp() ) );
+		$this->update_meta_data( OrderType::META_DATES['expiring'], is_null( $date ) ? '' : gmdate( 'Y-m-d H:i:s', $date->getTimestamp() ) );
 	}
 
 	/**
@@ -135,7 +115,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @return  void
 	 */
 	public function set_conditions( string $conditions ): void {
-		$this->update_meta_data( '_conditions', $conditions );
+		$this->update_meta_data( OrderType::META_CONDITIONS, $conditions );
 	}
 
 	// endregion
@@ -232,20 +212,20 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		$to          = OrderUtil::remove_status_prefix( (string) $new_status );
 		$is_restored = OrderStatus::TRASH === $from;
 		$is_change   = $this->object_read && $from !== $to;
-		if ( ! $is_change || ( $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || $is_restored || '' !== $this->get_meta( '_accepted_order_id' ) ) ) ) {
+		if ( ! $is_change || ( $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || $is_restored || '' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ) ) ) {
 			parent::set_status( $to, $note, $manual_update );
 			if ( $is_change && ! $is_restored && $this->is_valid_status( $to ) ) {
 				$dates = array(
-					OrderType::STATUS_ACCEPTED  => self::DATES['accepted'],
-					OrderType::STATUS_REJECTED  => self::DATES['rejected'],
-					OrderType::STATUS_EXPIRED   => self::DATES['expired'],
-					OrderType::STATUS_CANCELLED => self::DATES['cancelled'],
+					OrderType::STATUS_ACCEPTED  => OrderType::META_DATES['accepted'],
+					OrderType::STATUS_REJECTED  => OrderType::META_DATES['rejected'],
+					OrderType::STATUS_EXPIRED   => OrderType::META_DATES['expired'],
+					OrderType::STATUS_CANCELLED => OrderType::META_DATES['cancelled'],
 				);
 				foreach ( $dates as $status => $key ) {
 					$status === $to ? $this->update_meta_data( $key, gmdate( 'Y-m-d H:i:s' ) ) : $this->delete_meta_data( $key );
 				}
 
-				if ( OrderType::STATUS_WAITING === $to && ( $this->has_ended() || ! $this->meta_exists( self::DATES['expiring'] ) ) ) {
+				if ( OrderType::STATUS_WAITING === $to && ( $this->has_ended() || ! $this->meta_exists( OrderType::META_DATES['expiring'] ) ) ) {
 					$days = Options::get_int( 'tiparna_qrwc_validity_days' );
 					$this->set_date_expiring( 0 === $days ? null : current_datetime()->modify( "+$days days" )->setTime( 23, 59, 59 ) );
 				}
@@ -385,7 +365,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		$previous = $this->is_valid_status( $change['from'] ) ? $change['from'] : '';
 		if ( false !== $change['note'] ) {
 			$labels = OrderType::get_statuses();
-			/* translators: 1: the status the quote had, 2: the status it has */
+			/* translators: 1: The status the quote had. 2: The status it has. */
 			$note = '' === $previous ? '' : sprintf( __( 'Quote status changed from %1$s to %2$s.', 'quote-requests-for-woocommerce' ), $labels[ "wc-$previous" ], $labels[ "wc-$status" ] );
 			$note = trim( "{$change['note']} $note" );
 			if ( '' !== $note ) {

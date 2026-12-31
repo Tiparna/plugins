@@ -102,7 +102,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 		$attributes  = $is_accepted ? array( 'disabled' => 'disabled' ) : array();
 		$end_date    = array(
 			'type'              => 'radio',
-			'id'                => '_date_expiring',
+			'id'                => OrderType::META_DATES['expiring'],
 			'title'             => __( 'Valid until', 'quote-requests-for-woocommerce' ),
 			'options'           => $choices,
 			'custom_attributes' => $attributes,
@@ -116,7 +116,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			),
 			array(
 				'type'              => 'textarea',
-				'id'                => '_conditions',
+				'id'                => OrderType::META_CONDITIONS,
 				'title'             => __( 'Conditions', 'quote-requests-for-woocommerce' ),
 				'custom_attributes' => $attributes,
 				'desc'              => $is_accepted ? __( 'This quote is accepted, so its terms no longer change.', 'quote-requests-for-woocommerce' ) : __( 'The customer sees them with the quote.', 'quote-requests-for-woocommerce' ),

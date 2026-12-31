@@ -14,6 +14,17 @@ final class EditScreenTest extends TestCase {
 	use CreatesQuotesTrait;
 	use OpensScreensTrait;
 
+	protected const array OFFERED = array(
+		'auto-draft'      => array( 'wc-quote-request', 'wc-quote-waiting' ),
+		'quote-request'   => array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ),
+		'quote-waiting'   => array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-rejected', 'wc-quote-cancelled' ),
+		'quote-expired'   => array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-cancelled' ),
+		'quote-rejected'  => array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-rejected', 'wc-quote-cancelled' ),
+		'quote-accepted'  => array( 'wc-quote-accepted' ),
+		'quote-cancelled' => array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ),
+		'pending'         => array( 'wc-pending', 'wc-quote-request', 'wc-quote-waiting' ),
+	);
+
 	protected const array ACTIONS = array(
 		'send_order_details'              => 'Send order details to customer',
 		'send_order_details_admin'        => 'Resend new order notification',
@@ -54,24 +65,11 @@ final class EditScreenTest extends TestCase {
 		self::assertSame( self::ACTIONS, \array_intersect_key( apply_filters( 'woocommerce_order_actions', self::ACTIONS, $order ), self::ACTIONS ) );
 	}
 
-	public static function offered_statuses(): array {
-		return array(
-			'new-quote'   => array( 'auto-draft', array( 'wc-quote-request', 'wc-quote-waiting' ), null ),
-			'new-request' => array( 'quote-request', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ), 'wc-quote-request' ),
-			'waiting'     => array( 'quote-waiting', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-rejected', 'wc-quote-cancelled' ), 'wc-quote-waiting' ),
-			'expired'     => array( 'quote-expired', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-cancelled' ), 'wc-quote-expired' ),
-			'rejected'    => array( 'quote-rejected', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-rejected', 'wc-quote-cancelled' ), 'wc-quote-rejected' ),
-			'accepted'    => array( 'quote-accepted', array( 'wc-quote-accepted' ), 'wc-quote-accepted' ),
-			'cancelled'   => array( 'quote-cancelled', array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-cancelled' ), 'wc-quote-cancelled' ),
-			'leftover'    => array( 'pending', array( 'wc-pending', 'wc-quote-request', 'wc-quote-waiting' ), 'wc-pending' ),
-		);
-	}
-
 	// Accepting a quote makes its order, so no status field offers it.
-	#[DataProvider( 'offered_statuses' )]
-	public function test_the_status_field_offers_the_statuses_the_quote_can_take_now( string $status, array $expected, ?string $selected ): void {
-		foreach ( self::storages() as list( $hpos, $sync ) ) {
-			$this->use_storage( $hpos, $sync );
+	#[DataProvider( 'storages' )]
+	public function test_the_status_field_offers_the_statuses_the_quote_can_take_now( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		foreach ( self::OFFERED as $status => $expected ) {
 			$quote = $this->create_quote();
 			if ( 'quote-request' !== $status ) {
 				$quote->set_props( array( 'status' => $status ) );
@@ -80,10 +78,8 @@ final class EditScreenTest extends TestCase {
 
 			$options = $this->render_statuses( $quote );
 
-			self::assertSame( $expected, \array_keys( $options ) );
-			self::assertSame( \is_null( $selected ) ? array() : array( $selected ), \array_keys( $options, true, true ) );
-			$this->leave_screen();
-			$this->delete_orders_and_restore_storage();
+			self::assertSame( $expected, \array_keys( $options ), $status );
+			self::assertSame( 'auto-draft' === $status ? array() : array( "wc-$status" ), \array_keys( $options, true, true ) );
 		}
 	}
 

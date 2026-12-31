@@ -59,12 +59,11 @@ final class ListTable implements ComponentInterface {
 	 * @return  void
 	 */
 	public function set_up_list( \WP_Screen $screen ): void {
-		// WooCommerce defines the function only in wp-admin, where its orders lists are, while another plugin may set a screen outside it.
-		$is_posts = ! OrderUtil::custom_orders_table_usage_is_enabled();
-		if ( ! \function_exists( 'wc_get_page_screen_id' ) || ( $is_posts ? 'edit-' . OrderType::NAME : wc_get_page_screen_id( OrderType::NAME ) ) !== $screen->id ) {
+		if ( ( AdminScreens::get_screen_ids( OrderType::NAME )['list'] ?? null ) !== $screen->id ) {
 			return;
 		}
 
+		$is_posts = ! OrderUtil::custom_orders_table_usage_is_enabled();
 		if ( $is_posts ) {
 			require_once WC()->plugin_path() . '/includes/admin/list-tables/class-wc-admin-list-table-orders.php';
 			new PostsListTable();
@@ -128,7 +127,7 @@ final class ListTable implements ComponentInterface {
 		$date = $quote->get_date( 'expiring' );
 		if ( ! \is_null( $date ) ) {
 			echo esc_html( wc_format_datetime( $date ) );
-		} elseif ( $quote->meta_exists( '_date_expiring' ) || ! MetaBox::has_default_end_date( $quote ) ) {
+		} elseif ( $quote->meta_exists( OrderType::META_DATES['expiring'] ) || ! MetaBox::has_default_end_date( $quote ) ) {
 			echo esc_html_x( 'No end date', 'list table content', 'quote-requests-for-woocommerce' );
 		} else {
 			echo '<span aria-hidden="true">&mdash;</span><span class="screen-reader-text">' . esc_html_x( 'Not set yet', 'list table content', 'quote-requests-for-woocommerce' ) . '</span>';

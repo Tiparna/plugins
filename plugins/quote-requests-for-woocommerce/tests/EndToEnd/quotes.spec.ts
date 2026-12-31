@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import type { Page } from '@playwright/test';
-import { cli } from './cli';
 
 const LIST = '/wp-admin/admin.php?page=wc-orders--tiparna_shop_quote';
 
@@ -22,13 +21,14 @@ const expectAccessible = async (
 test.describe( 'Quotes', () => {
 	const created: number[] = [];
 
-	test.afterAll( () => {
-		cli(
-			'eval',
-			`foreach ( ${ JSON.stringify(
-				created
-			) } as $id ) { wc_get_order( $id )->delete( true ); }`
-		);
+	test.afterAll( async ( { requestUtils } ) => {
+		for ( const id of created ) {
+			await requestUtils.rest( {
+				method: 'DELETE',
+				path: `/wc/v3/orders/${ id }`,
+				params: { force: true },
+			} );
+		}
 	} );
 
 	test( 'staff make a quote by hand, send it and find it in the list', async ( {

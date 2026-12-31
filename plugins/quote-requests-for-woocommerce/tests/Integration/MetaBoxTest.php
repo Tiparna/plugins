@@ -8,14 +8,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\MetaBox;
-use Tiparna\QuoteRequests\Plugin;
-use Tiparna\QuoteRequests\Scoped\Psr\Log\NullLogger as PsrNullLogger;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
+use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 // The form reads each quote once per request and saves it once, so each step takes a quote of its own.
@@ -23,19 +18,17 @@ use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 final class MetaBoxTest extends TestCase {
 	use CreatesQuotesTrait;
 	use OpensScreensTrait;
+	use RecordsMessagesTrait;
 	use RestoresOptionsTrait;
 
 	protected const string FORM = 'tiparna_qrwc_terms';
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days', 'timezone_string' );
 
-	protected AdminNotices $notices;
-
 	protected int $sent = 0;
 
 	#[Before]
 	protected function prepare_shop(): void {
-		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		update_option( 'tiparna_qrwc_validity_days', '10' );
 		update_option( 'timezone_string', 'Europe/Berlin' );
 		add_action( 'quote_requests_for_woocommerce/quote/status_changed', array( $this, 'count_sent' ), 10, 2 );
@@ -48,13 +41,6 @@ final class MetaBoxTest extends TestCase {
 
 	public function count_sent( \Tiparna_QRWC_Quote $quote, string $status ): void {
 		$this->sent += 'quote-waiting' === $status ? 1 : 0;
-	}
-
-	#[After]
-	protected function remove_notices(): void {
-		foreach ( $this->notices->get_notices( NoticeScope::User, 1 ) as $notice ) {
-			$this->notices->remove( $notice->id, NoticeScope::User, 1 );
-		}
 	}
 
 	#[DataProvider( 'storages' )]
@@ -136,38 +122,24 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( array(), $this->get_messages() );
 	}
 
-	public static function refused(): array {
-		return array(
-			'yesterday'      => array( 'date', '-1 day' ),
-			'no-day'         => array( 'date', '' ),
-			'no-such-day'    => array( 'date', '2031-02-30' ),
-			'words'          => array( 'date', 'tomorrow' ),
-			'unknown-choice' => array( 'soon', '' ),
-		);
-	}
-
 	// The customer would otherwise get the quote with an end date staff did not mean, and a new one would stay an abandoned draft, which the clean-up deletes.
-	#[DataProvider( 'refused' )]
-	public function test_a_quote_whose_end_date_is_refused_is_saved_but_not_sent( string $choice, string $day ): void {
-		foreach ( self::storages() as list( $hpos, $sync ) ) {
-			$this->use_storage( $hpos, $sync );
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_whose_end_date_is_refused_is_saved_but_not_sent( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$yesterday = current_datetime()->modify( '-1 day' )->format( 'Y-m-d' );
+		foreach ( array( array( 'date', $yesterday ), array( 'date', '' ), array( 'date', '2031-02-30' ), array( 'date', 'tomorrow' ), array( 'soon', '' ) ) as list( $choice, $day ) ) {
 			foreach ( array( $this->create_dated(), $this->create_quote(), $this->create_quote( 'auto-draft' ) ) as $quote ) {
 				$date = array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) );
-				$sent = $this->sent;
 
-				$quote = $this->submit_terms( $quote, $choice, '-1 day' === $day ? current_datetime()->modify( $day )->format( 'Y-m-d' ) : $day, 'Changed.', 'wc-quote-waiting' );
+				$quote = $this->submit_terms( $quote, $choice, $day, 'Changed.', 'wc-quote-waiting' );
 
-				self::assertSame( array( 'quote-request', 'Changed.' ), array( $quote?->get_status(), $quote?->get_conditions() ) );
+				self::assertSame( array( 'quote-request', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_conditions(), $this->sent ), "$choice: $day" );
 				self::assertSame( $date, array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) ) );
-				self::assertSame( $sent, $this->sent );
 				self::assertCount( 1, $this->get_messages() );
 				self::assertStringContainsString( 'Valid until was not saved', $this->get_messages()[0] );
 				self::assertStringContainsString( 'Choose today or a later day. The quote did not go to the customer.', $this->get_messages()[0] );
 				$this->remove_notices();
 			}
-
-			$this->leave_screen();
-			$this->delete_orders_and_restore_storage();
 		}
 	}
 
@@ -284,9 +256,5 @@ final class MetaBoxTest extends TestCase {
 
 	protected static function get_checked( \Dom\HTMLDocument $box ): ?string {
 		return $box->querySelector( 'input[type="radio"][checked]' )?->getAttribute( 'value' );
-	}
-
-	protected function get_messages(): array {
-		return \array_map( static fn ( Notice $notice ): string => $notice->message, \array_values( $this->notices->get_notices( NoticeScope::User, 1 ) ) );
 	}
 }

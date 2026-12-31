@@ -24,20 +24,27 @@ Other plugins integrate through the plugin's functions, its `Tiparna_QRWC_Quote`
 - `tiparna_qrwc_create_quote()` creates a quote, by default a new request in the shop's currency, and `tiparna_qrwc_create_quote_from_order()` one for an order's customer, without the order's items. Both return a `WP_Error` where no quote could be created. The `quote_requests_for_woocommerce/quote_from_order/creation_args` filter changes what the quote takes from the order, and `quote_requests_for_woocommerce/quote_from_order/created` fires with both once the quote is stored.
 - `get_date()` returns when a quote was accepted, rejected or cancelled, when it expired or when it ends. `set_date_expiring()` sets the end date, or with null that the quote never ends; a quote with neither takes the end date the shop's settings give once it goes to the customer. `get_conditions()` and `set_conditions()` read and write its conditions as plain text.
 - `tiparna_qrwc_get_plugin_slug()`, `tiparna_qrwc_get_plugin_name()` and `tiparna_qrwc_get_plugin_version()` read the plugin's header.
-- `quote_requests_for_woocommerce/boot/succeeded`, `quote_requests_for_woocommerce/boot/blocked` and `quote_requests_for_woocommerce/boot/failed` fire once the plugin's boot has an outcome.
+- Every hook is named `quote_requests_for_woocommerce/area/name`. `quote_requests_for_woocommerce/boot/succeeded`, `quote_requests_for_woocommerce/boot/blocked` and `quote_requests_for_woocommerce/boot/failed` fire once the plugin's boot has an outcome.
+- The settings are the options `tiparna_qrwc_validity_days`, `tiparna_qrwc_linked_orders_link_quotes`, `tiparna_qrwc_linked_orders_quotes_as_children` and `tiparna_qrwc_delete_data`, which `get_option()` reads, a checkbox as `yes` or `no`.
 - Uninstalling deletes the plugin's settings where the option `tiparna_qrwc_delete_data` is `yes`, and keeps the quotes. Where `wp-config.php` defines `TIPARNA_QRWC_REMOVE_ALL_DATA` as `true`, it deletes the settings and the quotes, and leaves the orders made from them.
 
 ## Development
 
 Development needs PHP and Composer at the `Requires PHP` floor or later, Node.js and npm at `package.json`'s `engines`, and Docker for `@wordpress/env`.
 
-Install the dependencies, prefix the framework into `vendor-prefixed/` and start the development site on <http://localhost:8840>:
+Install the dependencies, prefix the framework into `vendor-prefixed/`, build the style and start the development site on <http://localhost:8840>:
 
 ```sh
 npm run setup
 ```
 
 wp-env publishes the development site on every network interface, with fixed development credentials, so other devices on the local network can reach it.
+
+Rebuild the style on every change:
+
+```sh
+npm run start
+```
 
 Run the manifest and changelog checks, PHPCS, PHPStan, and the Unit and Integration suites, starting the tests site on <http://localhost:8841> as needed:
 
