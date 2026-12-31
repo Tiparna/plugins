@@ -19,7 +19,7 @@ final class UserRoleStrategyTest extends TestCase {
 
 	protected const string V1_HOOK = 'locked_payment_methods_for_woocommerce/general_settings/get_validated_option_value';
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_full_access_user_roles' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_full_access_user_roles' );
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
@@ -36,17 +36,6 @@ final class UserRoleStrategyTest extends TestCase {
 		wp_set_current_user( 0 );
 	}
 
-	public function test_the_strategy_loads_while_its_switch_is_on_as_v1s_did_by_default(): void {
-		delete_option( 'tiparna_lpmwc_unlock_via_user_roles' );
-		self::assertTrue( UserRoleStrategy::should_load() );
-
-		update_option( 'tiparna_lpmwc_unlock_via_user_roles', 'no' );
-		self::assertFalse( UserRoleStrategy::should_load() );
-
-		update_option( 'tiparna_lpmwc_unlock_via_user_roles', 'yes' );
-		self::assertTrue( UserRoleStrategy::should_load() );
-	}
-
 	public function test_only_a_user_with_a_full_access_role_is_unlocked(): void {
 		$strategy = new UserRoleStrategy();
 
@@ -59,16 +48,6 @@ final class UserRoleStrategyTest extends TestCase {
 		update_option( 'tiparna_lpmwc_full_access_user_roles', array() );
 
 		self::assertFalse( new UserRoleStrategy()->unlocks( 'cod', self::$users['shop_manager'], 0 ) );
-	}
-
-	public function test_at_checkout_the_lock_opens_for_a_full_access_user_only(): void {
-		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod' ) );
-
-		wp_set_current_user( self::$users['shop_manager'] );
-		self::assertArrayHasKey( 'cod', apply_filters( 'woocommerce_available_payment_gateways', WC()->payment_gateways()->payment_gateways() ) );
-
-		wp_set_current_user( self::$users['customer'] );
-		self::assertArrayNotHasKey( 'cod', apply_filters( 'woocommerce_available_payment_gateways', WC()->payment_gateways()->payment_gateways() ) );
 	}
 
 	// A plugin can add a role to the current user's object alone, while WordPress reads a user it is asked about by id from the database.

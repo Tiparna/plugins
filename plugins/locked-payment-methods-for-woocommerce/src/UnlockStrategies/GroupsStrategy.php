@@ -20,7 +20,9 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * Groups verifies its forms' nonce and its own capability before it fires the actions that save the field, and its add form has no group to bind a nonce to, so the field rides Groups' form rather than an object form.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
+ *
+ * @phpstan-import-type Field from Forms
  */
 final class GroupsStrategy implements ComponentInterface, ConditionalComponentInterface, \Tiparna_LPMWC_Unlock_Strategy {
 	// region FIELDS AND CONSTANTS
@@ -118,7 +120,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 * Returns whether a group of the user, or a group above one, unlocks the payment method.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   string $gateway_id The payment method's id.
 	 * @param   int    $user_id    The paying user, or 0 for a guest.
@@ -132,7 +134,7 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 			return false;
 		}
 
-		foreach ( (array) new \Groups_User( $user_id )->group_ids_deep as $group_id ) { // @phpstan-ignore property.notFound (Groups_User resolves its group ids through __get, as at v1's oldest Groups.)
+		foreach ( (array) new \Groups_User( $user_id )->group_ids_deep as $group_id ) { // @phpstan-ignore property.notFound (Groups_User resolves its group ids through __get.)
 			if ( \is_numeric( $group_id ) && \in_array( $gateway_id, Grants::get( self::ID, (int) $group_id ), true ) ) {
 				return true;
 			}
@@ -166,32 +168,28 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	 * Returns Groups' form markup with the field appended, for a user holding both the plugin's and Groups' capability.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
-	 * @param   mixed $output   The markup Groups prints after its own fields, which an earlier callback that returns nothing leaves null.
-	 * @param   int   $group_id Optional. The edited group's id. Default is 0, on the add form.
+	 * @param   string|null $output   The markup Groups prints after its own fields, which an earlier callback that returns nothing leaves null.
+	 * @param   int         $group_id Optional. The edited group's id. Default is 0, on the add form.
 	 *
-	 * @return  mixed
+	 * @return  string|null
 	 */
-	public function render_group_field( mixed $output, int $group_id = 0 ): mixed {
-		if ( ! $this->can_edit() ) {
-			return $output;
-		}
-
+	public function render_group_field( ?string $output, int $group_id = 0 ): ?string {
 		$granted = Grants::get( self::ID, $group_id );
-		$field   = $this->get_field( $granted );
-		if ( array() === $field['options'] ) {
+		$fields  = $this->get_fields( $granted );
+		if ( array() === $fields || ! $this->can_edit() ) {
 			return $output;
 		}
 
-		return ( \is_string( $output ) ? $output : '' ) . '<div class="field"><span class="field-label">' . esc_html( $field['title'] ) . '</span>' . Forms::render_control( $field, $granted, self::ENTRY . '[' . Grants::FIELD . ']', Grants::FIELD ) . '</div>';
+		return $output . '<div class="field"><span class="field-label">' . esc_html( Forms::get_title( $fields[0] ) ) . '</span>' . Forms::render_control( $fields[0], $granted, self::ENTRY . '[' . Grants::FIELD . ']', Grants::FIELD ) . '</div>';
 	}
 
 	/**
 	 * Stores the checked payment methods under the group Groups just saved, when its form carried the field, and shows a notice when they were rejected or could not be stored.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   int $group_id The saved group's id.
 	 *
@@ -202,24 +200,18 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 			return;
 		}
 
-		$submitted = isset( $_POST[ self::ENTRY ] ) && \is_array( $_POST[ self::ENTRY ] ) ? wp_unslash( $_POST[ self::ENTRY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Groups verified its form's nonce, and Forms::sanitize_fields() sanitizes the field.
-		$field     = $this->get_field( Grants::get( self::ID, $group_id ) );
-		$result    = Forms::sanitize_fields( array( $field ), $submitted );
-		$error     = $result['errors'][ Grants::FIELD ] ?? null;
-		if ( isset( $result['values'][ Grants::FIELD ] ) ) {
-			$stored = Grants::update( self::ID, $group_id, \is_array( $result['values'][ Grants::FIELD ] ) ? $result['values'][ Grants::FIELD ] : array() );
-			$error  = is_wp_error( $stored ) ? $stored : $error;
+		$submitted = \is_array( $_POST[ self::ENTRY ] ?? null ) ? wp_unslash( $_POST[ self::ENTRY ] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Groups verified its form's nonce, and Forms::sanitize_fields() sanitizes the field.
+		$fields    = $this->get_fields( Grants::get( self::ID, $group_id ) );
+		$result    = Forms::sanitize_fields( $fields, $submitted );
+		$ids       = $result['values'][ Grants::FIELD ] ?? null;
+		$stored    = \is_array( $ids ) ? Grants::update( self::ID, $group_id, $ids ) : $result['errors'][ Grants::FIELD ] ?? null;
+		if ( is_wp_error( $stored ) ) {
+			// The notice shows on the screen after Groups' own, so it names the group.
+			$name = \Groups_Group::read( $group_id )->name ?? null;
+			/* translators: 1: The field's title. 2: The Groups group's name. */
+			$title = \sprintf( __( '%1$s of the group %2$s', 'locked-payment-methods-for-woocommerce' ), Forms::get_title( $fields[0] ), \is_string( $name ) ? $name : $group_id );
+			$this->notices->add( new Notice( 'rejection-' . Grants::FIELD, esc_html( Forms::get_rejection_message( $title, $stored ) ) ) );
 		}
-
-		if ( \is_null( $error ) ) {
-			return;
-		}
-
-		// The notice shows on the screen after Groups' own, so it names the group.
-		$group = \Groups_Group::read( $group_id );
-		/* translators: 1: The field's title. 2: The Groups group's name. */
-		$title = \sprintf( __( '%1$s of the group %2$s', 'locked-payment-methods-for-woocommerce' ), $field['title'], \is_object( $group ) && isset( $group->name ) && \is_string( $group->name ) ? $group->name : (string) $group_id );
-		$this->notices->add( new Notice( 'rejection-' . Grants::FIELD, esc_html( Forms::get_rejection_message( $title, $error ) ) ) );
 	}
 
 	/**
@@ -253,23 +245,17 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	}
 
 	/**
-	 * Returns the group's field, which offers the locked payment methods and the group's other grants.
+	 * Returns the group's field, or none while there is no payment method to offer.
 	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @since   2.0.3
+	 * @version 2.0.3
 	 *
 	 * @param   string[] $granted The ids of the payment methods granted to the group.
 	 *
-	 * @return  array{type: string, id: string, title: string, desc: string, options: array<string, string>}
+	 * @return  list<Field>
 	 */
-	protected function get_field( array $granted ): array {
-		return array(
-			'type'    => 'checkboxes',
-			'id'      => Grants::FIELD,
-			'title'   => __( 'Unlocked payment methods', 'locked-payment-methods-for-woocommerce' ),
-			'desc'    => __( 'The group\'s members, and the members of its subgroups, may pay with these methods.', 'locked-payment-methods-for-woocommerce' ),
-			'options' => GrantChoices::get( $granted, 0 ),
-		);
+	protected function get_fields( array $granted ): array {
+		return GrantChoices::get_fields( $granted, 0, __( 'The group\'s members, and the members of its subgroups, may pay with these methods.', 'locked-payment-methods-for-woocommerce' ) );
 	}
 
 	// endregion

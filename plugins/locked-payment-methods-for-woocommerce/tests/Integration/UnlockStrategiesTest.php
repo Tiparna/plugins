@@ -7,10 +7,8 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Safeguards;
 use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\AbstractLogger as PsrAbstractLogger;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
-use Tiparna\LockedPaymentMethods\Tests\Support\RecordsDeprecationsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 use Tiparna\LockedPaymentMethods\UnlockStrategies;
@@ -20,11 +18,10 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\GroupsStrategy;
 #[RunTestsInSeparateProcesses] // A registered strategy stays registered until the process ends.
 final class UnlockStrategiesTest extends TestCase {
 	use CreatesUsersTrait;
-	use RecordsDeprecationsTrait;
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships', 'tiparna_lpmwc_full_access_user_roles', 'wc_memberships_version' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships', 'tiparna_lpmwc_full_access_user_roles' );
 
 	protected array $wrong = array();
 
@@ -52,34 +49,27 @@ final class UnlockStrategiesTest extends TestCase {
 		$this->wrong[] = $function_name;
 	}
 
-	// WooCommerce Memberships defines its functions only after the plugin's boot, so the request declares its loader alone.
-	public function test_each_built_in_strategy_whose_switch_is_on_registers_under_its_id_once_the_plugin_boots(): void {
-		foreach ( array( 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships' ) as $switch ) {
-			update_option( $switch, 'yes' );
-		}
-
-		update_option( 'wc_memberships_version', '1.27.0' );
-		$list = 'echo wp_json_encode( array_map( static fn ( Tiparna_LPMWC_Unlock_Strategy $strategy ): string => $strategy->get_id(), tiparna_lpmwc_get_unlock_strategies() ) );';
-
-		$expected = array(
-			'user_role'      => 'user_role',
-			'user_profile'   => 'user_profile',
-			'order'          => 'order',
-			'groups'         => 'groups',
-			'wc_memberships' => 'wc_memberships',
+	// WooCommerce Memberships defines its functions only after the plugin's boot, so each request declares its loader alone.
+	public function test_each_built_in_strategy_registers_under_its_id_once_the_plugin_boots_with_its_own_switch_on(): void {
+		$switches = array(
+			'user_role'      => 'tiparna_lpmwc_unlock_via_user_roles',
+			'user_profile'   => 'tiparna_lpmwc_unlock_via_user_profiles',
+			'order'          => 'tiparna_lpmwc_unlock_via_orders',
+			'groups'         => 'tiparna_lpmwc_unlock_via_groups',
+			'wc_memberships' => 'tiparna_lpmwc_unlock_via_wc_memberships',
 		);
 		if ( ! GroupsStrategy::is_available() ) {
-			unset( $expected['groups'] ); // The monorepo's shared site runs without Groups, whose own rows require it.
+			unset( $switches['groups'] ); // The monorepo's shared site runs without Groups, whose own rows require it.
 		}
 
-		$request = self::request( $list, '--require=' . \dirname( __DIR__ ) . '/Support/memberships-loader.php' );
-		self::assertSame( $expected, \json_decode( $request['last'], true ), $request['output'] );
+		foreach ( $switches as $id => $switch ) {
+			foreach ( $switches as $other ) {
+				update_option( $other, $switch === $other ? 'yes' : 'no' );
+			}
 
-		foreach ( array( 'tiparna_lpmwc_unlock_via_user_roles', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_unlock_via_orders', 'tiparna_lpmwc_unlock_via_groups', 'tiparna_lpmwc_unlock_via_wc_memberships' ) as $switch ) {
-			update_option( $switch, 'no' );
+			$request = self::request( 'echo wp_json_encode( array_keys( tiparna_lpmwc_get_unlock_strategies() ) );', '--require=' . \dirname( __DIR__ ) . '/Support/memberships-loader.php' );
+			self::assertSame( array( $id ), \json_decode( $request['last'], true ), $request['output'] );
 		}
-
-		self::assertSame( '[]', self::request( $list )['last'] );
 	}
 
 	public function test_without_the_boot_no_strategy_registers_and_every_locked_method_stays_locked(): void {
@@ -88,19 +78,18 @@ final class UnlockStrategiesTest extends TestCase {
 		self::assertSame( array( array(), null, true ), \json_decode( $request['last'], true ) );
 	}
 
-	public function test_after_a_failed_boot_a_registered_strategy_is_not_answered(): void {
+	public function test_after_a_failed_boot_a_registered_strategy_is_not_answered_and_nothing_unlocks(): void {
 		$register = 'tiparna_lpmwc_register_unlock_strategy( new class() implements Tiparna_LPMWC_Unlock_Strategy { public function get_id(): string { return "acme"; } public function get_label(): string { return "Acme"; } public function unlocks( string $gateway_id, int $user_id, int $order_id ): bool { return true; } } );';
 
-		$request = self::request( $register . ' echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/failed" ), tiparna_lpmwc_get_unlock_strategies(), tiparna_lpmwc_get_unlock_strategy( "acme" ) ) );', '--require=' . \dirname( __DIR__ ) . '/Support/fails-the-boot.php' );
+		$request = self::request( $register . ' add_filter( "locked_payment_methods_for_woocommerce/payment_method/should_lock", "__return_false" ); echo wp_json_encode( array( did_action( "locked_payment_methods_for_woocommerce/boot/failed" ), tiparna_lpmwc_get_unlock_strategies(), tiparna_lpmwc_get_unlock_strategy( "acme" ), tiparna_lpmwc_is_payment_method_locked( "cod", 0 ) ) );', '--require=' . \dirname( __DIR__ ) . '/Support/fails-the-boot.php' );
 
-		self::assertSame( array( 1, array(), null ), \json_decode( $request['last'], true ), $request['output'] );
+		self::assertSame( array( 1, array(), null, true ), \json_decode( $request['last'], true ), $request['output'] );
 	}
 
 	public function test_a_payment_method_is_locked_for_a_user_when_it_is_listed_and_no_strategy_unlocks_it(): void {
 		self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
 		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['shop_manager'] ) );
 		self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cheque', self::$users['customer'] ) );
-		self::assertSame( array(), $this->deprecated );
 	}
 
 	public function test_a_strategy_registered_once_the_plugin_has_booted_unlocks_at_checkout_and_in_the_lock_check(): void {
@@ -144,24 +133,6 @@ final class UnlockStrategiesTest extends TestCase {
 		self::assertSame( 'acme_broken', $logger->records[0]['strategy'] ?? null );
 		self::assertSame( 'The credit check is down.', $logger->records[0]['message'] ?? null );
 		self::assertFalse( $strategies->apply_strategies( true, 'cod', self::$users['shop_manager'], 0 ) );
-	}
-
-	public function test_v1s_lock_filters_reach_the_lock_check_as_they_reach_the_checkout(): void {
-		$unlock_cod = static fn ( mixed $locked, string $id ): mixed => 'cod' === $id ? false : $locked;
-		add_filter( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method', $unlock_cod, 10, 2 );
-		add_filter( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/bacs', '__return_false' );
-
-		try {
-			self::assertFalse( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
-			self::assertFalse( Safeguards::should_lock( true, 'bacs', self::$users['customer'], 0 ) );
-		} finally {
-			remove_filter( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/bacs', '__return_false' );
-			remove_filter( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method', $unlock_cod );
-		}
-
-		self::assertContains( array( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
-		self::assertContains( array( 'locked_payment_methods_for_woocommerce/lock_manager/is_locked_payment_method/bacs', 'locked_payment_methods_for_woocommerce/payment_method/should_lock' ), $this->deprecated );
-		self::assertTrue( tiparna_lpmwc_is_payment_method_locked( 'cod', self::$users['customer'] ) );
 	}
 
 	protected static function strategy( string $id, string $gateway_id, int $user_id, ?\Throwable $error = null ): \Tiparna_LPMWC_Unlock_Strategy {

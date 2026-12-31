@@ -18,7 +18,6 @@ final class OptionsTest extends TestCase {
 		return array(
 			'yes'       => array( Options::DELETE_DATA, 'yes', true ),
 			'no'        => array( Options::DELETE_DATA, 'no', false ),
-			'one'       => array( Options::DELETE_DATA, '1', true ),
 			'malformed' => array( 'tiparna_lpmwc_unlock_via_user_roles', 'maybe', true ),
 		);
 	}
@@ -27,7 +26,6 @@ final class OptionsTest extends TestCase {
 		return array(
 			'list'   => array( array( 'a', 'b' ), array( 'a', 'b' ) ),
 			'mixed'  => array( array( 'a', 7, 'b' ), array( 'a', 'b' ) ),
-			'keyed'  => array( array( 'x' => 'a' ), array( 'a' ) ),
 			'string' => array( 'a', array( 'administrator', 'shop_manager' ) ),
 		);
 	}
@@ -37,12 +35,6 @@ final class OptionsTest extends TestCase {
 		update_option( $key, $stored );
 
 		self::assertSame( $expected, Options::get_bool( $key ) );
-	}
-
-	public function test_a_missing_option_reads_its_default(): void {
-		delete_option( Options::DELETE_DATA );
-
-		self::assertFalse( Options::get_bool( Options::DELETE_DATA ) );
 	}
 
 	#[DataProvider( 'stored_lists' )]

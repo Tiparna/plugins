@@ -13,7 +13,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy
  * Reads and writes the grants, the ids of the payment methods a strategy unlocks for each of its subjects, and announces each change the plugin makes to them.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class Grants {
 	// region FIELDS AND CONSTANTS
@@ -134,7 +134,7 @@ final class Grants {
 	 * It checks no capability, and it fires locked_payment_methods_for_woocommerce/grants/updated once the grants change.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   string  $strategy_id The strategy's id.
 	 * @param   int     $subject_id  The subject's id: a user's, an order's, a Groups group's or a WooCommerce Memberships plan's.
@@ -154,8 +154,8 @@ final class Grants {
 
 		$ids      = self::get_strings( $ids );
 		$previous = self::get( $strategy_id, $subject_id );
-		// A form posts its choices in the order it renders them, so the same methods in another order are no change, which equal counts with nothing new show, since both lists hold each method once.
-		if ( \count( $ids ) === \count( $previous ) && array() === \array_diff( $ids, $previous ) ) {
+		// A form posts its choices in the order it renders them, so the same methods in another order are no change.
+		if ( array() === \array_diff( $ids, $previous ) && array() === \array_diff( $previous, $ids ) ) {
 			return true;
 		}
 
@@ -207,24 +207,24 @@ final class Grants {
 		return $wpdb->get_blog_prefix() . self::USER_OPTION;
 	}
 
-	// endregion
-
-	// region HELPERS
-
 	/**
 	 * Returns an order, or null for none.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   int $order_id The order's id, or 0 for none.
 	 *
 	 * @return  \WC_Order|null
 	 */
-	protected static function get_order( int $order_id ): ?\WC_Order {
-		$order = 0 === $order_id ? null : wc_get_order( $order_id );
+	public static function get_order( int $order_id ): ?\WC_Order {
+		$order = wc_get_order( $order_id );
 		return $order instanceof \WC_Order ? $order : null;
 	}
+
+	// endregion
+
+	// region HELPERS
 
 	/**
 	 * Returns the strings a stored or posted list holds, each once and in order, or none for a value that is not an array.

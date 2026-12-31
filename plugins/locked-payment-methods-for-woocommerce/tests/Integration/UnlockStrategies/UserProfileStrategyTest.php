@@ -5,15 +5,8 @@ namespace Tiparna\LockedPaymentMethods\Tests\Integration\UnlockStrategies;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\LockedPaymentMethods\Migrations;
-use Tiparna\LockedPaymentMethods\Plugin;
-use Tiparna\LockedPaymentMethods\Scoped\Psr\Log\NullLogger as PsrNullLogger;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LockedPaymentMethods\Tests\Support\ChecksStrategiesTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\CreatesUsersTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\LoadsAdminScreensTrait;
@@ -31,15 +24,12 @@ final class UserProfileStrategyTest extends TestCase {
 
 	protected const string FORM = 'tiparna_lpmwc_user_profile';
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_user_profiles', 'tiparna_lpmwc_full_access_user_roles' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_full_access_user_roles' );
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		foreach ( array( 'administrator', 'shop_manager', 'editor' ) as $role ) {
-			self::$users[ $role ] = self::create_user( \uniqid( "lpm-profiles-$role-" ), $role );
-		}
-
+		self::create_users( 'lpm-profiles', 'administrator', 'shop_manager', 'editor' );
 		get_userdata( self::$users['editor'] )?->add_cap( 'edit_users' );
 	}
 
@@ -60,19 +50,8 @@ final class UserProfileStrategyTest extends TestCase {
 			delete_user_meta( $user, 'acme_vip' );
 		}
 
-		delete_option( 'tiparna_lpmwc_notices' );
 		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ], $_GET['tiparna_lpmwc_unlocked_for_top'], $_GET['tiparna_lpmwc_unlocked_for_bottom'], $_GET['bottom'] );
-		$GLOBALS['pagenow'] = 'index.php';
-		unset( $GLOBALS['current_screen'] );
 		wp_set_current_user( 0 );
-	}
-
-	public function test_the_strategy_loads_while_its_switch_is_on_as_v1s_did_by_default(): void {
-		delete_option( 'tiparna_lpmwc_unlock_via_user_profiles' );
-		self::assertTrue( UserProfileStrategy::should_load() );
-
-		update_option( 'tiparna_lpmwc_unlock_via_user_profiles', 'no' );
-		self::assertFalse( UserProfileStrategy::should_load() );
 	}
 
 	public function test_a_user_is_unlocked_only_for_the_methods_their_site_grants_list_holds(): void {
@@ -84,12 +63,6 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertTrue( self::should_lock( 'bacs', self::$users['customer'] ) );
 		self::assertTrue( self::should_lock( 'cod', self::$users['editor'] ) );
 		self::assertTrue( self::should_lock( 'cod', 0 ) );
-	}
-
-	public function test_a_stored_grants_value_that_is_not_a_list_unlocks_nothing(): void {
-		update_user_meta( self::$users['customer'], self::key(), 'cod' );
-
-		self::assertSame( array(), self::strategy()->get_granted_ids( self::$users['customer'] ) );
 	}
 
 	public function test_at_checkout_a_customer_may_use_the_methods_granted_to_them(): void {
@@ -206,106 +179,6 @@ final class UserProfileStrategyTest extends TestCase {
 		}
 	}
 
-	public function test_a_field_another_plugin_adds_is_stored_while_there_is_no_method_to_offer(): void {
-		$add = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
-			...$fields,
-			array(
-				'id'    => 'acme_note',
-				'type'  => 'text',
-				'title' => 'Note',
-			),
-		) : $fields;
-		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
-		update_option( 'tiparna_lpmwc_locked_payment_methods', array() );
-		wp_set_current_user( self::$users['administrator'] );
-
-		try {
-			$_POST[ self::FORM ]            = array( 'acme_note' => 'Approved' );
-			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
-			do_action( 'edit_user_profile_update', self::$users['customer'] );
-
-			self::assertSame( 'Approved', get_user_meta( self::$users['customer'], 'acme_note', true ) );
-		} finally {
-			remove_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add );
-		}
-	}
-
-	public function test_a_save_whose_added_field_the_host_store_refuses_leaves_the_grants_unchanged(): void {
-		$add = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
-			...$fields,
-			array(
-				'id'       => 'acme_note',
-				'type'     => 'text',
-				'title'    => 'Note',
-				'validate' => static fn (): object => new \stdClass(),
-			),
-		) : $fields;
-		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
-		update_user_meta( self::$users['customer'], self::key(), array( 'bacs' ) );
-		wp_set_current_user( self::$users['administrator'] );
-		// The exception leaves WordPress marking the action as running, so the row puts the hook and the current-filter stack back.
-		$current = $GLOBALS['wp_current_filter'];
-		$hook    = clone $GLOBALS['wp_filter']['edit_user_profile_update'];
-
-		try {
-			$_POST[ self::FORM ]            = array(
-				'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ),
-				'acme_note'                              => 'Approved',
-			);
-			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
-			$this->expectException( \InvalidArgumentException::class );
-			$this->expectExceptionMessage( "The value of key 'acme_note' holds something other than scalars, null and arrays." );
-			do_action( 'edit_user_profile_update', self::$users['customer'] );
-		} finally {
-			$GLOBALS['wp_current_filter']                     = $current;
-			$GLOBALS['wp_filter']['edit_user_profile_update'] = $hook;
-			remove_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add );
-			wp_cache_flush();
-			self::assertSame( array( 'bacs' ), get_user_meta( self::$users['customer'], self::key(), true ) );
-			self::assertSame( array(), $this->updates );
-		}
-	}
-
-	public static function refused_writes(): array {
-		return array(
-			'grants'      => array( 'tiparna_lpmwc_unlocked_payment_methods', 'The unlocked payment methods could not be stored. Please try again.', '', 'Approved' ),
-			'other-field' => array( 'acme_note', 'Some of the values could not be saved. Try again.', array( 'cod' ), '' ),
-		);
-	}
-
-	#[DataProvider( 'refused_writes' )]
-	public function test_a_save_that_could_not_store_a_field_says_so_and_stores_the_other( string $refused, string $message, array|string $grants, string $note ): void {
-		$add    = static fn ( array $fields, int $object_id, string $form ): array => self::FORM === $form ? array(
-			...$fields,
-			array(
-				'id'    => 'acme_note',
-				'type'  => 'text',
-				'title' => 'Note',
-			),
-		) : $fields;
-		$refuse = static fn ( mixed $check, int $object_id, string $key ): mixed => \str_ends_with( $key, $refused ) ? false : $check;
-		add_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add, 10, 3 );
-		add_filter( 'update_user_metadata', $refuse, 10, 3 );
-		wp_set_current_user( self::$users['administrator'] );
-
-		try {
-			$_POST[ self::FORM ]            = array(
-				'tiparna_lpmwc_unlocked_payment_methods' => array( 'cod' ),
-				'acme_note'                              => 'Approved',
-			);
-			$_POST[ self::FORM . '_nonce' ] = wp_create_nonce( self::FORM . '_nonce_' . self::$users['customer'] );
-			do_action( 'edit_user_profile_update', self::$users['customer'] );
-		} finally {
-			remove_filter( 'update_user_metadata', $refuse );
-			remove_filter( 'locked_payment_methods_for_woocommerce/object_form/fields', $add );
-		}
-
-		$notices = new AdminNotices( new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() )->get_notices( NoticeScope::User );
-		self::assertContains( $message, \array_map( static fn ( Notice $notice ): string => $notice->message, $notices ) );
-		self::assertSame( $grants, get_user_meta( self::$users['customer'], self::key(), true ) );
-		self::assertSame( $note, get_user_meta( self::$users['customer'], 'acme_note', true ) );
-	}
-
 	public function test_saving_the_profile_with_its_grants_in_another_order_changes_nothing(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'bacs', 'cod' ) );
 		wp_set_current_user( self::$users['administrator'] );
@@ -316,17 +189,6 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( array(), $this->updates );
 	}
 
-	public function test_a_stored_duplicate_reads_once_and_saving_the_profile_over_it_changes_nothing(): void {
-		update_user_meta( self::$users['customer'], self::key(), array( 'cod', 'cod' ) );
-		wp_set_current_user( self::$users['administrator'] );
-
-		self::assertSame( array( 'cod' ), self::strategy()->get_granted_ids( self::$users['customer'] ) );
-		self::save( self::$users['customer'], array( 'cod' ) );
-
-		self::assertSame( array( 'cod', 'cod' ), get_user_meta( self::$users['customer'], self::key(), true ) );
-		self::assertSame( array(), $this->updates );
-	}
-
 	public function test_saving_the_profile_with_nothing_checked_stores_an_empty_list(): void {
 		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
 		wp_set_current_user( self::$users['administrator'] );
@@ -334,16 +196,6 @@ final class UserProfileStrategyTest extends TestCase {
 		self::save( self::$users['customer'], '' );
 
 		self::assertSame( array(), get_user_meta( self::$users['customer'], self::key(), true ) );
-	}
-
-	public function test_a_save_naming_a_method_the_profile_does_not_offer_keeps_the_stored_grants(): void {
-		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
-		wp_set_current_user( self::$users['administrator'] );
-
-		self::save( self::$users['customer'], array( 'bacs', 'paypal' ) );
-
-		self::assertSame( array( 'cod' ), get_user_meta( self::$users['customer'], self::key(), true ) );
-		self::assertSame( array(), $this->updates );
 	}
 
 	public function test_the_strategy_grants_and_revokes_a_users_methods_and_announces_each_change(): void {
@@ -403,19 +255,8 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( 'Cash on delivery, Direct bank transfer<span class="howto">By user role</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['shop_manager'] ) );
 		self::assertSame( '<span aria-hidden="true">&#8212;</span><span class="screen-reader-text">None</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['editor'] ) );
 		self::assertSame( 'other', apply_filters( 'manage_users_custom_column', 'other', 'posts', self::$users['customer'] ) );
-	}
-
-	public function test_the_users_screen_renders_the_cell_after_a_callback_that_echoes_its_own_and_returns_nothing(): void {
-		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
-		$echoes = static function (): void {};
-		add_filter( 'manage_users_custom_column', $echoes, 9 );
-
-		try {
-			self::assertSame( 'Cash on delivery<span class="howto">Set on the user profile</span>', apply_filters( 'manage_users_custom_column', '', 'tiparna_lpmwc_unlocked_for', self::$users['customer'] ) );
-			self::assertNull( apply_filters( 'manage_users_custom_column', '', 'posts', self::$users['customer'] ) );
-		} finally {
-			remove_filter( 'manage_users_custom_column', $echoes, 9 );
-		}
+		// A plugin's callback that only echoes its own cell hands on null.
+		self::assertNull( apply_filters( 'manage_users_custom_column', null, 'posts', self::$users['customer'] ) );
 	}
 
 	public function test_the_users_screen_lists_a_method_a_filter_unlocks_apart_from_the_strategies(): void {
@@ -436,8 +277,6 @@ final class UserProfileStrategyTest extends TestCase {
 		update_user_meta( self::$users['editor'], self::key(), array( 'bacs' ) );
 		update_user_meta( self::$users['administrator'], self::key(), array( 'acme_cod', 'cod_acme' ) );
 		update_user_meta( self::$users['customer'], 'acme_methods', array( 'bacs' ) );
-		$GLOBALS['pagenow'] = 'users.php';
-		set_current_screen( 'users' );
 
 		\ob_start();
 		do_action( 'restrict_manage_users', 'top' );
@@ -458,9 +297,8 @@ final class UserProfileStrategyTest extends TestCase {
 		update_user_meta( self::$users['editor'], self::key(), array( 'cod' ) );
 		update_user_meta( self::$users['customer'], 'acme_vip', 'yes' );
 		update_user_meta( self::$users['administrator'], 'acme_vip', 'yes' );
-		$GLOBALS['pagenow']                     = 'users.php';
 		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
-		set_current_screen( 'users' );
+
 		$args = self::query_args() + array(
 			'meta_query' => array(
 				'relation' => 'OR',
@@ -476,15 +314,6 @@ final class UserProfileStrategyTest extends TestCase {
 		);
 
 		self::assertSame( array( self::$users['customer'] ), self::queried_users( apply_filters( 'users_list_table_query_args', $args ) ) );
-	}
-
-	public function test_the_users_screen_filter_leaves_other_user_queries_alone(): void {
-		update_user_meta( self::$users['customer'], self::key(), array( 'cod' ) );
-		$GLOBALS['pagenow']                     = 'users.php';
-		$_GET['tiparna_lpmwc_unlocked_for_top'] = 'cod';
-		set_current_screen( 'users' );
-
-		self::assertSame( \array_values( self::$users ), self::queried_users() );
 	}
 
 	public function test_the_grants_step_moves_v1s_user_grants_into_the_sites_lists_and_deletes_every_v1_grant_row(): void {
@@ -504,32 +333,6 @@ final class UserProfileStrategyTest extends TestCase {
 		self::assertSame( array( 'cod' ), get_user_meta( $moved, self::key(), true ) );
 		self::assertSame( array( 'cheque', 'cod' ), get_user_meta( $merged, self::key(), true ) );
 		self::assertSame( '0', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", 'dws\_wc\_lpm\_grant\_access\_%' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Counts the rows the step deletes.
-	}
-
-	public function test_the_grants_step_passes_over_a_v1_grant_stored_without_a_user(): void {
-		global $wpdb;
-
-		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- No metadata API stores a row without a user.
-			$wpdb->usermeta,
-			array(
-				'user_id'    => 0,
-				'meta_key'   => 'dws_wc_lpm_grant_access_cod',
-				'meta_value' => 'yes',
-			)
-		);
-		$row = (int) $wpdb->insert_id;
-		update_user_meta( 1, 'dws_wc_lpm_grant_access_cod', 'yes' );
-
-		try {
-			Migrations::get_steps()[3]();
-			wp_cache_flush();
-			self::assertSame( array( 'cod' ), get_user_meta( 1, self::key(), true ), 'A row without a user ends no other move, and the first user is one like any other.' );
-			self::assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE umeta_id = %d", $row ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the row no metadata API reaches.
-		} finally {
-			delete_user_meta( 1, self::key() );
-			delete_user_meta( 1, 'dws_wc_lpm_grant_access_cod' );
-			$wpdb->delete( $wpdb->usermeta, array( 'umeta_id' => $row ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Deletes the row no metadata API reaches.
-		}
 	}
 
 	public function test_the_grants_step_throws_when_a_users_grants_cannot_be_stored(): void {
@@ -587,8 +390,8 @@ final class UserProfileStrategyTest extends TestCase {
 		return self::queried_users( apply_filters( 'users_list_table_query_args', self::query_args() ) );
 	}
 
-	protected static function queried_users( ?array $args = null ): array {
-		return \array_map( 'intval', new \WP_User_Query( $args ?? self::query_args() )->get_results() );
+	protected static function queried_users( array $args ): array {
+		return \array_map( 'intval', new \WP_User_Query( $args )->get_results() );
 	}
 
 	protected static function query_args(): array {

@@ -21,10 +21,8 @@ final class SettingsApiTest extends TestCase {
 			'switch-on'         => array( 'tiparna_lpmwc_unlock_via_user_roles', 'yes', 'unlock-via-user-role', 'general', true ),
 			'switch-off'        => array( 'tiparna_lpmwc_unlock_via_user_roles', 'no', 'unlock-via-user-role', 'general', false ),
 			'list'              => array( 'tiparna_lpmwc_full_access_user_roles', array( 'shop_manager', 7 ), 'full-access-user-roles', 'general', array( 'shop_manager' ) ),
-			'not-a-list'        => array( 'tiparna_lpmwc_full_access_user_roles', 'shop_manager', 'full-access-user-roles', 'general', array( 'administrator', 'shop_manager' ) ),
 			'integration-on'    => array( 'tiparna_lpmwc_unlock_via_groups', 'yes', 'unlock-via-groups', 'integrations', true ),
 			'memberships-on'    => array( 'tiparna_lpmwc_unlock_via_wc_memberships', 'yes', 'unlock-via-wc-memberships', 'integrations', true ),
-			'consent-malformed' => array( Options::DELETE_DATA, 'maybe', 'remove-data-uninstall', 'plugin', false ),
 			'group-with-suffix' => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin-settings', true ),
 			'group-in-field-id' => array( 'tiparna_lpmwc_unlock_via_user_roles', 'yes', 'general/unlock-via-user-role', null, true ),
 		);

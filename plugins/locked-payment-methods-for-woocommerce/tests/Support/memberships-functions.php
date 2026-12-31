@@ -16,7 +16,7 @@ if ( ! function_exists( 'wc_memberships_get_user_active_memberships' ) ) {
 	 * @param   int|null             $user_id The user's id, or null for the current user.
 	 * @param   array<string, mixed> $args    The query's arguments.
 	 *
-	 * @return  array<int, mixed>
+	 * @return  MembershipsDouble[]
 	 */
 	function wc_memberships_get_user_active_memberships( $user_id = null, $args = array() ) {
 		return MembershipsDouble::$memberships[ (int) $user_id ] ?? array();

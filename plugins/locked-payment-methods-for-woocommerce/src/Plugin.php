@@ -27,7 +27,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\WooCommerceMembershipsStrategy
  * Composes the plugin inside the framework's boot boundary.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class Plugin {
 	// region FIELDS AND CONSTANTS
@@ -180,7 +180,7 @@ final class Plugin {
 	 * Runs the composition inside the framework's boot boundary, whose outcome fires v1's boot actions and, where the plugin does not run, adds the notice that the lock still holds.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @return  void
 	 */
@@ -215,18 +215,16 @@ final class Plugin {
 			},
 			\PHP_INT_MIN
 		);
-		$add_lock_notice = static function (): void {
+
+		$this->boundary->run( $this->compose( ... ) );
+		if ( 'succeeded' !== $this->boundary->status ) {
 			add_action(
 				'all_admin_notices',
 				static function (): void {
 					AdminNotice::print( esc_html__( 'While Locked Payment Methods for WooCommerce is not running, every locked payment method stays hidden from every customer.', 'locked-payment-methods-for-woocommerce' ) );
 				}
 			);
-		};
-		add_action( 'locked_payment_methods_for_woocommerce/boot/blocked', $add_lock_notice );
-		add_action( 'locked_payment_methods_for_woocommerce/boot/failed', $add_lock_notice );
-
-		$this->boundary->run( $this->compose( ... ) );
+		}
 	}
 
 	/**

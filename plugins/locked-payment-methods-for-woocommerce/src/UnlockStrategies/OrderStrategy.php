@@ -21,7 +21,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * Unlocks payment methods for paying an order from its edit screen, on either order storage.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class OrderStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \Tiparna_LPMWC_Grant_Strategy {
 	// region FIELDS AND CONSTANTS
@@ -96,33 +96,20 @@ final class OrderStrategy implements ComponentInterface, ConditionalComponentInt
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 */
 	#[\Override]
 	public function get_object_form( string $form_id, int $object_id ): array {
-		$form  = array(
+		$order   = Grants::get_order( $object_id );
+		$is_paid = true === $order?->is_paid();
+		$desc    = $is_paid
+			? __( 'This order is paid, so its unlocked payment methods no longer change.', 'locked-payment-methods-for-woocommerce' )
+			: __( 'The customer may pay for this order with these methods on its payment page.', 'locked-payment-methods-for-woocommerce' );
+		return array(
 			'title'      => _x( 'Locked Payment Methods', 'settings', 'locked-payment-methods-for-woocommerce' ),
 			'capability' => Capabilities::UNLOCK_VIA_ORDERS,
-			'fields'     => array(),
+			'fields'     => GrantChoices::get_fields( $this->get_granted_ids( $object_id ), $order?->get_customer_id() ?? 0, $desc, $is_paid ),
 		);
-		$order = wc_get_order( $object_id );
-		if ( ! $order instanceof \WC_Order ) {
-			return $form;
-		}
-
-		$field = array(
-			'type'    => 'checkboxes',
-			'id'      => Grants::FIELD,
-			'title'   => __( 'Unlocked payment methods', 'locked-payment-methods-for-woocommerce' ),
-			'desc'    => __( 'The customer may pay for this order with these methods on its payment page.', 'locked-payment-methods-for-woocommerce' ),
-			'options' => GrantChoices::get( $this->get_granted_ids( $object_id ), $order->get_customer_id() ),
-		);
-		if ( $order->is_paid() ) {
-			$field['desc']              = __( 'This order is paid, so its unlocked payment methods no longer change.', 'locked-payment-methods-for-woocommerce' );
-			$field['custom_attributes'] = array( 'disabled' => 'disabled' );
-		}
-
-		return array( 'fields' => array() === $field['options'] ? array() : array( $field ) ) + $form;
 	}
 
 	/**
