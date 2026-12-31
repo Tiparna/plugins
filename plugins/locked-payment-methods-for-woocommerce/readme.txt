@@ -24,7 +24,7 @@ Locked payment methods are removed from the checkout and the order payment page 
 * Unlock every payment method for all customers with given user roles.
 * Unlock payment methods for one unpaid order from its edit screen.
 * Unlock payment methods for every active member of a [WooCommerce Memberships](https://woocommerce.com/products/woocommerce-memberships/) plan.
-* Unlock payment methods for every member of a [Groups](https://wordpress.org/plugins/groups/) group and of its subgroups.
+* Unlock payment methods for every member of a [Groups](https://wordpress.org/plugins/groups/) group and of its subgroups. This needs Groups 3.0 or later.
 
 Developers can lock and unlock payment methods by their own rules through the plugin's filters.
 

@@ -148,16 +148,15 @@ final class GroupsStrategy implements ComponentInterface, ConditionalComponentIn
 	// region METHODS
 
 	/**
-	 * Returns whether Groups is active at the oldest version v1 supported or later.
+	 * Returns whether Groups is active at version 3.0.0 or later, the first with the capability check the group's form asks.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @return  bool
 	 */
 	public static function is_available(): bool {
-		$version = \defined( 'GROUPS_CORE_VERSION' ) ? \constant( 'GROUPS_CORE_VERSION' ) : null;
-		return \is_string( $version ) && \class_exists( \Groups_User::class ) && \version_compare( $version, '2.11.0', '>=' );
+		return \defined( 'GROUPS_CORE_VERSION' ) && \is_string( GROUPS_CORE_VERSION ) && \version_compare( GROUPS_CORE_VERSION, '3.0.0', '>=' );
 	}
 
 	// endregion
