@@ -309,7 +309,7 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( array( 'completed', 'completed', 'completed', 'checkout-draft', 'cancelled', 'refunded' ), \array_map( static fn ( \WC_Order $child ): string => wc_get_order( $child->get_id() )->get_status(), $children ) );
 	}
 
-	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do. A shop can show another total than the one that is due.
+	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do. A shop can number its orders itself, and show another total than the one that is due.
 	public function test_one_note_names_each_descendant_the_plugin_left_alone_and_no_other(): void {
 		$root      = $this->create_order();
 		$unpaid    = $this->create_due_order( 'pending' );
@@ -329,14 +329,17 @@ final class AutocompletionTest extends TestCase {
 			$kept_back->get_id() => false,
 			default => $should,
 		};
-		$total = static fn (): string => '0';
+		$number = static fn ( int|string $number, \WC_Order $order ): int|string => $beneath->get_id() === $order->get_id() ? 'A-7' : $number;
+		$total  = static fn (): string => '0';
 		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide, 10, 2 );
+		add_filter( 'woocommerce_order_number', $number, 10, 2 );
 		add_filter( 'woocommerce_order_get_total', $total );
 
 		try {
 			wc_get_order( $root->get_id() )->update_status( 'completed' );
 		} finally {
 			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide );
+			remove_filter( 'woocommerce_order_number', $number );
 			remove_filter( 'woocommerce_order_get_total', $total );
 		}
 
@@ -347,7 +350,7 @@ final class AutocompletionTest extends TestCase {
 					"\n",
 					array(
 						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it has not been paid.', esc_url( $unpaid->get_edit_order_url() ), $unpaid->get_id() ),
-						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it has not been paid.', esc_url( $beneath->get_edit_order_url() ), $beneath->get_id() ),
+						\sprintf( 'Linked order <a href="%s">#A-7</a> was not completed, because it has not been paid.', esc_url( $beneath->get_edit_order_url() ) ),
 						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it is cancelled.', esc_url( $cancelled->get_edit_order_url() ), $cancelled->get_id() ),
 					)
 				),
@@ -406,7 +409,12 @@ final class AutocompletionTest extends TestCase {
 		return $order;
 	}
 
+	// WooCommerce emails a customer note to the customer, so only the private ones count.
 	protected function get_left_alone_notes( \WC_Order $order ): array {
-		return \array_values( \array_filter( \array_map( static fn ( \stdClass $note ): string => $note->content, wc_get_order_notes( array( 'order_id' => $order->get_id() ) ) ), static fn ( string $content ): bool => \str_contains( $content, 'was not completed' ) ) );
+		$args = array(
+			'order_id' => $order->get_id(),
+			'type'     => 'internal',
+		);
+		return \array_values( \array_filter( \array_map( static fn ( \stdClass $note ): string => $note->content, wc_get_order_notes( $args ) ), static fn ( string $content ): bool => \str_contains( $content, 'was not completed' ) ) );
 	}
 }
