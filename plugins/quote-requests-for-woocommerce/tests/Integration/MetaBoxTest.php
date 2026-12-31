@@ -92,6 +92,18 @@ final class MetaBoxTest extends TestCase {
 		self::assertSame( 'none', self::get_checked( $box ) );
 	}
 
+	public function test_another_plugin_can_lock_the_end_date(): void {
+		$lock = static fn ( array $fields ): array => \array_map( static fn ( array $field ): array => '_date_expiring' === $field['id'] ? array( 'custom_attributes' => array( 'disabled' => 'disabled' ) ) + $field : $field, $fields );
+		add_filter( 'quote_requests_for_woocommerce/object_form/fields', $lock );
+
+		try {
+			$box = $this->render_terms( $this->create_quote() );
+			self::assertCount( 0, $box->querySelectorAll( 'input:not([disabled]):not([type="hidden"])' ) );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/object_form/fields', $lock );
+		}
+	}
+
 	public function test_a_stored_time_of_day_is_named_in_the_sites_language(): void {
 		$quote = $this->create_quote();
 		$quote->set_date_expiring( new \DateTimeImmutable( '2099-01-15 11:00:00 UTC' ) );

@@ -347,6 +347,7 @@ final class QuoteTest extends TestCase {
 		$product->set_stock_quantity( 10 );
 		$product->save();
 		$stock = static fn (): int|float|null => wc_get_product( $product->get_id() )->get_stock_quantity();
+		self::assertTrue( wc_get_product( $product->get_id() )->managing_stock() );
 
 		try {
 			$quote   = $this->create_quote();
@@ -450,6 +451,27 @@ final class QuoteTest extends TestCase {
 
 		self::assertFalse( new \Tiparna_QRWC_Quote()->update_status( 'quote-request' ) );
 		self::assertFalse( $deleted->update_status( 'quote-request' ) );
+	}
+
+	public function test_a_filter_that_takes_statuses_away_neither_reopens_an_accepted_quote_nor_leaves_a_new_one_without(): void {
+		$accepted = $this->create_quote( 'quote-accepted' );
+		add_filter( 'quote_requests_for_woocommerce/quote/statuses', '__return_empty_array' );
+
+		try {
+			self::assertFalse( $accepted->update_status( 'quote-request' ) );
+			self::assertSame( 'quote-request', $this->create_quote()->get_status() );
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/quote/statuses', '__return_empty_array' );
+		}
+	}
+
+	public function test_a_change_asks_the_filter_once(): void {
+		$quote = $this->create_quote( 'auto-draft' );
+		$asked = did_filter( 'quote_requests_for_woocommerce/quote/can_change_status' );
+
+		$quote->set_status( 'quote-waiting', '', true );
+
+		self::assertSame( $asked + 1, did_filter( 'quote_requests_for_woocommerce/quote/can_change_status' ) );
 	}
 
 	public function test_a_filter_opens_and_closes_a_change(): void {

@@ -175,7 +175,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 		);
 		if ( $is_staff ) {
 			/* translators: 1: The quote's number. 2: The order's number. 3: Why they were not linked. */
-			$this->notices->add( new Notice( 'quote-not-linked', esc_html( \sprintf( __( 'Quote #%1$s was not linked to order #%2$s: %3$s', 'quote-requests-for-woocommerce' ), $quote->get_order_number(), $order->get_order_number(), $linked->get_error_message() ) ) ) );
+			$this->notices->add( new Notice( "quote-not-linked-{$quote->get_id()}", esc_html( \sprintf( __( 'Quote #%1$s was not linked to order #%2$s: %3$s', 'quote-requests-for-woocommerce' ), $quote->get_order_number(), $order->get_order_number(), $linked->get_error_message() ) ) ) );
 		}
 	}
 

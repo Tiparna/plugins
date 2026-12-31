@@ -32,6 +32,11 @@
 	display: none;
 }
 
+// Nobody fulfills a quote, and what these open is on the orders' screens alone.
+.wc-order-fulfillment-badges {
+	display: none;
+}
+
 // The list of actions is empty unless another plugin adds one.
 ul.order_actions li#actions:not(:has(option:not([value=""]))) {
 	display: none;

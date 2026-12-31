@@ -182,8 +182,8 @@ final class LinkedOrdersTest extends TestCase {
 			remove_filter( 'linked_orders_for_woocommerce/node/can_create_child', $refuse );
 		}
 
-		self::assertCount( 1, $this->get_messages() );
-		self::assertStringEndsWith( " was not linked to order #{$root->get_id()}: The order cannot have a new linked child.", $this->get_messages()[0] );
+		self::assertCount( 2, $this->get_messages() );
+		self::assertStringEndsWith( " was not linked to order #{$root->get_id()}: The order cannot have a new linked child.", $this->get_messages()[1] );
 	}
 
 	#[DataProvider( 'storages' )]

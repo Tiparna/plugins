@@ -100,20 +100,18 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 
 		$is_accepted = $quote->has_status( OrderType::STATUS_ACCEPTED );
 		$attributes  = $is_accepted ? array( 'disabled' => 'disabled' ) : array();
-		$end_date    = array(
-			'type'              => 'radio',
-			'id'                => OrderType::META_DATES['expiring'],
-			'title'             => __( 'Valid until', 'quote-requests-for-woocommerce' ),
-			'options'           => $choices,
-			'custom_attributes' => $attributes,
-		);
 
 		$form['fields'] = array(
-			$end_date + array(
-				'default'  => $has_default ? 'default' : '',
-				// The plain field, since Forms::render_control() would call the renderer of this one again.
-				'render'   => fn ( array $field, mixed $value, string $name, string $id ): string => $this->render_end_date( $end_date, $value, $name, $id ),
-				'validate' => fn ( mixed $raw ): string|\WP_Error|null => $this->validate_end_date( $raw, $quote ),
+			array(
+				'type'              => 'radio',
+				'id'                => OrderType::META_DATES['expiring'],
+				'title'             => __( 'Valid until', 'quote-requests-for-woocommerce' ),
+				'options'           => $choices,
+				'custom_attributes' => $attributes,
+				'default'           => $has_default ? 'default' : '',
+				// Without its renderer, which Forms::render_control() would call again.
+				'render'            => fn ( array $field, mixed $value, string $name, string $id ): string => $this->render_end_date( \array_diff_key( $field, array( 'render' => null ) ), $value, $name, $id ),
+				'validate'          => fn ( mixed $raw ): string|\WP_Error|null => $this->validate_end_date( $raw, $quote ),
 			),
 			array(
 				'type'              => 'textarea',

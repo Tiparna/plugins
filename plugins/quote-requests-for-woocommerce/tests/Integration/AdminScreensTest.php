@@ -153,11 +153,17 @@ final class AdminScreensTest extends TestCase {
 		$_REQUEST['bulk_action'] = 'removed_personal_data';
 		$_REQUEST['changed']     = '2';
 
+		$GLOBALS['wp_query'] = new \WP_Query();
+
+		$none = static fn (): \stdClass => new \stdClass();
+		add_filter( 'wp_count_posts', $none );
+
 		\ob_start();
 		$list = $this->woocommerce_list();
-		$list->render_blank_state();
+		$hpos ? $list->render_blank_state() : do_action( 'manage_posts_extra_tablenav', 'bottom' );
 		$hpos ? $list->bulk_action_notices() : do_action( 'admin_notices' );
 		$text = self::text( self::parse( (string) \ob_get_clean() )->body );
+		remove_filter( 'wp_count_posts', $none );
 
 		self::assertStringContainsString( 'When you receive or add a quote, it will appear here.', $text );
 		self::assertStringContainsString( 'Removed personal data from 2 quotes.', $text );

@@ -171,27 +171,26 @@ final class OrderType implements ComponentInterface {
 	 * @return  array<string, string>
 	 */
 	public static function get_statuses(): array {
+		$statuses = array(
+			'wc-' . self::STATUS_REQUEST   => _x( 'New request', 'quote status', 'quote-requests-for-woocommerce' ),
+			'wc-' . self::STATUS_WAITING   => _x( 'Waiting on customer', 'quote status', 'quote-requests-for-woocommerce' ),
+			'wc-' . self::STATUS_EXPIRED   => _x( 'Expired', 'quote status', 'quote-requests-for-woocommerce' ),
+			'wc-' . self::STATUS_REJECTED  => _x( 'Rejected by customer', 'quote status', 'quote-requests-for-woocommerce' ),
+			'wc-' . self::STATUS_ACCEPTED  => _x( 'Accepted by customer', 'quote status', 'quote-requests-for-woocommerce' ),
+			'wc-' . self::STATUS_CANCELLED => _x( 'Cancelled', 'quote status', 'quote-requests-for-woocommerce' ),
+		);
+
 		/**
-		 * Filters the statuses a quote can have.
+		 * Filters the statuses a quote can have, to rename them or to add others under names of their own.
 		 *
-		 * The quote's rules bind only the plugin's own statuses, so quote_requests_for_woocommerce/quote/can_change_status sets those of another one.
+		 * The plugin's own statuses stay where a callback leaves them out, since stored quotes have them. The quote's rules bind only those, so quote_requests_for_woocommerce/quote/can_change_status sets the rules for others.
 		 *
 		 * @since   1.0.0
 		 * @version 2.0.0
 		 *
 		 * @param   array<string, string> $statuses The label of each status by the status with its 'wc-' prefix, of 20 characters at most.
 		 */
-		return apply_filters(
-			'quote_requests_for_woocommerce/quote/statuses',
-			array(
-				'wc-' . self::STATUS_REQUEST   => _x( 'New request', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-' . self::STATUS_WAITING   => _x( 'Waiting on customer', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-' . self::STATUS_EXPIRED   => _x( 'Expired', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-' . self::STATUS_REJECTED  => _x( 'Rejected by customer', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-' . self::STATUS_ACCEPTED  => _x( 'Accepted by customer', 'quote status', 'quote-requests-for-woocommerce' ),
-				'wc-' . self::STATUS_CANCELLED => _x( 'Cancelled', 'quote status', 'quote-requests-for-woocommerce' ),
-			)
-		);
+		return apply_filters( 'quote_requests_for_woocommerce/quote/statuses', $statuses ) + $statuses;
 	}
 
 	// endregion

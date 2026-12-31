@@ -46,6 +46,7 @@ test.describe( 'Quotes', () => {
 		await expect(
 			page.getByRole( 'heading', { name: 'Add new quote' } )
 		).toBeVisible();
+		created.push( Number( await page.locator( '#post_ID' ).inputValue() ) );
 
 		const customer = page.locator( '.order_data_column' ).nth( 1 );
 		await customer.locator( 'a.edit_address' ).first().click();
@@ -86,7 +87,6 @@ test.describe( 'Quotes', () => {
 			.click();
 
 		await expect( page.getByText( 'Quote updated.' ) ).toBeVisible();
-		created.push( getId( page ) );
 		await expect( page.locator( '#order_status' ) ).toHaveValue(
 			'wc-quote-waiting'
 		);

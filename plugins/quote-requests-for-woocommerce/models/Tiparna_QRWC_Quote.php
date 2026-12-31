@@ -206,15 +206,17 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function set_status( $new_status, $note = '', $manual_update = false ): array {
-		$from = $this->get_status( 'edit' );
-		$to   = OrderUtil::remove_status_prefix( (string) $new_status );
-		if ( $manual_update && in_array( $from, array( OrderStatus::AUTO_DRAFT, OrderStatus::DRAFT ), true ) && ! $this->can_change_status_to( $to ) ) {
-			$to = OrderType::STATUS_REQUEST; // WooCommerce deletes drafts, and its editor does not say that a status was refused.
-		}
-
+		$from        = $this->get_status( 'edit' );
+		$to          = OrderUtil::remove_status_prefix( (string) $new_status );
 		$is_restored = OrderStatus::TRASH === $from;
 		$is_change   = $this->object_read && $from !== $to;
-		if ( ! $is_change || ( $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || $is_restored || '' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ) ) ) {
+		$is_allowed  = ! $is_change || ( $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || $is_restored || '' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ) );
+		if ( ! $is_allowed && $manual_update && in_array( $from, array( OrderStatus::AUTO_DRAFT, OrderStatus::DRAFT ), true ) ) {
+			$is_allowed = true;
+			$to         = OrderType::STATUS_REQUEST; // WooCommerce deletes drafts, and its editor does not say that a status was refused.
+		}
+
+		if ( $is_allowed ) {
 			parent::set_status( $to, $note, $manual_update );
 			if ( $is_change && ! $is_restored && $this->is_valid_status( $to ) ) {
 				$dates = array(
