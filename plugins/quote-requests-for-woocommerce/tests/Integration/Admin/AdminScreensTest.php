@@ -27,7 +27,7 @@ final class AdminScreensTest extends TestCase {
 
 	#[After]
 	protected function clear_request(): void {
-		unset( $_GET['page'], $_GET['action'], $_GET['id'], $_REQUEST['bulk_action'], $_REQUEST['changed'], $GLOBALS['post_type'] );
+		unset( $_GET['page'], $_GET['action'], $_GET['id'], $_REQUEST['bulk_action'], $_REQUEST['changed'], $_REQUEST['security'], $GLOBALS['post_type'] );
 		$GLOBALS['pagenow'] = 'index.php';
 		wp_dequeue_style( self::STYLE );
 		wp_deregister_style( self::STYLE );
@@ -107,6 +107,8 @@ final class AdminScreensTest extends TestCase {
 			'note-button'    => array( 'Send note to customer →', 'Add note for the customer', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'email-settings' => array( 'Preview or edit %s', '', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'note-sent'      => array( 'Order note added and emailed to the customer.', 'Quote note added.', 'includes/admin/class-wc-admin-assets.php' ),
+			'note-label'     => array( 'Sent to customer', 'For the customer', 'includes/admin/meta-boxes/views/html-order-notes.php' ),
+			'note-deleted'   => array( 'Are you sure you wish to delete this note? This action cannot be undone. Caution: This only removes the note from your records — it does not recall the email already sent to the customer.', 'Are you sure you wish to delete this note? This action cannot be undone, and it does not recall an email that went out with the note.', 'includes/admin/class-wc-admin-assets.php' ),
 		);
 	}
 
@@ -117,6 +119,38 @@ final class AdminScreensTest extends TestCase {
 		$this->open_editor( $this->create_quote() );
 
 		self::assertSame( $expected, apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ) );
+	}
+
+	public static function notes_to_customers(): array {
+		return array(
+			'quote' => array( 'create_quote', 'For the customer' ),
+			'order' => array( 'create_order', 'Sent to customer' ),
+		);
+	}
+
+	// WooCommerce prints a note that was just added in an AJAX request, which has no screen.
+	#[DataProvider( 'notes_to_customers' )]
+	public function test_a_note_to_a_customer_does_not_count_as_sent_on_a_quote( string $create, string $label ): void {
+		$this->open_screen( 'dashboard', '' );
+		$_POST                = array(
+			'post_id'   => (string) $this->$create()->get_id(),
+			'note'      => 'Which colour?',
+			'note_type' => 'customer',
+		);
+		$_REQUEST['security'] = wp_create_nonce( 'add-order-note' );
+		add_filter( 'wp_die_handler', static fn (): \Closure => static fn (): never => throw new \LogicException( 'Done.' ) );
+
+		\ob_start();
+		try {
+			do_action( 'wp_ajax_woocommerce_add_order_note' );
+		} catch ( \LogicException ) {
+			$html = (string) \ob_get_contents();
+		} finally {
+			\ob_end_clean();
+		}
+
+		self::assertStringContainsString( 'Which colour?', $html ?? '' );
+		self::assertStringContainsString( ">$label<", $html ?? '' );
 	}
 
 	#[DataProvider( 'storages' )]

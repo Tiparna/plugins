@@ -94,7 +94,7 @@ WooCommerce's own hooks and `quote_requests_for_woocommerce/quote/status_changed
 | `customer_quote_ready` | the customer | a quote starts to wait for the customer, each time, staff send it again, or the customer asks for its link |
 | `customer_quote_reminder` | the customer | the end date is as near as the email's setting says, once for each end date |
 | `customer_quote_expired` | the customer | a quote with an end date expires |
-| `customer_quote_note` | the customer | staff add a note for the customer to a quote they can open |
+| `customer_quote_note` | the customer | staff add a note for the customer |
 
 - `ready`, `reminder` and `expired` show the offer as it was saved, so they go out at once. The others tell of something that is over, and take the way of WooCommerce's own emails, `woocommerce_email_actions`, which a shop can defer until after the customer's click. The order of an accepted quote exists before its email goes out.
 - `QuoteEmails::send()` catches and logs whatever is thrown while an email is made. WooCommerce notes each email on the quote.

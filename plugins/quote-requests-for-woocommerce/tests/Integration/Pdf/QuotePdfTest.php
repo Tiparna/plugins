@@ -93,6 +93,10 @@ final class QuotePdfTest extends TestCase {
 
 	// PHP cannot catch that it ran out of memory, and the request would end without the email.
 	public function test_a_long_quote_gets_no_pdf_where_other_plugins_left_too_little_memory(): void {
+		if ( '-1' === \ini_get( 'memory_limit' ) ) {
+			self::markTestSkipped( 'PHP has no limit here.' );
+		}
+
 		$quote = $this->create_offer();
 		$quote->set_customer_note( 'First.' . \str_repeat( "\n", 2000 ) . 'Last.' );
 		self::assertNotNull( $this->get_pdf()->make( $quote ) );

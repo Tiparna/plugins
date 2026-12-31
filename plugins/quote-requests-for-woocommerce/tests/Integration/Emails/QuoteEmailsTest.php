@@ -142,7 +142,7 @@ final class QuoteEmailsTest extends TestCase {
 		$quote = $this->create_offer( 0, 'quote-request' );
 		$quote->set_created_via( 'checkout' ); // The customer sees the page of a request they sent themselves.
 		$quote->set_billing_first_name( "O'Brien" );
-		$quote->set_customer_note( "Please don't call <early>." );
+		$quote->set_customer_note( "Please don't call <early> or &#60;9 today." );
 
 		try {
 			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
@@ -156,7 +156,7 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		$received = $messages['tiparna_qrwc_customer_request_received'];
-		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call <early>." ) as $text ) {
+		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call <early> or <9 today." ) as $text ) {
 			self::assertStringContainsString( $text, $received );
 		}
 
@@ -295,6 +295,7 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertSame( array( array( 'tiparna_qrwc_customer_quote_note', self::CUSTOMER ) ), $this->take_emails() );
 		self::assertStringContainsString( 'Blue or grey? It’s up to you. See https://example.com/our--colours', wp_strip_all_tags( $message ) );
 		self::assertStringContainsString( $quote->get_view_order_url(), $message );
+		self::assertStringContainsString( 'View the quote', $message );
 		self::assertSame( 'html' === $format, \str_contains( $message, 'href="https://example.com/our--colours"' ) );
 		self::assertDoesNotMatchRegularExpression( '/Engine|333\.33|Navy Yard|The rest on delivery/', $message );
 

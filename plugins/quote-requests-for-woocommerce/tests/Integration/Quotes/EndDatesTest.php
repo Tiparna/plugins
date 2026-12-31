@@ -47,7 +47,7 @@ final class EndDatesTest extends TestCase {
 	public static function reminder_days(): array {
 		return array(
 			'chosen-by-the-shop' => array( '10', '+9 days', array( self::REMINDER ) ),
-			'left-empty'         => array( '', '+2 days', array( self::REMINDER ) ),
+			'left-empty'         => array( '', '+60 hours', array( self::REMINDER ) ),
 			'left-empty-early'   => array( '', '+4 days', array() ),
 			'none'               => array( '0', '+20 hours', array( self::REMINDER ) ),
 			'over-a-year'        => array( '9999', '+367 days', array() ),
