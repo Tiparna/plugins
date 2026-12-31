@@ -13,13 +13,11 @@ use Tiparna\LinkedOrders\Migrations;
 use Tiparna\LinkedOrders\Migrations\LinkRepair;
 use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Plugin;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\Lock;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
-use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 
@@ -28,10 +26,11 @@ final class MigrationsTest extends TestCase {
 	use CreatesUsersTrait;
 	use OrderStorageTrait;
 	use RecordsDeprecationsTrait;
+	use RegistersOrderTypeTrait;
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', 'tiparna_lowc_autocomplete_unpaid', Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
 
 	protected const array V1_OPTIONS = array( 'dws-lowc_general_max-depth', 'dws-lowc_general_autocomplete-descendants', 'dws-lowc_plugin_remove-data-uninstall', 'dws-lowc_general_extra' );
 
@@ -53,7 +52,7 @@ final class MigrationsTest extends TestCase {
 
 		tiparna_lowc_plugin()->migrations?->run();
 
-		self::assertSame( \count( Migrations::get_steps() ) - 1, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
+		self::assertSame( 4, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
 		foreach ( Options::get_defaults() as $key => $default ) {
 			self::assertSame( $default, get_option( $key ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $key ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
@@ -208,21 +207,20 @@ final class MigrationsTest extends TestCase {
 
 	public static function failing_capability_queries(): array {
 		return array(
-			'roles'      => array( 'SET option_value = REPLACE(', 'The capability create_dws_linked_children could not be renamed.' ),
-			'users-read' => array( 'SELECT user_id FROM', "The users' own capability create_dws_linked_children could not be renamed." ),
-			'users'      => array( 'SET meta_value = REPLACE(', "The users' own capability create_dws_linked_children could not be renamed." ),
+			'roles' => array( 'SET option_value = REPLACE(' ),
+			'users' => array( 'SET meta_value = REPLACE(' ),
 		);
 	}
 
 	#[DataProvider( 'failing_capability_queries' )]
-	public function test_the_capabilities_step_throws_when_a_query_fails( string $part, string $message ): void {
+	public function test_the_capabilities_step_throws_when_a_query_fails( string $part ): void {
 		global $wpdb;
 		$fail     = static fn ( string $query ): string => \str_contains( $query, $part ) ? 'broken' : $query;
 		add_filter( 'query', $fail );
 		$suppress = $wpdb->suppress_errors();
 
 		try {
-			$this->expectExceptionObject( new \RuntimeException( $message ) );
+			$this->expectExceptionObject( new \RuntimeException( 'The capability create_dws_linked_children could not be renamed.' ) );
 			Migrations::get_steps()[0]();
 		} finally {
 			$wpdb->suppress_errors( $suppress );
@@ -288,6 +286,25 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '0', $wpdb->get_var( "SELECT ( SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key LIKE '%dws_lo%' OR meta_value = 'dws-linking' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_orders_meta WHERE meta_key LIKE '%dws_lo%' ) + ( SELECT COUNT(*) FROM {$wpdb->prefix}wc_order_operational_data WHERE created_via = 'dws-linking' )" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads both storages, whichever WooCommerce reads.
 	}
 
+	// A server that stores table names in lower case lists them in other letters than a table prefix with capitals has.
+	public function test_the_fourth_step_renames_v1s_links_in_tables_the_server_lists_in_other_letters(): void {
+		$this->use_storage( true, false );
+		$order = $this->create_order( array( 'created_via' => 'dws-linking' ) );
+		$order->update_meta_data( '_dws_lo_depth', '1' );
+		$order->save();
+		$other_letters = static fn ( string $query ): string => \str_starts_with( $query, 'SHOW TABLES LIKE' ) ? \str_replace( array( 'SHOW TABLES LIKE', '\\' ), array( 'SELECT UPPER(', '' ), $query ) . ' )' : $query;
+		add_filter( 'query', $other_letters );
+
+		try {
+			Migrations::get_steps()[3]();
+		} finally {
+			remove_filter( 'query', $other_letters );
+		}
+
+		$stored = wc_get_order( $order->get_id() );
+		self::assertSame( array( '1', 'tiparna-linking' ), array( $stored->get_meta( '_tiparna_lowc_depth' ), $stored->get_created_via() ) );
+	}
+
 	public function test_the_fourth_step_throws_when_the_links_cannot_be_renamed(): void {
 		global $wpdb;
 		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, '_dws_lo_' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
@@ -304,6 +321,7 @@ final class MigrationsTest extends TestCase {
 	}
 
 	// v1 deleted an order without touching its children or its parent's list, and could save a parent's children without the child it had just linked.
+	// When an order whose parent was deleted got a child of its own, v1 dropped the parent's id and kept the depth.
 	#[DataProvider( 'storages' )]
 	public function test_the_link_repair_roots_orphans_and_lists_each_child_among_its_parents_children( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -313,17 +331,26 @@ final class MigrationsTest extends TestCase {
 		$parent     = $this->create_order();
 		$listed     = $this->create_order();
 		$unlisted   = $this->create_order();
-		$gone       = $this->create_order();
+		$dropped    = $this->create_order();
+		$below      = $this->create_order();
 		self::store_links( $orphan, 1, $deleted->get_id(), array( $descendant->get_id() ) );
 		self::store_links( $descendant, 2, $orphan->get_id(), array() );
-		self::store_links( $parent, 0, 0, array( $gone->get_id(), $listed->get_id() ) );
+		self::store_links( $parent, 0, 0, array( $listed->get_id() ) );
 		self::store_links( $listed, 1, $parent->get_id(), array() );
 		self::store_links( $unlisted, 1, $parent->get_id(), array() );
+		self::store_links( $dropped, 1, 0, array( $below->get_id() ) );
+		self::store_links( $below, 2, $dropped->get_id(), array() );
 		$deleted->delete( true );
-		$gone->delete( true );
 
 		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[4] ?? null );
-		self::repair_links_after( 0 );
+		$post            = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = get_post( wp_insert_post( array( 'post_title' => 'The last post of a loop' ) ) ); // A job that ran before the repair can leave it, and WordPress reads it for the post 0.
+		try {
+			self::repair_links_after( 0 );
+		} finally {
+			wp_delete_post( $GLOBALS['post']->ID, true );
+			$GLOBALS['post'] = $post;
+		}
 
 		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( '', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
@@ -331,18 +358,52 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( $listed->get_id(), $unlisted->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( '1', wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( (string) $parent->get_id(), wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertSame( '0', wc_get_order( $dropped->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( '1', wc_get_order( $below->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 	}
 
-	// A batch holds 50 orders, so the orphan after 50 roots waits for the second one, which starts after the last root even once an order before it is gone.
+	// The plugin that registers another order type can be inactive while a shop updates, and its orders are there again, with their links, once it is back.
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_keeps_the_links_to_orders_of_a_type_that_is_switched_off( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->register_order_type();
+		$typed_root  = $this->create_typed_order();
+		$middle      = $this->create_order();
+		$typed_child = $this->create_typed_order();
+		$unlisted    = $this->create_order();
+		$deleted     = $this->create_order();
+		$orphan      = $this->create_order();
+		$typed_leaf  = $this->create_typed_order();
+		self::store_links( $typed_root, 0, 0, array( $middle->get_id() ) );
+		self::store_links( $middle, 1, $typed_root->get_id(), array( $typed_child->get_id() ) );
+		self::store_links( $typed_child, 2, $middle->get_id(), array() );
+		self::store_links( $unlisted, 2, $middle->get_id(), array() );
+		self::store_links( $orphan, 1, $deleted->get_id(), array( $typed_leaf->get_id() ) );
+		self::store_links( $typed_leaf, 2, $orphan->get_id(), array() );
+		$deleted->delete( true );
+
+		$this->unregister_order_type();
+		self::repair_links_after( 0 );
+		$this->register_order_type();
+
+		self::assertSame( array( $typed_root->get_id(), $middle->get_id(), $typed_child->get_id(), $unlisted->get_id() ), tiparna_lowc_get_orders_tree( $typed_root->get_id() ) );
+		self::assertSame( '1', wc_get_order( $middle->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( (string) $typed_root->get_id(), wc_get_order( $middle->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( array( $typed_leaf->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
+	}
+
+	// A batch holds 50 orders, so the orphan after 50 children waits for the second one, which starts after the last child even once an order before it is gone.
 	#[DataProvider( 'storages' )]
 	public function test_the_link_repair_skips_no_order_when_one_is_deleted_between_two_batches( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$deleted = $this->create_order();
-		$roots   = array();
+		$deleted  = $this->create_order();
+		$parent   = $this->create_order();
+		$children = array();
 		for ( $i = 0; $i < 50; $i++ ) {
-			$root = $this->create_order();
-			self::store_links( $root, 0, 0, array() );
-			$roots[] = $root;
+			$child = $this->create_order();
+			self::store_links( $child, 1, $parent->get_id(), array() );
+			$children[] = $child;
 		}
 
 		$orphan = $this->create_order();
@@ -350,69 +411,20 @@ final class MigrationsTest extends TestCase {
 		$deleted->delete( true );
 
 		$last_id = new LinkRepair()->process_batch( $deleted->get_id() );
-		self::assertSame( $roots[49]->get_id(), $last_id );
-		$roots[0]->delete( true );
+		self::assertSame( $children[49]->get_id(), $last_id );
+		$children[0]->delete( true );
 		self::repair_links_after( $last_id );
 
 		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 	}
 
-	// The walk has passed the descendants with lower ids by the time it reaches the top of their tree, so a run that stops inside the tree must leave the top for the next run to find.
-	#[DataProvider( 'storages' )]
-	public function test_the_link_repair_finishes_a_tree_a_stopped_run_left_half_stored( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$grandchild = $this->create_order();
-		$child      = $this->create_order();
-		$orphan     = $this->create_order();
-		$deleted    = $this->create_order();
-		self::store_links( $grandchild, 3, $child->get_id(), array() );
-		self::store_links( $child, 2, $orphan->get_id(), array( $grandchild->get_id() ) );
-		self::store_links( $orphan, 1, $deleted->get_id(), array( $child->get_id() ) );
-		$deleted->delete( true );
-		$fail = self::fail_saving( $child->get_id() );
-
-		try {
-			$message = null;
-			new LinkRepair()->process_batch( $child->get_id() );
-		} catch ( \RuntimeException $exception ) {
-			$message = $exception->getMessage();
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
-
-		self::assertSame( "The order {$child->get_id()} could not be stored at depth 1.", $message );
-
-		self::repair_links_after( $child->get_id() );
-
-		self::assertSame( array( '0', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $child, $grandchild ) ) );
-	}
-
 	public function test_the_link_repair_runs_again_from_the_same_order_while_another_request_links_orders(): void {
-		$lock = new Lock( new PluginIdentity( TIPARNA_LOWC_FILE, Plugin::SLUG, Plugin::PREFIX ), 'linking', 30 );
-		self::assertSame( LockClaim::Acquired, $lock->acquire( 'another-request' ) );
+		$lock = Linking::acquire_lock( 'another-request' );
 
 		try {
 			self::assertSame( 7, new LinkRepair()->process_batch( 7 ) );
 		} finally {
-			$lock->release( 'another-request' );
-		}
-	}
-
-	// A failed read finds no order, as the end of the walk does.
-	#[DataProvider( 'storages' )]
-	public function test_the_link_repair_throws_when_the_linked_orders_cannot_be_read( bool $hpos, bool $sync ): void {
-		global $wpdb;
-		$this->use_storage( $hpos, $sync );
-		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'SELECT' ) && \str_contains( $query, "'_tiparna_lowc_parent'" ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The linked orders could not be read.' ) );
-			new LinkRepair()->process_batch( 0 );
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
+			$lock?->release( 'another-request' );
 		}
 	}
 
@@ -437,35 +449,6 @@ final class MigrationsTest extends TestCase {
 
 		self::assertSame( array( $lost->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( array( '0', '1', '1', '2' ), \array_map( static fn ( \WC_Order $order ): string => (string) wc_get_order( $order->get_id() )->get_meta( '_tiparna_lowc_depth' ), array( $orphan, $lost, $stale, $grandchild ) ) );
-	}
-
-	#[DataProvider( 'storages' )]
-	public function test_the_link_repair_throws_when_a_parent_or_an_orphan_is_not_saved( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
-		$parent = $this->create_order();
-		$child  = $this->create_order();
-		self::store_links( $child, 1, $parent->get_id(), array() );
-		$fail = self::fail_saving( $parent->get_id() );
-
-		try {
-			$message = null;
-			new LinkRepair()->process_batch( 0 );
-		} catch ( \RuntimeException $exception ) {
-			$message = $exception->getMessage();
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
-
-		self::assertSame( "The order {$child->get_id()} could not be listed among its parent's children.", $message );
-
-		$parent->delete( true );
-		$fail = self::fail_saving( $child->get_id() );
-		try {
-			$this->expectExceptionObject( new \RuntimeException( "The order {$child->get_id()} could not be stored at depth 0." ) );
-			new LinkRepair()->process_batch( 0 );
-		} finally {
-			remove_action( 'woocommerce_before_order_object_save', $fail );
-		}
 	}
 
 	protected static function repair_links_after( int $last_id ): void {

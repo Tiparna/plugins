@@ -1,0 +1,4 @@
+Significance: minor
+Type: added
+
+The setting Autocomplete unpaid orders, off by default, lets autocompletion complete the linked orders that are pending payment, failed or on hold with a total above 0 as well.

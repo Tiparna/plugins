@@ -41,7 +41,8 @@ This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower
 If the minimum required version of WooCommerce is present, you will find a section present in the `Advanced` tab of the WooCommerce `Settings` page. This section is called `Linked Orders`, and the plugin's `Settings` link on the `Plugins` page opens it. There you will be able to:
 
 1. Choose the maximum depth level you want to allow.
-1. Choose whether to autocomplete descendant orders upon completion of a parent order.
+1. Choose whether to autocomplete descendant orders upon completion of a parent order, except drafts and orders that are trashed, cancelled, refunded or not paid, which a note on the parent order names.
+1. Choose whether to autocomplete the descendant orders that have not been paid too.
 1. Choose whether to remove the plugin's data, the links between orders included, when it is uninstalled.
 
 == Frequently Asked Questions ==
@@ -67,6 +68,9 @@ You can open a community support ticket here at [wordpress.org](https://wordpres
 
 == Upgrade Notice ==
 
+= 2.1.0 =
+Autocompletion no longer completes linked orders that are drafts or have not been paid. To keep completing the unpaid ones, turn on Autocomplete unpaid orders under WooCommerce → Settings → Advanced → Linked Orders.
+
 = 2.0.0 =
 Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the order meta (_tiparna_lowc_), the created_via source and the capabilities: update code that names them. Old functions and most hooks work, deprecated; settings hooks, accessors and CSS classes go.
 
@@ -80,7 +84,7 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the
 
 ### 2.0.0 - 2026-12-30
 #### Added
-- An order type can word its add-child button and row action through the linked_orders_for_woocommerce_add_new_child label, such as "Add new child quote", and the orders list and notices name an order's type only where it starts a sentence.
+- An order type can word its add-child button and row action through the linked_orders_for_woocommerce_add_new_child label, such as "Add new child subscription", and the orders list and notices name an order's type only where it starts a sentence.
 - The linked_orders_for_woocommerce/link/created and linked_orders_for_woocommerce/link/removed actions fire with the parent's and the child's ids once a link is stored or removed, a link removed because its parent is deleted for good included.
 - The orders list shows which tree or billing email it is filtered by, with a link that removes the filter, and the Linked Orders box links to the order's tree in the orders list.
 - Tiparna_LOWC_Order_Node::get_create_child_url() returns the URL that creates a linked child of the order.

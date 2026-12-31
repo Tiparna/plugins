@@ -3,7 +3,7 @@
  * Tells which order types can be linked and which statuses allow a new child.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @package Tiparna\LinkedOrders
  */
@@ -59,7 +59,7 @@ function tiparna_lowc_is_supported_order( mixed $order ): ?bool {
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @param   string        $order_type Optional. The order type, which the order's type replaces when an order is given. Default is 'shop_order'.
  * @param   WC_Order|null $order      Optional. The order the child would be created from. Default is null.
@@ -67,9 +67,6 @@ function tiparna_lowc_is_supported_order( mixed $order ): ?bool {
  * @return  string[]
  */
 function tiparna_lowc_get_valid_statuses_for_new_child( string $order_type = 'shop_order', ?WC_Order $order = null ): array {
-	$statuses   = OrderTypes::get_statuses();
-	$order_type = is_null( $order ) ? $order_type : $order->get_type();
-
 	/**
 	 * Filters the statuses an order must have for a child to be created from it.
 	 *
@@ -80,5 +77,5 @@ function tiparna_lowc_get_valid_statuses_for_new_child( string $order_type = 'sh
 	 * @param   string        $order_type The order type.
 	 * @param   WC_Order|null $order      The order the child would be created from.
 	 */
-	return apply_filters( 'linked_orders_for_woocommerce/post_type/valid_statuses_for_new_child', $statuses, $order_type, $order );
+	return apply_filters( 'linked_orders_for_woocommerce/post_type/valid_statuses_for_new_child', OrderTypes::get_statuses(), $order?->get_type() ?? $order_type, $order );
 }

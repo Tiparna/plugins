@@ -10,7 +10,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Shows an order's parent and children beside its editor, with a button that creates a child, on either order storage.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class MetaBox implements ComponentInterface {
 	// region INHERITED METHODS
@@ -34,7 +34,7 @@ final class MetaBox implements ComponentInterface {
 	 * Adds the box beside the editor of an order of a supported type, for a user who may see it.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   string $screen_id     The editor's screen id, which is the post type where orders are stored as posts.
 	 * @param   mixed  $post_or_order The edited post or order.
@@ -42,12 +42,7 @@ final class MetaBox implements ComponentInterface {
 	 * @return  void
 	 */
 	public function add_meta_box( string $screen_id, mixed $post_or_order ): void {
-		if ( ! current_user_can( Capabilities::SEE_ORDER_LINKS ) || ! current_user_can( Capabilities::SEE_METABOX ) ) {
-			return;
-		}
-
-		$node = tiparna_lowc_get_order_node( $post_or_order );
-		if ( \is_null( $node ) ) {
+		if ( ! current_user_can( Capabilities::SEE_ORDER_LINKS ) || ! current_user_can( Capabilities::SEE_METABOX ) || \is_null( tiparna_lowc_get_order_node( $post_or_order ) ) ) {
 			return;
 		}
 

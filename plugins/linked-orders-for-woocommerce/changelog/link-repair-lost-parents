@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+An update from 1.x makes an order whose parent was deleted a root also where 1.x had dropped the parent's id since, as it did when the order got a child of its own.

@@ -1,0 +1,4 @@
+Significance: patch
+Type: removed
+
+Tiparna\LinkedOrders\OrderDeletion::reroot_post_children(), which before_delete_post ran; that hook runs reroot_children(), as woocommerce_before_delete_order does.

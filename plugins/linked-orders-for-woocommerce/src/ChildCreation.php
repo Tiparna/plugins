@@ -13,7 +13,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Creates a linked child of an order from an admin-post action, which the meta box, the orders list and other plugins link to.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class ChildCreation implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -124,34 +124,22 @@ final class ChildCreation implements ComponentInterface {
 	/**
 	 * Creates a linked child of the requested order and opens it.
 	 *
-	 * Otherwise the request returns to the referring screen, or else the parent, with a notice that says why. An order the user may not edit answers like one that does not exist, so the answer tells nothing about it.
+	 * Otherwise the request returns to the referring screen, or else the parent, with a notice that says why.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  never
 	 */
 	public function create_linked_child(): never {
-		$parent_id = \filter_var(
-			wp_unslash( $_GET['parent_id'] ?? '' ),
-			\FILTER_VALIDATE_INT,
-			array(
-				'options' => array( 'min_range' => 1 ),
-				'flags'   => \FILTER_NULL_ON_FAILURE,
-			)
-		) ?? 0;
+		$parent_id = \filter_var( wp_unslash( $_GET['parent_id'] ?? '' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
 		check_admin_referer( self::NONCE . $parent_id );
 
-		$node       = tiparna_lowc_get_order_node( $parent_id );
-		$can_create = $node?->can_create_child() ?? false;
-		$edit       = $node?->get_post_type()->cap->edit_post;
-		if ( \is_null( $node ) || ( ! $can_create && ! ( \is_string( $edit ) && current_user_can( $edit, $parent_id ) ) && ! current_user_can( 'manage_woocommerce' ) ) ) {
+		$node     = tiparna_lowc_get_order_node( $parent_id );
+		$location = wp_get_referer() ?: $node?->get_order()->get_edit_order_url() ?: admin_url( 'index.php' );
+		if ( \is_null( $node ) ) {
 			$this->notices->add( new Notice( 'linked-child-missing-parent', esc_html( \sprintf( /* translators: %d: The parent order's id. */ __( 'There is no order %d to create a linked child for.', 'linked-orders-for-woocommerce' ), $parent_id ) ) ) );
-			wp_safe_redirect( wp_get_referer() ?: admin_url( 'index.php' ) );
-			exit;
-		}
-
-		if ( ! $can_create ) {
+		} elseif ( ! $node->can_create_child() ) {
 			$this->notices->add( new Notice( 'linked-child-not-allowed', esc_html( self::get_refusal( $node ) ) ) );
 		} else {
 			$child = tiparna_lowc_create_linked_child( $parent_id );
@@ -165,15 +153,11 @@ final class ChildCreation implements ComponentInterface {
 				);
 				$this->notices->add( new Notice( 'linked-child-failed', esc_html( \sprintf( /* translators: 1: The order type's singular name. 2: The parent order's number. 3: Why the child could not be created. */ __( '%1$s #%2$s could not get a linked child: %3$s', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $node->get_post_type() ), $node->get_order()->get_order_number(), $child->get_error_message() ) ) ) );
 			} else {
-				$order = wc_get_order( $child );
-				if ( $order instanceof \WC_Order ) {
-					wp_safe_redirect( $order->get_edit_order_url() );
-					exit;
-				}
+				$location = OrderTypes::get_order( $child )?->get_edit_order_url() ?: $location;
 			}
 		}
 
-		wp_safe_redirect( wp_get_referer() ?: $node->get_order()->get_edit_order_url() );
+		wp_safe_redirect( $location );
 		exit;
 	}
 

@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Deleting an order for good makes its children roots, which can have children of their own, also while linking is switched off for the type of the order or of a child.

@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;

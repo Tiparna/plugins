@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+Tiparna\LinkedOrders\ListTable::filter_posts_query() runs on pre_get_posts and takes the query, where it ran on request and took its variables.

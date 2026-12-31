@@ -11,7 +11,6 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\LinkedOrders\Capabilities;
 use Tiparna\LinkedOrders\ChildCreation;
 use Tiparna\LinkedOrders\ListTable;
-use Tiparna\LinkedOrders\Options;
 use Tiparna\LinkedOrders\Plugin;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\LoadsAdminScreensTrait;
@@ -138,6 +137,9 @@ final class ListTableTest extends TestCase {
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_guest_customer_user"]' ) );
 		self::assertNotNull( $filters->querySelector( 'input[type="hidden"][name="_tiparna_linked_order_id"]' ) );
 
+		$_GET['_tiparna_lowc_depth'] = '0';
+		self::assertSame( '0', $this->parse_filters()->querySelector( 'select[name="_tiparna_lowc_depth"] option[selected]' )?->getAttribute( 'value' ) );
+
 		update_option( 'tiparna_lowc_max_depth', '5' );
 		self::assertSame( array( '', '0', '1', '2', '3', '4', '5' ), \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $this->parse_filters()->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) ) ) );
 	}
@@ -160,9 +162,7 @@ final class ListTableTest extends TestCase {
 				remove_filter( 'wc_order_statuses', $accepted );
 				self::assertSame( $status, wc_get_order( $deep->get_id() ) ? wc_get_order( $deep->get_id() )->get_status() : null );
 
-				$filters = \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . $this->render_filters() . '</body></html>', \LIBXML_NOERROR );
-
-				self::assertSame( '5', \array_reverse( \array_map( static fn ( \Dom\Element $option ): string => $option->getAttribute( 'value' ) ?? '', \iterator_to_array( $filters->querySelectorAll( 'select[name="_tiparna_lowc_depth"] option' ) ) ) )[0], $status );
+				self::assertNotNull( $this->parse_filters()->querySelector( 'select[name="_tiparna_lowc_depth"] option[value="5"]' ), $status );
 			}
 		} finally {
 			remove_filter( 'wc_order_statuses', $accepted );
@@ -195,9 +195,8 @@ final class ListTableTest extends TestCase {
 	}
 
 	// WooCommerce counts the order tables' list from its cache only when the query holds no argument beyond its own.
-	#[DataProvider( 'storages' )]
-	public function test_an_unfiltered_list_keeps_its_query_as_it_came( bool $hpos, bool $sync ): void {
-		$this->use_storage( $hpos, $sync );
+	public function test_an_unfiltered_list_keeps_its_query_as_it_came(): void {
+		$this->use_storage( true, false );
 		$this->open_list();
 
 		$args = array(
@@ -206,9 +205,8 @@ final class ListTableTest extends TestCase {
 			'limit'  => 20,
 			'page'   => 1,
 		);
-		$hook = $hpos ? 'woocommerce_order_list_table_prepare_items_query_args' : 'request';
 
-		self::assertSame( $args, apply_filters( $hook, $args ) );
+		self::assertSame( $args, apply_filters( 'woocommerce_order_list_table_prepare_items_query_args', $args ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -275,7 +273,28 @@ final class ListTableTest extends TestCase {
 	}
 
 	#[DataProvider( 'storages' )]
-	public function test_the_tree_filter_narrows_the_orders_a_search_found_rather_than_replacing_them( bool $hpos, bool $sync ): void {
+	public function test_a_search_of_a_tree_finds_only_orders_of_the_tree( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$root   = $this->create_order();
+		$child  = $this->create_order();
+		$sister = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		foreach ( array( $child, $sister ) as $order ) {
+			$order = wc_get_order( $order->get_id() );
+			$order->set_billing_email( 'searched-' . $root->get_id() . '@example.com' );
+			$order->save();
+		}
+
+		$this->open_list();
+		self::assertSame( array( $child->get_id(), $sister->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
+		$_GET['_tiparna_linked_order_id'] = (string) $root->get_id();
+		self::assertSame( array( $child->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
+		wp_set_current_user( $this->create_user( 'tiparna-lowc-list-table-editor', 'editor' ) ); // A narrowed list would tell the user which orders are linked.
+		self::assertSame( array( $child->get_id(), $sister->get_id() ), $this->search( 'searched-' . $root->get_id() . '@example.com' ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_the_tree_filter_narrows_the_orders_another_extension_found_rather_than_replacing_them( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$root  = $this->create_order();
 		$child = $this->create_order();
@@ -314,36 +333,19 @@ final class ListTableTest extends TestCase {
 		self::assertSame( array( 'create_empty_linked_child' ), \array_keys( apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $root->get_id() ) ) ) );
 	}
 
-	// A list page builds every row, so a row reads only its own order's stored links, and offers its tree even where a related order was deleted.
 	#[DataProvider( 'storages' )]
-	public function test_a_row_offers_its_tree_from_its_stored_links_alone( bool $hpos, bool $sync ): void {
+	public function test_a_row_offers_its_tree_to_a_child_and_to_a_parent_whose_only_child_was_deleted( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$parent  = $this->create_order();
-		$orphan  = $this->create_order();
-		$builds  = 0;
-		$counted = static function ( array $types ) use ( &$builds ): array {
-			++$builds;
-			return $types;
-		};
-		foreach ( array( array( $parent, 0, array( \PHP_INT_MAX ) ), array( $orphan, 1, array() ) ) as list( $order, $depth, $children ) ) {
-			$order->update_meta_data( '_tiparna_lowc_depth', (string) $depth );
-			$order->update_meta_data( '_tiparna_lowc_parent', 0 === $depth ? '' : (string) \PHP_INT_MAX );
-			$order->update_meta_data( '_tiparna_lowc_children', $children );
-			$order->save();
-		}
-
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		self::assertTrue( tiparna_lowc_link_orders( $parent->get_id(), $child->get_id() ) );
 		$this->open_list();
-		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $counted );
 
-		try {
-			foreach ( array( $parent, $orphan ) as $order ) {
-				$builds = 0;
-				self::assertArrayHasKey( 'view_all_linked_orders', apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $order->get_id() ) ) );
-				self::assertSame( 1, $builds );
-			}
-		} finally {
-			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $counted );
-		}
+		self::assertArrayHasKey( 'view_all_linked_orders', apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $child->get_id() ) ) );
+
+		wc_get_order( $child->get_id() )->delete( true );
+
+		self::assertArrayHasKey( 'view_all_linked_orders', apply_filters( 'woocommerce_admin_order_actions', array(), wc_get_order( $parent->get_id() ) ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -455,9 +457,32 @@ final class ListTableTest extends TestCase {
 		return \trim( (string) \ob_get_clean() );
 	}
 
-	// The found ids stand in for the orders a search narrowed the list to, under the key each storage's search sets.
-	protected function query( ?array $found = null, array $meta_query = array() ): array {
-		$others = array() === $meta_query ? array() : array( 'meta_query' => $meta_query );
+	// WooCommerce's orders list sets the term on the order tables' query, while its posts list, which it builds only in admin requests, replaces the query's ids with those of the orders it found.
+	protected function search( string $term ): array {
+		if ( OrderUtil::custom_orders_table_usage_is_enabled() ) {
+			return $this->query( null, array(), array( 's' => $term ) );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once WC_ABSPATH . 'includes/admin/list-tables/class-wc-admin-list-table-orders.php';
+		$hooks = \array_map( static fn ( \WP_Hook $hook ): \WP_Hook => clone $hook, $GLOBALS['wp_filter'] );
+		$page  = $GLOBALS['pagenow'] ?? null;
+		new \WC_Admin_List_Table_Orders();
+		$GLOBALS['pagenow'] = 'edit.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored after the query.
+		$_GET['s']          = $term;
+
+		try {
+			return $this->query( null, array(), array( 's' => $term ) );
+		} finally {
+			$GLOBALS['wp_filter'] = $hooks; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The hooks from before the list.
+			$GLOBALS['pagenow']   = $page; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The value it had.
+			unset( $_GET['s'] );
+		}
+	}
+
+	// The found ids stand in for the orders another extension narrowed the list to, under the key each storage's query reads.
+	protected function query( ?array $found = null, array $meta_query = array(), array $others = array() ): array {
+		$others += array() === $meta_query ? array() : array( 'meta_query' => $meta_query );
 		if ( OrderUtil::custom_orders_table_usage_is_enabled() ) {
 			$args = apply_filters(
 				'woocommerce_order_list_table_prepare_items_query_args',
@@ -484,6 +509,14 @@ final class ListTableTest extends TestCase {
 				'order'          => 'ASC',
 			)
 		);
-		return \array_map( 'intval', new \WP_Query( $vars )->posts );
+
+		// WordPress runs the posts list as its request's main query.
+		$main                    = $GLOBALS['wp_the_query'];
+		$GLOBALS['wp_the_query'] = new \WP_Query(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored after the query.
+		try {
+			return \array_map( 'intval', $GLOBALS['wp_the_query']->query( $vars ) );
+		} finally {
+			$GLOBALS['wp_the_query'] = $main; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The query it was.
+		}
 	}
 }
