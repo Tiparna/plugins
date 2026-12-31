@@ -42,7 +42,7 @@ final class SequentialOrderNumbersProTest extends TestCase {
 		self::assertStringNotContainsString( 'Engine', self::text( $this->look_up( 'RE-0815', 'mallory@example.com' )->body ) );
 	}
 
-	// Before its version 1.21.7 the plugin gave no number to an order that other code makes.
+	// Before 1.21.7, the plugin does not number an order that other code creates.
 	#[RunInSeparateProcess]
 	public function test_the_order_of_a_quote_has_its_number_before_other_code_hears_of_it(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/sequential-order-numbers-pro.php';
@@ -61,6 +61,18 @@ final class SequentialOrderNumbersProTest extends TestCase {
 		self::assertInstanceOf( \WC_Order::class, $order );
 		self::assertSame( array( $order->get_id() ), \array_map( static fn ( \WC_Order $order ): int => $order->get_id(), wc_seq_order_number_pro()->numbered ) );
 		self::assertSame( array( "SOS-{$order->get_id()}" ), $seen );
+	}
+
+	// From 1.21.7 on, the plugin numbers the order itself.
+	#[RunInSeparateProcess]
+	public function test_the_order_of_a_quote_is_left_to_versions_that_number_it(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/sequential-order-numbers-pro.php';
+		wc_seq_order_number_pro()->version = '1.21.7';
+		self::assertTrue( SequentialOrderNumbersPro::should_load() );
+		new SequentialOrderNumbersPro()->register_hooks();
+
+		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $this->create_offer()->get_id() ) );
+		self::assertSame( array(), wc_seq_order_number_pro()->numbered );
 	}
 
 	// The plugin numbers the new order itself once it is stored, unless it has a number.

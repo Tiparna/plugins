@@ -10,9 +10,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInte
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Lets a customer look up a quote by the number that WooCommerce Sequential Order Numbers Pro gave it, and has that plugin number the order of an accepted quote.
- *
- * That plugin finds only orders by their number, no quotes, and its versions before 1.21.7 do not number an order when code creates it.
+ * Lets a customer look up a quote by the number that WooCommerce Sequential Order Numbers Pro gave it, since that plugin finds only orders, and has its versions before 1.21.7 number the order of an accepted quote. Later versions number every new order themselves.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -40,7 +38,9 @@ final class SequentialOrderNumbersPro implements ComponentInterface, Conditional
 	#[\Override]
 	public function register_hooks(): void {
 		add_filter( 'quote_requests_for_woocommerce/quote_lookup/quote_id', array( $this, 'find_quote_id' ), 10, 2 );
-		add_action( 'woocommerce_new_order', array( $this, 'set_order_number' ) );
+		if ( \version_compare( wc_seq_order_number_pro()->get_version(), '1.21.7', '<' ) ) {
+			add_action( 'woocommerce_new_order', array( $this, 'set_order_number' ) );
+		}
 	}
 
 	// endregion

@@ -21,7 +21,7 @@ final class TemplatesTest extends TestCase {
 
 	#[Before]
 	protected function use_a_theme_of_its_own(): void {
-		$this->theme = get_temp_dir() . wp_unique_id( 'tiparna-qrwc-theme-' );
+		$this->theme = get_temp_dir() . 'tiparna-qrwc-theme-' . wp_generate_uuid4(); // Tests also run in parallel processes.
 		add_filter( 'stylesheet_directory', array( $this, 'get_theme' ) );
 		$this->forget_templates();
 	}
