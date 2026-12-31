@@ -13,7 +13,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsSe
  * Adds the plugin's section to WooCommerce's Advanced tab, and links to it and to the support forum from the plugin's row.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @phpstan-import-type Field from Forms
  */
@@ -62,7 +62,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 */
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
@@ -88,7 +88,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 							'type'  => 'checkbox',
 							'id'    => 'tiparna_lowc_autocomplete_descendants',
 							'title' => __( 'Autocomplete descendant orders', 'linked-orders-for-woocommerce' ),
-							'desc'  => __( 'Set every descendant of an order to completed when the order is completed, except trashed, cancelled and refunded ones', 'linked-orders-for-woocommerce' ),
+							'desc'  => __( 'Set every descendant of an order to completed when the order is completed, except drafts and orders that are trashed, cancelled, refunded or not paid', 'linked-orders-for-woocommerce' ),
 						)
 					),
 				)

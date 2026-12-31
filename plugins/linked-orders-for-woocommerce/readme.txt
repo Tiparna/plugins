@@ -41,7 +41,7 @@ This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower
 If the minimum required version of WooCommerce is present, you will find a section present in the `Advanced` tab of the WooCommerce `Settings` page. This section is called `Linked Orders`, and the plugin's `Settings` link on the `Plugins` page opens it. There you will be able to:
 
 1. Choose the maximum depth level you want to allow.
-1. Choose whether to autocomplete descendant orders upon completion of a parent order.
+1. Choose whether to autocomplete descendant orders upon completion of a parent order, except drafts and orders that are trashed, cancelled, refunded or not paid, which a note on the parent order names.
 1. Choose whether to remove the plugin's data, the links between orders included, when it is uninstalled.
 
 == Frequently Asked Questions ==

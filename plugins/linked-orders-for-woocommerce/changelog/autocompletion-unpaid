@@ -1,0 +1,4 @@
+Significance: minor
+Type: changed
+
+Autocompletion leaves drafts and orders that have not been paid as they are, which are those pending payment, failed or on hold with a total above 0, where it had completed them and emailed their customers; linked_orders_for_woocommerce/autocompletion/should_autocomplete still decides last.
