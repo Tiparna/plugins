@@ -19,7 +19,7 @@ final class SettingsTest extends TestCase {
 
 	protected const string SECTION = 'tiparna-linked-orders';
 
-	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', 'tiparna_lowc_autocomplete_unpaid', Options::DELETE_DATA );
 
 	protected static \WC_Settings_Page $advanced;
 
@@ -44,7 +44,7 @@ final class SettingsTest extends TestCase {
 
 	public static function setting_groups(): array {
 		return array(
-			'general' => array( 'general', array( 'max-depth', 'autocomplete-descendants' ) ),
+			'general' => array( 'general', array( 'max-depth', 'autocomplete-descendants', 'tiparna_lowc_autocomplete_unpaid' ) ),
 			'plugin'  => array( 'plugin', array( 'remove-data-uninstall' ) ),
 		);
 	}
@@ -82,6 +82,8 @@ final class SettingsTest extends TestCase {
 		self::assertSame( '1', $form->getElementById( 'tiparna_lowc_max_depth' )?->getAttribute( 'placeholder' ) );
 		self::assertSame( 'checkbox', $form->getElementById( 'tiparna_lowc_autocomplete_descendants' )?->getAttribute( 'type' ) );
 		self::assertFalse( $form->getElementById( 'tiparna_lowc_autocomplete_descendants' )?->hasAttribute( 'checked' ) );
+		self::assertSame( 'checkbox', $form->getElementById( 'tiparna_lowc_autocomplete_unpaid' )?->getAttribute( 'type' ) );
+		self::assertFalse( $form->getElementById( 'tiparna_lowc_autocomplete_unpaid' )?->hasAttribute( 'checked' ) );
 		self::assertSame( 'checkbox', $form->getElementById( Options::DELETE_DATA )?->getAttribute( 'type' ) );
 		self::assertFalse( $form->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 	}
@@ -90,17 +92,20 @@ final class SettingsTest extends TestCase {
 		$this->save(
 			array(
 				'tiparna_lowc_autocomplete_descendants' => '1',
+				'tiparna_lowc_autocomplete_unpaid'      => '1',
 				Options::DELETE_DATA                    => '1',
 			)
 		);
 
 		self::assertSame( 'yes', get_option( 'tiparna_lowc_autocomplete_descendants' ) );
+		self::assertSame( 'yes', get_option( 'tiparna_lowc_autocomplete_unpaid' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 		self::assertTrue( $this->render()->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 
 		$this->save( array() );
 
 		self::assertSame( 'no', get_option( 'tiparna_lowc_autocomplete_descendants' ) );
+		self::assertSame( 'no', get_option( 'tiparna_lowc_autocomplete_unpaid' ) );
 		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
 	}
 

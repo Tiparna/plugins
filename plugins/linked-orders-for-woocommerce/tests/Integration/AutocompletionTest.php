@@ -16,7 +16,7 @@ final class AutocompletionTest extends TestCase {
 	use OrderStorageTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_lowc_autocomplete_descendants' );
+	protected const array OPTIONS = array( 'tiparna_lowc_autocomplete_descendants', 'tiparna_lowc_autocomplete_unpaid' );
 
 	#[Before]
 	protected function enable_autocompletion(): void {
@@ -231,20 +231,126 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( 'on-hold', $received[ $child->get_id() ] );
 	}
 
-	// Completing a trashed, cancelled or refunded order would email its customer about an order the shop gave up, and count its sales.
+	// Completing any of these would email its customer about an order that the shop gave up, that nobody placed yet or that nobody paid, and count its sales.
 	#[DataProvider( 'storages' )]
-	public function test_a_trashed_cancelled_or_refunded_descendant_keeps_its_status_and_its_own_child_is_completed( bool $hpos, bool $sync ): void {
+	public function test_a_descendant_the_plugin_leaves_alone_is_noted_on_the_completed_order_and_its_own_child_is_completed( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		foreach ( array( 'trash', 'cancelled', 'refunded' ) as $status ) {
+		$reasons = array(
+			'trash'          => 'it is in the trash',
+			'cancelled'      => 'it is cancelled',
+			'refunded'       => 'it has been refunded',
+			'auto-draft'     => 'it is a draft',
+			'checkout-draft' => 'it is a draft',
+			'pending'        => 'it has not been paid',
+			'failed'         => 'it has not been paid',
+			'on-hold'        => 'it has not been paid',
+		) + ( $hpos ? array() : array( 'draft' => 'it is a draft' ) ); // WooCommerce sets only the statuses it lists, but WordPress makes any post a draft.
+		foreach ( $reasons as $status => $reason ) {
 			list( $root, $child, $grandchild ) = $this->create_tree();
 			$child_id                          = $child->get_id(); // An order in the trash forgets its id.
-			'trash' === $status ? $child->delete() : $child->update_status( $status );
+			$child->set_total( '10' );
+			$child->save();
+			match ( $status ) {
+				'trash' => $child->delete(),
+				'draft' => wp_update_post(
+					array(
+						'ID'          => $child_id,
+						'post_status' => 'draft',
+					)
+				),
+				default => $child->update_status( $status ),
+			};
 
 			$root->update_status( 'completed' );
 
 			self::assertSame( $status, wc_get_order( $child_id )->get_status() );
 			self::assertSame( 'completed', wc_get_order( $grandchild->get_id() )->get_status() );
+			self::assertSame( array( \sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because %s.', esc_url( wc_get_order( $child_id )->get_edit_order_url() ), $child_id, $reason ) ), $this->get_left_alone_notes( $root ) );
 		}
+	}
+
+	public function test_a_descendant_with_nothing_due_is_completed_without_a_note(): void {
+		$register = static fn ( array $statuses ): array => $statuses + array( 'wc-packed' => 'Packed' );
+		add_filter( 'wc_order_statuses', $register );
+
+		try {
+			$root     = $this->create_order();
+			$children = array(
+				$this->create_order( array( 'status' => 'failed' ) ),
+				$this->create_order( array( 'status' => 'on-hold' ) ),
+				$this->create_due_order( 'processing' ),
+				$this->create_due_order( 'packed' ),
+			);
+			foreach ( $children as $child ) {
+				self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+			}
+
+			wc_get_order( $root->get_id() )->update_status( 'completed' );
+
+			self::assertSame( array( 'completed', 'completed', 'completed', 'completed' ), \array_map( static fn ( \WC_Order $child ): string => wc_get_order( $child->get_id() )->get_status(), $children ) );
+			self::assertSame( array(), $this->get_left_alone_notes( $root ) );
+		} finally {
+			remove_filter( 'wc_order_statuses', $register );
+		}
+	}
+
+	// A shop whose customers pay at the counter completes the parent alone, and an order nobody placed or the shop gave up is no more paid there than elsewhere.
+	public function test_the_unpaid_setting_completes_the_descendants_whose_money_is_due_and_no_others(): void {
+		update_option( 'tiparna_lowc_autocomplete_unpaid', 'yes' );
+		$root     = $this->create_order();
+		$statuses = array( 'pending', 'failed', 'on-hold', 'checkout-draft', 'cancelled', 'refunded' );
+		$children = \array_map( $this->create_due_order( ... ), $statuses );
+		foreach ( $children as $child ) {
+			self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		}
+
+		wc_get_order( $root->get_id() )->update_status( 'completed' );
+
+		self::assertSame( array( 'completed', 'completed', 'completed', 'checkout-draft', 'cancelled', 'refunded' ), \array_map( static fn ( \WC_Order $child ): string => wc_get_order( $child->get_id() )->get_status(), $children ) );
+	}
+
+	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do.
+	public function test_one_note_names_each_descendant_the_plugin_left_alone_and_no_other(): void {
+		$root      = $this->create_order();
+		$unpaid    = $this->create_due_order( 'pending' );
+		$beneath   = $this->create_due_order( 'on-hold' );
+		$cancelled = $this->create_due_order( 'cancelled' );
+		$forced    = $this->create_due_order( 'cancelled' );
+		$kept_back = $this->create_order();
+		$completed = $this->create_due_order( 'completed' );
+		foreach ( array( $unpaid, $cancelled, $forced, $kept_back, $completed ) as $child ) {
+			self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $child->get_id() ) );
+		}
+
+		self::assertTrue( tiparna_lowc_link_orders( $unpaid->get_id(), $beneath->get_id() ) );
+
+		$decide = static fn ( bool $should, int $order_id ): bool => match ( $order_id ) {
+			$forced->get_id() => true,
+			$kept_back->get_id() => false,
+			default => $should,
+		};
+		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide, 10, 2 );
+
+		try {
+			wc_get_order( $root->get_id() )->update_status( 'completed' );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide );
+		}
+
+		self::assertSame( array( 'completed', 'pending' ), array( wc_get_order( $forced->get_id() )->get_status(), wc_get_order( $kept_back->get_id() )->get_status() ) );
+		self::assertSame(
+			array(
+				\implode(
+					"\n",
+					array(
+						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it has not been paid.', esc_url( $unpaid->get_edit_order_url() ), $unpaid->get_id() ),
+						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it has not been paid.', esc_url( $beneath->get_edit_order_url() ), $beneath->get_id() ),
+						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it is cancelled.', esc_url( $cancelled->get_edit_order_url() ), $cancelled->get_id() ),
+					)
+				),
+			),
+			$this->get_left_alone_notes( $root )
+		);
 	}
 
 	#[DataProvider( 'storages' )]
@@ -252,6 +358,8 @@ final class AutocompletionTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		list( $root, $child, $grandchild ) = $this->create_tree();
 		$child->update_status( 'cancelled' );
+		$grandchild->set_total( '10' );
+		$grandchild->save();
 
 		$defaults = array();
 		$complete = static function ( bool $should, int $order_id ) use ( &$defaults ): bool {
@@ -270,11 +378,12 @@ final class AutocompletionTest extends TestCase {
 			array(
 				$root->get_id()       => true,
 				$child->get_id()      => false,
-				$grandchild->get_id() => true,
+				$grandchild->get_id() => false,
 			),
 			$defaults
 		);
 		self::assertSame( 'completed', wc_get_order( $child->get_id() )->get_status() );
+		self::assertSame( 'completed', wc_get_order( $grandchild->get_id() )->get_status() );
 	}
 
 	protected function create_tree(): array {
@@ -285,5 +394,16 @@ final class AutocompletionTest extends TestCase {
 		self::assertTrue( tiparna_lowc_link_orders( $child->get_id(), $grandchild->get_id() ) );
 
 		return array( wc_get_order( $root->get_id() ), wc_get_order( $child->get_id() ), wc_get_order( $grandchild->get_id() ) );
+	}
+	protected function create_due_order( string $status ): \WC_Order {
+		$order = $this->create_order( array( 'status' => $status ) );
+		$order->set_total( '10' );
+		$order->save();
+
+		return $order;
+	}
+
+	protected function get_left_alone_notes( \WC_Order $order ): array {
+		return \array_values( \array_filter( \array_map( static fn ( \stdClass $note ): string => $note->content, wc_get_order_notes( array( 'order_id' => $order->get_id() ) ) ), static fn ( string $content ): bool => \str_contains( $content, 'was not completed' ) ) );
 	}
 }

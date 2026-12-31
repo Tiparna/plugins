@@ -31,7 +31,7 @@ final class MigrationsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
-	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
+	protected const array OPTIONS = array( 'tiparna_lowc_max_depth', 'tiparna_lowc_autocomplete_descendants', 'tiparna_lowc_autocomplete_unpaid', Options::DELETE_DATA, 'tiparna_lowc_general_extra', ...self::V1_OPTIONS, 'linked_orders_for_woocommerce_version', 'tiparna_lowc_capabilities' );
 
 	protected const array V1_OPTIONS = array( 'dws-lowc_general_max-depth', 'dws-lowc_general_autocomplete-descendants', 'dws-lowc_plugin_remove-data-uninstall', 'dws-lowc_general_extra' );
 
@@ -53,7 +53,7 @@ final class MigrationsTest extends TestCase {
 
 		tiparna_lowc_plugin()->migrations?->run();
 
-		self::assertSame( \count( Migrations::get_steps() ) - 1, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
+		self::assertSame( 4, MigrationRunner::get_revision( Plugin::PREFIX . '_revision' ) );
 		foreach ( Options::get_defaults() as $key => $default ) {
 			self::assertSame( $default, get_option( $key ) );
 			self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", $key ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
