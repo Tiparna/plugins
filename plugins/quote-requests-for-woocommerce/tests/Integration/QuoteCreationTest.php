@@ -152,18 +152,21 @@ final class QuoteCreationTest extends TestCase {
 		self::assertSame( array( 'quote-request', 'Please call.' ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_customer_note() ) );
 	}
 
-	public function test_a_quote_whose_next_status_other_code_has_set_but_not_saved_is_kept(): void {
-		$next = static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_status( 'quote-waiting' );
-		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $next );
+	public function test_a_stored_quote_is_kept_whatever_status_other_code_sets_before_and_after(): void {
+		$send = static fn ( \WC_Data $quote ) => $quote->set_status( 'quote-waiting' );
+		$back = static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_status( 'quote-request' );
+		add_action( 'woocommerce_before_order_object_save', $send );
+		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $back );
 
 		try {
 			$quote = tiparna_qrwc_create_quote();
 		} finally {
-			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $next );
+			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $back );
+			remove_action( 'woocommerce_before_order_object_save', $send );
 		}
 
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
-		self::assertSame( 'quote-request', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 	}
 
 	// The order tables take a quote in several rows, and a second try would make another beside a half-stored one.
@@ -241,7 +244,10 @@ final class QuoteCreationTest extends TestCase {
 
 	// An accepted quote names the order it became, which a new one cannot.
 	public function test_no_quote_is_made_with_a_status_it_cannot_take_or_that_could_not_be_stored(): void {
-		$fail   = static fn () => throw new \RuntimeException( 'The disk is full.' );
+		$fail   = static function ( \WC_Data $quote ): never {
+			$quote->set_status( 'quote-waiting' );
+			throw new \RuntimeException( 'The disk is full.' );
+		};
 		$stored = self::get_stored_quotes();
 		foreach ( array( 'processing', 'pending', 'auto-draft', 'trash', 'quote-accepted' ) as $status ) {
 			self::assertSame( 'tiparna_qrwc_invalid_status', $this->get_error_code( tiparna_qrwc_create_quote( array( 'status' => $status ) ) ), $status );

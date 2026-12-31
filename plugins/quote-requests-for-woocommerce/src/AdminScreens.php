@@ -212,7 +212,7 @@ final class AdminScreens implements ComponentInterface {
 			'Custom fields can be used to add extra metadata to an order that you can %1$suse in your theme%2$s.' => __( 'Custom fields can be used to add extra metadata to a quote that you can %1$suse in your theme%2$s.', 'quote-requests-for-woocommerce' ),
 			/* translators: %s: The name of the user who edits the quote. */
 			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
-			'This order is no longer editable.' => __( 'This quote is no longer editable.', 'quote-requests-for-woocommerce' ),
+			'This order is no longer editable.' => __( 'The items of this quote are no longer editable.', 'quote-requests-for-woocommerce' ),
 			'To edit this order change the status back to "Pending payment"' => $this->get_locked_hint(),
 			default => $translation,
 		};
@@ -317,9 +317,9 @@ final class AdminScreens implements ComponentInterface {
 	 */
 	protected function get_locked_hint(): string {
 		return $this->printed_quote?->has_status( OrderType::STATUS_ACCEPTED ) ?? false
-			? __( 'An accepted quote no longer changes.', 'quote-requests-for-woocommerce' )
+			? __( 'The items of an accepted quote no longer change.', 'quote-requests-for-woocommerce' )
 			/* translators: %s: The name of the status of a new request. */
-			: \sprintf( __( 'To edit this quote, change its status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] ?? '' );
+			: \sprintf( __( 'To edit the items, change the quote\'s status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] ?? '' );
 	}
 
 	// endregion

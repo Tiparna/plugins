@@ -91,7 +91,7 @@ test.describe( 'Quotes', () => {
 			'wc-quote-waiting'
 		);
 		await expect(
-			page.getByText( 'This quote is no longer editable.' )
+			page.getByText( 'The items of this quote are no longer editable.' )
 		).toBeVisible();
 		await expect(
 			page.getByRole( 'button', { name: 'Refund' } )

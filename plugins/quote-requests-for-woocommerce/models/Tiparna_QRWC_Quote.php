@@ -251,7 +251,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	#[\Override]
 	public function update_status( $new_status, $note = '', $manual = false ): bool {
 		parent::update_status( $new_status, $note, $manual ); // Its answer is no where another plugin throws once the status is stored.
-		return 0 !== $this->get_id() && ! isset( $this->get_changes()['status'] ) && $this->has_status( OrderUtil::remove_status_prefix( (string) $new_status ) );
+		return OrderUtil::remove_status_prefix( (string) $new_status ) === $this->data['status'];
 	}
 
 	/**
@@ -412,7 +412,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		}
 
 		$is_new = ! $this->is_valid_status( $from );
-		if ( OrderStatus::AUTO_DRAFT === $status || ! $this->is_valid_status( $status ) ) {
+		if ( OrderStatus::AUTO_DRAFT === $status || ! in_array( "wc-$status", $this->get_valid_statuses(), true ) ) { // is_valid_status() passes a status with its prefix, which the comparisons below do not know.
 			return $is_new && OrderStatus::AUTO_DRAFT === $status;
 		}
 

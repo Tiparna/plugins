@@ -24,12 +24,10 @@ final class SettingsTest extends TestCase {
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once WC_ABSPATH . 'includes/admin/settings/class-wc-settings-page.php';
 		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-settings.php';
-
 		// WooCommerce builds its settings pages once per request, so the class shares one build of the tab.
-		foreach ( apply_filters( 'woocommerce_get_settings_pages', array() ) as $page ) {
-			if ( $page instanceof \WC_Settings_Page && self::TAB === $page->get_id() ) {
+		foreach ( \WC_Admin_Settings::get_settings_pages() as $page ) {
+			if ( self::TAB === $page->get_id() ) {
 				self::$tab = $page;
 			}
 		}

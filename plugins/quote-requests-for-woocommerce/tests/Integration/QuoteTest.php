@@ -72,6 +72,7 @@ final class QuoteTest extends TestCase {
 			'waiting-to-processing' => array( 'quote-waiting', 'processing', false ),
 			'accepted-to-draft'     => array( 'quote-accepted', 'auto-draft', false ),
 			'draft-to-request'      => array( 'auto-draft', 'quote-request', true ),
+			'a-second-prefix'       => array( 'quote-request', 'wc-quote-accepted', false ),
 		);
 	}
 

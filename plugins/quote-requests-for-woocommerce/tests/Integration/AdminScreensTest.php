@@ -19,8 +19,8 @@ final class AdminScreensTest extends TestCase {
 	use OpensScreensTrait;
 
 	protected const array HINTS = array(
-		'quote-waiting'  => 'To edit this quote, change its status back to "New request".',
-		'quote-accepted' => 'An accepted quote no longer changes.',
+		'quote-waiting'  => 'To edit the items, change the quote\'s status back to "New request".',
+		'quote-accepted' => 'The items of an accepted quote no longer change.',
 	);
 
 	protected const string STYLE = Plugin::SLUG . '-quotes-screens';
@@ -100,7 +100,7 @@ final class AdminScreensTest extends TestCase {
 
 			$box = $this->render_box( array( \WC_Meta_Box_Order_Items::class, 'output' ), $quote );
 
-			self::assertStringContainsString( 'This quote is no longer editable.', self::text( $box->body ) );
+			self::assertStringContainsString( 'The items of this quote are no longer editable.', self::text( $box->body ) );
 			self::assertStringContainsString( 'Quote Total', self::text( $box->body ) );
 			self::assertSame( $hint, $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
 		}
@@ -111,7 +111,7 @@ final class AdminScreensTest extends TestCase {
 		$quote = $this->create_quote( 'quote-waiting' );
 		$order = $this->create_order( array( 'status' => 'completed' ) );
 
-		self::assertStringContainsString( 'This quote is no longer editable.', $this->print_items( $quote ) );
+		self::assertStringContainsString( 'The items of this quote are no longer editable.', $this->print_items( $quote ) );
 		self::assertStringContainsString( 'This order is no longer editable.', $this->print_items( $order ) );
 		self::assertStringContainsString( 'Order Total', $this->print_items( $order ) );
 		self::assertSame( 'Order Total', __( 'Order Total', 'woocommerce' ) );
