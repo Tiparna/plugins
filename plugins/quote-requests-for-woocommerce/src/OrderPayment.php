@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests;
 
+use Automattic\WooCommerce\Caches\OrderCache;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
@@ -43,6 +44,8 @@ final class OrderPayment implements ComponentInterface {
 		add_filter( 'woocommerce_pay_order_product_has_enough_stock', array( $this, 'skip_stock_check' ), 10, 3 );
 		add_filter( 'rest_request_before_callbacks', array( $this, 'note_paid_order' ), 10, 3 );
 		add_filter( 'woocommerce_order_class', array( $this, 'keep_amounts' ), 10, 3 );
+		add_filter( 'rest_request_after_callbacks', array( $this, 'forget_paid_order' ) );
+		add_filter( 'woocommerce_order_needs_shipping', array( $this, 'keep_shipping' ), 10, 2 );
 	}
 
 	// endregion
@@ -100,6 +103,47 @@ final class OrderPayment implements ComponentInterface {
 	 */
 	public function keep_amounts( string|false $class_name, string $type, int|string $order_id ): string|false {
 		return (int) $order_id === $this->paid_id ? AgreedOrder::class : $class_name;
+	}
+
+	/**
+	 * Lets WooCommerce load the paid order as any other once the request is answered, also where a persistent cache holds it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @template TResponse
+	 *
+	 * @param   TResponse $response The answer.
+	 *
+	 * @return  TResponse
+	 */
+	public function forget_paid_order( mixed $response ): mixed {
+		if ( ! \is_null( $this->paid_id ) ) {
+			wc_get_container()->get( OrderCache::class )->remove( $this->paid_id );
+			$this->paid_id = null;
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Tells WooCommerce's PayPal Standard that an order made from a quote needs no shipping, since it would otherwise let the customer choose another address at PayPal and replace the agreed shipping with a rate of the shop.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   bool               $needs_shipping Whether the order needs shipping.
+	 * @param   \WC_Abstract_Order $order          The order.
+	 *
+	 * @return  bool
+	 */
+	public function keep_shipping( bool $needs_shipping, \WC_Abstract_Order $order ): bool {
+		if ( ! $order instanceof \WC_Order || \WC_Gateway_Paypal::ID !== $order->get_payment_method() || ! $order->meta_exists( Answering::META_ORIGIN ) ) {
+			return $needs_shipping;
+		}
+
+		// The Store API asks too, before it takes the payment, to refuse another address.
+		return $needs_shipping && $order->get_id() === $this->paid_id && ! doing_action( 'woocommerce_rest_checkout_process_payment_with_context' );
 	}
 
 	// endregion
