@@ -1,4 +1,4 @@
 Significance: patch
 Type: fixed
 
-An update from 1.x keeps the links to orders of a type that is switched off at the moment, as when the plugin that registers it is inactive, where it had made their children roots and dropped them from their parents for good. It stops and runs again where an order cannot be read, where it had taken the order for deleted.
+An update from 1.x keeps the links to orders of a type that is switched off at the moment, as when the plugin that registers it is inactive, where it had made their children roots and dropped them from their parents for good.

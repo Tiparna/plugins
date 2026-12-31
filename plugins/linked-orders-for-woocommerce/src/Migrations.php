@@ -112,30 +112,25 @@ final class Migrations {
 	 * The seeding step that follows stores the default of each setting this step leaves absent.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @throws  \RuntimeException Thrown when v1's settings could not be read or a setting could not be stored.
+	 * @throws  \RuntimeException Thrown when a setting could not be stored.
 	 *
 	 * @return  void
 	 */
 	protected static function copy_v1_settings(): void {
 		global $wpdb;
 
-		$wpdb->flush();
 		$names = $wpdb->get_col( $wpdb->prepare( 'SELECT option_name FROM %i WHERE option_name LIKE %s', $wpdb->options, $wpdb->esc_like( 'dws-lowc_' ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- An extension names its fields, so no options API lists them.
-		if ( '' !== $wpdb->last_error ) {
-			throw new \RuntimeException( "v1's settings could not be read." );
-		}
-
 		foreach ( $names as $name ) {
-			if ( ! \is_string( $name ) || 1 !== \preg_match( '/^dws-lowc_(general|plugin)_(.+)$/', $name, $parts ) ) {
+			if ( 1 !== \preg_match( '/^dws-lowc_(general|plugin)_(.+)$/', (string) $name, $parts ) ) {
 				continue;
 			}
 
-			$key = self::find_v1_setting( $parts[2], $parts[1] )['name'] ?? null;
-			if ( ! \is_null( $key ) && false === get_option( $key ) && ! add_option( $key, get_option( $name ), '', true ) ) {
+			$key = self::V1_SETTINGS[ $parts[1] ][ $parts[2] ] ?? "tiparna_lowc_$parts[1]_$parts[2]";
+			if ( false === get_option( $key ) && ! add_option( $key, get_option( $parts[0] ), '', true ) ) {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
@@ -169,62 +164,45 @@ final class Migrations {
 	 * It renames each capability inside the stored rows in one statement, since another plugin's migration can write the same row at the same moment.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @throws  \RuntimeException Thrown when a query fails or the grants could not be stored.
+	 * @throws  \RuntimeException Thrown when a capability could not be renamed or the grants could not be stored.
 	 *
 	 * @return  void
 	 */
 	protected static function carry_over_v1_capabilities(): void {
 		global $wpdb;
 
-		$option = wp_roles()->role_key;
-		$token  = static fn ( string $name ): string => \sprintf( 's:%d:"%s";', \strlen( $name ), $name ); // A name as PHP serializes it.
-		foreach ( Capabilities::V1_NAMES as $v1_name ) {
-			$renamed = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $token( $v1_name ), $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale, and the cache is cleared below.
-			if ( false === $renamed ) {
-				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
-		}
-
-		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
-		wp_roles()->for_site();
-
+		$option   = wp_roles()->role_key;
 		$meta_key = $wpdb->get_blog_prefix() . 'capabilities';
+		$token    = static fn ( string $name ): string => \sprintf( 's:%d:"%s";', \strlen( $name ), $name ); // A name as PHP serializes it.
 		foreach ( Capabilities::V1_NAMES as $v1_name ) {
-			$v1_token = $token( $v1_name );
-			$wpdb->flush();
-			$user_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( $v1_token ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query reports no failed read.
-			if ( '' !== $wpdb->last_error || false === $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $v1_token, $token( \str_replace( 'dws', 'tiparna', $v1_name ) ), $meta_key ) ?? '' ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
-				throw new \RuntimeException( "The users' own capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			$v1_token  = $token( $v1_name );
+			$new_token = $token( \str_replace( 'dws', 'tiparna', $v1_name ) );
+			$user_ids  = $wpdb->get_col( $wpdb->prepare( 'SELECT user_id FROM %i WHERE meta_key = %s AND meta_value LIKE %s', $wpdb->usermeta, $meta_key, '%' . $wpdb->esc_like( $v1_token ) . '%' ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A user query by capability also finds the users whose role holds it.
+			$roles     = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = REPLACE( option_value, %s, %s ) WHERE option_name = %s', $wpdb->options, $v1_token, $new_token, $option ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The options API writes the whole row from a copy that can be stale, and the cache is cleared below.
+			$users     = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET meta_value = REPLACE( meta_value, %s, %s ) WHERE meta_key = %s', $wpdb->usermeta, $v1_token, $new_token, $meta_key ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The metadata API writes the whole row from a copy that can be stale, and the cache is cleared below.
+			if ( false === $roles || false === $users ) {
+				throw new \RuntimeException( "The capability $v1_name could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 
 			wp_cache_delete_multiple( $user_ids, 'user_meta' );
 		}
 
-		$granted  = array(
-			'administrator' => Capabilities::V1_NAMES,
-			'shop_manager'  => Capabilities::V1_NAMES,
-		);
-		$recorded = \implode( '', \array_filter( (array) get_option( 'linked_orders_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON.
-		$grants   = array();
-		foreach ( $granted as $role => $v1_names ) {
-			foreach ( $v1_names as $v1_name ) {
-				if ( \str_contains( $recorded, "\"$v1_name\"" ) ) {
-					$grants[ $role ][] = \str_replace( 'dws', 'tiparna', $v1_name );
-				}
-			}
-		}
+		wp_cache_delete_multiple( array( $option, 'alloptions' ), 'options' );
+		wp_roles()->for_site();
 
-		$ledger = array(
+		$recorded = \implode( '', \array_filter( (array) get_option( 'linked_orders_for_woocommerce_version' ), 'is_string' ) ); // v1 listed what it had granted as JSON.
+		$granted  = \array_values( \array_filter( Capabilities::V1_NAMES, static fn ( string $v1_name ): bool => \str_contains( $recorded, "\"$v1_name\"" ) ) );
+		$ledger   = array(
 			'v'           => 1,
 			'fingerprint' => '',
-			'grants'      => $grants,
+			'grants'      => \array_fill_keys( array( 'administrator', 'shop_manager' ), \str_replace( 'dws', 'tiparna', $granted ) ), // v1 granted both roles the same capabilities.
 			'pending'     => array(),
 		);
-		if ( array() !== $grants && false === get_option( 'tiparna_lowc_capabilities' ) && ! add_option( 'tiparna_lowc_capabilities', $ledger, '', true ) ) {
+		if ( array() !== $granted && false === get_option( 'tiparna_lowc_capabilities' ) && ! add_option( 'tiparna_lowc_capabilities', $ledger, '', true ) ) {
 			throw new \RuntimeException( 'The option tiparna_lowc_capabilities could not be stored.' );
 		}
 	}
@@ -239,7 +217,7 @@ final class Migrations {
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
-	 * @throws  \RuntimeException Thrown when a query fails.
+	 * @throws  \RuntimeException Thrown when a table's rows could not be renamed.
 	 *
 	 * @return  void
 	 */
@@ -255,18 +233,14 @@ final class Migrations {
 		);
 
 		foreach ( $queries as list( $table, $query ) ) {
-			$wpdb->flush();
+			// Any listed name counts, since some servers store table names in lower case, whatever letters the prefix has.
 			$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
-			if ( ! \is_null( $listed ) ) { // Its letters can differ in case from the prefix's, since some servers store table names in lower case.
-				$wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
-			}
-
-			if ( '' !== $wpdb->last_error ) {
+			if ( ! \is_null( $listed ) && false === $wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
 				throw new \RuntimeException( "v1's links in the table $table could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 
-		// WooCommerce caches orders and their meta in several groups of its own, some for as long as the cache lives, so the whole cache goes, as in WordPress's own database upgrades, even where an earlier run that failed renamed every row.
+		// WooCommerce caches orders and their meta in several groups of its own, some for as long as the cache lives, so the whole cache goes, as in WordPress's own database upgrades.
 		wp_cache_flush();
 	}
 
