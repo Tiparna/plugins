@@ -2,15 +2,19 @@
 
 namespace Tiparna\LockedPaymentMethods\UnlockStrategies;
 
+use Tiparna\LockedPaymentMethods\Grants;
 use Tiparna\LockedPaymentMethods\Safeguards;
+use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
 
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Builds the choices of the strategies' grants fields: the locked payment methods and a subject's other grants, by id.
+ * Builds the strategies' grants field, whose choices are the locked payment methods and a subject's other grants.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
+ *
+ * @phpstan-import-type Field from Forms
  */
 final class GrantChoices {
 	// region MAGIC METHODS
@@ -28,38 +32,25 @@ final class GrantChoices {
 	// region METHODS
 
 	/**
-	 * Returns a payment method's title, or its id for a payment method no longer registered.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $gateway_id The payment method's id.
-	 *
-	 * @return  string
-	 */
-	public static function get_payment_method_title( string $gateway_id ): string {
-		$gateway = WC()->payment_gateways()->payment_gateways()[ $gateway_id ] ?? null;
-		return $gateway instanceof \WC_Payment_Gateway ? $gateway->get_title() : $gateway_id;
-	}
-
-	/**
-	 * Returns the choices of a grants field by payment method id, the locked methods and the subject's other grants, each marked when it is not locked or when another rule already unlocks it for the user.
+	 * Returns a grants form's one field, or none while there is no payment method to offer, with each choice marked that is not locked or that another rule already unlocks for the user.
 	 *
 	 * A save keeps only the choices a field offers, so the subject's other grants stay choices.
 	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @since   2.0.3
+	 * @version 2.0.3
 	 *
-	 * @param   string[] $granted The ids of the payment methods the subject unlocks.
-	 * @param   int      $user_id The user other rules are judged for, or 0 for none.
+	 * @param   string[] $granted  The ids of the payment methods the subject unlocks.
+	 * @param   int      $user_id  The user other rules are judged for, or 0 for none.
+	 * @param   string   $desc     The field's description.
+	 * @param   bool     $disabled Optional. Whether the grants no longer change. Default is false.
 	 *
-	 * @return  array<string, string>
+	 * @return  list<Field>
 	 */
-	public static function get( array $granted, int $user_id ): array {
+	public static function get_fields( array $granted, int $user_id, string $desc, bool $disabled = false ): array {
 		$locked  = Safeguards::get_locked_payment_method_ids();
 		$choices = array();
 		foreach ( \array_unique( \array_merge( $locked, $granted ) ) as $id ) {
-			$title = self::get_payment_method_title( $id );
+			$title = WC()->payment_gateways()->get_payment_gateway_name_by_id( $id );
 			if ( ! \in_array( $id, $locked, true ) ) {
 				/* translators: %s: The payment method's title. */
 				$title = \sprintf( __( '%s (not locked)', 'locked-payment-methods-for-woocommerce' ), $title );
@@ -71,7 +62,16 @@ final class GrantChoices {
 			$choices[ $id ] = $title;
 		}
 
-		return $choices;
+		return array() === $choices ? array() : array(
+			array(
+				'type'              => 'checkboxes',
+				'id'                => Grants::FIELD,
+				'title'             => __( 'Unlocked payment methods', 'locked-payment-methods-for-woocommerce' ),
+				'desc'              => $desc,
+				'options'           => $choices,
+				'custom_attributes' => $disabled ? array( 'disabled' => 'disabled' ) : array(),
+			),
+		);
 	}
 
 	// endregion

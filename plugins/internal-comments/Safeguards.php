@@ -5,12 +5,12 @@ namespace Tiparna\InternalComments;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Holds the plugin's safeguards, the restrictions that hold even when the rest of the plugin fails to load: WordPress's own actions on internal comments stay refused unless the booted plugin relaxes them, and WooCommerce's note routes, comment queries and feeds and core's REST and XML-RPC listings stay off them.
+ * Holds the plugin's safeguards, the restrictions that hold even when the rest of the plugin fails to load: WordPress's own actions on internal comments stay refused unless the booted plugin relaxes them, and WooCommerce's note routes, comment queries and feeds, core's REST and XML-RPC listings and the mail to a post's author stay off them.
  *
  * The entry requires it by path before the floor gate, so it parses on PHP 7.4 and calls only what the oldest WordPress the bootstrap package runs on provides.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class Safeguards {
 	// region FIELDS AND CONSTANTS
@@ -65,7 +65,7 @@ final class Safeguards {
 	 * Hooks the safeguards, as static closures, so that only their own filters relax them.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @return  void
 	 */
@@ -75,7 +75,7 @@ final class Safeguards {
 			'map_meta_cap',
 			static function ( array $caps, string $cap, int $user_id, array $args ): array {
 				$comment = 'edit_comment' === $cap && isset( $args[0] ) ? get_comment( $args[0] ) : null; // @phpstan-ignore argument.type (Core's own mapping resolves the argument as given, an empty one naming the loop's comment.)
-				return ! self::is_internal( $comment ) || ! self::is_restricted( $comment ) ? $caps : array( 'do_not_allow' );
+				return self::is_internal( $comment ) && self::is_restricted( $comment ) ? array( 'do_not_allow' ) : $caps;
 			},
 			\PHP_INT_MAX,
 			4
@@ -84,15 +84,17 @@ final class Safeguards {
 		// Core's REST API lets a user who moderates comments update or delete one before it asks about edit_comment, and WooCommerce's note routes read and delete any comment on the order.
 		add_filter(
 			'rest_request_before_callbacks',
-			static function ( $response, $handler, $request ) {
-				$callback   = \is_array( $handler ) && isset( $handler['callback'] ) && \is_array( $handler['callback'] ) ? $handler['callback'] : array();
-				$controller = $callback[0] ?? null;
-				$method     = $callback[1] ?? null;
-				$is_note    = $controller instanceof \WC_REST_Order_Notes_V1_Controller && \in_array( $method, array( 'get_item', 'delete_item' ), true );
-				$is_core    = $controller instanceof \WP_REST_Comments_Controller && \in_array( $method, array( 'get_item', 'update_item', 'delete_item' ), true );
-				$comment_id = ( $is_note || $is_core ) && $request instanceof \WP_REST_Request && \is_numeric( $request['id'] ) ? (int) $request['id'] : 0;
-				$comment    = 0 < $comment_id ? get_comment( $comment_id ) : null;
-				if ( is_wp_error( $response ) || ! self::is_internal( $comment ) ) {
+			static function ( $response, array $handler, \WP_REST_Request $request ) {
+				list( $controller, $method ) = \is_array( $handler['callback'] ) ? $handler['callback'] : array( null, null );
+
+				$is_note = $controller instanceof \WC_REST_Order_Notes_V1_Controller;
+				$is_core = $controller instanceof \WP_REST_Comments_Controller;
+				if ( ( ! $is_note && ! $is_core ) || ! \in_array( $method, array( 'get_item', 'update_item', 'delete_item' ), true ) ) {
+					return $response;
+				}
+
+				$comment = \is_numeric( $request['id'] ) ? get_comment( (int) $request['id'] ) : null;
+				if ( ! self::is_internal( $comment ) ) {
 					return $response;
 				}
 
@@ -111,15 +113,25 @@ final class Safeguards {
 			'wp_ajax_woocommerce_delete_order_note',
 			static function (): void {
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the nonce once this refusal has passed.
-				$note_id = isset( $_POST['note_id'] ) && ( \is_scalar( $_POST['note_id'] ) || \is_array( $_POST['note_id'] ) ) ? absint( $_POST['note_id'] ) : 0;
-				if ( 0 < $note_id && self::is_internal( get_comment( $note_id ) ) ) {
+				$note_id = absint( $_POST['note_id'] ?? 0 ); // @phpstan-ignore argument.type (WooCommerce casts the id as sent.)
+				if ( self::is_internal( get_comment( $note_id ) ) ) {
 					wp_die( -1, '', array( 'response' => 403 ) );
 				}
 			},
 			-10
 		);
 
-		// An internal comment can be stored approved, by 1.2.4 or where a move back under the status failed, so only its type keeps it out of a query.
+		// WordPress mails the author of a post the text of a comment that is approved, or of any comment where another plugin asks it to.
+		add_filter(
+			'comment_notification_recipients',
+			static function ( $recipients, int $comment_id ) {
+				return self::is_internal( get_comment( $comment_id ) ) ? array() : $recipients;
+			},
+			\PHP_INT_MAX,
+			2
+		);
+
+		// 1.2.4 stored internal comments approved, and a query for any status lists them too, so their type keeps them out.
 		add_filter(
 			'comments_clauses',
 			static function ( array $clauses, \WP_Comment_Query $query ): array {
@@ -147,20 +159,21 @@ final class Safeguards {
 			'pre_get_comments',
 			static function ( \WP_Comment_Query $query ): void {
 				if ( ! self::has_booted() && self::names_internal_comments( $query->query_vars ) ) {
-					$domain                            = $query->query_vars['cache_domain'] ?? 'core';
-					$query->query_vars['cache_domain'] = ( \is_string( $domain ) ? $domain : 'core' ) . ':tiparna_internal_unbooted';
+					$query->query_vars['cache_domain'] = 'tiparna_internal_unbooted';
 				}
 			}
 		);
 
-		// Core's REST listing lets a user who moderates comments name any type and status, so internal comments reach REST only through the plugin's own routes.
-		add_filter(
-			'rest_comment_query',
-			static function ( array $args ): array {
-				$args['type__not_in'] = self::exclude_internal_type( $args['type__not_in'] ?? array() );
-				return $args;
-			}
-		);
+		// Core's REST listing and WooCommerce's Reviews screen let a user who moderates comments name any type and status, so internal comments reach REST only through the plugin's own routes, and never that screen.
+		foreach ( array( 'rest_comment_query', 'woocommerce_product_reviews_list_table_prepare_items_args' ) as $listing ) {
+			add_filter(
+				$listing,
+				static function ( array $args ): array {
+					$args['type__not_in'] = self::exclude_internal_type( $args['type__not_in'] ?? array() );
+					return $args;
+				}
+			);
+		}
 
 		// XML-RPC's wp.getComments lists the comments of any status a user who moderates comments names and takes no type, so a query that names the type is the plugin's own.
 		add_action(
@@ -191,16 +204,14 @@ final class Safeguards {
 	 * Returns a comment query's excluded types with the internal type and v1's among them.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   mixed $excluded The types the query excludes, as a list or a single type.
 	 *
-	 * @return  list<mixed>
+	 * @return  array<mixed>
 	 */
 	public static function exclude_internal_type( $excluded ): array {
-		// WordPress casts an unset exclusion's empty string to a type of its own.
-		$types = \array_values( \array_filter( (array) $excluded, static fn ( $type ): bool => '' !== $type ) );
-		return \array_merge( $types, array( self::TYPE, self::V1_TYPE ) );
+		return \array_merge( (array) $excluded, array( self::TYPE, self::V1_TYPE ) );
 	}
 
 	// endregion

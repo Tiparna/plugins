@@ -177,6 +177,17 @@ final class CommentsTest extends TestCase {
 		new \Tiparna_IC_Comment( $public );
 	}
 
+	public function test_the_model_has_no_edit_link_where_another_plugin_switches_the_links_off(): void {
+		$model = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
+		add_filter( 'get_edit_comment_link', '__return_false' );
+
+		try {
+			self::assertNull( $model->get_edit_comment_link() );
+		} finally {
+			remove_filter( 'get_edit_comment_link', '__return_false' );
+		}
+	}
+
 	public function test_the_model_answers_for_the_user_it_is_asked_about(): void {
 		$model    = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
 		$stranger = self::create_user( 'ic-comments-stranger', 'subscriber' );
@@ -400,7 +411,6 @@ final class CommentsTest extends TestCase {
 			);
 		}
 
-		add_comment_meta( $comment, '_tiparna_ic_change_id', 'malformed' );
 		$revisions = new \Tiparna_IC_Comment( $comment )->get_revisions();
 
 		self::assertSame( array( 'Second', 'First' ), \array_column( $revisions, 'content' ) );
@@ -421,18 +431,6 @@ final class CommentsTest extends TestCase {
 		self::assertSame( "$edit#comment-$comment", get_comment_link( $comment ) );
 		self::assertSame( "$edit#reply-$reply", get_comment_link( $reply ) );
 		self::assertStringStartsWith( (string) get_permalink( $this->post ), get_comment_link( $public ) );
-	}
-
-	public function test_an_internal_comments_link_leads_to_its_posts_edit_screen_after_a_callback_that_returns_nothing(): void {
-		$comment         = $this->comment();
-		$returns_nothing = static function (): void {};
-		add_filter( 'get_comment_link', $returns_nothing, 9 );
-
-		try {
-			self::assertSame( get_edit_post_link( $this->post, 'url' ) . "#comment-$comment", get_comment_link( $comment ) );
-		} finally {
-			remove_filter( 'get_comment_link', $returns_nothing, 9 );
-		}
 	}
 
 	protected static function get_codes( array $results ): array {

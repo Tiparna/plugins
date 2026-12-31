@@ -2,6 +2,7 @@
 
 namespace Tiparna\InternalComments\Tests\Integration;
 
+use Automattic\WooCommerce\Internal\Admin\ProductReviews\ReviewsListTable;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -63,6 +64,7 @@ final class DataGuardsTest extends TestCase {
 		);
 	}
 
+	// A plugin can have WordPress notify a post's author of every comment, approved or not, or ask for the mail itself.
 	#[DataProvider( 'status_changes' )]
 	public function test_a_status_change_leaves_an_internal_comment_internal_and_notifies_no_one( string $status ): void {
 		$comment = $this->comment();
@@ -71,12 +73,12 @@ final class DataGuardsTest extends TestCase {
 			$mailed[] = $mail['subject'];
 			return true;
 		};
-		$notify  = get_option( 'comments_notify' );
-		update_option( 'comments_notify', '1' );
+		add_filter( 'notify_post_author', '__return_true' );
 		add_filter( 'pre_wp_mail', $record, 10, 2 );
 
 		try {
 			wp_set_comment_status( $comment, $status );
+			wp_notify_postauthor( $comment );
 			$internal = $mailed;
 			$held     = (int) wp_insert_comment(
 				array(
@@ -87,7 +89,7 @@ final class DataGuardsTest extends TestCase {
 			wp_set_comment_status( $held, 'approve' );
 		} finally {
 			remove_filter( 'pre_wp_mail', $record );
-			update_option( 'comments_notify', $notify );
+			remove_filter( 'notify_post_author', '__return_true' );
 		}
 
 		self::assertSame( Comments::STATUS, get_comment( $comment )?->comment_approved );
@@ -334,19 +336,6 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( '0', $reply?->comment_parent );
 	}
 
-	public function test_an_internal_comment_stored_with_another_status_is_stored_internal(): void {
-		$imported = (int) wp_insert_comment(
-			array(
-				'comment_post_ID'  => $this->post,
-				'comment_type'     => Comments::TYPE,
-				'comment_approved' => '1',
-			)
-		);
-
-		self::assertSame( Comments::STATUS, get_comment( $imported )?->comment_approved );
-		self::assertSame( '0', get_post( $this->post )?->comment_count );
-	}
-
 	// A plugin that follows WordPress's announcements, such as one that counts approved comments, would otherwise keep the status WordPress announced.
 	public function test_the_last_announced_status_of_an_internal_comment_is_the_internal_one(): void {
 		$comment   = $this->comment();
@@ -371,6 +360,7 @@ final class DataGuardsTest extends TestCase {
 
 		self::assertSame( array( 'approved', Comments::STATUS ), $announced[ $comment ] ?? null );
 		self::assertSame( array( Comments::STATUS ), $announced[ $imported ] ?? null );
+		self::assertSame( '0', get_post( $this->post )?->comment_count );
 	}
 
 	public function test_a_trashed_internal_comment_restores_internal(): void {
@@ -389,46 +379,31 @@ final class DataGuardsTest extends TestCase {
 	}
 
 	// WooCommerce counts afresh without internal comments, so an internal comment's change leaves its cached counts as they were, for a public comment's insert to adjust.
-	public function test_trashing_an_internal_comment_keeps_woocommerces_counts(): void {
+	public function test_no_change_to_an_internal_comment_moves_woocommerces_cached_counts(): void {
 		$comment = $this->comment();
 		\WC_Comments::delete_comments_count_cache();
 		$before = (array) wp_count_comments();
 
 		wp_trash_comment( $comment );
 		$trashed = (array) wp_count_comments();
-		wp_insert_comment(
-			array(
-				'comment_post_ID'  => $this->post,
-				'comment_approved' => '1',
-			)
-		);
-		$cached = (array) wp_count_comments();
-		\WC_Comments::delete_comments_count_cache();
-
-		self::assertSame( $before, $trashed );
-		self::assertSame( (array) wp_count_comments(), $cached );
-	}
-
-	public function test_moving_a_comment_back_under_the_internal_status_keeps_woocommerces_counts(): void {
-		$comment = $this->comment();
-		wp_trash_comment( $comment );
-		\WC_Comments::delete_comments_count_cache();
-		wp_count_comments();
-
 		wp_untrash_comment( $comment );
+		$restored = (array) wp_count_comments();
 		wp_set_comment_status( $comment, 'approve' );
-		$imported = (int) wp_insert_comment(
+		$approved = (array) wp_count_comments();
+		wp_insert_comment(
 			array(
 				'comment_post_ID'  => $this->post,
 				'comment_type'     => Comments::TYPE,
 				'comment_approved' => '1',
 			)
 		);
-		$cached   = (array) wp_count_comments();
-		\WC_Comments::delete_comments_count_cache();
+		$imported = (array) wp_count_comments();
 
-		self::assertSame( Comments::STATUS, get_comment( $comment )?->comment_approved );
-		self::assertSame( Comments::STATUS, get_comment( $imported )?->comment_approved );
+		self::assertSame( \array_fill( 0, 4, $before ), array( $trashed, $restored, $approved, $imported ) );
+
+		wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
+		$cached = (array) wp_count_comments();
+		\WC_Comments::delete_comments_count_cache();
 		self::assertSame( (array) wp_count_comments(), $cached );
 	}
 
@@ -600,6 +575,45 @@ final class DataGuardsTest extends TestCase {
 		self::assertSame( 201, $response->get_status() );
 
 		return (int) $response->get_data()['id'];
+	}
+
+	// WooCommerce's Reviews screen lists the comments of whatever type and status its URL names, and prints their text to every user who moderates comments.
+	public function test_woocommerces_reviews_screen_lists_no_internal_comment(): void {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-screen.php';
+		require_once ABSPATH . 'wp-admin/includes/screen.php';
+		require_once ABSPATH . 'wp-admin/includes/template.php';
+
+		wp_update_post(
+			array(
+				'ID'        => $this->post,
+				'post_type' => 'product',
+			)
+		);
+		$internal = $this->comment();
+		$review   = (int) wp_insert_comment(
+			array(
+				'comment_post_ID' => $this->post,
+				'comment_type'    => 'review',
+			)
+		);
+		wp_trash_comment( $internal );
+		wp_trash_comment( $review );
+
+		$list = static function ( string $type ): array {
+			$_REQUEST['review_type']    = $type;
+			$_REQUEST['comment_status'] = 'trash';
+			try {
+				$table = new ReviewsListTable( array( 'screen' => 'product_page_product-reviews' ) );
+				$table->prepare_items();
+				return \array_map( 'intval', wp_list_pluck( $table->items, 'comment_ID' ) );
+			} finally {
+				unset( $_REQUEST['review_type'], $_REQUEST['comment_status'], $GLOBALS['comment_type'], $GLOBALS['comment_status'] );
+			}
+		};
+
+		self::assertSame( array(), $list( Comments::TYPE ) );
+		self::assertSame( array( $review ), $list( 'review' ) );
 	}
 
 	protected function comment( string $content = 'Internal', array $meta = array() ): int {

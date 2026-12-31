@@ -10,7 +10,7 @@ namespace Tiparna\LockedPaymentMethods;
  * The entry requires it by path before the floor gate, so it parses on PHP 7.4 and calls only what the oldest WordPress the bootstrap package runs on provides, and WooCommerce's APIs present since 3.6.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class Safeguards {
 	// region MAGIC METHODS
@@ -33,7 +33,7 @@ final class Safeguards {
 	 * WordPress loads the plugin while WooCommerce is inactive, so the safeguards that call WooCommerce wait for it to load.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @return  void
 	 */
@@ -58,12 +58,12 @@ final class Safeguards {
 					 */
 					$ids = self::add_locked_ids( $ids, apply_filters_deprecated( 'locked_payment_methods_for_woocommerce/lock_manager/locked_payment_methods', array( $ids, $gateways ), '2.0.0', 'locked_payment_methods_for_woocommerce/payment_method/locked_ids' ) );
 
-					// WooCommerce takes an order's payment on the order-pay page only with the order's key, so a request naming another order's id gains none of its grants.
+					// An order's grants count only on its own order-pay page, opened with the order's key. An ajax or REST checkout can pay for the cart while its URL names an order.
 					$order_id = 0;
-					if ( ! wp_doing_ajax() && ! ( \defined( 'REST_REQUEST' ) && true === REST_REQUEST ) && \function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() ) {
-						$order = wc_get_order( $GLOBALS['wp'] instanceof \WP ? ( $GLOBALS['wp']->query_vars['order-pay'] ?? 0 ) : 0 );
-						$key   = isset( $_GET['key'] ) && \is_string( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The order key authorizes paying the order, as on WooCommerce's order-pay page.
-						if ( $order instanceof \WC_Order && '' !== $key && \hash_equals( $order->get_order_key(), $key ) ) {
+					if ( ! wp_doing_ajax() && ! \defined( 'REST_REQUEST' ) && is_checkout_pay_page() ) {
+						$order = wc_get_order( $GLOBALS['wp'] instanceof \WP ? $GLOBALS['wp']->query_vars['order-pay'] : 0 );
+						$key   = \is_string( $_GET['key'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The order key authorizes paying the order, as on WooCommerce's order-pay page.
+						if ( $order instanceof \WC_Order && $order->key_is_valid( $key ) ) {
 							$order_id = $order->get_id();
 						}
 					}
@@ -89,17 +89,17 @@ final class Safeguards {
 	}
 
 	/**
-	 * Returns the ids of the locked payment methods: the plugin's list, or v1's while the plugin has stored none, because the migration that copies v1's list runs only once the plugin boots, with the ids the plugin's list filters add.
+	 * Returns the ids of the locked payment methods: the plugin's list, or v1's until the migration has copied it, and the ids the plugin's list filters add.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @return  string[]
 	 */
 	public static function get_locked_payment_method_ids(): array {
 		$stored = get_option( 'tiparna_lpmwc_locked_payment_methods' );
 		$stored = false === $stored ? get_option( 'dws-wc-lpm_general_locked-payment-methods' ) : $stored;
-		$ids    = self::add_locked_ids( array(), \is_string( $stored ) && '' !== $stored ? array( $stored ) : $stored ); // v1 locked the gateway a list stored as one string names, so the lock fails closed on it.
+		$ids    = self::add_locked_ids( array(), $stored );
 		$ids    = self::add_locked_ids( $ids, self::apply_v1_setting_filter( $ids, 'general', 'locked-payment-methods', 'locked_payment_methods_for_woocommerce/payment_method/locked_ids' ) );
 
 		/**
@@ -216,18 +216,20 @@ final class Safeguards {
 	}
 
 	/**
-	 * Returns the ids with the strings of a filter's value added, so a filter locks more payment methods but never unlocks one.
+	 * Returns the ids with the strings of a stored or filtered list added, so a filter locks more payment methods but never unlocks one.
+	 *
+	 * A single string counts as a list of one, as in v1.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
-	 * @param   string[] $ids      The ids before the filter.
-	 * @param   mixed    $filtered The value the filter returned.
+	 * @param   string[] $ids   The ids so far.
+	 * @param   mixed    $value The stored list, or the value a filter returned.
 	 *
 	 * @return  string[]
 	 */
-	protected static function add_locked_ids( array $ids, $filtered ): array {
-		return \is_array( $filtered ) ? \array_values( \array_unique( \array_merge( $ids, \array_filter( $filtered, 'is_string' ) ) ) ) : $ids;
+	protected static function add_locked_ids( array $ids, $value ): array {
+		return \array_values( \array_unique( \array_merge( $ids, \array_filter( (array) $value, 'is_string' ) ) ) );
 	}
 
 	// endregion

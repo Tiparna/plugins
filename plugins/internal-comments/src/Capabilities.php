@@ -8,7 +8,7 @@ namespace Tiparna\InternalComments;
  * Names the plugin's capabilities, the names v1 granted them under, and the roles that receive them.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class Capabilities {
 	// region FIELDS AND CONSTANTS
@@ -153,11 +153,11 @@ final class Capabilities {
 	 * The names v1 granted the capabilities under, each its present name with 'dws' in place of 'tiparna'.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @var     list<non-empty-string>
 	 */
-	public const array V1_NAMES = array( 'insert_dws_internal_comments', 'edit_dws_internal_comments', 'edit_others_dws_internal_comments', 'trash_dws_internal_comments', 'trash_others_dws_internal_comments', 'see_dws_internal_comments', 'see_dws_internal_comments_table', 'see_dws_internal_comments_metabox', 'see_dws_internal_comments_column', 'manage_dws_internal_comments_options', 'insert_private_dws_internal_comments', 'see_private_dws_internal_comments' );
+	public const array V1_NAMES = array( 'insert_dws_internal_comments', 'edit_dws_internal_comments', 'edit_others_dws_internal_comments', 'trash_dws_internal_comments', 'trash_others_dws_internal_comments', 'see_dws_internal_comments', 'see_dws_internal_comments_table', 'see_dws_internal_comments_metabox', 'see_dws_internal_comments_column', 'manage_dws_internal_comments_options' );
 
 	// endregion
 

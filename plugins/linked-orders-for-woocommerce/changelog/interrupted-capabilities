@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+On a site with a persistent object cache, users keep the capabilities they were given directly when a request ends in the middle of the update from version 1.

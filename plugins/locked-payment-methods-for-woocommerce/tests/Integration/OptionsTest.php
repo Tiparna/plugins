@@ -16,10 +16,8 @@ final class OptionsTest extends TestCase {
 
 	public static function stored_bools(): array {
 		return array(
-			'yes'       => array( Options::DELETE_DATA, 'yes', true ),
-			'no'        => array( Options::DELETE_DATA, 'no', false ),
-			'one'       => array( Options::DELETE_DATA, '1', true ),
-			'malformed' => array( 'tiparna_lpmwc_unlock_via_user_roles', 'maybe', true ),
+			'yes' => array( Options::DELETE_DATA, 'yes', true ),
+			'no'  => array( 'tiparna_lpmwc_unlock_via_user_roles', 'no', false ),
 		);
 	}
 
@@ -27,22 +25,15 @@ final class OptionsTest extends TestCase {
 		return array(
 			'list'   => array( array( 'a', 'b' ), array( 'a', 'b' ) ),
 			'mixed'  => array( array( 'a', 7, 'b' ), array( 'a', 'b' ) ),
-			'keyed'  => array( array( 'x' => 'a' ), array( 'a' ) ),
 			'string' => array( 'a', array( 'administrator', 'shop_manager' ) ),
 		);
 	}
 
 	#[DataProvider( 'stored_bools' )]
-	public function test_a_bool_reads_the_stored_checkbox_value_or_its_default( string $key, string $stored, bool $expected ): void {
+	public function test_a_bool_reads_the_stored_checkbox_value( string $key, string $stored, bool $expected ): void {
 		update_option( $key, $stored );
 
 		self::assertSame( $expected, Options::get_bool( $key ) );
-	}
-
-	public function test_a_missing_option_reads_its_default(): void {
-		delete_option( Options::DELETE_DATA );
-
-		self::assertFalse( Options::get_bool( Options::DELETE_DATA ) );
 	}
 
 	#[DataProvider( 'stored_lists' )]

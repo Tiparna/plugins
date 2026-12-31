@@ -21,7 +21,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies;
  * Unlocks payment methods for the active members of a WooCommerce Memberships plan, edited in a tab of the plan's data box.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class WooCommerceMembershipsStrategy implements ComponentInterface, ConditionalComponentInterface, ObjectFormDefinitionInterface, \Tiparna_LPMWC_Unlock_Strategy {
 	// region FIELDS AND CONSTANTS
@@ -96,23 +96,14 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 */
 	#[\Override]
 	public function get_object_form( string $form_id, int $object_id ): array {
-		$options = GrantChoices::get( Grants::get( self::ID, $object_id ), 0 );
 		return array(
 			'title'      => _x( 'Unlocked Payment Methods', 'wc-memberships-integration', 'locked-payment-methods-for-woocommerce' ),
 			'capability' => Capabilities::UNLOCK_VIA_WC_MEMBERSHIPS,
-			'fields'     => array() === $options ? array() : array(
-				array(
-					'type'    => 'checkboxes',
-					'id'      => Grants::FIELD,
-					'title'   => __( 'Unlocked payment methods', 'locked-payment-methods-for-woocommerce' ),
-					'desc'    => __( 'The plan\'s active members may pay with these methods.', 'locked-payment-methods-for-woocommerce' ),
-					'options' => $options,
-				),
-			),
+			'fields'     => GrantChoices::get_fields( Grants::get( self::ID, $object_id ), 0, __( 'The plan\'s active members may pay with these methods.', 'locked-payment-methods-for-woocommerce' ) ),
 		);
 	}
 
@@ -142,7 +133,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	 * Returns whether a plan the user is an active member of unlocks the payment method.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   string $gateway_id The payment method's id.
 	 * @param   int    $user_id    The paying user, or 0 for a guest.
@@ -159,8 +150,7 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 
 		foreach ( (array) wc_memberships_get_user_active_memberships( $user_id ) as $membership ) {
 			// Memberships sometimes returns cancelled memberships among the active ones.
-			$plan_id = \is_object( $membership ) && \method_exists( $membership, 'is_active' ) && \method_exists( $membership, 'get_plan_id' ) && true === $membership->is_active() ? $membership->get_plan_id() : null;
-			if ( \is_numeric( $plan_id ) && \in_array( $gateway_id, Grants::get( self::ID, (int) $plan_id ), true ) ) {
+			if ( $membership->is_active() && \in_array( $gateway_id, Grants::get( self::ID, (int) $membership->get_plan_id() ), true ) ) {
 				return true;
 			}
 		}
@@ -173,17 +163,16 @@ final class WooCommerceMembershipsStrategy implements ComponentInterface, Condit
 	// region METHODS
 
 	/**
-	 * Returns whether WooCommerce Memberships is active at the oldest version v1 supported or later.
+	 * Returns whether WooCommerce Memberships is active.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @return  bool
 	 */
 	public static function is_available(): bool {
 		// Memberships defines its functions on plugins_loaded at priority 15, after the boot, so the loader its main file declares tells that it is active.
-		$version = get_option( 'wc_memberships_version', '0.0.0' );
-		return \class_exists( \WC_Memberships_Loader::class ) && \is_string( $version ) && \version_compare( $version, '1.18.0', '>=' );
+		return \class_exists( \WC_Memberships_Loader::class );
 	}
 
 	// endregion

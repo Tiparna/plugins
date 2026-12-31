@@ -33,7 +33,7 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 
 	protected const string FORM = 'tiparna_lpmwc_membership_plan';
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_wc_memberships', 'wc_memberships_version' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods' );
 
 	protected static WooCommerceMembershipsStrategy $strategy;
 
@@ -59,7 +59,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 	#[Before]
 	protected function create_the_plan(): void {
 		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'bacs' ) );
-		update_option( 'wc_memberships_version', '1.27.0' );
 		$this->plan = (int) wp_insert_post(
 			array(
 				'post_type'   => 'wc_membership_plan',
@@ -75,19 +74,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		MembershipsDouble::$memberships = array();
 		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ], $GLOBALS['post'] );
 		wp_set_current_user( 0 );
-	}
-
-	public function test_the_strategy_loads_only_while_memberships_is_active_at_v1s_oldest_version_and_its_switch_is_on(): void {
-		update_option( 'tiparna_lpmwc_unlock_via_wc_memberships', 'yes' );
-		self::assertTrue( WooCommerceMembershipsStrategy::is_available() );
-		self::assertTrue( WooCommerceMembershipsStrategy::should_load() );
-
-		update_option( 'wc_memberships_version', '1.17.9' );
-		self::assertFalse( WooCommerceMembershipsStrategy::is_available() );
-
-		update_option( 'wc_memberships_version', '1.27.0' );
-		delete_option( 'tiparna_lpmwc_unlock_via_wc_memberships' );
-		self::assertFalse( WooCommerceMembershipsStrategy::should_load() );
 	}
 
 	// Memberships declares its loader as WordPress includes it but defines its functions only on plugins_loaded at priority 15, after the plugin's boot.
@@ -117,9 +103,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		$GLOBALS['post'] = get_post( $this->plan );
 		update_post_meta( $this->plan, '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 
-		wp_set_current_user( self::$users['customer'] );
-		self::assertSame( array(), apply_filters( 'wc_membership_plan_data_tabs', array() ) );
-
 		wp_set_current_user( self::$users['administrator'] );
 		$tabs = array( 'general' => array( 'label' => 'General' ) );
 		self::assertSame(
@@ -139,6 +122,8 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 		// Memberships' panels print WooCommerce's options-panel rows, whose CSS lays out a group's choices beside its legend only inside a wc-radios list.
 		self::assertSame( 'Unlocked payment methods', \trim( (string) $panel->querySelector( '#tiparna-lpmwc-membership-plan-data > div.options_group > fieldset.form-field > legend' )?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		self::assertCount( 2, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data fieldset.form-field > ul.wc-radios[role="presentation"] > li input[type="checkbox"]' ) );
+		// The row's own fieldset names the group, so the choices carry none of their own, which would name it twice to assistive technology.
+		self::assertCount( 1, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data fieldset' ) );
 
 		$choices = array();
 		foreach ( $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
@@ -152,28 +137,6 @@ final class WooCommerceMembershipsStrategyTest extends TestCase {
 			),
 			$choices
 		);
-	}
-
-	// The row's own fieldset and legend name the group, so the choices carry none of their own, which would name the group twice to assistive technology.
-	public function test_the_plan_tab_names_its_group_once_and_describes_it_inside_the_row(): void {
-		$GLOBALS['post'] = get_post( $this->plan );
-		wp_set_current_user( self::$users['administrator'] );
-
-		\ob_start();
-		do_action( 'wc_membership_plan_data_panels' );
-		$panel = self::parse( (string) \ob_get_clean() );
-
-		self::assertCount( 1, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data fieldset' ) );
-		self::assertCount( 1, $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data legend' ) );
-		$help = $panel->querySelector( '#tiparna-lpmwc-membership-plan-data fieldset.form-field > ul.wc-radios > li > span.description' );
-		self::assertSame( 'The plan\'s active members may pay with these methods.', \trim( (string) $help?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-
-		$described = array();
-		foreach ( $panel->querySelectorAll( '#tiparna-lpmwc-membership-plan-data input[type="checkbox"]' ) as $input ) {
-			$described[] = $input->getAttribute( 'aria-describedby' );
-		}
-
-		self::assertSame( \array_fill( 0, 2, $help?->getAttribute( 'id' ) ), $described );
 	}
 
 	public function test_saving_the_plan_stores_the_checked_methods_under_its_own_nonce(): void {

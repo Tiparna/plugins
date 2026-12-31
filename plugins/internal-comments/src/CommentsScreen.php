@@ -10,7 +10,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Lists internal comments on WordPress's Comments screen under a view of their own, for users who may list them, and keeps them out of its other views, its counts and the actions they do not support.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class CommentsScreen implements ComponentInterface {
 	// region INHERITED METHODS
@@ -19,7 +19,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 */
 	#[\Override]
 	public function register_hooks(): void {
@@ -32,7 +32,6 @@ final class CommentsScreen implements ComponentInterface {
 		add_filter( 'comment_status_links', array( $this, 'filter_status_links' ) );
 		add_filter( 'the_title', array( $this, 'name_order' ), 10, 2 );
 		add_filter( 'comment_class', array( $this, 'mark_order_comment' ), 10, 4 );
-		add_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20, 2 ); // After WooCommerce, which answers with counts of its own at the default priority.
 		add_filter( 'the_comments', array( $this, 'filter_list_table_comments' ), 10, 2 );
 		add_filter( 'comment_row_actions', array( $this, 'filter_row_actions' ), \PHP_INT_MAX, 2 );
 		add_filter( 'bulk_actions-edit-comments', array( $this, 'filter_bulk_actions' ), \PHP_INT_MAX );
@@ -78,7 +77,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * It marks the query, so the rows a user cannot see are left out of this query alone.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   array<string, mixed> $args The list table's comment query arguments.
 	 *
@@ -86,16 +85,12 @@ final class CommentsScreen implements ComponentInterface {
 	 */
 	public function filter_list_table_args( array $args ): array {
 		$args['tiparna_ic_list_table'] = true;
-		if ( ! current_user_can( Capabilities::SEE_TABLE ) ) {
-			// Every other view already leaves them out, and WooCommerce leaves product reviews out of no query that names types to leave out.
-			if ( Safeguards::names_internal_type( $args ) ) {
-				$args['type__not_in'] = Safeguards::exclude_internal_type( $args['type__not_in'] ?? array() );
-			}
-
+		if ( ! Safeguards::names_internal_type( $args ) ) {
 			return $args;
 		}
 
-		if ( Comments::TYPE !== ( $args['type'] ?? '' ) ) {
+		if ( ! current_user_can( Capabilities::SEE_TABLE ) ) {
+			$args['type__not_in'] = Safeguards::exclude_internal_type( $args['type__not_in'] ?? array() );
 			return $args;
 		}
 
@@ -114,24 +109,19 @@ final class CommentsScreen implements ComponentInterface {
 	 * Leaves the internal comments the current user cannot see out of the Comments screen's rows.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
-	 * @param   array<mixed>      $comments The queried comments.
-	 * @param   \WP_Comment_Query $query    The query.
+	 * @param   array<\WP_Comment> $comments The queried comments.
+	 * @param   \WP_Comment_Query  $query    The query.
 	 *
-	 * @return  array<mixed>
+	 * @return  array<\WP_Comment>
 	 */
 	public function filter_list_table_comments( array $comments, \WP_Comment_Query $query ): array {
 		if ( true !== ( $query->query_vars['tiparna_ic_list_table'] ?? null ) ) {
 			return $comments;
 		}
 
-		return \array_values(
-			\array_filter(
-				$comments,
-				static fn ( mixed $comment ): bool => ! $comment instanceof \WP_Comment || Comments::TYPE !== $comment->comment_type || current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID )
-			)
-		);
+		return \array_filter( $comments, static fn ( \WP_Comment $comment ): bool => Comments::TYPE !== $comment->comment_type || current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) );
 	}
 
 	/**
@@ -164,46 +154,6 @@ final class CommentsScreen implements ComponentInterface {
 	}
 
 	/**
-	 * Returns the Comments screen's counts with a Trash count that leaves out the trashed internal comments its general views leave out.
-	 *
-	 * WooCommerce answers with counts of its own, which include them, and it and WordPress cache the counts for every user, so the plugin answers with an adjusted copy and leaves their caches alone.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   mixed $count   The counts another filter answered with, or an empty array.
-	 * @param   int   $post_id The post whose comments are counted, or 0 for every post.
-	 *
-	 * @return  mixed
-	 */
-	public function count_listed_comments( mixed $count, int $post_id ): mixed {
-		if ( ! $this->is_comments_screen() ) {
-			return $count;
-		}
-
-		if ( ! \is_object( $count ) ) {
-			remove_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20 );
-			try {
-				$count = wp_count_comments( $post_id );
-			} finally {
-				add_filter( 'wp_count_comments', array( $this, 'count_listed_comments' ), 20, 2 );
-			}
-		}
-
-		$listed          = get_comments(
-			array(
-				'post_id' => $post_id,
-				'status'  => 'trash',
-				'count'   => true,
-			)
-		);
-		$counts          = \get_object_vars( $count );
-		$counts['trash'] = \is_int( $listed ) ? $listed : 0;
-
-		return (object) $counts;
-	}
-
-	/**
 	 * Marks the Internal Comments submenu current on its view of the Comments screen, which WordPress marks as All Comments.
 	 *
 	 * @since   2.0.0
@@ -222,7 +172,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * Lets the Comments screen's type dropdown find internal comments, whose count query names their type under the public statuses.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   \WP_Comment_Query $query The comment query.
 	 *
@@ -230,7 +180,7 @@ final class CommentsScreen implements ComponentInterface {
 	 */
 	public function count_dropdown_type( \WP_Comment_Query $query ): void {
 		$vars = $query->query_vars;
-		if ( true === (bool) ( $vars['count'] ?? false ) && Comments::TYPE === ( $vars['type'] ?? null ) && \in_array( $vars['status'] ?? '', array( '', 'all' ), true ) && $this->is_comments_screen() && current_user_can( Capabilities::SEE_TABLE ) ) {
+		if ( true === $vars['count'] && Comments::TYPE === $vars['type'] && 'all' === $vars['status'] && $this->is_comments_screen() ) {
 			$query->query_vars['status'] = Comments::STATUS;
 		}
 	}
@@ -241,7 +191,7 @@ final class CommentsScreen implements ComponentInterface {
 	 * WordPress counts its views for every comment and offers Pending, Approved and Spam, which internal comments never reach.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   array<string, string> $links The status links, by status.
 	 *
@@ -260,11 +210,7 @@ final class CommentsScreen implements ComponentInterface {
 			'mine'  => array( 'user_id' => get_current_user_id() ),
 			'trash' => array( 'status' => 'trash' ),
 		);
-		foreach ( $views as $status => $args ) {
-			if ( ! isset( $links[ $status ] ) ) {
-				continue;
-			}
-
+		foreach ( \array_intersect_key( $views, $links ) as $status => $args ) {
 			$count            = $listed ? get_comments( $args + array( 'post_id' => $post_id, 'type' => Comments::TYPE, 'status' => Comments::STATUS, 'count' => true ) ) : 0; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A count query's four arguments.
 			$links[ $status ] = (string) \preg_replace( '/(<span class="' . $status . '-count">)[^<]*/', '${1}' . number_format_i18n( \is_int( $count ) ? $count : 0 ), $links[ $status ], 1 );
 		}
@@ -312,20 +258,16 @@ final class CommentsScreen implements ComponentInterface {
 	 * Hides the View link of the Comments screen's rows of comments on orders.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   string $hook_suffix The admin page's hook suffix.
 	 *
 	 * @return  void
 	 */
 	public function enqueue_style( string $hook_suffix ): void {
-		if ( 'edit-comments.php' !== $hook_suffix ) {
-			return;
+		if ( 'edit-comments.php' === $hook_suffix ) {
+			wp_add_inline_style( 'wp-admin', '.tiparna-internal-comments-order-comment .comments-view-item-link { display: none; }' );
 		}
-
-		wp_register_style( Plugin::SLUG . '-comments-screen', false ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- A style without a file has no version to bust.
-		wp_enqueue_style( Plugin::SLUG . '-comments-screen' );
-		wp_add_inline_style( Plugin::SLUG . '-comments-screen', '.tiparna-internal-comments-order-comment .comments-view-item-link { display: none; }' );
 	}
 
 	// endregion
@@ -336,25 +278,24 @@ final class CommentsScreen implements ComponentInterface {
 	 * Returns whether the current screen is the Comments screen.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @return  bool
 	 */
 	protected function is_comments_screen(): bool {
-		$screen = \function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		return 'edit-comments' === $screen?->id;
+		return \function_exists( 'get_current_screen' ) && 'edit-comments' === get_current_screen()?->id;
 	}
 
 	/**
 	 * Returns whether the request shows the Comments screen's view of internal comments.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @return  bool
 	 */
 	protected function is_internal_view(): bool {
-		return isset( $_GET['comment_type'] ) && \is_string( $_GET['comment_type'] ) && Comments::TYPE === sanitize_key( wp_unslash( $_GET['comment_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the screen's view.
+		return isset( $_GET['comment_type'] ) && Comments::TYPE === $_GET['comment_type']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads the screen's view.
 	}
 
 	// endregion

@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+Tiparna\InternalComments\MetaBox::enqueue_assets() takes no parameter and is hooked only on an edit screen that shows the meta box, where it had run on every admin screen.

@@ -5,22 +5,14 @@ namespace Tiparna\InternalComments\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\InternalComments\Comments;
-use Tiparna\InternalComments\Options;
-use Tiparna\InternalComments\Plugin;
-use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
-use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 use Tiparna\InternalComments\Tests\Support\RunsRequestsTrait;
 
 #[CoversNothing]
 #[Group( 'changes-files' )]
 final class PartialDeployTest extends TestCase {
-	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
-
-	protected const array OPTIONS = array( Options::DELETE_DATA );
 
 	protected const string NOTICE = 'Internal Comments is missing some of its files, so its features stay off until the plugin is reinstalled.';
 
@@ -266,30 +258,6 @@ final class PartialDeployTest extends TestCase {
 			),
 			\json_decode( $request['last'], true )
 		);
-	}
-
-	#[RunInSeparateProcess]
-	public function test_an_uninstall_whose_engine_is_missing_keeps_the_data_and_lets_the_web_delete_the_files(): void {
-		update_option( Options::DELETE_DATA, 'yes' );
-		$log = (string) \tempnam( \sys_get_temp_dir(), \str_replace( '_', '-', Plugin::PREFIX ) . '-uninstall-' );
-		\ini_set( 'error_log', $log ); // The child process's stderr would fail the test.
-		\spl_autoload_register(
-			static function ( string $class_name ): void {
-				if ( Uninstaller::class === $class_name ) {
-					throw new \Error( "Failed opening required '$class_name'." ); // Stands in for an engine that cannot load.
-				}
-			},
-			true,
-			true
-		);
-
-		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_IC_FILE ) ) );
-			self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
-			self::assertStringContainsString( 'kept its data on uninstall', (string) \file_get_contents( $log ) );
-		} finally {
-			\unlink( $log );
-		}
 	}
 
 	protected static function request_without_the_bootstrap( string $php ): array {

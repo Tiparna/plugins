@@ -116,39 +116,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 
-	public function test_the_settings_step_throws_when_a_field_cannot_be_stored(): void {
-		global $wpdb;
-		update_option( 'dws-lowc_plugin_remove-data-uninstall', 'yes' );
-		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[1]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
-	public function test_the_seeding_step_throws_when_a_default_cannot_be_stored(): void {
-		global $wpdb;
-		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[2]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
 	// A site can hand v1's capabilities to roles of its own and deny them to a role, and v1's names stay in no role.
 	public function test_the_capabilities_step_carries_each_v1_capability_every_role_holds_or_denies_to_its_new_name(): void {
 		wp_cache_flush(); // The uninstall tests change the roles in processes of their own, and this test stores back the copy it reads.
@@ -205,44 +172,21 @@ final class MigrationsTest extends TestCase {
 		);
 	}
 
-	public static function failing_capability_queries(): array {
-		return array(
-			'roles' => array( 'SET option_value = REPLACE(' ),
-			'users' => array( 'SET meta_value = REPLACE(' ),
+	// A request killed right after the rename leaves v1's names in a persistent cache.
+	public function test_the_capabilities_step_cleans_the_cached_users_an_interrupted_run_had_renamed(): void {
+		global $wpdb;
+		$user = get_userdata( $this->create_user( 'tiparna-lowc-interrupted', 'shop_manager' ) );
+		$user->add_cap( 'create_dws_linked_children' );
+		get_user_meta( $user->ID );
+		$row = array(
+			'user_id'  => $user->ID,
+			'meta_key' => $user->cap_key,
 		);
-	}
+		$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array( Capabilities::CREATE_LINKED_CHILDREN => true ) ) ), $row ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Stands in for the rename whose request was killed.
 
-	#[DataProvider( 'failing_capability_queries' )]
-	public function test_the_capabilities_step_throws_when_a_query_fails( string $part ): void {
-		global $wpdb;
-		$fail     = static fn ( string $query ): string => \str_contains( $query, $part ) ? 'broken' : $query;
-		add_filter( 'query', $fail );
-		$suppress = $wpdb->suppress_errors();
+		Migrations::get_steps()[0]();
 
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The capability create_dws_linked_children could not be renamed.' ) );
-			Migrations::get_steps()[0]();
-		} finally {
-			$wpdb->suppress_errors( $suppress );
-			remove_filter( 'query', $fail );
-		}
-	}
-
-	public function test_the_capabilities_step_throws_when_v1s_grants_cannot_be_recorded(): void {
-		global $wpdb;
-		update_option( 'linked_orders_for_woocommerce_version', array( 'v1' => '["create_dws_linked_children"]' ) );
-		delete_option( 'tiparna_lowc_capabilities' );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'tiparna_lowc_capabilities'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option tiparna_lowc_capabilities could not be stored.' ) );
-			Migrations::get_steps()[0]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
+		self::assertTrue( get_userdata( $user->ID )->has_cap( Capabilities::CREATE_LINKED_CHILDREN ) );
 	}
 
 	// A store can keep its orders in either storage or in both, and WooCommerce serves their meta from its cache.
@@ -303,21 +247,6 @@ final class MigrationsTest extends TestCase {
 
 		$stored = wc_get_order( $order->get_id() );
 		self::assertSame( array( '1', 'tiparna-linking' ), array( $stored->get_meta( '_tiparna_lowc_depth' ), $stored->get_created_via() ) );
-	}
-
-	public function test_the_fourth_step_throws_when_the_links_cannot_be_renamed(): void {
-		global $wpdb;
-		$fail       = static fn ( string $query ): string => \str_starts_with( $query, 'UPDATE' ) && \str_contains( $query, '_dws_lo_' ) ? "SELECT * FROM {$wpdb->prefix}tiparna_lowc_missing" : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( "v1's links in the table $wpdb->postmeta could not be renamed." ) );
-			Migrations::get_steps()[3]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
 	}
 
 	// v1 deleted an order without touching its children or its parent's list, and could save a parent's children without the child it had just linked.

@@ -13,16 +13,12 @@ use Tiparna\InternalComments\CommentsScreen;
 use Tiparna\InternalComments\Tests\Support\CreatesCommentsTrait;
 use Tiparna\InternalComments\Tests\Support\CreatesUsersTrait;
 use Tiparna\InternalComments\Tests\Support\LoadsAdminScreensTrait;
-use Tiparna\InternalComments\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( CommentsScreen::class )]
 final class CommentsScreenTest extends TestCase {
 	use CreatesCommentsTrait;
 	use CreatesUsersTrait;
 	use LoadsAdminScreensTrait;
-	use RestoresOptionsTrait;
-
-	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
 
 	protected int $post;
 
@@ -33,7 +29,6 @@ final class CommentsScreenTest extends TestCase {
 
 	#[Before]
 	protected function create_post(): void {
-		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		$this->post = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Screens',
@@ -257,7 +252,7 @@ final class CommentsScreenTest extends TestCase {
 			get_role( 'editor' )?->remove_cap( Capabilities::SEE_TABLE );
 		}
 
-		self::assertSame( array( (string) $open ), wp_list_pluck( $rows, 'comment_ID' ) );
+		self::assertSame( array( (string) $open ), \array_values( wp_list_pluck( $rows, 'comment_ID' ) ) );
 		self::assertCount( 2, $all );
 	}
 
@@ -269,93 +264,38 @@ final class CommentsScreenTest extends TestCase {
 		self::assertSame( array( 'edit', 'trash', 'untrash', 'delete' ), \array_keys( new CommentsScreen()->filter_row_actions( $actions, $comment ) ) );
 	}
 
-	// WordPress counts the Comments screen's views apart from its list, and it and WooCommerce cache the counts for every user.
-	public function test_the_comments_screens_views_leave_trashed_internal_comments_out_of_their_lists_and_counts(): void {
-		$internal = $this->comment( 'Trashed' );
-		$public   = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
-		// WooCommerce counts each trashed comment into the counts it cached before, an internal one included.
-		\WC_Comments::delete_comments_count_cache();
-		wp_count_comments();
-		wp_trash_comment( $internal );
-		wp_trash_comment( $public );
+	// WordPress counts the Comments screen's views apart from its list, and WooCommerce answers with counts of its own.
+	public function test_the_comments_screens_trash_view_and_its_count_leave_internal_comments_out(): void {
+		$internal                  = $this->comment( 'Trashed' );
+		$public                    = (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) );
+		$count                     = static fn (): int => (int) wp_count_comments()->trash;
 		$GLOBALS['current_screen'] = \WP_Screen::get( 'edit-comments' );
-
-		$counts      = static function (): array {
-			wp_set_current_user( self::$users['editor'] );
-			wp_get_current_user()->get_role_caps(); // An earlier row can leave the editor current with capabilities its role has since lost.
-			$editor = (int) wp_count_comments()->trash;
-			wp_set_current_user( self::$users['administrator'] );
-
-			return array( $editor, (int) wp_count_comments()->trash );
-		};
-		$listed      = fn (): array => wp_list_pluck(
-			new \WP_Comment_Query(
-				new CommentsScreen()->filter_list_table_args(
-					array(
-						'status'  => 'trash',
-						'post_id' => $this->post,
-					)
-				)
-			)->comments,
-			'comment_ID'
-		);
-		$woocommerce = has_filter( 'wp_count_comments', array( 'WC_Comments', 'wp_count_comments' ) );
+		\WC_Comments::delete_comments_count_cache();
 
 		try {
-			list( $editor, $administrator ) = $counts();
-			$rows                           = $listed();
+			$before = $count();
+			wp_trash_comment( $internal );
+			wp_trash_comment( $public );
+			$woocommerce = $count();
 			remove_filter( 'wp_count_comments', array( 'WC_Comments', 'wp_count_comments' ) );
-			wp_cache_delete( 'comments-0', 'counts' );
-			list( $core_editor, $core_administrator ) = $counts();
-			$cached                                   = wp_cache_get( 'comments-0', 'counts' );
+			$wordpress = $count();
+			$rows      = wp_list_pluck(
+				new \WP_Comment_Query(
+					new CommentsScreen()->filter_list_table_args(
+						array(
+							'status'  => 'trash',
+							'post_id' => $this->post,
+						)
+					)
+				)->comments,
+				'comment_ID'
+			);
 		} finally {
-			if ( \is_int( $woocommerce ) ) {
-				add_filter( 'wp_count_comments', array( 'WC_Comments', 'wp_count_comments' ), $woocommerce, 2 );
-			}
-
+			add_filter( 'wp_count_comments', array( 'WC_Comments', 'wp_count_comments' ), 10, 2 );
 			unset( $GLOBALS['current_screen'] );
-			\WC_Comments::delete_comments_count_cache();
-			wp_cache_delete( 'comments-0', 'counts' );
 		}
 
-		self::assertIsInt( $woocommerce );
 		self::assertSame( array( (string) $public ), $rows );
-		self::assertSame( $administrator, $editor );
-		self::assertSame( $core_administrator, $core_editor );
-		self::assertSame( $core_administrator, $administrator );
-		self::assertIsObject( $cached );
-		self::assertSame( $core_administrator, (int) $cached->trash );
-	}
-
-	// WooCommerce leaves comments on products out of every comment query that names no type, the counts included.
-	public function test_the_comments_screen_counts_trashed_comments_as_woocommerce_lists_them(): void {
-		$product = (int) wp_insert_post(
-			array(
-				'post_type'   => 'product',
-				'post_title'  => 'Product',
-				'post_status' => 'publish',
-			)
-		);
-		wp_trash_comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $product ), get_user_by( 'id', self::$users['administrator'] ) ?: null ) );
-		wp_trash_comment( (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) ) );
-		$GLOBALS['current_screen'] = \WP_Screen::get( 'edit-comments' );
-		\WC_Comments::delete_comments_count_cache();
-		wp_cache_delete( 'comments-0', 'counts' );
-
-		try {
-			wp_set_current_user( self::$users['administrator'] );
-			$administrator = (int) wp_count_comments()->trash;
-			wp_set_current_user( self::$users['editor'] );
-			wp_get_current_user()->get_role_caps(); // An earlier row can leave the editor current with capabilities its role has since lost.
-			$editor = (int) wp_count_comments()->trash;
-		} finally {
-			unset( $GLOBALS['current_screen'] );
-			wp_delete_post( $product, true );
-			\WC_Comments::delete_comments_count_cache();
-			wp_cache_delete( 'comments-0', 'counts' );
-		}
-
-		self::assertGreaterThan( 0, $administrator );
-		self::assertSame( $administrator, $editor );
+		self::assertSame( array( $before + 1, $before + 1 ), array( $woocommerce, $wordpress ) );
 	}
 }

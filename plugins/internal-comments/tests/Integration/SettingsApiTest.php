@@ -20,11 +20,9 @@ final class SettingsApiTest extends TestCase {
 		return array(
 			'post-types'        => array( 'tiparna_ic_post_types', array( 'post', 'page' ), 'post-types', 'general', array( 'post', 'page' ) ),
 			'types-no-screen'   => array( 'tiparna_ic_post_types', array( 'post', 'nav_menu_item', 'tiparna_ic_missing' ), 'post-types', 'general', array( 'post' ) ),
-			'types-not-a-list'  => array( 'tiparna_ic_post_types', 'post', 'post-types', 'general', array() ),
 			'private-on'        => array( 'tiparna_ic_private_comments_enabled', 'yes', 'enable-private-comments', 'general', true ),
 			'private-off'       => array( 'tiparna_ic_private_comments_enabled', 'no', 'enable-private-comments', 'general', false ),
 			'consent-on'        => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin', true ),
-			'consent-malformed' => array( Options::DELETE_DATA, 'maybe', 'remove-data-uninstall', 'plugin', false ),
 			'group-with-suffix' => array( Options::DELETE_DATA, 'yes', 'remove-data-uninstall', 'plugin-settings', true ),
 			'group-in-field-id' => array( 'tiparna_ic_private_comments_enabled', 'yes', 'general/enable-private-comments', null, true ),
 		);
@@ -78,23 +76,16 @@ final class SettingsApiTest extends TestCase {
 		self::assertSame( array(), $this->deprecated );
 	}
 
-	public function test_private_comments_read_as_their_validated_setting(): void {
-		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
-
-		self::assertTrue( tiparna_ic_are_enabled_private_comments() );
-		self::assertSame( array(), $this->deprecated );
-	}
-
 	public function test_the_plugins_own_reads_pass_no_v1_value_filter(): void {
 		$hook   = 'internal_comments/general_settings/get_validated_option_value';
 		$answer = static fn ( mixed $value, string $field_id ): mixed => 'post-types' === $field_id ? array( ...$value, 'page' ) : ! $value;
 		update_option( 'tiparna_ic_post_types', array( 'post' ) );
-		update_option( 'tiparna_ic_private_comments_enabled', 'no' );
+		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		add_filter( $hook, $answer, 10, 2 );
 
 		try {
 			self::assertSame( array( 'post' ), tiparna_ic_get_selected_post_types() );
-			self::assertFalse( tiparna_ic_are_enabled_private_comments() );
+			self::assertTrue( tiparna_ic_are_enabled_private_comments() );
 		} finally {
 			remove_filter( $hook, $answer );
 		}

@@ -2,8 +2,8 @@
 
 namespace Tiparna\LockedPaymentMethods\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -19,11 +19,6 @@ final class UninstallTest extends TestCase {
 	protected const int USER = 1;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
-
-	#[AfterClass]
-	public static function forget_the_rows_the_uninstall_deleted(): void {
-		wp_cache_flush(); // The uninstall ran in a child process, so this process still caches the rows it deleted, such as a setting the section saved.
-	}
 
 	#[Group( 'changes-files' )]
 	#[RunInSeparateProcess]
@@ -197,28 +192,17 @@ final class UninstallTest extends TestCase {
 		}
 	}
 
-	#[RunInSeparateProcess]
-	public function test_an_uninstall_keeps_the_grants_where_the_stored_setting_refuses_whatever_v1s_row_holds(): void {
-		update_option( Options::DELETE_DATA, 'no' );
-		update_option( 'dws-wc-lpm_plugin_remove-data-uninstall', 'yes' );
-		update_option( 'tiparna_lpmwc_group_7_unlocked_payment_methods', array( 'cod' ) );
-
-		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_LPMWC_FILE ) ) );
-			wp_cache_flush();
-
-			self::assertSame( array( 'cod' ), get_option( 'tiparna_lpmwc_group_7_unlocked_payment_methods' ) );
-			self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
-		} finally {
-			delete_option( 'dws-wc-lpm_plugin_remove-data-uninstall' );
-			delete_option( 'tiparna_lpmwc_group_7_unlocked_payment_methods' );
-		}
+	public static function refusals(): array {
+		return array(
+			'the-stored-setting-refuses'    => array( 'no' ),
+			'the-site-never-ran-the-update' => array( false ), // The update copies v1's consent with the other settings.
+		);
 	}
 
-	// The update copies v1's consent with the other settings, so a site that never ran it consents to nothing.
+	#[DataProvider( 'refusals' )]
 	#[RunInSeparateProcess]
-	public function test_an_uninstall_on_a_site_that_never_ran_the_update_keeps_its_data_whatever_v1s_row_holds(): void {
-		delete_option( Options::DELETE_DATA );
+	public function test_an_uninstall_keeps_the_data_without_the_plugins_own_consent_whatever_v1s_row_holds( string|false $setting ): void {
+		false === $setting ? delete_option( Options::DELETE_DATA ) : update_option( Options::DELETE_DATA, $setting );
 		update_option( 'dws-wc-lpm_plugin_remove-data-uninstall', 'yes' );
 		update_option( 'tiparna_lpmwc_group_7_unlocked_payment_methods', array( 'cod' ) );
 
@@ -227,6 +211,7 @@ final class UninstallTest extends TestCase {
 			wp_cache_flush();
 
 			self::assertSame( array( 'cod' ), get_option( 'tiparna_lpmwc_group_7_unlocked_payment_methods' ) );
+			self::assertSame( $setting, get_option( Options::DELETE_DATA ) );
 			self::assertSame( 'yes', get_option( 'dws-wc-lpm_plugin_remove-data-uninstall' ) );
 		} finally {
 			delete_option( 'dws-wc-lpm_plugin_remove-data-uninstall' );

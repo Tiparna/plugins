@@ -18,9 +18,7 @@ final class DeprecatedApiTest extends TestCase {
 			'plugin'          => array( 'dws_lowc_get_hook_tag', array( 'post_type', 'supported_order_types' ), 'linked_orders_for_woocommerce/post_type/supported_order_types' ),
 			'plugin-no-extra' => array( 'dws_lowc_get_hook_tag', array( 'created_linked_order' ), 'linked_orders_for_woocommerce/created_linked_order' ),
 			'plugin-unsafe'   => array( 'dws_lowc_get_hook_tag', array( 'Some Name', array( 'A\\B', '' ) ), 'linked_orders_for_woocommerce/some_name/a_b' ),
-			'plugin-bytes'    => array( 'dws_lowc_get_hook_tag', array( 'name', array( "ex\x01tra\u{e9}" ) ), 'linked_orders_for_woocommerce/name/extra' ),
 			'component'       => array( 'dws_lowc_get_component_hook_tag', array( 'list-table-output', 'column', 'insert_after' ), 'linked_orders_for_woocommerce/list_table_output/column/insert_after' ),
-			'component-bytes' => array( 'dws_lowc_get_component_hook_tag', array( 'general-settings', "get_group\x01_fields\u{e9}" ), 'linked_orders_for_woocommerce/general_settings/get_group_fields' ),
 		);
 	}
 

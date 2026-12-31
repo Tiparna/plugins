@@ -14,7 +14,7 @@ use Tiparna\LockedPaymentMethods\UnlockStrategies\UnlockStrategySettings;
  * Adds the plugin's section to WooCommerce's Advanced tab, and links to it and to the support forum from the plugin's row.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  *
  * @phpstan-import-type Field from Forms
  */
@@ -189,7 +189,7 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 * Returns a group's fields through v1's filter on them, which receives them by their v1 ids, and a setting v1 did not have by its option.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   string      $group  The group.
 	 * @param   list<Field> $fields The group's fields.
@@ -198,10 +198,10 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 	 */
 	protected static function filter_v1_fields( string $group, array $fields ): array {
 		$names = Migrations::V1_SETTINGS[ $group ] ?? array();
+		$ids   = \array_flip( $names );
 		$keyed = array();
 		foreach ( $fields as $field ) {
-			$id           = \array_search( $field['id'], $names, true );
-			$id           = \is_string( $id ) ? $id : $field['id'];
+			$id           = $ids[ $field['id'] ] ?? $field['id'];
 			$names[ $id ] = $field['id'];
 			$keyed[ $id ] = $field;
 		}

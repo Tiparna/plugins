@@ -5,12 +5,14 @@
  * It reads only $args and assigns no WordPress global, since load_template() declares several in its scope.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @package Tiparna\InternalComments
  *
- * @var     array{form: 'new'|'edit'|'reply', can_private: bool} $args The form, and whether the current user may mark a new comment private.
+ * @var     array{form: 'new'|'edit'|'reply'} $args The form.
  */
+
+use Tiparna\InternalComments\Comments;
 
 defined( 'ABSPATH' ) || exit;
 ?>
@@ -25,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
 			<label><?php esc_html_e( 'Reply', 'internal-comments' ); ?> <textarea rows="3"></textarea></label>
 		<?php endif; ?>
 	</p>
-	<?php if ( 'new' === $args['form'] && $args['can_private'] ) : ?>
+	<?php if ( 'new' === $args['form'] && Comments::can_mark_private() ) : ?>
 		<p>
 			<input type="checkbox" id="tiparna-internal-comments-new-comment-private" aria-describedby="tiparna-internal-comments-new-comment-private-description" />
 			<label for="tiparna-internal-comments-new-comment-private"><?php esc_html_e( 'Mark as private', 'internal-comments' ); ?></label>

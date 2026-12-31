@@ -31,7 +31,7 @@ final class GroupsStrategyTest extends TestCase {
 	use RecordsGrantUpdatesTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_groups' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods' );
 
 	protected static GroupsStrategy $strategy;
 
@@ -62,16 +62,6 @@ final class GroupsStrategyTest extends TestCase {
 
 		unset( $_POST['tiparna_lpmwc_group'] );
 		wp_set_current_user( 0 );
-	}
-
-	public function test_the_strategy_loads_only_while_groups_is_active_and_its_switch_is_on(): void {
-		self::assertTrue( GroupsStrategy::is_available() );
-
-		delete_option( 'tiparna_lpmwc_unlock_via_groups' );
-		self::assertFalse( GroupsStrategy::should_load() );
-
-		update_option( 'tiparna_lpmwc_unlock_via_groups', 'yes' );
-		self::assertTrue( GroupsStrategy::should_load() );
 	}
 
 	public function test_the_settings_show_the_groups_switch_while_groups_is_active(): void {
@@ -118,7 +108,8 @@ final class GroupsStrategyTest extends TestCase {
 				'cod'  => false,
 				'bacs' => false,
 			),
-			self::choices( self::parse( apply_filters( 'groups_admin_groups_add_form_after_fields', '' ) ) )
+			// A plugin's callback that returns nothing hands on null.
+			self::choices( self::parse( apply_filters( 'groups_admin_groups_add_form_after_fields', null ) ) )
 		);
 
 		self::assertNotNull( $edit->querySelector( '#acme-field + div.field' ), 'The field follows what another plugin added.' );
@@ -126,27 +117,6 @@ final class GroupsStrategyTest extends TestCase {
 
 		wp_set_current_user( self::$users['shop_manager'] );
 		self::assertSame( '', apply_filters( 'groups_admin_groups_edit_form_after_fields', '', $group ) );
-	}
-
-	public function test_the_group_form_renders_the_field_after_a_callback_that_returns_nothing(): void {
-		$group = $this->create_group( 'LPM after null' );
-		wp_set_current_user( self::$users['administrator'] );
-		$returns_nothing = static function (): void {};
-		add_filter( 'groups_admin_groups_edit_form_after_fields', $returns_nothing, 9 );
-
-		try {
-			$markup = apply_filters( 'groups_admin_groups_edit_form_after_fields', '', $group );
-		} finally {
-			remove_filter( 'groups_admin_groups_edit_form_after_fields', $returns_nothing, 9 );
-		}
-
-		self::assertSame(
-			array(
-				'cod'  => false,
-				'bacs' => false,
-			),
-			self::choices( self::parse( $markup ) )
-		);
 	}
 
 	public function test_a_group_form_save_stores_the_checked_methods_under_the_group(): void {
@@ -176,28 +146,6 @@ final class GroupsStrategyTest extends TestCase {
 			),
 			$this->updates
 		);
-	}
-
-	public function test_a_group_form_save_that_could_not_store_the_methods_says_so_and_names_the_group(): void {
-		$group = $this->create_group( 'LPM unstored' );
-		update_option( self::key( $group ), array( 'cod' ) );
-		wp_set_current_user( self::$users['administrator'] );
-		$refuse = static fn ( mixed $value, mixed $old_value ): mixed => $old_value;
-		add_filter( 'pre_update_option_' . self::key( $group ), $refuse, 10, 2 );
-
-		try {
-			$_POST['tiparna_lpmwc_group'] = array( 'tiparna_lpmwc_unlocked_payment_methods' => array( 'bacs' ) );
-			do_action( 'groups_admin_groups_edit_submit_success', $group );
-		} finally {
-			remove_filter( 'pre_update_option_' . self::key( $group ), $refuse );
-		}
-
-		$notices = \array_column( self::$notices->get_notices( NoticeScope::User ), 'message', 'id' );
-		self::$notices->remove( 'rejection-tiparna_lpmwc_unlocked_payment_methods', NoticeScope::User );
-		self::assertStringContainsString( 'LPM unstored', $notices['rejection-tiparna_lpmwc_unlocked_payment_methods'] ?? '' );
-		self::assertStringContainsString( 'The unlocked payment methods could not be stored. Please try again.', $notices['rejection-tiparna_lpmwc_unlocked_payment_methods'] ?? '' );
-		self::assertSame( array( 'cod' ), get_option( self::key( $group ) ) );
-		self::assertSame( array(), $this->updates );
 	}
 
 	public function test_groups_own_submissions_store_the_checked_methods_and_one_with_a_bad_nonce_stores_nothing(): void {

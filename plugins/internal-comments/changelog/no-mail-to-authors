@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+WordPress never mails an internal comment to the author of its post, also where another plugin has it notify authors of every comment.

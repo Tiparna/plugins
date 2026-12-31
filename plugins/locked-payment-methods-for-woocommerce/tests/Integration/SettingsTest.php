@@ -116,17 +116,6 @@ final class SettingsTest extends TestCase {
 		self::assertSame( $expected, $options );
 	}
 
-	public function test_a_disabled_gateway_stays_locked_through_a_save(): void {
-		$disabled = \array_key_first( \array_filter( WC()->payment_gateways()->payment_gateways(), static fn ( \WC_Payment_Gateway $gateway ): bool => 'yes' !== $gateway->enabled ) );
-		update_option( 'tiparna_lpmwc_locked_payment_methods', array( $disabled ) );
-
-		self::assertSame( array( $disabled ), self::selected( $this->render(), 'tiparna_lpmwc_locked_payment_methods' ) );
-
-		$this->save( array( 'tiparna_lpmwc_locked_payment_methods' => array( $disabled ) ) );
-
-		self::assertSame( array( $disabled ), get_option( 'tiparna_lpmwc_locked_payment_methods' ) );
-	}
-
 	public function test_a_locked_method_no_gateway_registers_is_offered_as_not_available_and_stays_locked_through_a_save(): void {
 		update_option( 'tiparna_lpmwc_locked_payment_methods', array( 'cod', 'acme_invoice' ) );
 

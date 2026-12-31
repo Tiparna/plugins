@@ -20,7 +20,7 @@ final class CommentEditScreenTest extends TestCase {
 	use LoadsAdminScreensTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
+	protected const array OPTIONS = array( 'tiparna_ic_private_comments_enabled' );
 
 	protected int $post;
 
@@ -31,7 +31,6 @@ final class CommentEditScreenTest extends TestCase {
 
 	#[Before]
 	protected function create_post(): void {
-		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		$this->post = (int) wp_insert_post(
 			array(
 				'post_title'  => 'Screens',
@@ -49,7 +48,6 @@ final class CommentEditScreenTest extends TestCase {
 
 	public function test_the_edit_screen_of_an_internal_comment_shows_its_revisions_and_its_author_its_privacy(): void {
 		global $wp_meta_boxes;
-		update_option( 'tiparna_ic_post_types', array( 'post' ) );
 		update_option( 'tiparna_ic_private_comments_enabled', 'yes' );
 		$comment = $this->comment( 'Before' );
 		wp_update_comment(
@@ -123,20 +121,14 @@ final class CommentEditScreenTest extends TestCase {
 			$GLOBALS['comment'] = get_comment( $comment );
 			try {
 				$screens->enqueue_comment_screen_style( 'comment.php' );
-				return \implode( '', (array) wp_styles()->get_data( 'internal-comments-comment-screen', 'after' ) );
+				return \implode( '', (array) wp_styles()->get_data( 'wp-admin', 'after' ) );
 			} finally {
 				unset( $GLOBALS['comment'] );
-				wp_dequeue_style( 'internal-comments-comment-screen' );
-				wp_deregister_style( 'internal-comments-comment-screen' );
+				wp_styles()->add_data( 'wp-admin', 'after', array() );
 			}
 		};
 
-		$internal = $styles( $this->comment( 'Internal' ) );
-		// WordPress's parent control offers only parents that saving an internal comment refuses.
-		foreach ( array( '#namediv', '#comment-status', '.misc-pub-curtime', '.misc-pub-reply-to' ) as $selector ) {
-			self::assertStringContainsString( $selector, $internal );
-		}
-
+		self::assertNotSame( '', $styles( $this->comment( 'Internal' ) ) );
 		self::assertSame( '', $styles( (int) wp_insert_comment( array( 'comment_post_ID' => $this->post ) ) ) );
 	}
 }

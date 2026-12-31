@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+Unlocking payment methods through Groups needs Groups 3.0 or later. The settings and the checkout pass over an older version, beside which adding or editing a group ended in a fatal error.

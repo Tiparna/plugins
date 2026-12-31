@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+A status sent for an internal comment through WordPress's REST API also needs the capability to trash it, as a change of status on WordPress's screens does.

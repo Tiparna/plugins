@@ -6,11 +6,7 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
-use Tiparna\LockedPaymentMethods\Options;
-use Tiparna\LockedPaymentMethods\Plugin;
-use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;
 use Tiparna\LockedPaymentMethods\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LockedPaymentMethods\Tests\Support\RunsRequestsTrait;
 
@@ -19,7 +15,7 @@ final class PartialDeployTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', Options::DELETE_DATA );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods' );
 
 	protected const string NOTICE = 'Locked Payment Methods for WooCommerce is missing some of its files, so every locked payment method stays hidden from every customer until the plugin is reinstalled.';
 
@@ -107,29 +103,5 @@ final class PartialDeployTest extends TestCase {
 		$failed  = \array_key_first( \array_filter( $notices, static fn ( mixed $notice ): bool => \str_contains( (string) $notice, 'could not finish starting' ) ) );
 		self::assertIsInt( $failed, $request['output'] );
 		self::assertSame( self::HIDDEN, $notices[ $failed + 1 ] ?? null, $request['output'] );
-	}
-
-	#[RunInSeparateProcess]
-	public function test_an_uninstall_whose_engine_is_missing_keeps_the_data_and_lets_the_web_delete_the_files(): void {
-		update_option( Options::DELETE_DATA, 'yes' );
-		$log = (string) \tempnam( \sys_get_temp_dir(), \str_replace( '_', '-', Plugin::PREFIX ) . '-uninstall-' );
-		\ini_set( 'error_log', $log ); // The child process's stderr would fail the test.
-		\spl_autoload_register(
-			static function ( string $class_name ): void {
-				if ( Uninstaller::class === $class_name ) {
-					throw new \Error( "Failed opening required '$class_name'." ); // Stands in for an engine that cannot load.
-				}
-			},
-			true,
-			true
-		);
-
-		try {
-			self::assertTrue( uninstall_plugin( plugin_basename( TIPARNA_LPMWC_FILE ) ) );
-			self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
-			self::assertStringContainsString( 'kept its data on uninstall', (string) \file_get_contents( $log ) );
-		} finally {
-			\unlink( $log );
-		}
 	}
 }

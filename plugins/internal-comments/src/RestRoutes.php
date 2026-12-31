@@ -10,7 +10,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Registers the internal-comments/v1 REST routes, through which the meta box lists, posts, edits and trashes internal comments and the posts list's quick view lists them, each answering with the post's comments rendered for the current user.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class RestRoutes implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -194,7 +194,7 @@ final class RestRoutes implements ComponentInterface {
 	 * Stores a comment, or a reply to an internal comment of the same post the current user can see, and returns the post's comments.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   \WP_REST_Request<array{post: int, content: string, parent: int, private: bool}> $request The request.
 	 *
@@ -203,7 +203,7 @@ final class RestRoutes implements ComponentInterface {
 	public function create_comment( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$post_id   = (int) $request['post'];
 		$parent_id = (int) $request['parent'];
-		$content   = \is_string( $request['content'] ) ? $request['content'] : '';
+		$content   = (string) $request['content'];
 		$refused   = $this->check_content( $content );
 		if ( ! \is_null( $refused ) ) {
 			return $refused;
@@ -246,20 +246,19 @@ final class RestRoutes implements ComponentInterface {
 	 * Returns the text of an internal comment as stored, which the meta box's edit form starts from.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   \WP_REST_Request<array{id: int}> $request The request.
 	 *
 	 * @return  \WP_REST_Response
 	 */
 	public function get_comment( \WP_REST_Request $request ): \WP_REST_Response {
-		$comment_id = (int) $request['id'];
-		$comment    = Comments::get_comment( $comment_id );
+		$comment = new \Tiparna_IC_Comment( (int) $request['id'] );
 
 		return new \WP_REST_Response(
 			array(
-				'id'      => $comment_id,
-				'content' => \is_null( $comment ) ? '' : $comment->comment_content,
+				'id'      => (int) $comment->comment_ID,
+				'content' => $comment->comment_content,
 			)
 		);
 	}
@@ -268,7 +267,7 @@ final class RestRoutes implements ComponentInterface {
 	 * Replaces the text of an internal comment and returns its post's comments.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   \WP_REST_Request<array{id: int, content: string}> $request The request.
 	 *
@@ -276,14 +275,13 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	public function update_comment( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$comment_id = (int) $request['id'];
-		$content    = \is_string( $request['content'] ) ? $request['content'] : '';
+		$content    = (string) $request['content'];
 		$refused    = $this->check_content( $content );
 		if ( ! \is_null( $refused ) ) {
 			return $refused;
 		}
 
-		$stored  = Comments::get_comment( $comment_id );
-		$comment = \is_null( $stored ) ? array() : $stored->to_array();
+		$comment = new \Tiparna_IC_Comment( $comment_id );
 		$data    = array(
 			'comment_ID'      => $comment_id,
 			'comment_content' => $content,
@@ -299,8 +297,7 @@ final class RestRoutes implements ComponentInterface {
 		 * @param       array<string, mixed> $extra The further fields.
 		 * @param       array<string, mixed> $data  The comment's id and new text.
 		 */
-		$extra = apply_filters_deprecated( 'internal_comments/ajax/update_internal_comment_data', array( array(), $data ), '2.0.0', 'internal_comments/internal_comment/updated' );
-		$data += \is_array( $extra ) ? $extra : array();
+		$data += (array) apply_filters_deprecated( 'internal_comments/ajax/update_internal_comment_data', array( array(), $data ), '2.0.0', 'internal_comments/internal_comment/updated' );
 
 		/**
 		 * Fires before the meta box updates an internal comment.
@@ -312,21 +309,20 @@ final class RestRoutes implements ComponentInterface {
 		 * @param       array<string, mixed> $comment The comment's stored fields.
 		 * @param       array<string, mixed> $data    The fields it updates.
 		 */
-		do_action_deprecated( 'internal_comments/ajax/before_update_comment', array( $comment, $data ), '2.0.0', 'internal_comments/internal_comment/updated' );
+		do_action_deprecated( 'internal_comments/ajax/before_update_comment', array( $comment->to_array(), $data ), '2.0.0', 'internal_comments/internal_comment/updated' );
 
-		$updated = wp_update_comment( wp_slash( $data ), true );
-		if ( is_wp_error( $updated ) || false === $updated ) {
+		if ( false === wp_update_comment( wp_slash( $data ) ) ) {
 			return new \WP_Error( 'tiparna_ic_not_updated', __( 'The internal comment could not be updated. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
 		}
 
-		return $this->respond( \is_null( $stored ) ? 0 : (int) $stored->comment_post_ID );
+		return $this->respond( (int) $comment->comment_post_ID );
 	}
 
 	/**
 	 * Moves an internal comment to the trash, or deletes it where the site keeps no trash, and returns its post's comments.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   \WP_REST_Request<array{id: int}> $request The request.
 	 *
@@ -334,8 +330,7 @@ final class RestRoutes implements ComponentInterface {
 	 */
 	public function trash_comment( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$comment_id = (int) $request['id'];
-		$stored     = Comments::get_comment( $comment_id );
-		$comment    = \is_null( $stored ) ? array() : $stored->to_array();
+		$comment    = new \Tiparna_IC_Comment( $comment_id );
 
 		/**
 		 * Fires before the meta box trashes an internal comment.
@@ -346,13 +341,13 @@ final class RestRoutes implements ComponentInterface {
 		 *
 		 * @param       array<string, mixed> $comment The comment's stored fields.
 		 */
-		do_action_deprecated( 'internal_comments/ajax/before_trash_comment', array( $comment ), '2.0.0', 'internal_comments/internal_comment/trashed' );
+		do_action_deprecated( 'internal_comments/ajax/before_trash_comment', array( $comment->to_array() ), '2.0.0', 'internal_comments/internal_comment/trashed' );
 
 		if ( ! wp_trash_comment( $comment_id ) ) {
 			return new \WP_Error( 'tiparna_ic_not_trashed', __( 'The internal comment could not be moved to the trash. Please try again.', 'internal-comments' ), array( 'status' => 500 ) );
 		}
 
-		return $this->respond( \is_null( $stored ) ? 0 : (int) $stored->comment_post_ID );
+		return $this->respond( (int) $comment->comment_post_ID );
 	}
 
 	// endregion

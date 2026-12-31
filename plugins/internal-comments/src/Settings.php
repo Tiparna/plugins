@@ -14,7 +14,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Settings\Option\OptionsPag
  * Adds the plugin's settings page under Settings, whose fields each store in an option of their own.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @phpstan-import-type Field from Forms
  */
@@ -189,7 +189,7 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	 * Returns a group's fields through v1's filter on them, which receives them by their v1 ids, each naming that id too, and a setting v1 did not have by its option.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   string      $group  The group.
 	 * @param   list<Field> $fields The group's fields.
@@ -198,10 +198,10 @@ final class Settings implements ComponentInterface, OptionsPageDefinitionInterfa
 	 */
 	protected static function filter_v1_fields( string $group, array $fields ): array {
 		$names = Migrations::V1_SETTINGS[ $group ] ?? array();
+		$ids   = \array_flip( $names );
 		$keyed = array();
 		foreach ( $fields as $field ) {
-			$id           = \array_search( $field['id'], $names, true );
-			$id           = \is_string( $id ) ? $id : $field['id'];
+			$id           = $ids[ $field['id'] ] ?? $field['id'];
 			$names[ $id ] = $field['id'];
 			$keyed[ $id ] = array( 'id' => $id ) + $field;
 		}

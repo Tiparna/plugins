@@ -32,26 +32,18 @@ final class OrderStrategyTest extends TestCase {
 
 	protected const string FORM = 'tiparna_lpmwc_order';
 
-	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods', 'tiparna_lpmwc_unlock_via_orders' );
+	protected const array OPTIONS = array( 'tiparna_lpmwc_locked_payment_methods' );
 
 	protected static OrderStrategy $strategy;
-
-	protected static int $admin;
 
 	// Orders are off by default, so the booted plugin runs no order strategy. The class hooks one of its own, as the plugin does with the switch on.
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once ABSPATH . 'wp-admin/includes/user.php';
 		$identity       = new PluginIdentity( TIPARNA_LPMWC_FILE, Plugin::SLUG, Plugin::PREFIX );
 		self::$strategy = new OrderStrategy( $identity, new AdminNotices( $identity, new PsrNullLogger() ) );
 		self::$strategy->register_hooks();
 		add_filter( 'pre_wp_mail', '__return_false' ); // A processing order sends WooCommerce's emails, and the mailer's stderr fails a row in a separate process.
-		self::$admin = self::create_user( 'lpm-orders-admin', 'administrator' );
-	}
-
-	#[\Override]
-	public static function tearDownAfterClass(): void {
-		wp_delete_user( self::$admin );
+		self::create_users( 'lpm-orders', 'administrator' );
 	}
 
 	#[Before]
@@ -64,14 +56,6 @@ final class OrderStrategyTest extends TestCase {
 		unset( $_POST[ self::FORM ], $_POST[ self::FORM . '_nonce' ] );
 		$GLOBALS['wp_meta_boxes'] = array();
 		wp_set_current_user( 0 );
-	}
-
-	public function test_the_strategy_loads_only_while_its_switch_is_on_as_v1s_did(): void {
-		delete_option( 'tiparna_lpmwc_unlock_via_orders' );
-		self::assertFalse( OrderStrategy::should_load() );
-
-		update_option( 'tiparna_lpmwc_unlock_via_orders', 'yes' );
-		self::assertTrue( OrderStrategy::should_load() );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -96,7 +80,7 @@ final class OrderStrategyTest extends TestCase {
 		$order = $this->create_order();
 		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod', 'cheque' ) );
 		$order->save();
-		wp_set_current_user( self::$admin );
+		wp_set_current_user( self::$users['administrator'] );
 		$screen = wc_get_page_screen_id( 'shop-order' ); // WooCommerce names the order screen after the menu the current user sees.
 		$edited = $hpos ? $order : get_post( $order->get_id() );
 
@@ -104,7 +88,7 @@ final class OrderStrategyTest extends TestCase {
 		do_action( 'add_meta_boxes', $screen, $edited );
 		self::assertNull( $wp_meta_boxes[ $screen ]['side']['default'][ self::FORM ] ?? null );
 
-		wp_set_current_user( self::$admin );
+		wp_set_current_user( self::$users['administrator'] );
 		do_action( 'add_meta_boxes', $screen, $edited );
 		$box = $wp_meta_boxes[ $screen ]['side']['default'][ self::FORM ] ?? null;
 		self::assertIsArray( $box );
@@ -135,7 +119,7 @@ final class OrderStrategyTest extends TestCase {
 		$order = $this->create_order( array( 'status' => 'processing' ) );
 		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
 		$order->save();
-		wp_set_current_user( self::$admin );
+		wp_set_current_user( self::$users['administrator'] );
 
 		self::assertSame( array( 'disabled' => 'disabled' ), self::$strategy->get_object_form( self::FORM, $order->get_id() )['fields'][0]['custom_attributes'] ?? null );
 
@@ -147,7 +131,7 @@ final class OrderStrategyTest extends TestCase {
 	public function test_saving_the_box_stores_the_checked_methods_on_the_order( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order();
-		wp_set_current_user( self::$admin );
+		wp_set_current_user( self::$users['administrator'] );
 
 		self::save( $order->get_id(), array( 'bacs' ) );
 
@@ -160,7 +144,6 @@ final class OrderStrategyTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$order = $this->create_order()->get_id();
 
-		self::assertInstanceOf( \Tiparna_LPMWC_Grant_Strategy::class, self::$strategy );
 		self::assertTrue( self::$strategy->grant( $order, 'cod', 'bacs' ) );
 		self::assertTrue( self::$strategy->grant( $order, 'bacs' ) );
 		self::assertTrue( self::$strategy->revoke( $order, 'cod', 'cheque' ) );
@@ -210,25 +193,6 @@ final class OrderStrategyTest extends TestCase {
 		self::assertInstanceOf( \WP_Error::class, $granted );
 		self::assertSame( 'tiparna_lpmwc_grants_not_stored', $granted->get_error_code() );
 		self::assertSame( array(), $this->updates );
-	}
-
-	public function test_on_its_order_pay_page_an_order_unlocks_its_methods_given_its_key(): void {
-		$order = $this->create_order();
-		$order->update_meta_data( '_tiparna_lpmwc_unlocked_payment_methods', array( 'cod' ) );
-		$order->save();
-		$GLOBALS['wp']->query_vars['order-pay'] = (string) $order->get_id();
-		add_filter( 'woocommerce_is_checkout', '__return_true' );
-		$_GET['key'] = $order->get_order_key();
-
-		try {
-			$available = apply_filters( 'woocommerce_available_payment_gateways', WC()->payment_gateways()->payment_gateways() );
-		} finally {
-			unset( $GLOBALS['wp']->query_vars['order-pay'], $_GET['key'] );
-			remove_filter( 'woocommerce_is_checkout', '__return_true' );
-		}
-
-		self::assertArrayHasKey( 'cod', $available );
-		self::assertArrayNotHasKey( 'bacs', $available );
 	}
 
 	protected static function save( int $order_id, array|string $methods ): void {

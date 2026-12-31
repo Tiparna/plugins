@@ -5,7 +5,7 @@
  * It reads only $args and assigns no WordPress global, since load_template() declares several in its scope.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @package Tiparna\InternalComments
  *
@@ -49,13 +49,9 @@ $tiparna_ic_extra = apply_filters_deprecated( 'internal_comments/metabox_output/
  * @param   list<string>       $classes The item's classes.
  * @param   Tiparna_IC_Comment $comment The comment.
  */
-$tiparna_ic_classes = apply_filters( 'internal_comments/meta_box/comment_classes', array_merge( $tiparna_ic_classes, is_array( $tiparna_ic_extra ) ? $tiparna_ic_extra : array() ), $tiparna_ic_comment );
+$tiparna_ic_classes = apply_filters( 'internal_comments/meta_box/comment_classes', array_merge( $tiparna_ic_classes, $tiparna_ic_extra ), $tiparna_ic_comment );
 
-$tiparna_ic_replies = array();
-foreach ( (array) $tiparna_ic_comment->get_children() as $tiparna_ic_child ) {
-	$tiparna_ic_replies[] = new Tiparna_IC_Comment( $tiparna_ic_child );
-}
-
+$tiparna_ic_replies     = (array) $tiparna_ic_comment->get_children();
 $tiparna_ic_author      = get_comment_author( $tiparna_ic_comment_id );
 $tiparna_ic_date        = (string) get_comment_date( '', $tiparna_ic_comment_id ); // Both return false only for a missing comment, which the template never receives.
 $tiparna_ic_time        = (string) get_comment_time( '', false, true, $tiparna_ic_comment_id );
@@ -75,7 +71,7 @@ $tiparna_ic_labels = array(
 );
 $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( $label, $tiparna_ic_author, $tiparna_ic_date, $tiparna_ic_time ), $tiparna_ic_labels );
 ?>
-<li id="<?php echo esc_attr( ( 0 === $args['level'] ? 'comment-' : 'reply-' ) . $tiparna_ic_comment_id ); ?>" class="<?php echo esc_attr( implode( ' ', array_filter( (array) $tiparna_ic_classes, 'is_string' ) ) ); ?>" data-comment-id="<?php echo esc_attr( (string) $tiparna_ic_comment_id ); ?>">
+<li id="<?php echo esc_attr( ( 0 === $args['level'] ? 'comment-' : 'reply-' ) . $tiparna_ic_comment_id ); ?>" class="<?php echo esc_attr( implode( ' ', $tiparna_ic_classes ) ); ?>" data-comment-id="<?php echo esc_attr( (string) $tiparna_ic_comment_id ); ?>">
 	<div class="tiparna-internal-comment__content">
 		<?php echo wp_kses_post( wpautop( wptexturize( (string) $tiparna_ic_comment->comment_content ) ) ); ?>
 	</div>
@@ -161,7 +157,7 @@ $tiparna_ic_labels = array_map( static fn ( string $label ): string => sprintf( 
 					__FILE__,
 					false,
 					array(
-						'comment' => $tiparna_ic_reply,
+						'comment' => new Tiparna_IC_Comment( $tiparna_ic_reply ),
 						'level'   => $args['level'] + 1,
 					)
 				);

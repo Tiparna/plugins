@@ -3,7 +3,7 @@
  * Keeps the names v1 gave its functions, constants and model, for code written against v1.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  *
  * @package Tiparna\InternalComments
  */
@@ -173,12 +173,12 @@ function dws_ic_min_wp(): string {
 }
 
 /**
- * Returns a hook name under the plugin's v1 root, its non-empty parts joined with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, as v1 built it.
+ * Returns a hook name under the plugin's v1 root, its non-empty parts joined with slashes, in lower case, with spaces and backslashes as underscores, as v1 built it.
  *
  * @api
  *
  * @since       1.0.0
- * @version     2.0.0
+ * @version     2.0.2
  * @deprecated  2.0.0
  *
  * @param       string               $name  The hook's name.
@@ -188,18 +188,18 @@ function dws_ic_min_wp(): string {
  */
 function dws_ic_get_hook_tag( string $name, mixed $extra = array() ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
-	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'internal_comments', $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
+	return strtolower( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'internal_comments', $name ), (array) $extra ), 'boolval' ) ) ) );
 }
 
 /**
  * Returns a hook name under one of v1's components, as v1 built it.
  *
- * Its non-empty parts join with slashes, with spaces and backslashes as underscores, control and non-ASCII bytes stripped and lowercased, under the root v1 named the component's hooks under: its id with dashes as underscores, but for two components v1 renamed.
+ * Its non-empty parts join with slashes, in lower case, with spaces and backslashes as underscores, under the root v1 named the component's hooks under: its id with dashes as underscores, but for two components v1 renamed.
  *
  * @api
  *
  * @since       1.0.0
- * @version     2.0.0
+ * @version     2.0.2
  * @deprecated  2.0.0
  *
  * @param       string               $component_id The v1 component's id.
@@ -216,7 +216,7 @@ function dws_ic_get_component_hook_tag( string $component_id, string $name, mixe
 		default               => str_replace( '-', '_', $component_id ),
 	};
 
-	return strtolower( (string) filter_var( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'internal_comments', $root, $name ), (array) $extra ), 'boolval' ) ) ), FILTER_UNSAFE_RAW, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH ) );
+	return strtolower( str_replace( array( ' ', '\\' ), '_', implode( '/', array_filter( array_merge( array( 'internal_comments', $root, $name ), (array) $extra ), 'boolval' ) ) ) );
 }
 
 /**

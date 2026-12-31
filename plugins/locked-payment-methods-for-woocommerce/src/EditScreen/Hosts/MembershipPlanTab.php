@@ -14,7 +14,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Settings\Forms;
  * Shows an object form as a tab of WooCommerce Memberships' plan data box and saves it with the box, storing each field as the plan's post meta.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class MembershipPlanTab implements ObjectFormHostInterface {
 	// region FIELDS AND CONSTANTS
@@ -108,7 +108,7 @@ final class MembershipPlanTab implements ObjectFormHostInterface {
 	 * Adds the form's tab to the plan data box, for a user who may edit the plan with it.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   array<string, array<string, string>> $tabs The box's tabs, by id.
 	 *
@@ -116,7 +116,7 @@ final class MembershipPlanTab implements ObjectFormHostInterface {
 	 */
 	public function add_tab( array $tabs ): array {
 		$plan_id = (int) get_the_ID();
-		if ( 0 !== $plan_id && $this->form->can_render( $plan_id ) ) {
+		if ( $this->form->can_render( $plan_id ) ) {
 			$tabs[ $this->form->get_id() ] = array(
 				'label'  => $this->form->get_title( $plan_id ),
 				'target' => $this->get_panel_id(),

@@ -11,7 +11,7 @@ use Tiparna\LockedPaymentMethods\Scoped\Tiparna\Framework\Core\ComponentInterfac
  * Holds the strategies registered for the request and unlocks a payment method one of them unlocks.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.3
  */
 final class UnlockStrategies implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -83,21 +83,21 @@ final class UnlockStrategies implements ComponentInterface {
 	}
 
 	/**
-	 * Returns the registered strategy with an id, or null for none or before the plugin has booted, since a boot that fails partway leaves the strategies it registered.
+	 * Returns the registered strategy with an id, or null for none or before the plugin has booted.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   string $id The strategy's id.
 	 *
 	 * @return  \Tiparna_LPMWC_Unlock_Strategy|null
 	 */
 	public static function get( string $id ): ?\Tiparna_LPMWC_Unlock_Strategy {
-		return 0 < did_action( 'locked_payment_methods_for_woocommerce/boot/succeeded' ) ? self::$strategies[ $id ] ?? null : null;
+		return self::get_all()[ $id ] ?? null;
 	}
 
 	/**
-	 * Returns the registered strategies, by id, in the order they registered, or none before the plugin has booted.
+	 * Returns the registered strategies, by id, in the order they registered, or none before the plugin has booted, since a boot that fails partway leaves the strategies it registered.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -151,7 +151,7 @@ final class UnlockStrategies implements ComponentInterface {
 	 * Returns false for a payment method a registered strategy unlocks, and the lock as given otherwise.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.3
 	 *
 	 * @param   mixed  $lock       Whether the payment method stays locked, as earlier callbacks left it, passed on unchanged since only an explicit false unlocks.
 	 * @param   string $gateway_id The payment method's id.
@@ -161,7 +161,7 @@ final class UnlockStrategies implements ComponentInterface {
 	 * @return  mixed
 	 */
 	public function apply_strategies( mixed $lock, string $gateway_id, int $user_id, int $order_id ): mixed {
-		return false === $lock || \is_null( $this->find( $gateway_id, $user_id, $order_id ) ) ? $lock : false;
+		return \is_null( $this->find( $gateway_id, $user_id, $order_id ) ) ? $lock : false;
 	}
 
 	// endregion

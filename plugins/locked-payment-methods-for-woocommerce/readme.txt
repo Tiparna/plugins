@@ -24,7 +24,7 @@ Locked payment methods are removed from the checkout and the order payment page 
 * Unlock every payment method for all customers with given user roles.
 * Unlock payment methods for one unpaid order from its edit screen.
 * Unlock payment methods for every active member of a [WooCommerce Memberships](https://woocommerce.com/products/woocommerce-memberships/) plan.
-* Unlock payment methods for every member of a [Groups](https://wordpress.org/plugins/groups/) group and of its subgroups.
+* Unlock payment methods for every member of a [Groups](https://wordpress.org/plugins/groups/) group and of its subgroups. This needs Groups 3.0 or later.
 
 Developers can lock and unlock payment methods by their own rules through the plugin's filters.
 
@@ -61,6 +61,12 @@ That's what we call payment methods that you choose to hide from your customers 
 = Which payment methods can I lock? =
 
 Any payment method registered with WooCommerce, disabled ones included. A locked payment method that you disable stays locked, so it is still locked once you enable it again.
+
+= Does the lock cover PayPal buttons and subscriptions? =
+
+Not everywhere. The lock covers every place that asks WooCommerce which payment methods a customer may use, such as the checkout and the order payment page. Some PayPal buttons take a payment without asking: the ones of WooCommerce's built-in PayPal, and the mini-cart button of the WooCommerce PayPal Payments plugin when customers can pay with it right away. If you lock PayPal, switch these buttons off in PayPal's own settings.
+
+With WooCommerce Subscriptions, the lock does not fully cover a customer changing a subscription's payment method, and a payment method unlocked for a subscription's first order can stay unlocked for its renewals.
 
 = Are unlocked payment methods shared across a multisite network? =
 

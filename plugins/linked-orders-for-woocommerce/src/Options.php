@@ -9,8 +9,6 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Settings\Forms;
 /**
  * Lists the plugin's stored settings by the type each reads as, and reads them.
  *
- * PHPStan takes the names a reader accepts from the list, up to 256 for each type, so it reports a misspelled name and a reader of another type.
- *
  * @since   2.0.0
  * @version 2.1.0
  *
@@ -71,7 +69,7 @@ final class Options {
 	// region METHODS
 
 	/**
-	 * Returns whether a setting is on, or its default where its option holds neither yes nor no, through v1's filter on its value.
+	 * Returns whether a setting is on, or its default where the site has stored none, through v1's filter on its value.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -114,7 +112,7 @@ final class Options {
 	 * Returns a setting's field with what the list holds: its default and, for a number, its limits, the step of a whole number and the default as placeholder, since an emptied number reads as its default.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   Field&array{id: Name} $field The field, whose id is the setting's option.
 	 *
@@ -127,7 +125,7 @@ final class Options {
 			$field['placeholder']     ??= $number['default'];
 		}
 
-		return array( 'default' => \array_column( self::SETTINGS, $field['id'] )[0]['default'] ) + $field;
+		return array( 'default' => self::get_defaults()[ $field['id'] ] ) + $field;
 	}
 
 	/**
@@ -217,10 +215,10 @@ final class Options {
 	}
 
 	/**
-	 * Returns a value as a boolean, or the setting's default where it is missing or reads as neither yes nor no.
+	 * Returns a value as a boolean, false for one that reads as neither yes nor no, or the setting's default for none.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   key-of<self::SETTINGS['bool']> $name  The setting's option.
 	 * @param   mixed                          $value The value, or null for none.
@@ -228,8 +226,7 @@ final class Options {
 	 * @return  bool
 	 */
 	protected static function validate_bool( string $name, mixed $value ): bool {
-		$default = self::SETTINGS['bool'][ $name ]['default'];
-		return \filter_var( $value ?? $default, \FILTER_VALIDATE_BOOL, \FILTER_NULL_ON_FAILURE ) ?? \filter_var( $default, \FILTER_VALIDATE_BOOL );
+		return \filter_var( $value ?? self::SETTINGS['bool'][ $name ]['default'], \FILTER_VALIDATE_BOOL );
 	}
 
 	/**

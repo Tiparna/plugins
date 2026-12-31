@@ -154,8 +154,10 @@ test.describe( 'Meta box', () => {
 		await expect( status ).toHaveText(
 			'Wait for the previous change to finish, then try again.'
 		);
+		await expect( field ).not.toBeEditable();
 		answer();
 		await expect( status ).toHaveText( 'Internal comment posted.' );
+		await expect( field ).toBeEditable();
 		await expect(
 			box.locator( '.tiparna-internal-comment__content', {
 				hasText: 'Sent once',
@@ -267,31 +269,6 @@ test.describe( 'Meta box', () => {
 				hasText: 'Retried note',
 			} )
 		).toHaveCount( 1 );
-	} );
-
-	test( 'a comment being sent stays as sent until the server answers', async ( {
-		admin,
-		page,
-	} ) => {
-		const { box, status } = await openMetaBox( admin, page, post );
-		const field = box.getByLabel( 'New internal comment' );
-		const { promise: answered, resolve: answer } =
-			Promise.withResolvers< void >();
-		await page.route(
-			( url ) => url.href.includes( 'internal-comments' ),
-			async ( route ) => {
-				await answered;
-				await route.continue();
-			}
-		);
-
-		await field.fill( 'Slow note' );
-		await box.getByRole( 'button', { name: 'Post comment' } ).click();
-		await expect( field ).not.toBeEditable();
-		answer();
-
-		await expect( status ).toHaveText( 'Internal comment posted.' );
-		await expect( field ).toBeEditable();
 	} );
 
 	test( 'an open reply keeps its text when another comment changes', async ( {
