@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+Tiparna_LOWC_Order_Node::get_parent() and get_children() return new nodes at each call, where they had returned the same ones, so a change to a parent or child is saved through the node it was made on.

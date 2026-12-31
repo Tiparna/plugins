@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Wraps an order of a supported type with its place in a tree of linked orders.
  *
- * It reads the place from the order's meta once, and loads its parent's and children's orders only when asked for them. Calls to it that name no method of its own reach the order.
+ * It reads the place from the order's meta at each call, and returns new nodes for the parent and children each time. Calls to it that name no method of its own reach the order.
  *
  * @api
  *
@@ -42,66 +42,6 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	protected WP_Post_Type $post_type;
 
-	/**
-	 * Whether the node has read its place in the tree from the order's meta.
-	 *
-	 * @since   1.0.0
-	 * @version 1.0.0
-	 *
-	 * @var     bool
-	 */
-	protected bool $is_read = false;
-
-	/**
-	 * The node's level in its tree, where a root is level 0.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     int
-	 */
-	protected int $depth = 0;
-
-	/**
-	 * The id the order's meta names as its parent's.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     int|null
-	 */
-	protected ?int $parent_id = null;
-
-	/**
-	 * The ids the order's meta names as its children's.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     list<int>
-	 */
-	protected array $child_ids = array();
-
-	/**
-	 * The node of the order's parent, null for a root or a child whose parent was deleted, or false until it is first asked for.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     Tiparna_LOWC_Order_Node|false|null
-	 */
-	protected Tiparna_LOWC_Order_Node|false|null $parent = false;
-
-	/**
-	 * The nodes of the order's children that still exist, or null until they are first asked for.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     list<Tiparna_LOWC_Order_Node>|null
-	 */
-	protected ?array $children = null;
-
 	// endregion
 
 	// region MAGIC METHODS
@@ -110,7 +50,7 @@ final class Tiparna_LOWC_Order_Node {
 	 * Constructor.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   mixed $order The order or its id.
 	 *
@@ -118,8 +58,8 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	public function __construct( mixed $order ) {
 		$order     = OrderTypes::get_order( $order );
-		$post_type = $order instanceof WC_Order && in_array( $order->get_type(), tiparna_lowc_get_supported_order_types(), true ) ? get_post_type_object( $order->get_type() ) : null;
-		if ( ! $order instanceof WC_Order || is_null( $post_type ) ) {
+		$post_type = get_post_type_object( $order?->get_type() ?? '' );
+		if ( is_null( $order ) || is_null( $post_type ) || ! in_array( $post_type->name, tiparna_lowc_get_supported_order_types(), true ) ) {
 			throw new InvalidArgumentException( 'The order is missing or of an unsupported type.' );
 		}
 
@@ -191,30 +131,24 @@ final class Tiparna_LOWC_Order_Node {
 	 * Returns the node's level in its tree, where a root is level 0.
 	 *
 	 * @since   1.0.0
-	 * @version 1.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  int
 	 */
 	public function get_depth(): int {
-		$this->maybe_read();
-		return $this->depth;
+		return filter_var( $this->order->get_meta( Linking::META_DEPTH ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE ) ?? 0;
 	}
 
 	/**
 	 * Returns the node of the order's parent, or null for a root or a child whose parent was deleted.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  Tiparna_LOWC_Order_Node|null
 	 */
 	public function get_parent(): ?Tiparna_LOWC_Order_Node {
-		$this->maybe_read();
-		if ( false === $this->parent ) {
-			$this->parent = $this->depth > 0 ? tiparna_lowc_get_order_node( $this->parent_id ) : null;
-		}
-
-		return $this->parent;
+		return $this->get_depth() > 0 ? tiparna_lowc_get_order_node( $this->order->get_meta( Linking::META_PARENT ) ) : null;
 	}
 
 	/**
@@ -233,15 +167,12 @@ final class Tiparna_LOWC_Order_Node {
 	 * Returns the nodes of the order's children that still exist.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  list<Tiparna_LOWC_Order_Node>
 	 */
 	public function get_children(): array {
-		$this->maybe_read();
-		$this->children ??= array_values( array_filter( array_map( 'tiparna_lowc_get_order_node', $this->child_ids ) ) );
-
-		return $this->children;
+		return array_values( array_filter( array_map( 'tiparna_lowc_get_order_node', Linking::parse_child_ids( $this->order->get_meta( Linking::META_CHILDREN ) ) ) ) );
 	}
 
 	/**
@@ -329,7 +260,7 @@ final class Tiparna_LOWC_Order_Node {
 	 * Sets the node's level in its tree, which is saved with the node.
 	 *
 	 * @since       1.0.0
-	 * @version     2.0.0
+	 * @version     2.1.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders() or tiparna_lowc_unlink_order().
 	 *
 	 * @param       int $depth The level, where a root is level 0.
@@ -338,15 +269,14 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	public function set_depth( int $depth ): void {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
-		$this->maybe_read();
-		$this->depth = $depth;
+		$this->order->update_meta_data( Linking::META_DEPTH, (string) $depth );
 	}
 
 	/**
 	 * Sets the node's parent, and its level to the one below the parent's.
 	 *
 	 * @since       1.0.0
-	 * @version     2.0.0
+	 * @version     2.1.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
 	 *
 	 * @param       Tiparna_LOWC_Order_Node $parent_node The parent's node.
@@ -355,16 +285,15 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	public function set_parent( Tiparna_LOWC_Order_Node $parent_node ): void {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders()' );
-		$this->maybe_read();
-		$this->parent = $parent_node;
-		$this->depth  = $parent_node->get_depth() + 1;
+		$this->order->update_meta_data( Linking::META_PARENT, (string) $parent_node->order->get_id() );
+		$this->order->update_meta_data( Linking::META_DEPTH, (string) ( $parent_node->get_depth() + 1 ) );
 	}
 
 	/**
 	 * Sets the node's children, keeping only nodes.
 	 *
 	 * @since       1.0.0
-	 * @version     2.0.0
+	 * @version     2.1.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders() or tiparna_lowc_unlink_order().
 	 *
 	 * @param       array<mixed> $children The children's nodes.
@@ -373,8 +302,8 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	public function set_children( array $children ): void {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
-		$this->maybe_read();
-		$this->children = array_values( array_filter( $children, static fn ( mixed $child ): bool => $child instanceof self ) );
+		$nodes = array_filter( $children, static fn ( mixed $child ): bool => $child instanceof self );
+		$this->order->update_meta_data( Linking::META_CHILDREN, array_values( array_map( static fn ( self $child ): int => $child->order->get_id(), $nodes ) ) );
 	}
 
 	// endregion
@@ -387,7 +316,7 @@ final class Tiparna_LOWC_Order_Node {
 	 * A lone root keeps every tree free of cycles, since an ancestor has children, and leaves no descendant with a stale depth.
 	 *
 	 * @since       1.0.0
-	 * @version     2.0.0
+	 * @version     2.1.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders().
 	 *
 	 * @param       Tiparna_LOWC_Order_Node $child The child's node.
@@ -396,14 +325,13 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	public function add_child( Tiparna_LOWC_Order_Node $child ): bool {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders()' );
-		$this->maybe_read();
 		if ( $child->has_parent() || $child->has_children() || $child->get_order()->get_id() === $this->order->get_id() ) {
 			return false;
 		}
 
-		$child->parent  = $this;
-		$child->depth   = $this->get_depth() + 1;
-		$this->children = array( ...$this->get_children(), $child );
+		$child->order->update_meta_data( Linking::META_PARENT, (string) $this->order->get_id() );
+		$child->order->update_meta_data( Linking::META_DEPTH, (string) ( $this->get_depth() + 1 ) );
+		$this->order->update_meta_data( Linking::META_CHILDREN, array( ...Linking::parse_child_ids( $this->order->get_meta( Linking::META_CHILDREN ) ), $child->order->get_id() ) );
 
 		return true;
 	}
@@ -442,9 +370,7 @@ final class Tiparna_LOWC_Order_Node {
 	}
 
 	/**
-	 * Saves the node's depth, parent and children to the order's meta, as v1 stored them, and saves the order.
-	 *
-	 * The node's children replace the stored ones, so an order whose type is switched off, which has no node, is no longer among them.
+	 * Saves the order, with the depth, parent and children the setters wrote to its meta.
 	 *
 	 * @since       1.0.0
 	 * @version     2.1.0
@@ -454,30 +380,7 @@ final class Tiparna_LOWC_Order_Node {
 	 */
 	public function save(): void {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
-		Linking::store_links( $this->order, $this->get_depth(), $this->get_parent(), array_map( static fn ( self $child ): int => $child->order->get_id(), $this->get_children() ) );
-	}
-
-	// endregion
-
-	// region HELPERS
-
-	/**
-	 * Reads the node's depth and the ids of its parent and children from the order's meta, once.
-	 *
-	 * @since   1.0.0
-	 * @version 2.1.0
-	 *
-	 * @return  void
-	 */
-	protected function maybe_read(): void {
-		if ( $this->is_read ) {
-			return;
-		}
-
-		$this->is_read   = true;
-		$this->depth     = filter_var( $this->order->get_meta( Linking::META_DEPTH ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE ) ?? 0;
-		$this->parent_id = filter_var( $this->order->get_meta( Linking::META_PARENT ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
-		$this->child_ids = Linking::parse_child_ids( $this->order->get_meta( Linking::META_CHILDREN ) );
+		$this->order->save();
 	}
 
 	// endregion
