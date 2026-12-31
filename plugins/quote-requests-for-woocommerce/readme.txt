@@ -16,19 +16,41 @@ A WooCommerce extension for quotes that staff prepare or customers request, and 
 
 Not every product has a fixed price. Prices can change too often to keep up with, or depend on what the customer needs. A quote looks and works like an order in the admin area, waits on the customer's answer, and becomes an order once the customer accepts it.
 
+Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
+
+With [Linked Orders for WooCommerce](https://wordpress.org/plugins/linked-orders-for-woocommerce/) active, a quote can have child quotes, and a quote created from an order can become its child.
+
 Quotes work whether WooCommerce stores orders in its own order tables or as posts.
 
 == Installation ==
 
-This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower version, please update first.
+This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower version, please update first. After you made sure that you're running a supported version of WooCommerce, you may install `Quote Requests for WooCommerce` either manually or through your site's plugins page.
+
+### INSTALL FROM WITHIN WORDPRESS
 
 1. Visit the plugins page within your dashboard and select `Add New Plugin`.
 1. Search for `Quote Requests for WooCommerce` and click the `Install Now` button.
 1. Activate the plugin from within your `Plugins` page.
 
-The `Quotes` tab of the WooCommerce `Settings` page holds the plugin's settings.
+### INSTALL MANUALLY
+
+1. Download the plugin from https://wordpress.org/plugins/quote-requests-for-woocommerce/ and unzip the archive.
+1. Copy the unzipped `quote-requests-for-woocommerce` folder into your site's `wp-content/plugins` folder, through SFTP or your host's file manager.
+1. Activate the plugin through the `Plugins` menu in WordPress.
+
+### AFTER ACTIVATION
+
+If the minimum required version of WooCommerce is present, you will find a `Quotes` tab in the WooCommerce `Settings` page, which the plugin's `Settings` link on the `Plugins` page opens. There you will be able to:
+
+1. Set for how many days a quote is valid.
+1. Choose how quotes are linked to each other and to orders, if Linked Orders for WooCommerce is active.
+1. Choose whether to remove the plugin's settings when it is uninstalled.
 
 == Frequently Asked Questions ==
+
+= Does it work with WooCommerce's order tables? =
+
+Yes. The quotes' list and editor and the button on an order work whether WooCommerce stores orders in its order tables or as posts, with or without the compatibility sync between the two.
 
 = What happens to my quotes when I uninstall the plugin? =
 

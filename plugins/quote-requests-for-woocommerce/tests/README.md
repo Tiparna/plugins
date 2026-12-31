@@ -7,7 +7,7 @@ This document describes the plugin's three test suites and how CI runs them; `AG
 | Suite | Where | Runs on |
 | --- | --- | --- |
 | Unit | `tests/Unit/` | PHP alone, without WordPress |
-| Integration | `tests/Integration/` | the tests site, with WordPress, WooCommerce and order tables loaded, the multisite site for its `multisite` group, and the Redis and SQLite sites, behind a persistent object cache |
+| Integration | `tests/Integration/` | the tests site, with WordPress, WooCommerce, Linked Orders and order tables loaded, the multisite site, without Linked Orders, for its `multisite` group, and the Redis and SQLite sites, behind a persistent object cache |
 | End to end | `tests/EndToEnd/` | the tests site, in a browser through Playwright |
 
 PHPUnit runs both PHP suites in random order, so each row sets up what it needs and restores what it changes; its cache lives in `tests/.cache/phpunit/`, and Playwright's output in `tests/.cache/artifacts/`.

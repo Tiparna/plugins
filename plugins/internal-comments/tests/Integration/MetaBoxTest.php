@@ -45,6 +45,7 @@ final class MetaBoxTest extends TestCase {
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
+		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php'; // In the shared environment another plugin's box calls it, as in wp-admin.
 		self::create_users( 'ic-meta-box', 'administrator', 'editor', 'subscriber' );
 	}
 

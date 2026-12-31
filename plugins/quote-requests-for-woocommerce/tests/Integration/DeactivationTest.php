@@ -21,6 +21,8 @@ final class DeactivationTest extends TestCase {
 	}
 
 	public function test_deactivation_unschedules_the_frameworks_hook_and_every_hook_of_the_footprint(): void {
+		wp_cache_flush(); // A test that uninstalls in a process of its own can have deleted a job that this process's cache still lists.
+
 		$scheduler = tiparna_qrwc_plugin()->scheduler;
 		$hooks     = \array_map( static fn ( string $hook ): ScheduledHook => new ScheduledHook( $hook ), self::HOOKS );
 		foreach ( $hooks as $hook ) {

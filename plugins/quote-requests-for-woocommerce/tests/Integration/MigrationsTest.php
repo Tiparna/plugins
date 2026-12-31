@@ -23,7 +23,7 @@ final class MigrationsTest extends TestCase {
 
 	protected const array OPTIONS = array( Options::DELETE_DATA, ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
 
-	// The options the second step writes, beside the uninstall consent.
+	// The options the copy of v1's settings writes, beside the uninstall consent.
 	protected const array COPIED = array(
 		'tiparna_qrwc_requests_enabled',
 		'tiparna_qrwc_requests_customers',
@@ -31,6 +31,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_requests_terms_product_cat',
 		'tiparna_qrwc_requests_terms_product_tag',
 		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_validity_days',
 		'tiparna_qrwc_linked_orders_link_quotes',
 		'tiparna_qrwc_linked_orders_quotes_as_children',
 		'tiparna_qrwc_price_disclaimer',
@@ -65,7 +66,7 @@ final class MigrationsTest extends TestCase {
 		'woocommerce_dws_customer_waiting_quote_request_settings',
 	);
 
-	// What the second step stores on a site where v1 ran and nobody saved its settings.
+	// What the copy stores on a site where v1 ran and nobody saved its settings.
 	protected const array V1_DEFAULTS = array(
 		'tiparna_qrwc_requests_enabled'                 => 'no',
 		'tiparna_qrwc_requests_customers'               => 'logged_in',
@@ -73,6 +74,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_requests_terms_product_cat'       => array(),
 		'tiparna_qrwc_requests_terms_product_tag'       => array(),
 		'tiparna_qrwc_requests_ask_shipping_address'    => 'no',
+		'tiparna_qrwc_validity_days'                    => '0',
 		'tiparna_qrwc_linked_orders_link_quotes'        => 'no',
 		'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
 		'tiparna_qrwc_delete_data'                      => 'no',
@@ -93,13 +95,20 @@ final class MigrationsTest extends TestCase {
 		tiparna_qrwc_plugin()->migrations?->run();
 
 		self::assertSame( \count( Migrations::get_steps() ), MigrationRunner::get_revision( self::REVISION ) );
-		self::assertSame( array( 'tiparna_qrwc_delete_data' => 'no' ), $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ) );
-		self::assertSame( 'on', $wpdb->get_var( $wpdb->prepare( "SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Options::DELETE_DATA ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Reads the stored autoload flag.
+		self::assertSame(
+			array(
+				'tiparna_qrwc_delete_data'               => 'no',
+				'tiparna_qrwc_validity_days'             => '14',
+				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
+				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
+			),
+			$this->stored( array( Options::DELETE_DATA, ...self::COPIED ) )
+		);
+		self::assertSame( \array_fill( 0, \count( Options::get_defaults() ), 'on' ), $wpdb->get_col( $wpdb->prepare( "SELECT autoload FROM $wpdb->options WHERE option_name IN ( " . \implode( ', ', \array_fill( 0, \count( Options::get_defaults() ), '%s' ) ) . ' )', \array_keys( Options::get_defaults() ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders -- Reads the stored autoload flags.
 	}
 
-	// WooCommerce stops running one of its statements between the two tables in the row that interrupts the step.
 	#[DataProvider( 'storages' )]
-	public function test_the_first_step_moves_v1s_quotes_unchanged_wherever_the_store_keeps_them( bool $hpos, bool $sync ): void {
+	public function test_v1s_quotes_move_unchanged_wherever_the_store_keeps_them_also_after_an_interruption( bool $hpos, bool $sync ): void {
 		global $wpdb;
 		$this->use_storage( $hpos, $sync );
 		$quotes = array();
@@ -121,7 +130,7 @@ final class MigrationsTest extends TestCase {
 		$suppressed = $wpdb->suppress_errors();
 		add_filter( 'query', $interrupt );
 		try {
-			Migrations::get_steps()[0]();
+			Migrations::get_steps()[2]();
 			self::fail( 'The step finished.' );
 		} catch ( \RuntimeException $exception ) {
 			self::assertSame( "v1's quotes in the table {$wpdb->prefix}wc_orders could not be renamed.", $exception->getMessage() );
@@ -131,7 +140,7 @@ final class MigrationsTest extends TestCase {
 		}
 
 		foreach ( array( 'the retry', 'a second run' ) as $run ) {
-			Migrations::get_steps()[0]();
+			Migrations::get_steps()[2]();
 
 			self::assertSame( $quotes, \array_combine( \array_keys( $quotes ), \array_map( $this->describe( ... ), \array_keys( $quotes ) ) ), $run );
 			self::assertSame( 'shop_order', wc_get_order( $order )->get_type(), $run );
@@ -139,13 +148,13 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	public function test_the_first_step_passes_over_order_tables_a_site_does_not_have(): void {
+	public function test_the_move_of_v1s_quotes_passes_over_order_tables_a_site_does_not_have(): void {
 		global $wpdb;
 		$hide = static fn ( string $query ): string => \str_replace( "{$wpdb->prefix}wc_orders`", "{$wpdb->prefix}wc_missing`", \str_starts_with( $query, 'SHOW TABLES' ) && \str_contains( $query, 'orders' ) ? "SHOW TABLES LIKE 'missing'" : $query );
 		add_filter( 'query', $hide );
 
 		try {
-			Migrations::get_steps()[0]();
+			Migrations::get_steps()[2]();
 		} finally {
 			remove_filter( 'query', $hide );
 		}
@@ -153,8 +162,7 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( '', $wpdb->last_error );
 	}
 
-	// Internal Comments copies its v1 row when its own update runs, which can be before or after this plugin's.
-	public function test_the_first_step_renames_the_type_in_internal_comments_lists(): void {
+	public function test_the_type_is_renamed_in_internal_comments_lists(): void {
 		update_option( 'tiparna_ic_post_types', array( 'shop_order', 'dws_shop_quote' ) );
 		update_option(
 			'dws-internal-comments_general',
@@ -164,7 +172,7 @@ final class MigrationsTest extends TestCase {
 			)
 		);
 
-		Migrations::get_steps()[0]();
+		Migrations::get_steps()[3]();
 
 		self::assertSame( array( 'shop_order', 'tiparna_shop_quote' ), get_option( 'tiparna_ic_post_types' ) );
 		self::assertSame(
@@ -243,20 +251,28 @@ final class MigrationsTest extends TestCase {
 	}
 
 	#[DataProvider( 'v1_sites' )]
-	public function test_the_second_step_copies_v1s_settings_with_v1s_defaults_and_keeps_v1s_rows( array $v1, array $expected ): void {
+	public function test_v1s_settings_are_copied_with_v1s_defaults_and_v1s_rows_stay( array $v1, array $expected ): void {
 		$this->delete_options();
 		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
 		foreach ( $v1 as $key => $value ) {
 			update_option( $key, $value );
 		}
 
-		Migrations::get_steps()[1]();
+		Migrations::get_steps()[0]();
 
-		self::assertEquals( $expected + self::V1_DEFAULTS, $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) ) );
-		self::assertEquals( $v1, $this->stored( self::V1 ) );
+		$expected += self::V1_DEFAULTS;
+		$copied    = $this->stored( array( Options::DELETE_DATA, ...self::COPIED ) );
+		$kept      = $this->stored( self::V1 );
+		\ksort( $expected );
+		\ksort( $copied );
+		\ksort( $v1 );
+		\ksort( $kept );
+
+		self::assertSame( $expected, $copied );
+		self::assertSame( $v1, $kept );
 	}
 
-	public function test_the_second_step_copies_each_emails_settings_without_the_one_no_quote_uses(): void {
+	public function test_each_emails_settings_are_copied_without_the_one_no_quote_uses(): void {
 		$this->delete_options();
 		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
 		$emails = array(
@@ -277,7 +293,7 @@ final class MigrationsTest extends TestCase {
 			);
 		}
 
-		Migrations::get_steps()[1]();
+		Migrations::get_steps()[0]();
 
 		foreach ( $emails as $v1 => $email ) {
 			self::assertSame(
@@ -290,14 +306,26 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
+	// When WooCommerce is updated, it stores the default of each setting whose field does not opt out, which comes before the migrations where one run updates both plugins.
+	public function test_v1s_settings_are_copied_where_woocommerce_was_updated_first(): void {
+		$this->delete_options();
+		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
+		update_option( 'dws-qrwc_plugin_remove-data-uninstall', 'yes' );
+
+		new \ReflectionMethod( \WC_Install::class, 'create_options' )->invoke( null );
+		Migrations::get_steps()[0]();
+
+		self::assertSame( array( 'yes', '0' ), \array_map( 'get_option', array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days' ) ) );
+	}
+
 	public function test_the_settings_steps_keep_the_values_a_site_stored(): void {
 		update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
 		update_option( 'dws-qrwc_requests_valid-customers', 'all' );
 		update_option( 'tiparna_qrwc_requests_customers', 'guests' );
 		update_option( Options::DELETE_DATA, 'yes' );
 
+		Migrations::get_steps()[0]();
 		Migrations::get_steps()[1]();
-		Migrations::get_steps()[3]();
 
 		self::assertSame( 'guests', get_option( 'tiparna_qrwc_requests_customers' ) );
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
@@ -312,38 +340,46 @@ final class MigrationsTest extends TestCase {
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[3]();
+			Migrations::get_steps()[1]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 
-	public function test_the_third_step_renames_v1s_product_fields_and_drops_those_that_follow_the_settings(): void {
+	public function test_v1s_product_fields_are_renamed_and_those_that_follow_the_settings_dropped(): void {
+		$v1       = array(
+			'every-field'           => array( 'yes', 'logged-out', 'Ask for a price' ),
+			'an-empty-text'         => array( 'no', 'logged-in', '' ),
+			'every-customer'        => array( 'global', 'all', '' ),
+			'an-unknown-choice'     => array( 'global', 'user-roles', '' ),
+			'following-the-setting' => array( 'global', 'global', '' ),
+		);
 		$expected = array(
-			array( 'yes', 'guests', 'Ask for a price' ),
-			array( 'no', 'logged_in', '' ),
-			array( '', 'all', '' ),
-			array( '', 'roles', '' ),
-			array( '', '', '' ),
+			'every-field'           => array( 'yes', 'guests', 'Ask for a price' ),
+			'an-empty-text'         => array( 'no', 'logged_in', '' ),
+			'every-customer'        => array( '', 'all', '' ),
+			'an-unknown-choice'     => array( '', 'roles', '' ),
+			'following-the-setting' => array( '', '', '' ),
 		);
 		$ids      = array();
-		foreach ( array( array( 'yes', 'logged-out', 'Ask for a price' ), array( 'no', 'logged-in', '' ), array( 'global', 'all', '' ), array( 'global', 'user-roles', '' ), array( 'global', 'global', '' ) ) as $values ) {
+		foreach ( $v1 as $row => $values ) {
 			$product = new \WC_Product_Simple();
 			foreach ( \array_combine( array( '_dws-qrwc_general_is-valid-product', '_dws-qrwc_general_valid-customers', '_dws-qrwc_ui_add-to-list-text' ), $values ) as $key => $value ) {
 				$product->update_meta_data( $key, $value );
 			}
 
-			$ids[] = $product->save();
+			$ids[ $row ] = $product->save();
 		}
 
 		try {
 			foreach ( array( 'the first run', 'a second run' ) as $run ) {
-				Migrations::get_steps()[2]();
+				Migrations::get_steps()[4]();
 
 				$found = \array_map( static fn ( int $id ): array => \array_map( static fn ( string $key ): mixed => wc_get_product( $id )->get_meta( $key ), array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), $ids );
 				self::assertSame( $expected, $found, $run );
-				self::assertSame( array(), \array_filter( \array_keys( \array_merge( ...\array_map( get_post_meta( ... ), $ids ) ) ), static fn ( string $key ): bool => \str_contains( $key, 'dws' ) ), $run );
+				self::assertSame( array(), \array_filter( \array_keys( get_post_meta( $ids['following-the-setting'] ) ), static fn ( string $key ): bool => \str_contains( $key, 'qrwc' ) ), $run );
+				self::assertSame( array(), \array_filter( \array_keys( \array_merge( ...\array_values( \array_map( get_post_meta( ... ), $ids ) ) ) ), static fn ( string $key ): bool => \str_contains( $key, 'dws' ) ), $run );
 			}
 		} finally {
 			foreach ( $ids as $id ) {
@@ -352,7 +388,7 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	public function test_the_third_step_throws_when_a_query_fails(): void {
+	public function test_the_rename_of_v1s_product_fields_throws_when_a_query_fails(): void {
 		global $wpdb;
 		$fail       = static fn ( string $query ): string => \str_contains( $query, "SET meta_key = '_tiparna_qrwc_requestable'" ) ? 'broken' : $query;
 		$suppressed = $wpdb->suppress_errors();
@@ -360,7 +396,7 @@ final class MigrationsTest extends TestCase {
 
 		try {
 			$this->expectExceptionObject( new \RuntimeException( "v1's product fields could not be renamed." ) );
-			Migrations::get_steps()[2]();
+			Migrations::get_steps()[4]();
 		} finally {
 			remove_filter( 'query', $fail );
 			$wpdb->suppress_errors( $suppressed );

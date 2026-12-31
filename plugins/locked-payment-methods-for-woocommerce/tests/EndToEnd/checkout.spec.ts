@@ -21,7 +21,7 @@ const logIn = async (
 	await page.getByLabel( 'Username or Email Address' ).fill( login );
 	await page.getByLabel( 'Password', { exact: true } ).fill( 'password' );
 	await page.getByRole( 'button', { name: 'Log In' } ).click();
-	await page.waitForLoadState();
+	await page.waitForURL( ( url ) => '/wp-login.php' !== url.pathname );
 
 	return { context, page };
 };

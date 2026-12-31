@@ -2,32 +2,48 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Settings;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( Settings::class )]
 final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
+	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' );
+
+	protected const string TAB = 'tiparna-quote-requests';
 
 	protected static \WC_Settings_Page $tab;
 
 	#[\Override]
 	public static function setUpBeforeClass(): void {
-		require_once WC_ABSPATH . 'includes/admin/settings/class-wc-settings-page.php';
 		require_once WC_ABSPATH . 'includes/admin/class-wc-admin-settings.php';
-
 		// WooCommerce builds its settings pages once per request, so the class shares one build of the tab.
-		foreach ( apply_filters( 'woocommerce_get_settings_pages', array() ) as $page ) {
-			if ( $page instanceof \WC_Settings_Page && Plugin::PREFIX === $page->get_id() ) {
+		foreach ( \WC_Admin_Settings::get_settings_pages() as $page ) {
+			if ( self::TAB === $page->get_id() ) {
 				self::$tab = $page;
 			}
 		}
+	}
+
+	public static function invalid_days(): array {
+		return array(
+			'negative' => array( '-1', 'Enter a number of at least 0.' ),
+			'decimal'  => array( '2.5', 'Enter a number in steps of 1 from 0.' ),
+			'too-many' => array( '366', 'Enter a number of at most 365.' ),
+		);
+	}
+
+	#[After]
+	protected function forget_the_rejections(): void {
+		new \ReflectionProperty( \WC_Admin_Settings::class, 'errors' )->setValue( null, array() );
 	}
 
 	public function test_the_tab_is_named_quotes_and_leaves_the_data_in_place_by_default(): void {
@@ -37,7 +53,10 @@ final class SettingsTest extends TestCase {
 		self::assertFalse( $this->render()->getElementById( Options::DELETE_DATA )?->hasAttribute( 'checked' ) );
 	}
 
-	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first.
+	public function test_the_tab_shows_its_three_groups(): void {
+		self::assertSame( array( 'General settings', 'Integrations settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $this->render()->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+	}
+
 	public function test_the_tab_has_a_field_for_each_setting_with_the_default_the_migrations_seed(): void {
 		$fields   = \array_filter( self::$tab->get_settings_for_section( '' ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
 		$defaults = \array_column( $fields, 'default', 'id' );
@@ -46,6 +65,59 @@ final class SettingsTest extends TestCase {
 		\ksort( $seeded );
 
 		self::assertSame( $seeded, $defaults );
+	}
+
+	public function test_the_quotes_days_and_the_links_of_quotes_round_trip_through_woocommerces_save(): void {
+		$this->save(
+			array(
+				'tiparna_qrwc_validity_days'             => '0',
+				'tiparna_qrwc_linked_orders_link_quotes' => '1',
+			)
+		);
+
+		$names = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' );
+		self::assertSame( array( '0', 'yes', 'no' ), \array_map( 'get_option', $names ) );
+		$days = $this->render()->getElementById( 'tiparna_qrwc_validity_days' );
+		self::assertSame( array( 'number', '0', '0', '365', '1', '14' ), \array_map( static fn ( string $name ): ?string => $days?->getAttribute( $name ), array( 'type', 'value', 'min', 'max', 'step', 'placeholder' ) ) );
+
+		$this->save(
+			array(
+				'tiparna_qrwc_validity_days' => '30',
+				'tiparna_qrwc_linked_orders_quotes_as_children' => '1',
+			)
+		);
+		self::assertSame( array( '30', 'no', 'yes' ), \array_map( 'get_option', $names ) );
+	}
+
+	#[DataProvider( 'invalid_days' )]
+	public function test_days_that_are_not_a_whole_number_up_to_a_year_keep_the_stored_days( string $posted, string $reason ): void {
+		update_option( 'tiparna_qrwc_validity_days', '30' );
+
+		$this->save( array( 'tiparna_qrwc_validity_days' => $posted ) );
+
+		self::assertSame( '30', get_option( 'tiparna_qrwc_validity_days' ) );
+		self::assertSame( array( "Days a quote is valid was not saved and keeps its previous value. The other changes were saved. $reason" ), $this->errors() );
+	}
+
+	public function test_an_emptied_number_of_days_reads_as_the_default_its_placeholder_shows(): void {
+		update_option( 'tiparna_qrwc_validity_days', '30' );
+
+		$this->save( array( 'tiparna_qrwc_validity_days' => '' ) );
+		$control = $this->render()->getElementById( 'tiparna_qrwc_validity_days' );
+
+		self::assertSame( '', get_option( 'tiparna_qrwc_validity_days' ) );
+		self::assertSame( 14, Options::get_int( 'tiparna_qrwc_validity_days' ) );
+		self::assertSame( array(), $this->errors() );
+		self::assertSame( '', $control?->getAttribute( 'value' ) );
+		self::assertSame( '14', $control?->getAttribute( 'placeholder' ) );
+	}
+
+	public function test_without_linked_orders_the_tab_has_no_switches_for_it(): void {
+		$request = self::request( 'echo wp_json_encode( array_column( new ' . Settings::class . '()->get_section_fields( "' . self::TAB . '", "" ), "id" ) );', '--skip-plugins=linked-orders-for-woocommerce' );
+
+		self::assertSame( 0, $request['status'], $request['output'] );
+		self::assertStringNotContainsString( 'linked_orders', $request['last'] );
+		self::assertStringContainsString( 'tiparna_qrwc_validity_days', $request['last'] );
 	}
 
 	public function test_the_uninstall_consent_round_trips_through_woocommerces_save(): void {
@@ -59,6 +131,22 @@ final class SettingsTest extends TestCase {
 		self::assertSame( 'no', get_option( Options::DELETE_DATA ) );
 	}
 
+	// v1 keyed its row links and named them for screen readers, and other plugins find them by key.
+	public function test_the_plugin_row_links_to_the_tab_and_to_the_support_forum_under_v1s_keys(): void {
+		$basename = plugin_basename( TIPARNA_QRWC_FILE );
+
+		$links = apply_filters( "plugin_action_links_$basename", array( 'deactivate' => '<a href="#">Deactivate</a>' ), $basename, array(), 'all' );
+		$meta  = apply_filters( 'plugin_row_meta', array(), $basename, array(), 'all' );
+
+		self::assertSame( array( 'settings', 'deactivate' ), \array_keys( $links ) );
+		self::assertStringContainsString( esc_url( admin_url( 'admin.php?page=wc-settings&tab=' . self::TAB ) ), $links['settings'] );
+		self::assertStringContainsString( 'aria-label="View settings"', $links['settings'] );
+		self::assertSame( array( 'support' ), \array_keys( $meta ) );
+		self::assertStringContainsString( 'https://wordpress.org/support/plugin/quote-requests-for-woocommerce/', $meta['support'] );
+		self::assertStringContainsString( 'aria-label="Visit community forums"', $meta['support'] );
+		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );
+	}
+
 	protected function render(): \Dom\HTMLDocument {
 		\ob_start();
 		\WC_Admin_Settings::output_fields( self::$tab->get_settings_for_section( '' ) );
@@ -70,5 +158,13 @@ final class SettingsTest extends TestCase {
 	protected function save( array $posted ): void {
 		\WC_Admin_Settings::save_fields( self::$tab->get_settings_for_section( '' ), $posted + array( 'save' => 'Save changes' ) );
 		wp_cache_flush();
+	}
+
+	protected function errors(): array {
+		\ob_start();
+		\WC_Admin_Settings::show_messages();
+		$document = \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
+
+		return \array_map( static fn ( \Dom\Element $error ): string => $error->textContent, \iterator_to_array( $document->querySelectorAll( '.error' ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 }

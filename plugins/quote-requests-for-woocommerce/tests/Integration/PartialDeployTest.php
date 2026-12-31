@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +36,13 @@ final class PartialDeployTest extends TestCase {
 		echo wp_json_encode( $seen );
 		PHP;
 
+	public static function missing_build_files(): array {
+		return array(
+			'bootstrap-package' => array( 'vendor-prefixed/tiparna/framework-bootstrap/load.php' ),
+			'style-build'       => array( 'assets/build/quotes-screens.asset.php' ),
+		);
+	}
+
 	public function test_a_complete_build_boots_and_shows_no_build_notice(): void {
 		$request = self::request( self::PROBE );
 
@@ -45,9 +53,10 @@ final class PartialDeployTest extends TestCase {
 		self::assertStringNotContainsString( self::NOTICE, $seen['visitor'] );
 	}
 
+	#[DataProvider( 'missing_build_files' )]
 	#[Group( 'changes-files' )]
-	public function test_a_missing_bootstrap_package_shows_the_build_notice_to_plugin_managers_and_boots_nothing(): void {
-		$path = \dirname( TIPARNA_QRWC_FILE ) . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
+	public function test_a_missing_build_file_shows_the_build_notice_to_plugin_managers_and_boots_nothing( string $file ): void {
+		$path = \dirname( TIPARNA_QRWC_FILE ) . "/$file";
 		\rename( $path, "$path.hidden" );
 		try {
 			$request = self::request( self::PROBE );
