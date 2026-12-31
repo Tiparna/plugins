@@ -1,0 +1,4 @@
+Significance: patch
+Type: changed
+
+Sequential Order Numbers Pro 1.21.7 and later number a linked child without the integration, which loads only beside older versions.

@@ -16,11 +16,30 @@ final class SequentialOrderNumbersProTest extends TestCase {
 		self::assertFalse( SequentialOrderNumbersPro::should_load() );
 	}
 
-	// The stand-in defines a global function, which only a separate process can drop.
+	// From 1.21.7 on, the plugin numbers a linked child itself. The stand-in defines a global function, which only a separate process can drop.
+	#[RunInSeparateProcess]
+	public function test_the_integration_loads_only_beside_versions_that_need_it(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/sequential-order-numbers-pro.php';
+		$loads = array();
+		foreach ( array( '1.18.0', '1.21.6', '1.21.7', '1.21.11' ) as $version ) {
+			wc_seq_order_number_pro()->version = $version;
+			$loads[ $version ]                 = SequentialOrderNumbersPro::should_load();
+		}
+
+		self::assertSame(
+			array(
+				'1.18.0'  => true,
+				'1.21.6'  => true,
+				'1.21.7'  => false,
+				'1.21.11' => false,
+			),
+			$loads
+		);
+	}
+
 	#[RunInSeparateProcess]
 	public function test_a_linked_child_is_numbered_before_it_is_saved(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/sequential-order-numbers-pro.php';
-		self::assertTrue( SequentialOrderNumbersPro::should_load() );
 		new SequentialOrderNumbersPro()->register_hooks();
 		wp_set_current_user( 1 );
 

@@ -8,12 +8,10 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ConditionalComponentInter
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Gives a linked child its sequential number from WooCommerce Sequential Order Numbers Pro.
- *
- * Versions of that plugin before 1.21.7 do not number an order when code creates it, so this component has them number a linked child.
+ * Has WooCommerce Sequential Order Numbers Pro before 1.21.7 number a linked child when it is created. Later versions number every new order themselves.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class SequentialOrderNumbersPro implements ComponentInterface, ConditionalComponentInterface {
 	// region INHERITED METHODS
@@ -22,11 +20,11 @@ final class SequentialOrderNumbersPro implements ComponentInterface, Conditional
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 */
 	#[\Override]
 	public static function should_load(): bool {
-		return \function_exists( 'wc_seq_order_number_pro' );
+		return \function_exists( 'wc_seq_order_number_pro' ) && \version_compare( wc_seq_order_number_pro()->get_version(), '1.21.7', '<' );
 	}
 
 	/**
