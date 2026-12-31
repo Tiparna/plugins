@@ -50,6 +50,18 @@ final class QuoteSendingTest extends TestCase {
 		self::assertSame( array( 'The quote was not sent. Please check the email address on it and the site&#039;s email settings.' ), $this->get_messages() );
 	}
 
+	public function test_staff_learn_that_the_customer_answered_while_the_editor_was_open(): void {
+		$quote  = $this->create_offer();
+		$button = $this->get_button( $quote );
+		tiparna_qrwc_reject_quote( $quote->get_id() );
+		$this->take_emails();
+
+		$this->follow( $button );
+
+		self::assertSame( array(), $this->take_emails() );
+		self::assertSame( array( 'The quote was not sent, because it no longer waits for the customer.' ), $this->get_messages() );
+	}
+
 	public function test_only_a_quote_that_waits_on_the_customer_can_be_sent_and_only_where_its_email_is_on(): void {
 		$ended = $this->create_offer();
 		$ended->set_date_expiring( new \DateTimeImmutable( '-1 second' ) );
@@ -68,7 +80,7 @@ final class QuoteSendingTest extends TestCase {
 		}
 	}
 
-	public function test_nobody_sends_a_quote_without_its_own_link_or_the_right_to_edit_it_or_once_it_was_answered(): void {
+	public function test_nobody_sends_a_quote_without_its_own_link_or_the_right_to_edit_it(): void {
 		$quote  = $this->create_offer();
 		$button = $this->get_button( $quote );
 		$second = $this->create_offer();
@@ -87,9 +99,6 @@ final class QuoteSendingTest extends TestCase {
 			remove_filter( 'user_has_cap', $deny );
 		}
 
-		tiparna_qrwc_reject_quote( $quote->get_id() );
-		$this->take_emails();
-		$this->follow( $button );
 		self::assertSame( array(), $this->take_emails() );
 	}
 

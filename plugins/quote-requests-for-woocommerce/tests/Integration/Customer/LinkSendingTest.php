@@ -45,6 +45,8 @@ final class LinkSendingTest extends TestCase {
 			self::assertCount( 1, $said['success'] ?? array(), $storage );
 			self::assertSame( array(), $this->press( $fields ), $storage );
 			self::assertSame( $said, wc_get_notices(), $storage );
+			$limits = $GLOBALS['wpdb']->get_col( $GLOBALS['wpdb']->prepare( "SELECT rate_limit_expiry FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key = %s", "tiparna_qrwc_send_link_{$quote->get_id()}" ) );
+			self::assertEqualsWithDelta( \time() + 600, (int) ( $limits[0] ?? 0 ), 30, $storage );
 		}
 	}
 

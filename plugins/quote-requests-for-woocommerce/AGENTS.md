@@ -19,7 +19,7 @@ src/                         the plugin's classes, each named for its concept, i
 │   ├── OrderType.php        the tiparna_shop_quote order type, the quotes' statuses with their labels, the read of a quote once the plugin has booted, WooCommerce's clean-up of trashed quotes and drafts, and the stock a quote's items never move
 │   ├── Permissions.php      who may see and answer a quote, and what keeps WooCommerce's customer pages and Store API from opening one
 │   ├── QuoteAccess.php      the cases of how far a visitor may go with a quote, each with what the visitor reads
-│   ├── Answering.php        accepts, rejects and cancels a quote under a lock, and makes the one order of an accepted quote in one transaction with it
+│   ├── Answering.php        accepts, rejects, cancels and expires a quote under a lock, and makes the one order of an accepted quote in one transaction with it
 │   ├── EndDates.php         the hourly job that ends the quotes whose end date has passed and reminds customers of one that is near
 │   ├── PersonalData.php     quotes in WordPress's tools for exporting and erasing personal data
 │   └── QuoteDeletion.php    deletes the quotes on uninstall, by SQL, only where the constant asks for it
@@ -116,7 +116,7 @@ Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/`
 
 ## Contract
 
-The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its order type and statuses, its option and meta names, the order action that creates a quote, the admin action that accepts one, the names of its blocks, the ids of its emails, its template files with their variables, v1's shortcode, and the constants a site defines, `TIPARNA_QRWC_DEBUG` and `TIPARNA_QRWC_REMOVE_ALL_DATA`. Each stored or checked name is written whole on the `src/` class that owns it, a setting's option in `Options::SETTINGS` and any other name as a constant, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release. A release that renames, moves or removes a public method registered on a hook, or changes that hook or its priority, says so in its changelog, since a site may have unhooked it.
+The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its order type and statuses, its option and meta names, the order action that creates a quote, the admin actions that accept one and send it again, the names of its blocks, the ids of its emails, its template files with their variables, v1's shortcode, and the constants a site defines, `TIPARNA_QRWC_DEBUG` and `TIPARNA_QRWC_REMOVE_ALL_DATA`. Each stored or checked name is written whole on the `src/` class that owns it, a setting's option in `Options::SETTINGS` and any other name as a constant, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release. A release that renames, moves or removes a public method registered on a hook, or changes that hook or its priority, says so in its changelog, since a site may have unhooked it.
 
 ## Tests
 

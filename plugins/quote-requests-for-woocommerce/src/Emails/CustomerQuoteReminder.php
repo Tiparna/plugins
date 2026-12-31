@@ -91,19 +91,5 @@ final class CustomerQuoteReminder extends AbstractQuoteEmail {
 		return \sprintf( esc_html__( 'You can accept this quote until %s.', 'quote-requests-for-woocommerce' ), esc_html( wc_format_datetime( $quote->get_date( 'expiring' ) ) ) ); // @phpstan-ignore argument.type (Only a quote with an end date gets a reminder.)
 	}
 
-	/**
-	 * {@inheritDoc}
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 */
-	#[\Override]
-	protected function get_button( \Tiparna_QRWC_Quote $quote ): array {
-		return array(
-			'url'   => $quote->get_view_order_url(),
-			'label' => __( 'View and answer the quote', 'quote-requests-for-woocommerce' ),
-		);
-	}
-
 	// endregion
 }

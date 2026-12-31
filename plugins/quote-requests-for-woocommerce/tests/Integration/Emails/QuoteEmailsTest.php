@@ -65,6 +65,15 @@ final class QuoteEmailsTest extends TestCase {
 					tiparna_qrwc_get_quote( $id )?->update_status( 'quote-waiting' );
 				},
 			),
+			'new-address'    => array(
+				'quote-request',
+				static function ( \Tiparna_QRWC_Quote $quote ): void {
+					$quote->set_billing_email( 'hopper@example.com' );
+					$quote->save();
+					$quote->set_billing_email( self::CUSTOMER );
+					$quote->update_status( 'quote-waiting' );
+				},
+			),
 			'editor'         => array( 'quote-request', fn ( \Tiparna_QRWC_Quote $quote ) => $this->submit( $quote, array( 'order_status' => 'wc-quote-waiting' ) ) ),
 		);
 
@@ -79,7 +88,7 @@ final class QuoteEmailsTest extends TestCase {
 			self::assertSame( array( array( 'tiparna_qrwc_customer_quote_ready', self::CUSTOMER ) ), $this->take_emails(), $way );
 			$stored = tiparna_qrwc_get_quote( $id ); // The editor sums the lines up.
 			self::assertNotNull( $stored );
-			foreach ( array( 'Engine', $stored->get_total(), 'The rest on delivery.', esc_html( $stored->get_view_order_url() ), wc_format_datetime( $stored->get_date( 'expiring' ) ) ) as $text ) {
+			foreach ( array( 'Quote details', 'Engine', $stored->get_total(), 'The rest on delivery.', esc_html( $stored->get_view_order_url() ), wc_format_datetime( $stored->get_date( 'expiring' ) ) ) as $text ) {
 				self::assertStringContainsString( $text, $email['message'], $way );
 			}
 
@@ -130,6 +139,8 @@ final class QuoteEmailsTest extends TestCase {
 		self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = $format;
 		$quote = $this->create_offer( 0, 'quote-request' );
 		$quote->set_created_via( 'checkout' ); // The customer sees the page of a request they sent themselves.
+		$quote->set_billing_first_name( "O'Brien" );
+		$quote->set_customer_note( "Please don't call." );
 
 		try {
 			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
@@ -138,13 +149,16 @@ final class QuoteEmailsTest extends TestCase {
 			self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = 'html';
 		}
 
-		$messages = \array_column( $this->emails, 'message', 'id' );
+		$messages = \array_map( static fn ( string $message ): string => \html_entity_decode( $message, \ENT_QUOTES ), \array_column( $this->emails, 'message', 'id' ) );
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
 		self::assertStringContainsString( '333.33', $messages['tiparna_qrwc_new_request'] );
+		self::assertStringContainsString( "O'Brien", $messages['tiparna_qrwc_new_request'] );
 		$received = $messages['tiparna_qrwc_customer_request_received'];
-		self::assertStringContainsString( 'Engine', $received );
-		self::assertStringContainsString( 'Please call first.', $received );
-		self::assertDoesNotMatchRegularExpression( '/333|301|250|&yen;|¥/', $received );
+		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call." ) as $text ) {
+			self::assertStringContainsString( $text, $received );
+		}
+
+		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|&yen;|¥/', $received );
 	}
 
 	public function test_a_customer_whose_data_the_shop_erased_gets_no_email(): void {
@@ -185,6 +199,58 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertSame( array( 'quote-accepted', $order->get_id() ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_id() ) );
 		self::assertSame( array( array(), array( 'error' ) ), array( $this->take_emails(), \array_values( \array_unique( $this->logged ) ) ) );
 		self::assertStringContainsString( 'A broken theme.', \implode( "\n", \array_keys( $this->logged ) ) );
+	}
+
+	// WooCommerce adds the plain part while WordPress sends, to every email of the request until then.
+	public function test_an_email_that_fails_leaves_the_plain_part_of_the_next_one_alone(): void {
+		$email = self::get_email( 'tiparna_qrwc_customer_quote_ready' );
+		$quote = $this->create_offer( 0, 'quote-request' );
+		require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+		$next = new \PHPMailer\PHPMailer\PHPMailer();
+
+		$email->email_type = 'multipart';
+		try {
+			self::interrupt( 'woocommerce_email_header', static fn () => throw new \TypeError( 'A broken theme.' ), static fn (): bool => $quote->update_status( 'quote-waiting' ) );
+			$next->AltBody = 'For another customer.'; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's name.
+			$email->handle_multipart( $next );
+		} finally {
+			$email->email_type = 'html';
+		}
+
+		self::assertSame( 'For another customer.', $next->AltBody ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's name.
+	}
+
+	public function test_a_change_of_status_that_was_not_stored_sends_nothing_until_it_is(): void {
+		$quote = $this->create_offer( 0, 'quote-request' );
+
+		self::assertFalse( self::interrupt( 'woocommerce_before_order_object_save', static fn () => throw new \RuntimeException( 'No.' ), static fn (): bool => $quote->update_status( 'quote-waiting' ) ) );
+		self::assertSame( array(), $this->take_emails() );
+
+		$quote->save();
+		self::assertSame( array( array( 'tiparna_qrwc_customer_quote_ready', self::CUSTOMER ) ), $this->take_emails() );
+	}
+
+	// WooCommerce writes the plain part last, while WordPress sends.
+	public function test_the_whole_email_is_in_the_sites_language_whatever_language_staff_read(): void {
+		$quote   = $this->create_offer( 0, 'quote-request' );
+		$locales = array();
+		$read    = static function ( mixed $sent ) use ( &$locales ): mixed {
+			$locales[] = determine_locale();
+			return $sent;
+		};
+		update_user_meta( 1, 'locale', 'de_DE' );
+		$GLOBALS['current_screen'] = \WP_Screen::get( 'dashboard' ); // Only is_admin() has to be true, so no screen hooks run.
+		add_filter( 'pre_wp_mail', $read );
+
+		try {
+			$quote->update_status( 'quote-waiting' );
+			$locales[] = determine_locale();
+		} finally {
+			remove_filter( 'pre_wp_mail', $read );
+			delete_user_meta( 1, 'locale' );
+		}
+
+		self::assertSame( array( 'en_US', 'de_DE' ), $locales );
 	}
 
 	public function test_a_pdf_that_fails_leaves_its_email_without_a_file(): void {

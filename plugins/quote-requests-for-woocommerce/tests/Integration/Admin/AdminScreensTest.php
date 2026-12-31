@@ -69,7 +69,6 @@ final class AdminScreensTest extends TestCase {
 			'take-over'        => array( '%s is currently editing this order. Do you want to take over?', 'src/Internal/Admin/Orders/EditLock.php' ),
 			'erase-data'       => array( 'This action cannot be reversed. Are you sure you wish to erase personal data from the selected orders?', 'includes/admin/class-wc-admin-assets.php' ),
 			'note-added'       => array( 'Order note added.', 'includes/admin/class-wc-admin-assets.php' ),
-			'note-sent'        => array( 'Order note added and emailed to the customer.', 'includes/admin/class-wc-admin-assets.php' ),
 			'notes-missing'    => array( 'Could not load order notes.', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'fee'              => array( 'Amounts are before tax, and percentages apply to the order items after discounts.', 'includes/admin/class-wc-admin-assets.php' ),
 			'count-trashed'    => array( '%s order moved to the Trash.', 'src/Internal/Admin/Orders/ListTable.php' ),
@@ -101,14 +100,24 @@ final class AdminScreensTest extends TestCase {
 		self::assertSame( \substr_count( $text, '%' ), \substr_count( $get(), '%' ) );
 	}
 
-	// No quote takes anything from the stock, so nothing is to be put back.
-	public function test_a_product_removed_from_a_quote_brings_no_advice_on_stock(): void {
-		$text = "You may need to manually restore the item's stock.";
-		self::assertStringContainsString( "__( \"$text\", 'woocommerce' )", (string) \file_get_contents( WC()->plugin_path() . '/includes/admin/class-wc-admin-assets.php' ) );
+	// No quote takes anything from the stock, and no email brings a note to the customer.
+	public static function untrue_texts(): array {
+		return array(
+			'stock'          => array( "You may need to manually restore the item's stock.", '', 'includes/admin/class-wc-admin-assets.php' ),
+			'note-button'    => array( 'Send note to customer →', 'Add note for the customer', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
+			'email-settings' => array( 'Preview or edit %s', '', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
+			'note-sent'      => array( 'Order note added and emailed to the customer.', 'Quote note added.', 'includes/admin/class-wc-admin-assets.php' ),
+			'note-deleted'   => array( 'Are you sure you wish to delete this note? This action cannot be undone. Caution: This only removes the note from your records — it does not recall the email already sent to the customer.', 'Are you sure you wish to delete this note? This action cannot be undone.', 'includes/admin/class-wc-admin-assets.php' ),
+		);
+	}
+
+	#[DataProvider( 'untrue_texts' )]
+	public function test_a_quotes_editor_does_not_say_what_holds_for_orders_alone( string $text, string $expected, string $file ): void {
+		self::assertMatchesRegularExpression( "/_[_e]\(\s*(['\"])" . \preg_quote( $text, '/' ) . "\\1, 'woocommerce'/", (string) \file_get_contents( WC()->plugin_path() . "/$file" ) );
 
 		$this->open_editor( $this->create_quote() );
 
-		self::assertSame( '', apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ) );
+		self::assertSame( $expected, apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ) );
 	}
 
 	#[DataProvider( 'storages' )]

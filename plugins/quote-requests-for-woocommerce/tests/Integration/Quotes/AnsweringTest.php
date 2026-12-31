@@ -175,7 +175,7 @@ final class AnsweringTest extends TestCase {
 
 		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
 		self::assertSame( array( 'error' ), \array_values( \array_unique( $this->logged ) ) );
-		$is_quote || self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+		self::assertSame( $fired, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
 		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
 		self::assertSame( array(), \array_filter( \array_diff( $this->orders, $before ), 'wc_get_order' ) );
 

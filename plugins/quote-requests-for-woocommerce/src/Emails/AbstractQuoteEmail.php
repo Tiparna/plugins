@@ -14,16 +14,6 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The quote the email is about, once there is one.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     \Tiparna_QRWC_Quote|null
-	 */
-	protected ?\Tiparna_QRWC_Quote $quote = null;
-
-	/**
 	 * The reason a customer gave with their answer, as plain text.
 	 *
 	 * @since   2.0.0
@@ -107,7 +97,6 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 			return;
 		}
 
-		$this->quote                          = $object;
 		$this->placeholders['{quote_number}'] = 0 === $object->get_id() ? '1234' : $object->get_order_number(); // The sample of WooCommerce's preview has no number.
 		$this->placeholders['{quote_date}']   = wc_format_datetime( $object->get_date_created() ); // @phpstan-ignore argument.type (WooCommerce prints nothing for a quote without a date.)
 		if ( $this->customer_email ) {
@@ -129,12 +118,14 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	/**
 	 * {@inheritDoc}
 	 *
+	 * WooCommerce takes every entity it does not know out of the text, and an escaped apostrophe is one of them.
+	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 */
 	#[\Override]
 	public function get_content_plain(): string {
-		return $this->render( $this->template_plain, true );
+		return \str_replace( '&#039;', "'", $this->render( $this->template_plain, true ) );
 	}
 
 	// endregion
@@ -159,6 +150,7 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 			$this->set_object( $quote );
 			return $this->send_notification();
 		} finally {
+			$this->sending = false; // An email that failed would still add its plain part to the next one of the request.
 			$this->restore_locale();
 		}
 	}
@@ -191,8 +183,8 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	 */
 	protected function get_button( \Tiparna_QRWC_Quote $quote ): array {
 		return array(
-			'url'   => $quote->get_edit_order_url(),
-			'label' => __( 'Open the quote', 'quote-requests-for-woocommerce' ),
+			'url'   => $this->customer_email ? $quote->get_view_order_url() : $quote->get_edit_order_url(),
+			'label' => $this->customer_email ? __( 'View and answer the quote', 'quote-requests-for-woocommerce' ) : __( 'Open the quote', 'quote-requests-for-woocommerce' ),
 		);
 	}
 
@@ -223,13 +215,14 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	 * @return  string
 	 */
 	protected function render( string $template, bool $plain_text ): string {
-		return \is_null( $this->quote ) ? '' : wc_get_template_html(
+		$quote = $this->object;
+		return ! $quote instanceof \Tiparna_QRWC_Quote ? '' : wc_get_template_html(
 			$template,
 			array(
-				'quote'              => $this->quote,
-				'introduction'       => $this->get_introduction( $this->quote ),
-				'button'             => $this->get_button( $this->quote ),
-				'show_amounts'       => ! $this->customer_email || $this->quote->has_offer(), // Until staff send an offer, its amounts are theirs.
+				'quote'              => $quote,
+				'introduction'       => $this->get_introduction( $quote ),
+				'button'             => $this->get_button( $quote ),
+				'show_amounts'       => ! $this->customer_email || $quote->has_offer(), // Until staff send an offer, its amounts are theirs.
 				'email_heading'      => $this->get_heading(),
 				'additional_content' => $this->get_additional_content(),
 				'sent_to_admin'      => ! $this->customer_email,

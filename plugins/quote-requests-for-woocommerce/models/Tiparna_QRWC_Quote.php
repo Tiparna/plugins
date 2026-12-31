@@ -456,7 +456,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		 * @var array{from: string, to: string, note: string|false, manual: bool}|false $change
 		 */
 		$change = $this->status_transition;
-		if ( false === $change ) {
+		if ( false === $change || ! is_null( $this->get_last_save_error() ) ) { // WooCommerce goes on after a save that failed. The change stays for the next one.
 			return;
 		}
 

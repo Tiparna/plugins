@@ -128,7 +128,9 @@ final class QuoteSending implements ComponentInterface {
 			wp_die( esc_html__( 'You may not send this quote.', 'quote-requests-for-woocommerce' ), '', array( 'response' => 403 ) );
 		}
 
-		if ( OrderType::STATUS_WAITING === $quote->get_customer_status() && $this->emails->send( QuoteEmails::QUOTE_READY, $quote ) ) {
+		if ( OrderType::STATUS_WAITING !== $quote->get_customer_status() ) {
+			$this->notices->add( new Notice( 'quote-not-sent', esc_html__( 'The quote was not sent, because it no longer waits for the customer.', 'quote-requests-for-woocommerce' ) ) );
+		} elseif ( $this->emails->send( QuoteEmails::QUOTE_READY, $quote ) ) {
 			$this->notices->add( new Notice( 'quote-sent', esc_html__( 'The quote was sent to the customer again.', 'quote-requests-for-woocommerce' ), NoticeType::Success ) );
 		} else {
 			$this->notices->add( new Notice( 'quote-not-sent', esc_html__( 'The quote was not sent. Please check the email address on it and the site\'s email settings.', 'quote-requests-for-woocommerce' ) ) );

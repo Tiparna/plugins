@@ -105,8 +105,8 @@ final class CustomerQuoteReady extends AbstractQuoteEmail {
 	#[\Override]
 	public function get_attachments(): array {
 		$attachments = parent::get_attachments();
-		$quote       = $this->quote;
-		if ( \is_null( $quote ) || 0 === $quote->get_id() || 'yes' !== $this->get_option( 'attach_pdf' ) ) {
+		$quote       = $this->object;
+		if ( ! $quote instanceof \Tiparna_QRWC_Quote || 0 === $quote->get_id() || 'yes' !== $this->get_option( 'attach_pdf' ) ) {
 			return $attachments;
 		}
 
@@ -151,20 +151,6 @@ final class CustomerQuoteReady extends AbstractQuoteEmail {
 	#[\Override]
 	protected function get_introduction( \Tiparna_QRWC_Quote $quote ): string {
 		return esc_html__( 'Here is the quote we prepared for you. You can accept or decline it online.', 'quote-requests-for-woocommerce' ) . "\n\n" . Options::get_end_date_message( $quote );
-	}
-
-	/**
-	 * {@inheritDoc}
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 */
-	#[\Override]
-	protected function get_button( \Tiparna_QRWC_Quote $quote ): array {
-		return array(
-			'url'   => $quote->get_view_order_url(),
-			'label' => __( 'View and answer the quote', 'quote-requests-for-woocommerce' ),
-		);
 	}
 
 	// endregion
