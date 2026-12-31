@@ -189,7 +189,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	}
 
 	/**
-	 * Sets the status and the date that belongs to it, and leaves both as they are where the quote refuses the change, which the answer shows by naming the same status twice. A draft whose status a person sets becomes a request instead.
+	 * Sets the status and the date that belongs to it, and leaves both as they are where the quote refuses the change, which the answer shows by naming the same status twice. Where it refuses a person's change of a draft, the draft becomes a request instead.
 	 *
 	 * A quote that goes to the customer without an end date of its own, or with one that has passed, takes the one the shop's settings give it.
 	 *

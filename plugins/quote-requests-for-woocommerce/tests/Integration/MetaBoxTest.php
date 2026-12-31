@@ -85,6 +85,7 @@ final class MetaBoxTest extends TestCase {
 
 		$box = $this->render_terms( $this->create_quote() );
 		self::assertSame( current_datetime()->modify( '+10 days' )->format( 'Y-m-d' ), $box->querySelector( 'input[type="date"]' )?->getAttribute( 'value' ) );
+		self::assertSame( '9999-12-30', $box->querySelector( 'input[type="date"]' )?->getAttribute( 'max' ) );
 
 		update_option( 'tiparna_qrwc_validity_days', '0' );
 		$box = $this->render_terms( $this->create_quote() );

@@ -63,7 +63,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 		add_filter( 'linked_orders_for_woocommerce/post_type/valid_statuses_for_new_child', array( $this, 'set_parent_statuses' ), 10, 2 );
 		add_filter( 'linked_orders_for_woocommerce/linked_order/creation_args', array( $this, 'create_child_as_quote' ), 10, 2 );
 		add_filter( 'linked_orders_for_woocommerce/node/status_name', array( $this, 'set_status_name' ), 10, 3 );
-		add_action( 'quote_requests_for_woocommerce/quote_from_order/created', array( $this, 'link_quote' ), 10, 2 );
+		add_action( 'quote_requests_for_woocommerce/quote_from_order/created', array( $this, 'link_quote' ), 1, 2 ); // Before other plugins, whose changes to the quote the link would drop.
 	}
 
 	// endregion

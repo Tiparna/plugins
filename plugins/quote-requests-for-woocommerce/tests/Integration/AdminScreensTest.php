@@ -131,6 +131,15 @@ final class AdminScreensTest extends TestCase {
 		} finally {
 			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' );
 		}
+
+		$request = $this->create_quote();
+		add_filter( 'wc_order_is_editable', '__return_false' );
+		try {
+			$box = $this->render_box( array( \WC_Meta_Box_Order_Items::class, 'output' ), $request );
+			self::assertSame( self::HINTS['quote-accepted'], $box->querySelector( '.wc-order-bulk-actions .woocommerce-help-tip' )?->getAttribute( 'aria-label' ) );
+		} finally {
+			remove_filter( 'wc_order_is_editable', '__return_false' );
+		}
 	}
 
 	// WooCommerce prints the item box again in the AJAX request of each change to the items, which has no screen, and code in the same request may print an order's.

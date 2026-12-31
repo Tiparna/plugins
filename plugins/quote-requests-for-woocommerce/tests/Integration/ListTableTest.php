@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
 use Automattic\WooCommerce\Internal\Admin\Orders\ListTable as WooCommerceListTable;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -51,6 +52,18 @@ final class ListTableTest extends TestCase {
 		self::assertSame( 'No end date', $this->render_cell( $endless->get_id() ) );
 		self::assertSame( '—Not set yet', $this->render_cell( $this->create_quote()->get_id() ) );
 		self::assertSame( '', $this->render_cell( $dated->get_id(), 'acme' ) );
+	}
+
+	// WooCommerce shows its empty state by a count that it keeps with the statuses it knows at that moment.
+	public function test_the_list_counts_a_quote_whose_type_was_counted_outside_it(): void {
+		$this->use_storage( true, false );
+		wp_cache_flush();
+		wc_orders_count( 'trash', 'tiparna_shop_quote' );
+		$this->create_quote( 'quote-waiting' );
+
+		$this->open_list();
+
+		self::assertSame( 1, OrderUtil::get_count_for_type( 'tiparna_shop_quote' )['wc-quote-waiting'] ?? null );
 	}
 
 	// The shop's default counts from the day a quote goes to the customer, so one already there takes none.

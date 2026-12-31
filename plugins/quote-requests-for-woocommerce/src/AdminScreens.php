@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests;
 
+use Automattic\WooCommerce\Caches\OrderCountCache;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Asset\Assets;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
@@ -134,6 +135,7 @@ final class AdminScreens implements ComponentInterface {
 
 		if ( OrderUtil::is_order_list_table_screen( OrderType::NAME ) ) {
 			add_filter( 'wc_order_statuses', array( $this, 'add_statuses' ) );
+			new OrderCountCache()->flush( OrderType::NAME ); // A count made elsewhere lacks the quotes' statuses, and the list would look empty.
 		}
 
 		add_filter( 'gettext_woocommerce', array( $this, 'replace_text' ), 10, 2 );
@@ -322,7 +324,7 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  string
 	 */
 	protected function get_locked_hint(): string {
-		return $this->printed_quote?->can_change_status_to( OrderType::STATUS_REQUEST ) ?? false
+		return ! \is_null( $this->printed_quote ) && ! $this->printed_quote->has_status( OrderType::STATUS_REQUEST ) && $this->printed_quote->can_change_status_to( OrderType::STATUS_REQUEST )
 			/* translators: %s: The name of the status of a new request. */
 			? \sprintf( __( 'To edit the items, change the quote\'s status back to "%s".', 'quote-requests-for-woocommerce' ), OrderType::get_statuses()[ 'wc-' . OrderType::STATUS_REQUEST ] ?? '' )
 			: __( 'The items cannot be changed while the quote has this status.', 'quote-requests-for-woocommerce' );

@@ -177,7 +177,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 		 */
 		unset( $field['render'] ); // Forms::render_control() would call this method again.
 		return Forms::render_control( $field, $choice, "{$name}[choice]", $id ) . \sprintf(
-			'<input type="date" class="tiparna-quote-requests__end-date" name="%1$s" value="%2$s" aria-label="%3$s"%4$s />',
+			'<input type="date" class="tiparna-quote-requests__end-date" name="%1$s" value="%2$s" max="9999-12-30" aria-label="%3$s"%4$s />', // The next day can end in the year 10000 in UTC, which no stored date holds.
 			esc_attr( "{$name}[day]" ),
 			esc_attr( $day ),
 			esc_attr__( 'Last day the quote is valid', 'quote-requests-for-woocommerce' ),

@@ -50,24 +50,20 @@ final class OrderTypeTest extends TestCase {
 			$ids[] = $id;
 		}
 
-		$cleaned = array();
-		$record  = static function ( array $order_types ) use ( &$cleaned ): array {
-			$cleaned[] = $order_types;
-			return $order_types;
+		$jobs     = array( 'wp_scheduled_delete', 'wp_scheduled_auto_draft_delete' );
+		$counted  = wc_get_order_types( 'order-count' );
+		$during   = array();
+		$get_both = static function () use ( &$during ): void {
+			$during[ current_action() ] = array( wc_get_order_types( 'view-orders' ), wc_get_order_types( 'order-count' ) );
 		};
-		add_filter( 'wc_order_types', $record, 11 );
-		try {
-			do_action( 'wp_scheduled_delete' );
-			do_action( 'wp_scheduled_auto_draft_delete' );
-		} finally {
-			remove_filter( 'wc_order_types', $record, 11 );
+		foreach ( $jobs as $job ) {
+			add_action( $job, $get_both );
+			do_action( $job );
+			remove_action( $job, $get_both );
 		}
 		wp_cache_flush();
 
-		foreach ( $cleaned as $order_types ) {
-			self::assertSame( array(), \array_diff( $types, $order_types ) );
-		}
-
+		self::assertSame( \array_fill_keys( $jobs, array( array( ...$types, 'tiparna_shop_quote' ), $counted ) ), $during );
 		self::assertSame( array( false, false, true, true ), \array_map( static fn ( int $id ): bool => ! \is_null( tiparna_qrwc_get_quote( $id ) ), $ids ) );
 		self::assertSame( $types, wc_get_order_types( 'view-orders' ) );
 	}

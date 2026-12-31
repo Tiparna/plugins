@@ -123,6 +123,26 @@ final class LinkedOrdersTest extends TestCase {
 		self::assertSame( array(), $this->get_messages() );
 	}
 
+	#[DataProvider( 'storages' )]
+	public function test_a_link_keeps_what_another_plugin_changes_on_the_new_quote( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		update_option( self::AS_CHILDREN, 'yes' );
+		$change = static fn ( \Tiparna_QRWC_Quote $quote ) => $quote->set_conditions( 'Half in advance.' );
+		add_action( 'quote_requests_for_woocommerce/quote_from_order/created', $change, 5 );
+
+		try {
+			$order = $this->create_order();
+			$quote = tiparna_qrwc_create_quote_from_order( $order->get_id() );
+		} finally {
+			remove_action( 'quote_requests_for_woocommerce/quote_from_order/created', $change, 5 );
+		}
+
+		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
+		$this->orders[] = $quote->save();
+		$stored         = tiparna_qrwc_get_quote( $quote->get_id() );
+		self::assertSame( array( 'Half in advance.', (string) $order->get_id() ), array( $stored?->get_conditions(), $stored?->get_meta( '_tiparna_lowc_parent' ) ) );
+	}
+
 	// A job has no user, and a customer whose request runs the function has no place for a notice to staff.
 	#[DataProvider( 'storages' )]
 	public function test_code_that_runs_without_staff_links_the_quote_and_shows_nobody_a_failure( bool $hpos, bool $sync ): void {
