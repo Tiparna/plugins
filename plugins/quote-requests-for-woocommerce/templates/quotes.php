@@ -2,8 +2,6 @@
 /**
  * Shows a customer the list of their quotes in their account.
  *
- * A theme replaces this template with a copy of its own at woocommerce/quote-requests/quotes.php.
- *
  * @since   2.0.0
  * @version 2.0.0
  *
@@ -14,7 +12,7 @@
  * @var     array<int, array<string, array{url: string, name: string}>> $actions      The actions of each quote, by its id.
  * @var     int                                                       $current_page The page's number, from 1.
  * @var     int                                                       $max_pages    The number of pages.
- * @var     string                                                    $button_class The class of the theme's buttons with a space before it, or an empty string.
+ * @var     string                                                    $button_class The class of the theme's buttons, or an empty string.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -62,7 +60,7 @@ if ( array() === $quotes ) {
 								case 'order-actions':
 									foreach ( $actions[ $tiparna_qrwc_quote->get_id() ] ?? array() as $tiparna_qrwc_key => $tiparna_qrwc_action ) {
 										/* translators: 1: The action's name. 2: The quote's number. */
-										echo '<a class="woocommerce-button button ' . sanitize_html_class( $tiparna_qrwc_key ) . esc_attr( $button_class ) . '" href="' . esc_url( $tiparna_qrwc_action['url'] ) . '" aria-label="' . esc_attr( sprintf( __( '%1$s quote number %2$s', 'quote-requests-for-woocommerce' ), $tiparna_qrwc_action['name'], $tiparna_qrwc_quote->get_order_number() ) ) . '">' . esc_html( $tiparna_qrwc_action['name'] ) . '</a>';
+										echo '<a class="woocommerce-button button ' . sanitize_html_class( $tiparna_qrwc_key ) . ' ' . esc_attr( $button_class ) . '" href="' . esc_url( $tiparna_qrwc_action['url'] ) . '" aria-label="' . esc_attr( sprintf( __( '%1$s quote number %2$s', 'quote-requests-for-woocommerce' ), $tiparna_qrwc_action['name'], $tiparna_qrwc_quote->get_order_number() ) ) . '">' . esc_html( $tiparna_qrwc_action['name'] ) . '</a>';
 									}
 									break;
 								default:
@@ -89,10 +87,10 @@ if ( array() === $quotes ) {
 <?php if ( $max_pages > 1 ) : ?>
 	<div class="woocommerce-pagination woocommerce-pagination--without-numbers woocommerce-Pagination">
 		<?php if ( $current_page > 1 ) : ?>
-			<a class="woocommerce-button woocommerce-button--previous woocommerce-Button woocommerce-Button--previous button<?php echo esc_attr( $button_class ); ?>" href="<?php echo esc_url( wc_get_endpoint_url( 'quotes', (string) ( $current_page - 1 ), wc_get_page_permalink( 'myaccount' ) ) ); ?>"><?php esc_html_e( 'Previous', 'quote-requests-for-woocommerce' ); ?></a>
+			<a class="woocommerce-button woocommerce-button--previous woocommerce-Button woocommerce-Button--previous button <?php echo esc_attr( $button_class ); ?>" href="<?php echo esc_url( wc_get_endpoint_url( 'quotes', (string) ( $current_page - 1 ), wc_get_page_permalink( 'myaccount' ) ) ); ?>"><?php esc_html_e( 'Previous', 'quote-requests-for-woocommerce' ); ?></a>
 		<?php endif; ?>
 		<?php if ( $current_page < $max_pages ) : ?>
-			<a class="woocommerce-button woocommerce-button--next woocommerce-Button woocommerce-Button--next button<?php echo esc_attr( $button_class ); ?>" href="<?php echo esc_url( wc_get_endpoint_url( 'quotes', (string) ( $current_page + 1 ), wc_get_page_permalink( 'myaccount' ) ) ); ?>"><?php esc_html_e( 'Next', 'quote-requests-for-woocommerce' ); ?></a>
+			<a class="woocommerce-button woocommerce-button--next woocommerce-Button woocommerce-Button--next button <?php echo esc_attr( $button_class ); ?>" href="<?php echo esc_url( wc_get_endpoint_url( 'quotes', (string) ( $current_page + 1 ), wc_get_page_permalink( 'myaccount' ) ) ); ?>"><?php esc_html_e( 'Next', 'quote-requests-for-woocommerce' ); ?></a>
 		<?php endif; ?>
 	</div>
 <?php endif; ?>

@@ -77,8 +77,8 @@ enum QuoteAccess {
 		return match ( $this ) {
 			self::None          => __( 'We could not find this quote. Please check the link, or the quote number and the email address.', 'quote-requests-for-woocommerce' ),
 			self::LoginToSee    => __( 'Please log in to your account to see this quote.', 'quote-requests-for-woocommerce' ),
-			self::LoginToAnswer => __( 'Please log in to your account to answer this quote.', 'quote-requests-for-woocommerce' ),
-			self::LinkToAnswer  => __( 'To answer this quote, open the link we sent to the email address on it.', 'quote-requests-for-woocommerce' ),
+			self::LoginToAnswer => __( 'To answer this quote or see its order, please log in to your account.', 'quote-requests-for-woocommerce' ),
+			self::LinkToAnswer  => __( 'To answer this quote or see its order, open the link we sent to the email address on it.', 'quote-requests-for-woocommerce' ),
 			self::Full          => '',
 		};
 	}

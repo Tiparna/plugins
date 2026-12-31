@@ -38,7 +38,7 @@ node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-conten
 Four limits apply when reading a report:
 
 - A mutant can escape one suite and be caught by the other, so a gap is a mutant that neither suite catches.
-- Infection changes only the lines of `src/`, `includes/` and `models/` that PHPUnit's own process runs, so the report is silent on the entry file, `functions.php` and `uninstall.php`, and on code that the tests reach through a request of its own alone.
+- Infection changes only the lines of `src/`, `includes/` and `models/` that PHPUnit's own process runs, so the report is silent on the entry file, `functions.php` and `uninstall.php`, on the blocks in `blocks/src/`, and on code that the tests reach through a request of its own alone.
 - The plugin boots before the first test, and Infection tries a mutant only on the tests that run its line, so a mutant in the boot can escape although a test catches it.
 - The Integration run leaves out the groups `multisite` and `changes-files`. The second holds each test that changes the plugin's files, which the processes share, so a new such test joins it.
 
