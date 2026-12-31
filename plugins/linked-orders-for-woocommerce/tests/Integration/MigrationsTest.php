@@ -343,7 +343,14 @@ final class MigrationsTest extends TestCase {
 		$deleted->delete( true );
 
 		self::assertInstanceOf( LinkRepair::class, Migrations::get_steps()[4] ?? null );
-		self::repair_links_after( 0 );
+		$post            = $GLOBALS['post'] ?? null;
+		$GLOBALS['post'] = get_post( wp_insert_post( array( 'post_title' => 'The last post of a loop' ) ) ); // A job that ran before the repair can leave it, and WordPress reads it for the post 0.
+		try {
+			self::repair_links_after( 0 );
+		} finally {
+			wp_delete_post( $GLOBALS['post']->ID, true );
+			$GLOBALS['post'] = $post;
+		}
 
 		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( '', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_parent' ) );

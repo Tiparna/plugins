@@ -53,7 +53,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 				Linking::refresh_links( $order );
 				$parent_id = (int) \filter_var( $order->get_meta( '_tiparna_lowc_parent' ), \FILTER_VALIDATE_INT );
 				$parent    = OrderTypes::get_order( $parent_id );
-				if ( \is_null( $parent ) && '' !== (string) OrderUtil::get_order_type( $parent_id ) ) { // WooCommerce reads the type from the order's row, which only a deleted order lacks.
+				if ( \is_null( $parent ) && 0 !== $parent_id && '' !== (string) OrderUtil::get_order_type( $parent_id ) ) { // WooCommerce reads the type from the order's row, which only a deleted order lacks.
 					continue;
 				}
 
