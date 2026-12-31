@@ -78,6 +78,16 @@ test.describe( 'Customers', () => {
 			'Half in advance.'
 		);
 		await expectAccessible( page );
+		const pdf = await page
+			.getByRole( 'link', { name: 'Open the quote as a PDF' } )
+			.getAttribute( 'href' );
+		const document = await page.request.get( pdf ?? '' );
+		expect( document.headers()[ 'content-type' ] ).toBe(
+			'application/pdf'
+		);
+		expect( ( await document.body() ).toString( 'latin1' ) ).toMatch(
+			/^%PDF-[\s\S]*%%EOF\s*$/
+		);
 		await page.getByRole( 'button', { name: 'Accept quote' } ).click();
 
 		await expect( page ).toHaveURL( /order-pay/ );
