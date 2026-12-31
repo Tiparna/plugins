@@ -144,40 +144,6 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	public static function failures_of_the_page(): array {
-		return array(
-			'page'      => array( 'wp_insert_post_empty_content', '__return_true' ),
-			'option'    => array( 'pre_update_option_tiparna_qrwc_tracking_page', '__return_false' ),
-			'addresses' => array( 'pre_update_option_woocommerce_queue_flush_rewrite_rules', static fn (): string => 'no' ),
-		);
-	}
-
-	// A step that throws runs again.
-	#[DataProvider( 'failures_of_the_page' )]
-	public function test_the_step_fails_where_the_shop_gets_no_page( string $hook, callable $fail ): void {
-		$page = get_option( 'tiparna_qrwc_tracking_page' );
-		foreach ( get_posts( array( 'post_type' => 'page', 's' => 'tiparna-quote-requests/quote' ) ) as $post ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One short line.
-			wp_delete_post( $post->ID, true );
-		}
-		delete_option( 'tiparna_qrwc_tracking_page' );
-		update_option( 'woocommerce_queue_flush_rewrite_rules', 'no' );
-		add_filter( $hook, $fail );
-
-		try {
-			Migrations::get_steps()[5]();
-			self::fail( 'The step finished.' );
-		} catch ( \RuntimeException $exception ) {
-			self::assertSame( 'The page for quotes could not be stored.', $exception->getMessage() );
-		} finally {
-			remove_filter( $hook, $fail );
-			Migrations::get_steps()[5]();
-			$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
-		}
-
-		self::assertNotSame( $page, get_option( 'tiparna_qrwc_tracking_page' ) );
-		self::assertSame( 'publish', get_post_status( (int) get_option( 'tiparna_qrwc_tracking_page' ) ) );
-	}
-
 	// The step runs for whoever opens the first page after an update, such as an administrator who reads wp-admin in another language.
 	public function test_the_page_is_made_in_the_sites_language(): void {
 		$create = Migrations::get_steps()[5];

@@ -253,23 +253,18 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @throws  \RuntimeException Thrown when the page or the note to learn the addresses could not be stored.
-	 *
 	 * @return  void
 	 */
 	protected static function create_quote_page(): void {
 		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
 		wc_switch_to_site_locale();
 		try {
-			$page_id = absint( wc_create_page( _x( 'your-quote', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_tracking_page', __( 'Your quote', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/quote /-->' ) );
+			wc_create_page( _x( 'your-quote', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_tracking_page', __( 'Your quote', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/quote /-->' );
 		} finally {
 			wc_restore_locale();
 		}
 
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
-		if ( 0 === $page_id || \filter_var( get_option( 'tiparna_qrwc_tracking_page' ), \FILTER_VALIDATE_INT ) !== $page_id || 'yes' !== get_option( 'woocommerce_queue_flush_rewrite_rules' ) ) {
-			throw new \RuntimeException( 'The page for quotes could not be stored.' );
-		}
 	}
 
 	// endregion

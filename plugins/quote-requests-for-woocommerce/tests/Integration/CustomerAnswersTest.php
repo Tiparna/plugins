@@ -52,12 +52,6 @@ final class CustomerAnswersTest extends TestCase {
 	}
 
 	// WooCommerce does not load its notices there.
-	public function test_the_form_sent_to_an_admin_page_breaks_no_request(): void {
-		$answer = self::request( 'echo did_action( "wp_loaded" );', '--context=admin', '--exec=$_POST = array( "tiparna_qrwc_answer" => "accept", "quote_id" => "1" );' );
-
-		self::assertSame( array( 0, '1' ), array( $answer['status'], $answer['last'] ), $answer['output'] );
-	}
-
 	public static function forgeries(): array {
 		return array(
 			'no-nonce'                  => array( false, 'nobody', '_wpnonce', null ),

@@ -138,12 +138,8 @@ final class OrderPayment implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function keep_shipping( bool $needs_shipping, \WC_Abstract_Order $order ): bool {
-		if ( ! $order instanceof \WC_Order || \WC_Gateway_Paypal::ID !== $order->get_payment_method() || $order->is_paid() || ! $order->meta_exists( Answering::META_ORIGIN ) ) {
-			return $needs_shipping;
-		}
-
-		// The Store API asks too, before it takes the payment, to refuse another address.
-		return $needs_shipping && $order->get_id() === $this->paid_id && ! doing_action( 'woocommerce_rest_checkout_process_payment_with_context' );
+		$keeps_shipping = $order instanceof \WC_Order && \WC_Gateway_Paypal::ID === $order->get_payment_method() && ! $order->is_paid() && $order->meta_exists( Answering::META_ORIGIN );
+		return $needs_shipping && ! $keeps_shipping;
 	}
 
 	// endregion

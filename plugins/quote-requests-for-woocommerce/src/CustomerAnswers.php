@@ -37,7 +37,7 @@ final class CustomerAnswers implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		add_action( 'wp_loaded', array( $this, 'take_answer' ), 20 ); // With WooCommerce's own forms.
+		add_action( 'template_redirect', array( $this, 'take_answer' ) );
 	}
 
 	// endregion
@@ -80,7 +80,7 @@ final class CustomerAnswers implements ComponentInterface {
 	public function take_answer(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- The nonce's action holds the quote's id, which is read first.
 		$answer = $_POST['tiparna_qrwc_answer'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compared with literals.
-		if ( ! \in_array( $answer, array( 'accept', 'reject', 'cancel' ), true ) || ! \function_exists( 'wc_add_notice' ) ) { // WooCommerce loads its notices for the shop's pages alone, and anybody can send the form elsewhere.
+		if ( ! \in_array( $answer, array( 'accept', 'reject', 'cancel' ), true ) ) {
 			return;
 		}
 

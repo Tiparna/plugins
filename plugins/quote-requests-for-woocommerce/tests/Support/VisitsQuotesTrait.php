@@ -76,7 +76,7 @@ trait VisitsQuotesTrait {
 		add_filter( 'wp_redirect', $leave );
 
 		try {
-			$this->run_hooked( 'wp_loaded', CustomerAnswers::class );
+			$this->run_hooked( 'template_redirect', CustomerAnswers::class );
 			return null;
 		} catch ( \UnexpectedValueException $left ) {
 			return $left->getMessage();
