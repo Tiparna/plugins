@@ -136,7 +136,7 @@ final class Answering {
 	}
 
 	/**
-	 * Returns everything in an order or a quote that says what is bought at which price and on which terms, as text and without the ids that differ from one order to the next.
+	 * Returns the totals, the items and the copied meta by which a quote and its order are compared, as text and without the ids that differ from one order to the next.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -195,7 +195,7 @@ final class Answering {
 	/**
 	 * Stores the order of a quote and the quote as accepted, both or neither, and returns whether they are stored.
 	 *
-	 * WooCommerce logs a write that fails and carries on, so both are read back before the transaction ends. An order can still be there without its quote, where the database has no transactions and a request ended between the two, and becomes the quote's while it waits for its payment and contains what the quote does.
+	 * WooCommerce logs a write that fails and carries on, so both are read back before the transaction ends.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -213,8 +213,13 @@ final class Answering {
 	protected static function store_accepted( \Tiparna_QRWC_Quote $quote, Lock $lock, string $owner ): bool {
 		global $wpdb;
 
+		$autocommits             = '1' === $wpdb->get_var( 'SELECT @@autocommit' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Another plugin can have switched it off.
 		$retries                 = $wpdb->reconnect_retries;
 		$wpdb->reconnect_retries = 0; // A lost connection ends the transaction, and WordPress would store the rest through a new one.
+		if ( $autocommits ) {
+			$wpdb->query( 'SET autocommit = 0' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A deadlock ends the transaction too, and the database would keep each write that follows.
+		}
+
 		wc_transaction_query( 'start', true );
 		try {
 			$order = self::make_order( $quote );
@@ -222,7 +227,7 @@ final class Answering {
 			/**
 			 * Fires before the order of an accepted quote is stored, to change it.
 			 *
-			 * It runs inside the database transaction that stores both, so the quote is not accepted where a listener throws.
+			 * It runs inside the database transaction that stores both, so the quote is not accepted where a listener throws. Where a request that ended early left an order with the same contents, that one becomes the quote's and this one is not stored.
 			 *
 			 * @since   2.0.0
 			 * @version 2.0.0
@@ -232,22 +237,7 @@ final class Answering {
 			 */
 			do_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $order, $quote );
 
-			$contents = self::get_contents( $order );
-			$left     = wc_get_orders(
-				array(
-					'type'       => 'shop_order',
-					'status'     => OrderStatus::PENDING,
-					'limit'      => 1,
-					'meta_key'   => self::META_ORIGIN, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One query for each accepted quote.
-					'meta_value' => (string) $quote->get_id(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One query for each accepted quote.
-				)
-			);
-			$left     = \is_array( $left ) && array() !== $left ? self::read( $left[0]->get_id() ) : null;
-			$order    = ! \is_null( $left ) && self::has_contents( $left, $contents ) ? $left : self::read( $order->save() );
-			if ( \is_null( $order ) || (string) $quote->get_id() !== $order->get_meta( self::META_ORIGIN ) || ! self::has_contents( $order, $contents ) ) {
-				throw new \RuntimeException( 'The order does not contain what the quote does.' );
-			}
-
+			$order = self::store_order( $order, $quote->get_id() );
 			$quote->update_meta_data( OrderType::META_ACCEPTED_ORDER, (string) $order->get_id() );
 			/* translators: %s: The order's number. */
 			$quote->set_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) );
@@ -265,7 +255,53 @@ final class Answering {
 			return false;
 		} finally {
 			$wpdb->reconnect_retries = $retries;
+			if ( $autocommits ) {
+				$wpdb->query( 'SET autocommit = 1' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- As it was.
+			}
 		}
+	}
+
+	/**
+	 * Stores the order of a quote and returns it as the database holds it.
+	 *
+	 * An earlier order can be there without its quote, where the database has no transactions and a request ended between the two. It takes the place of the new one while it waits for its payment, has the same customer, addresses and customer's note and contains the same.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Order $order    The order.
+	 * @param   int       $quote_id The quote's id.
+	 *
+	 * @throws  \RuntimeException Thrown when what was stored is not what the order contained.
+	 *
+	 * @return  \WC_Order
+	 */
+	protected static function store_order( \WC_Order $order, int $quote_id ): \WC_Order {
+		$contents     = self::get_contents( $order );
+		$get_customer = static fn ( \WC_Order $order ): mixed => map_deep( \array_intersect_key( \array_replace_recursive( $order->get_base_data(), $order->get_changes() ), \array_flip( array( 'customer_id', 'customer_note', 'billing', 'shipping' ) ) ), 'strval' );
+		$pending      = wc_get_orders(
+			array(
+				'type'       => 'shop_order',
+				'status'     => OrderStatus::PENDING,
+				'limit'      => 1,
+				'return'     => 'ids',
+				'meta_key'   => self::META_ORIGIN, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One query for each accepted quote.
+				'meta_value' => (string) $quote_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One query for each accepted quote.
+			)
+		);
+		foreach ( (array) $pending as $id ) {
+			$earlier = \is_int( $id ) ? self::read( $id ) : null;
+			if ( ! \is_null( $earlier ) && $get_customer( $order ) === $get_customer( $earlier ) && self::has_contents( $earlier, $contents ) ) {
+				return $earlier;
+			}
+		}
+
+		$stored = self::read( $order->save() );
+		if ( \is_null( $stored ) || (string) $quote_id !== $stored->get_meta( self::META_ORIGIN ) || ! self::has_contents( $stored, $contents ) ) {
+			throw new \RuntimeException( 'The order does not contain what the quote does.' );
+		}
+
+		return $stored;
 	}
 
 	/**
@@ -313,7 +349,7 @@ final class Answering {
 	}
 
 	/**
-	 * Notes on the order of a quote where it comes from, completes the payment of one with nothing to pay, and announces it.
+	 * Completes the payment of a quote's order with nothing to pay, notes on the order where it comes from, and announces it.
 	 *
 	 * The quote is accepted by now, whatever another plugin throws at this point, so an error is only logged.
 	 *
@@ -331,11 +367,12 @@ final class Answering {
 		}
 
 		try {
+			if ( $order->has_status( OrderStatus::PENDING ) && 0 >= (float) $order->get_total( 'edit' ) ) {
+				$order->payment_complete(); // Before the note, whose listeners can throw, since nobody can pay such an order later.
+			}
+
 			/* translators: %s: The quote's number. */
 			$order->add_order_note( \sprintf( __( 'Order created from quote #%s.', 'quote-requests-for-woocommerce' ), $quote->get_order_number() ) );
-			if ( $order->has_status( OrderStatus::PENDING ) && 0 >= (float) $order->get_total( 'edit' ) ) {
-				$order->payment_complete();
-			}
 		} catch ( \Throwable $error ) {
 			self::log_error( 'Quote {quote} was accepted, and an error followed: {reason}', $quote, $error );
 		}
@@ -386,16 +423,22 @@ final class Answering {
 	 * @return  bool
 	 */
 	protected static function has_contents( \WC_Order $order, array $contents ): bool {
-		$stored           = self::get_contents( $order );
-		$missing          = \array_diff( $contents['meta'], $stored['meta'] );
+		$stored = self::get_contents( $order );
+		if ( array() !== \array_diff( $contents['meta'], $stored['meta'] ) ) {
+			return false;
+		}
+
 		$contents['meta'] = $stored['meta'];
 		foreach ( $contents['items'] as $index => $item ) {
-			$meta                                = $stored['items'][ $index ]['meta'] ?? array();
-			$missing                             = array( ...$missing, ...\array_diff( $item['meta'], $meta ) );
+			$meta = $stored['items'][ $index ]['meta'] ?? array();
+			if ( array() !== \array_diff( $item['meta'], $meta ) ) {
+				return false;
+			}
+
 			$contents['items'][ $index ]['meta'] = $meta;
 		}
 
-		return array() === $missing && $stored === $contents;
+		return $stored === $contents;
 	}
 
 	/**
@@ -467,7 +510,7 @@ final class Answering {
 		wc_get_container()->get( OrderCache::class )->remove( $order_id );
 		\WC_Cache_Helper::invalidate_cache_group( "object_$order_id" );
 		wp_cache_delete( "order-items-$order_id", 'orders' );
-		foreach ( $wpdb->get_col( $wpdb->prepare( 'SELECT order_item_id FROM %i WHERE order_id = %d', "{$wpdb->prefix}woocommerce_order_items", $order_id ) ?? '' ) as $item_id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The items of today, whose caches go.
+		foreach ( $wpdb->get_col( $wpdb->prepare( 'SELECT order_item_id FROM %i WHERE order_id = %d', "{$wpdb->prefix}woocommerce_order_items", $order_id ) ?? '' ) as $item_id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The cached list can lack items that another request stored.
 			\WC_Cache_Helper::invalidate_cache_group( "object_$item_id" );
 			wp_cache_delete( "item-$item_id", 'order-items' );
 			wp_cache_delete( absint( $item_id ), 'order_item_meta' );

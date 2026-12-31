@@ -3,7 +3,6 @@
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
 use Automattic\WooCommerce\Caching\WPCacheEngine;
-use Automattic\WooCommerce\Utilities\OrderUtil;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +22,16 @@ final class AnsweringTest extends TestCase {
 	use InterruptsHooksTrait;
 	use RecordsMessagesTrait;
 	use RunsRequestsTrait;
+
+	// Answers a quote at a given moment, slowly enough for another answer to begin meanwhile.
+	protected const string ANSWER_AT = <<<'PHP'
+		tiparna_qrwc_get_quote( %1$d )->get_items();
+		add_action( 'woocommerce_before_order_object_save', static fn () => usleep( 500000 ) );
+		echo microtime( true ) < %2$F ? '' : 'late ';
+		usleep( (int) max( 0, 1000000 * ( %2$F - microtime( true ) ) ) );
+		$answer = %3$s( %1$d );
+		echo is_wp_error( $answer ) ? $answer->get_error_code() : ( true === $answer ? 'true' : $answer->get_id() );
+		PHP;
 
 	// The shop has another currency and another tax setting by now, and the product costs 999.
 	#[DataProvider( 'storages' )]
@@ -100,7 +109,7 @@ final class AnsweringTest extends TestCase {
 		foreach ( array( 'tiparna_qrwc_accept_quote', $rival ) as $function ) {
 			$file    = (string) \tempnam( \sys_get_temp_dir(), 'answer' );
 			$files[] = $file;
-			$php     = $this->on_this_storage( \sprintf( 'tiparna_qrwc_get_quote( %1$d )->get_items(); add_action( "woocommerce_before_order_object_save", static fn () => usleep( 500000 ) ); echo microtime( true ) < %2$F ? "" : "late "; usleep( (int) max( 0, 1000000 * ( %2$F - microtime( true ) ) ) ); $answer = %3$s( %1$d ); echo is_wp_error( $answer ) ? $answer->get_error_code() : ( true === $answer ? "true" : $answer->get_id() );', $quote->get_id(), $start, $function ) );
+			$php     = $this->on_this_storage( \sprintf( self::ANSWER_AT, $quote->get_id(), $start, $function ) );
 			\exec( self::command( $php ) . ' > ' . \escapeshellarg( $file ) . ' 2>/dev/null &' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Two requests have to answer at the same moment.
 		}
 
@@ -199,14 +208,17 @@ final class AnsweringTest extends TestCase {
 	public static function differences(): array {
 		$rows        = array();
 		$differences = array(
-			'line'   => static fn ( \WC_Order $order ) => $order->remove_order_items( 'fee' ),
-			'meta'   => static function ( \WC_Order $order ): void {
+			'customer' => static fn ( \WC_Order $order ) => $order->set_customer_id( 1 ),
+			'note'     => static fn ( \WC_Order $order ) => $order->set_customer_note( 'Please ring twice.' ),
+			'address'  => static fn ( \WC_Order $order ) => $order->set_shipping_address_1( '3 Old Street' ),
+			'line'     => static fn ( \WC_Order $order ) => $order->remove_order_items( 'fee' ),
+			'meta'     => static function ( \WC_Order $order ): void {
 				foreach ( $order->get_items() as $item ) {
 					$item->delete_meta_data( '_acme_parts' );
 					$item->save();
 				}
 			},
-			'status' => static fn ( \WC_Order $order ) => $order->set_status( 'cancelled' ),
+			'status'   => static fn ( \WC_Order $order ) => $order->set_status( 'cancelled' ),
 		);
 		foreach ( $differences as $difference => $change ) {
 			foreach ( self::storages() as $storage => $arguments ) {
@@ -217,7 +229,7 @@ final class AnsweringTest extends TestCase {
 		return $rows;
 	}
 
-	// A quote that v1 let staff reopen has such an order too, which the customer may have cancelled.
+	// A quote that v1 let staff reopen has such an order too, which the customer may have cancelled and staff may since have made out to somebody else.
 	#[DataProvider( 'differences' )]
 	public function test_an_earlier_order_that_differs_from_the_quote_stays_as_it_is_beside_a_new_one( bool $hpos, bool $sync, \Closure $change ): void {
 		$this->use_storage( $hpos, $sync );
@@ -242,6 +254,7 @@ final class AnsweringTest extends TestCase {
 		$meta   = static fn ( string $query ): string => 1 === \preg_match( '/^INSERT INTO `\w+woocommerce_order_itemmeta` .*Grey/s', $query ) ? 'INSERT INTO missing_table VALUES ( 1 )' : $query;
 		$quote  = static fn ( \WC_Data $data ) => $data instanceof \Tiparna_QRWC_Quote ? throw new \RuntimeException( 'The disk is full.' ) : null;
 		$order  = static fn ( \WC_Data $data ) => $data instanceof \Tiparna_QRWC_Quote ? null : throw new \RuntimeException( 'The disk is full.' );
+		$ended  = static fn ( \WC_Data $data ) => $data instanceof \Tiparna_QRWC_Quote ? $GLOBALS['wpdb']->query( 'ROLLBACK' ) : null; // As the database does on a deadlock.
 		$rows   = array();
 		$causes = array(
 			'item'  => array( 'query', $items ),
@@ -249,6 +262,7 @@ final class AnsweringTest extends TestCase {
 			'meta'  => array( 'query', $meta ),
 			'order' => array( 'woocommerce_before_order_object_save', $order ),
 			'quote' => array( 'woocommerce_before_order_object_save', $quote ),
+			'ended' => array( 'woocommerce_before_order_object_save', $ended ),
 		);
 		foreach ( $causes as $cause => $failure ) {
 			foreach ( self::storages() as $storage => $arguments ) {
@@ -276,6 +290,7 @@ final class AnsweringTest extends TestCase {
 
 		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
 		self::assertSame( array( 'error' ), \array_values( \array_unique( $this->logged ) ) );
+		self::assertSame( '1', $wpdb->get_var( 'SELECT @@autocommit' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- It belongs to the connection.
 		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
 		wp_cache_flush();
 		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
@@ -594,14 +609,17 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
 	}
 
-	public function test_an_error_that_follows_the_orders_note_does_not_keep_the_order_from_being_announced(): void {
-		$quote = $this->create_offer();
+	public function test_an_error_that_follows_the_orders_note_keeps_the_order_neither_unpaid_nor_unannounced(): void {
+		$quote = $this->create_quote( 'quote-waiting' );
+		$quote->remove_order_items();
+		$quote->calculate_totals();
 		$fired = did_action( 'quote_requests_for_woocommerce/order_from_quote/created' );
-		$fail  = static fn ( int $id ) => 'shop_order' === OrderUtil::get_order_type( (int) get_comment( $id )?->comment_post_ID ) ? throw new \RuntimeException( 'The webhook failed.' ) : null;
+		$fail  = static fn ( int $id ) => \str_starts_with( (string) get_comment( $id )?->comment_content, 'Order created from quote' ) ? throw new \RuntimeException( 'The webhook failed.' ) : null;
 
 		$order = self::interrupt( 'woocommerce_order_note_added', $fail, static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
 
 		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertNotNull( wc_get_order( $order->get_id() )->get_date_paid() );
 		self::assertSame( $fired + 1, did_action( 'quote_requests_for_woocommerce/order_from_quote/created' ) );
 		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
 	}
@@ -630,7 +648,7 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array( array( $quote->get_id(), 'quote-rejected', 'Too expensive.' ) ), $seen );
 	}
 
-	public function test_an_answer_takes_only_a_quote_that_can_have_it(): void {
+	public function test_a_request_can_only_be_cancelled_and_an_accepted_quote_takes_no_other_answer(): void {
 		$request  = $this->create_quote( 'quote-request' );
 		$accepted = $this->create_offer();
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $accepted->get_id() ) );
@@ -694,9 +712,5 @@ final class AnsweringTest extends TestCase {
 
 	protected static function get_lock_name( \Tiparna_QRWC_Quote $quote ): string {
 		return "tiparna_qrwc_answering_{$quote->get_id()}";
-	}
-
-	protected function get_error_code( mixed $result ): string|int|null {
-		return is_wp_error( $result ) ? $result->get_error_code() : null;
 	}
 }

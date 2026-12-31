@@ -25,4 +25,8 @@ trait CreatesQuotesTrait {
 
 		return $quote;
 	}
+
+	protected function get_error_code( mixed $result ): string|int|null {
+		return is_wp_error( $result ) ? $result->get_error_code() : null;
+	}
 }
