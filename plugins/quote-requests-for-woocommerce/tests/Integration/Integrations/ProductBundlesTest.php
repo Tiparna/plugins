@@ -55,7 +55,7 @@ final class ProductBundlesTest extends TestCase {
 	// WordPress would call a method that is not there in the editor's footer, and the page would end before its scripts.
 	#[RunInSeparateProcess]
 	public function test_an_older_version_without_the_template_gets_its_script_alone(): void {
-		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles-8.6.php';
+		\class_alias( self::class, 'WC_PB_Admin' ); // Any class without the template's method.
 		wp_register_script( 'wc-pb-admin-order-panel', 'https://example.org/meta-boxes-order.js', array(), '1', false );
 		$this->open_editor( $this->create_quote() );
 
