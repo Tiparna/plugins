@@ -73,13 +73,14 @@ final class Autocompletion implements ComponentInterface {
 					continue;
 				}
 
-				$note = match ( true ) {
-					$order->has_status( 'trash' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is in the trash.', 'linked-orders-for-woocommerce' ),
-					$order->has_status( 'cancelled' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is cancelled.', 'linked-orders-for-woocommerce' ),
-					$order->has_status( 'refunded' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has been refunded.', 'linked-orders-for-woocommerce' ),
-					$order->has_status( array( 'auto-draft', 'draft', 'checkout-draft', 'new' ) ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is a draft.', 'linked-orders-for-woocommerce' ),
-					// WC_Order::needs_payment() answers whether the customer can pay now, so it leaves out an order on hold, and shops filter it for the payment page. The stored total decides, since shops can filter the one they show too.
-					$order->has_status( array( 'pending', 'failed', 'on-hold' ) ) && 0 < $order->get_total( 'edit' ) && ! Options::get_bool( 'tiparna_lowc_autocomplete_unpaid' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has not been paid.', 'linked-orders-for-woocommerce' ),
+				$stored = $order->get_status( 'edit' ); // Shops can filter the status and the total they show, so the stored ones decide.
+				$note   = match ( true ) {
+					'trash' === $stored => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is in the trash.', 'linked-orders-for-woocommerce' ),
+					'cancelled' === $stored => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is cancelled.', 'linked-orders-for-woocommerce' ),
+					'refunded' === $stored => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has been refunded.', 'linked-orders-for-woocommerce' ),
+					\in_array( $stored, array( 'auto-draft', 'draft', 'checkout-draft', 'new' ), true ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it is a draft.', 'linked-orders-for-woocommerce' ),
+					// WC_Order::needs_payment() answers whether the customer can pay now, so it leaves out an order on hold, and shops filter it for the payment page.
+					\in_array( $stored, array( 'pending', 'failed', 'on-hold' ), true ) && 0 < $order->get_total( 'edit' ) && ! Options::get_bool( 'tiparna_lowc_autocomplete_unpaid' ) => /* translators: %s: The order's number, linked to the order. */ __( 'Linked order %s was not completed, because it has not been paid.', 'linked-orders-for-woocommerce' ),
 					default => null,
 				};
 

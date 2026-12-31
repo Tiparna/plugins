@@ -309,7 +309,7 @@ final class AutocompletionTest extends TestCase {
 		self::assertSame( array( 'completed', 'completed', 'completed', 'checkout-draft', 'cancelled', 'refunded' ), \array_map( static fn ( \WC_Order $child ): string => wc_get_order( $child->get_id() )->get_status(), $children ) );
 	}
 
-	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do. A shop can number its orders itself, and show another total than the one that is due.
+	// The site's own filter needs no explanation from the plugin, and an order that was completed before has nothing left to do. A shop can number its orders itself, and show another status or total than the stored one.
 	public function test_one_note_names_each_descendant_the_plugin_left_alone_and_no_other(): void {
 		$root      = $this->create_order();
 		$unpaid    = $this->create_due_order( 'pending' );
@@ -330,9 +330,11 @@ final class AutocompletionTest extends TestCase {
 			default => $should,
 		};
 		$number = static fn ( int|string $number, \WC_Order $order ): int|string => $beneath->get_id() === $order->get_id() ? 'A-7' : $number;
+		$status = static fn ( string $status, \WC_Order $order ): string => $cancelled->get_id() === $order->get_id() ? 'processing' : $status;
 		$total  = static fn (): string => '0';
 		add_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide, 10, 2 );
 		add_filter( 'woocommerce_order_number', $number, 10, 2 );
+		add_filter( 'woocommerce_order_get_status', $status, 10, 2 );
 		add_filter( 'woocommerce_order_get_total', $total );
 
 		try {
@@ -340,6 +342,7 @@ final class AutocompletionTest extends TestCase {
 		} finally {
 			remove_filter( 'linked_orders_for_woocommerce/autocompletion/should_autocomplete', $decide );
 			remove_filter( 'woocommerce_order_number', $number );
+			remove_filter( 'woocommerce_order_get_status', $status );
 			remove_filter( 'woocommerce_order_get_total', $total );
 		}
 
