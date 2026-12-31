@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Customer;
 
+use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Quotes\Permissions;
 use Tiparna\QuoteRequests\Quotes\QuoteAccess;
@@ -144,10 +145,11 @@ final class AccountPages implements ComponentInterface {
 			return;
 		}
 
-		$page     = \max( 1, \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1 );
-		$per_page = \max( 1, \filter_var( get_option( 'posts_per_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 10 ); // As many rows as WooCommerce's list of orders.
-		$pages    = \array_chunk( $this->get_quotes(), $per_page );
-		$quotes   = $pages[ $page - 1 ] ?? array();
+		$current_page = \max( 1, \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1 );
+		$per_page     = \max( 1, \filter_var( get_option( 'posts_per_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 10 ); // As many rows as WooCommerce's list of orders.
+		$pages        = \array_chunk( $this->get_quotes(), $per_page );
+		$max_pages    = \count( $pages );
+		$quotes       = $pages[ $current_page - 1 ] ?? array();
 
 		/**
 		 * Filters the columns of the list of quotes in the customer's account.
@@ -192,30 +194,24 @@ final class AccountPages implements ComponentInterface {
 			);
 		}
 
-		$args = array(
-			'quotes'       => $quotes,
-			'columns'      => $columns,
-			'actions'      => $actions,
-			'current_page' => $page,
-			'max_pages'    => \count( $pages ),
-			'button_class' => Templates::get_button_class(),
-		);
-		echo Templates::render( 'quotes', $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The template escapes what it prints.
+		$button_class = wc_wp_theme_get_element_class_name( 'button' );
+		require \dirname( TIPARNA_QRWC_FILE ) . '/templates/quotes.php';
 	}
 
 	/**
-	 * Prints the page of a quote for its customer, and for anyone else that it was not found.
+	 * Prints the page of a quote as the shop arranged it on its page for quotes, or in the plugin's own order where visitors may not see that page.
+	 *
+	 * The quote is the one the address names, and anybody but its customer reads that it was not found.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $value The quote's id, as the address holds it.
-	 *
 	 * @return  void
 	 */
-	public function render_quote( string $value ): void {
-		$quote = OrderType::get_quote( $value );
-		echo '<div class="tiparna-quote-requests">' . Templates::render_quote( $quote, Permissions::get_access( $quote ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The templates escape what they print.
+	public function render_quote(): void {
+		$page  = get_post( Options::get_tracking_page() );
+		$block = 'publish' === $page?->post_status && '' === $page->post_password ? wp_get_first_block( parse_blocks( $page->post_content ), QuotePage::BLOCK ) : array();
+		echo render_block( array() === $block ? QuotePage::DEFAULT_BLOCK : $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The blocks escape what they print. @phpstan-ignore argument.type (Core's parser returns such a block.)
 	}
 
 	// endregion

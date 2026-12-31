@@ -11,12 +11,44 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Shows a quote to a customer without an account, on the shop's page that holds the plugin's block or v1's shortcode.
+ * Shows a quote in blocks that a shop arranges in the editor, on its page for quotes and in the customer's account.
+ *
+ * The block around the others gets a QuoteView as block context, and the blocks inside print only what that holds, so one place decides what a visitor sees.
  *
  * @since   2.0.0
  * @version 2.0.0
  */
 final class QuotePage implements ComponentInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The name of the block that shows a quote.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string BLOCK = 'tiparna-quote-requests/quote';
+
+	/**
+	 * The parsed block of a quote without blocks of its own, which shows all of them.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     array{blockName: string, attrs: array<string, mixed>, innerBlocks: array<never>, innerHTML: string, innerContent: array<never>}
+	 */
+	public const array DEFAULT_BLOCK = array(
+		'blockName'    => self::BLOCK,
+		'attrs'        => array(),
+		'innerBlocks'  => array(),
+		'innerHTML'    => '',
+		'innerContent' => array(),
+	);
+
+	// endregion
+
 	// region INHERITED METHODS
 
 	/**
@@ -27,9 +59,11 @@ final class QuotePage implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		add_action( 'init', array( $this, 'register_block' ) );
+		add_action( 'init', array( $this, 'register_blocks' ) );
+		add_filter( 'render_block_data', array( $this, 'add_default_blocks' ) );
+		add_filter( 'render_block_context', array( $this, 'add_view' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'send_headers' ) );
-		add_shortcode( 'dws_qrwc_quote_tracking', array( $this, 'render' ) ); // The page of a shop that comes from v1 holds this one.
+		add_shortcode( 'dws_qrwc_quote_tracking', static fn (): string => render_block( self::DEFAULT_BLOCK ) ); // The page of a shop that comes from v1 holds this one.
 	}
 
 	// endregion
@@ -37,29 +71,81 @@ final class QuotePage implements ComponentInterface {
 	// region HOOKS
 
 	/**
-	 * Registers the block, which the editor shows as the server renders it.
+	 * Registers the plugin's blocks from the build manifest, which holds all their metadata in one file.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @return  void
 	 */
-	public function register_block(): void {
-		register_block_type(
-			'tiparna-quote-requests/quote',
-			array(
-				'api_version'     => 3,
-				'title'           => __( 'Quote', 'quote-requests-for-woocommerce' ),
-				'description'     => __( 'Shows customers the quote whose link they opened, or a form to look one up.', 'quote-requests-for-woocommerce' ),
-				'category'        => 'woocommerce',
-				'icon'            => 'media-text',
-				'supports'        => array(
-					'autoRegister' => true,
-					'multiple'     => false,
-				),
-				'render_callback' => array( $this, 'render' ),
-			)
+	public function register_blocks(): void {
+		wp_register_block_types_from_metadata_collection( plugin_dir_path( TIPARNA_QRWC_FILE ) . 'blocks/build', plugin_dir_path( TIPARNA_QRWC_FILE ) . 'blocks/build/blocks-manifest.php' );
+	}
+
+	/**
+	 * Gives a quote without blocks of its own the ones the editor starts it with.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, mixed> $block The parsed block about to render.
+	 *
+	 * @return  array<string, mixed>
+	 */
+	public function add_default_blocks( array $block ): array {
+		if ( self::BLOCK === $block['blockName'] && array() === $block['innerBlocks'] ) {
+			$names                 = \array_column( \WP_Block_Type_Registry::get_instance()->get_registered( self::BLOCK )->example['innerBlocks'] ?? array(), 'name' ); // @phpstan-ignore argument.type (The block's own metadata lists its blocks.)
+			$block['innerBlocks']  = \array_map( static fn ( mixed $name ): array => array( 'blockName' => $name ) + self::DEFAULT_BLOCK, $names );
+			$block['innerContent'] = \array_fill( 0, \count( $names ), null );
+		}
+
+		return $block;
+	}
+
+	/**
+	 * Hands the quote that a link, the form or the account's address names to the blocks inside, as far as the visitor may see it.
+	 *
+	 * The links that v1 sent carry the quote's number and the customer's email address, which only fill in the form. The account shows what belongs to the account, whatever else its address carries.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \WP $wp The current request.
+	 *
+	 * @param   array<string, mixed> $context The block's context.
+	 * @param   array<string, mixed> $block   The parsed block about to render.
+	 *
+	 * @return  array<string, mixed>
+	 */
+	public function add_view( array $context, array $block ): array {
+		global $wp;
+
+		if ( self::BLOCK !== $block['blockName'] ) {
+			return $context;
+		}
+
+		$account_id = $wp->query_vars['view-quote'] ?? null;
+		$is_page    = \is_null( $account_id );
+		// phpcs:disable WordPress.Security.NonceVerification -- A look-up changes nothing, and a link carries the quote's key.
+		$is_lookup = $is_page && isset( $_POST['quote_email'] );
+		$number    = \is_string( $_REQUEST['quote_id'] ?? null ) ? \ltrim( sanitize_text_field( wp_unslash( $_REQUEST['quote_id'] ) ), '#' ) : '';
+		$email     = \is_string( $_REQUEST['quote_email'] ?? null ) ? sanitize_email( sanitize_text_field( wp_unslash( $_REQUEST['quote_email'] ) ) ) : '';
+		$key       = $is_page && \is_string( $_GET['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['quote_key'] ) ) : null;
+		// phpcs:enable
+
+		$quote       = OrderType::get_quote( $account_id ?? ( $is_lookup ? $this->find_quote_id( $number ) : $number ) );
+		$access      = Permissions::get_access( $quote, $key ?? '', $is_lookup ? $email : '' );
+		$is_customer = ! \is_null( $quote ) && QuoteAccess::Full === $access;
+		$has_asked   = ! $is_page || $is_lookup || ! \is_null( $key );
+
+		$context['tiparna-quote-requests/view'] = new QuoteView(
+			quote: $access->can_see() ? $quote : null,
+			is_customer: $is_customer,
+			message: $has_asked || QuoteAccess::None !== $access ? self::render_message( $quote, $access ) : '',
+			notes: $is_customer ? $quote->get_customer_order_notes() : array(), // @phpstan-ignore argument.type (WooCommerce returns comments, unlike its stubs say.)
+			lookup: $is_page && QuoteAccess::None === $access ? \compact( 'number', 'email' ) : null
 		);
+		return $context;
 	}
 
 	/**
@@ -81,46 +167,32 @@ final class QuotePage implements ComponentInterface {
 		add_action( 'wp_head', 'wp_strict_cross_origin_referrer' );
 	}
 
+	// endregion
+
+	// region HELPERS
+
 	/**
-	 * Returns the quote that a link or the form names, as far as the visitor may see it, or the form.
-	 *
-	 * The links that v1 sent carry the quote's number and the customer's email address, which only fill in the form.
+	 * Renders what the visitor reads in place of what they may not do, with WooCommerce's login form where an account helps.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @param   \Tiparna_QRWC_Quote|null $quote  The quote, or null where there is none.
+	 * @param   QuoteAccess              $access How far the visitor may go.
+	 *
 	 * @return  string
 	 */
-	public function render(): string {
-		// phpcs:disable WordPress.Security.NonceVerification -- A look-up changes nothing, and a link carries the quote's key.
-		$is_lookup = isset( $_POST['quote_email'] );
-		$number    = \is_string( $_REQUEST['quote_id'] ?? null ) ? \ltrim( sanitize_text_field( wp_unslash( $_REQUEST['quote_id'] ) ), '#' ) : '';
-		$email     = \is_string( $_REQUEST['quote_email'] ?? null ) ? sanitize_email( sanitize_text_field( wp_unslash( $_REQUEST['quote_email'] ) ) ) : '';
-		$key       = \is_string( $_GET['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['quote_key'] ) ) : null;
-		// phpcs:enable
-
-		$quote  = OrderType::get_quote( $is_lookup ? $this->find_quote_id( $number ) : $number );
-		$access = Permissions::get_access( $quote, $key ?? '', $is_lookup ? $email : '' );
-		$output = \is_null( WC()->session ) ? '' : wc_print_notices( true ); // The Site Editor and scheduled jobs render the page too, where WooCommerce loads neither a session nor its notices.
-		if ( $is_lookup || ! \is_null( $key ) || QuoteAccess::None !== $access ) {
-			$output .= Templates::render_quote( $quote, $access );
+	protected static function render_message( ?\Tiparna_QRWC_Quote $quote, QuoteAccess $access ): string {
+		$message = $access->get_message();
+		$message = '' === $message ? '' : '<p class="tiparna-quote-requests__message">' . esc_html( $message ) . '</p>';
+		if ( ! \is_null( $quote ) && \in_array( $access, array( QuoteAccess::LoginToSee, QuoteAccess::LoginToAnswer ), true ) ) {
+			\ob_start();
+			woocommerce_login_form( array( 'redirect' => remove_query_arg( 'quote_key', $quote->get_view_order_url() ) ) ); // It prints nothing for a visitor who is logged in.
+			$message .= \ob_get_clean();
 		}
 
-		if ( QuoteAccess::None === $access ) {
-			$args    = array(
-				'number'       => $number,
-				'email'        => $email,
-				'button_class' => Templates::get_button_class(),
-			);
-			$output .= Templates::render( 'quote-lookup', $args );
-		}
-
-		return '<div class="woocommerce tiparna-quote-requests">' . $output . '</div>';
+		return $message;
 	}
-
-	// endregion
-
-	// region HELPERS
 
 	/**
 	 * Returns the id of the quote with a number, which is the number itself unless another plugin gives quotes numbers of their own.

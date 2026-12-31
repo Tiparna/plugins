@@ -62,7 +62,11 @@ The customer whose account the quote belongs to, once logged in. A customer with
 
 = Can I change how the pages look? =
 
-Yes. Copy a file from the plugin's `templates/quote-requests` folder to `woocommerce/quote-requests` in your theme and change the copy. Copies made for version 1 are no longer used.
+Yes. Open your page for quotes in the editor. The `Quote` block on it holds a block for each part of a quote, such as its items, its conditions and the buttons to answer it. Move them, remove what you do not need, put them into columns or change their colors and text sizes. A quote in the customer's account follows the same layout.
+
+The items, conditions and buttons are locked against removal, because customers agree to what they read there. You can unlock them in the block's menu.
+
+Copies of version 1's templates in your theme are no longer used.
 
 = What happens to my quotes when I uninstall the plugin? =
 

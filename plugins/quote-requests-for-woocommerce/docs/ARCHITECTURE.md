@@ -7,7 +7,7 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 `quote-requests-for-woocommerce.php` is the only file WordPress includes to load the plugin, and it parses on PHP 7.4 so that a site below the floors gets a notice instead of a fatal error; `phpstan.safeguards.neon` analyzes it at PHP 7.4 and the oldest WordPress the bootstrap package runs on:
 
 1. It defines `TIPARNA_QRWC_FILE`; translations come from wordpress.org's language packs, which WordPress loads just in time.
-2. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php` and the built style of the quotes' screens are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
+2. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php`, the built blocks and the built style of the quotes' screens are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
 3. It requires `load.php`, then checks the `Requires PHP` and `Requires at least` headers. On a site below a floor, WordPress's own notice shows and nothing more loads.
 4. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
 5. From static closures, it boots the plugin on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded, declares the plugin compatible with WooCommerce's order tables and registers the deactivation callback.
@@ -31,7 +31,7 @@ The request that activates the plugin does not boot it, because WordPress includ
 - `src/` holds the plugin's classes, each final and named for its concept: the composition root; the components, which implement the framework's `ComponentInterface` and add their hooks in `register_hooks()`; and classes that register no hooks, such as `Options`, `Migrations` and `QuoteDeletion`. A component takes the plugin's identity and ungated services in its constructor, such as the logger, the scheduler, `AdminNotices` or `Assets`; the container hands out the objects `Plugin::get_definitions()` lists and builds the rest from their constructors.
 - `models/Tiparna_QRWC_Quote.php` holds the global quote class on Composer's classmap, which WooCommerce builds for every order of the plugin's type.
 - `includes/` extends `functions.php` with the `@api` functions, grouped by topic: those that return and create quotes (`quotes.php`), those that answer one (`answers.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`).
-- `templates/quote-requests/` holds the customers' pages, which `Templates` renders through WooCommerce's `wc_get_template()`, so a theme replaces one with a copy at `woocommerce/quote-requests/`.
+- `blocks/src/` holds the blocks of a customer's quote, which `npm run build` builds into `blocks/build/`, each `render.php` beside its `block.json`; `QuotePage` registers them from `blocks/build/blocks-manifest.php`. `templates/quotes.php` holds the account's list of quotes.
 - `assets/src/` holds the SCSS of the quotes' screens, which `npm run build` compiles into `assets/build/`; the framework's `Assets` reads the `*.asset.php` file wp-scripts writes beside each build.
 
 ## Screens
@@ -51,7 +51,11 @@ Staff work with quotes on WooCommerce's own list and editor of orders, which Woo
 A customer sees a quote from the moment it goes out. A request or a cancelled quote shows only where the customer asked for it, and without amounts, since staff can still be working on them.
 
 - `AccountPages` adds two endpoints to WooCommerce's account, `quotes` and `view-quote`, whose addresses stand among WooCommerce's own settings.
-- `QuotePage` registers the `tiparna-quote-requests/quote` block and v1's `[dws_qrwc_quote_tracking]` shortcode, which show the same: the quote whose link was opened, or a form that looks one up. The last migration step gives a shop without such a page one with the block. The page, and any other whose address carries a quote's key, is kept out of caches and search engines.
+- `QuotePage` registers the `tiparna-quote-requests/quote` block, which shows the quote whose link was opened, or a form that looks one up, in the blocks inside it: `quote-status`, `quote-items`, `quote-conditions`, `quote-answer`, `quote-messages`, `quote-addresses` and `quote-lookup`. A shop moves, removes and styles them in the editor. A `Quote` without blocks, such as the one the last migration step gives a shop without such a page, and v1's `[dws_qrwc_quote_tracking]` shortcode show all of them, in the order `blocks/src/quote/block.json` lists in its example. The page, and any other whose address carries a quote's key, is kept out of caches and search engines.
+- `AccountPages` shows one quote with the `Quote` block as the shop arranged it on its page for quotes, or with all the blocks where that page is not published, has a password or holds no such block. The look-up form shows only outside of the account.
+- `QuotePage::add_view()` finds the quote once per `Quote` block, asks `Permissions::get_access()` and hands the blocks inside a `QuoteView` as block context. They print only what it holds and read nothing of the request, so a block outside of a `Quote` prints nothing, wherever a shop puts it.
+- The editor asks WordPress's block renderer for each block on its own, and `QuotePreview` hands it a sample for as long as that request lasts. The sample is never stored, and its messages come with it, because WooCommerce returns every order's messages for an order without an id.
+- The blocks that hold what a customer accepts, `quote-items`, `quote-conditions` and `quote-answer`, start locked against removal, which a shop can undo in the block's menu.
 - `Permissions::get_access()` decides how far a visitor may go, as `QuoteAccess` names it:
 
 | The visitor | A quote of an account | A quote without an account |

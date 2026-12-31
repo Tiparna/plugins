@@ -32,9 +32,10 @@ src/                         the plugin's classes, each named for its concept, i
 │   └── QuoteAcceptance.php  the button in a quote's editor that accepts it for the customer
 ├── Customer/                the customers' pages and answers
 │   ├── AccountPages.php     the account's list of quotes and the page of one
-│   ├── QuotePage.php        the block and v1's shortcode for the page that shows a quote by its link or looks it up
-│   ├── CustomerAnswers.php  takes the answers the customers' forms send
-│   └── Templates.php        renders the plugin's templates, or a theme's copies of them
+│   ├── QuotePage.php        registers the blocks and v1's shortcode, and hands the blocks the quote a request asks for, on the shop's page for quotes and in the account
+│   ├── QuoteView.php        what one visitor sees of a quote, which the blocks print
+│   ├── QuotePreview.php     the sample quote the blocks show in the editor
+│   └── CustomerAnswers.php  takes the answers the customers' forms send
 ├── Orders/                  the order an accepted quote becomes
 │   ├── OrderPayment.php     lets the order of a quote be paid although a product is out of stock, and with the amounts of the quote, also through the Store API
 │   └── AgreedOrder.php      the order of a quote while the Store API pays it: WooCommerce cannot work out its amounts again
@@ -44,8 +45,9 @@ includes/                    more @api functions and constants, grouped by topic
 ├── answers.php              accepts, rejects and cancels a quote
 ├── quotes.php               the quotes API: reads a quote, and creates one from nothing or from an order
 └── metadata.php             the slug, name and version getters, the plugin's surface for a peer plugin
-templates/quote-requests/    the customers' pages, which a theme copies to woocommerce/quote-requests/; each opens with its version and its variables
-assets/src/                  the quotes' screens' SCSS, built into assets/build/ (untracked); the release ships its sources, as wordpress.org asks of compiled code
+blocks/src/                  the Quote block and the blocks inside it, each with its block.json and render.php, built into blocks/build/ (untracked); only Quote has a script, as WordPress registers the others in the editor itself
+templates/quotes.php         the account's list of quotes
+assets/src/                  the quotes' screens' SCSS, built into assets/build/ (untracked); the release ships the sources of both, as wordpress.org asks of compiled code
 changelog/                   the pending entries changelog:write turns into CHANGELOG.md and readme.txt's changelog
 ```
 
@@ -54,16 +56,16 @@ changelog/                   the pending entries changelog:write turns into CHAN
 ```sh
 composer packages-install    # dependencies, then php-scoper into vendor-prefixed/
 composer test:unit
-composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run, which builds the style first
+composer test:integration    # starts .wp-env.tests.json, then runs test:integration:run, which builds the blocks and the style first
 composer test:integration:multisite  # the same on .wp-env.multisite.json, for the multisite group the default run skips
 composer test:integration:redis  # the same on .wp-env.redis.json, behind its persistent object cache; :sqlite likewise
 composer test:integration:mutation  # changes the code step by step and reports the changes no test notices; test:unit:mutation likewise
 composer quality-check       # manifest and changelog validation, PHPCS (both profiles), PHPStan (both profiles), Unit and Integration
 composer changelog:add       # stages an entry in changelog/, which the release step in the monorepo's CONTRIBUTING.md writes
-npm run setup                # both installs, the style's build, then the development site
-npm run build                # the quotes' screens' style through the local wp-scripts; npm run start watches it
+npm run setup                # both installs, the build, then the development site
+npm run build                # the blocks and the quotes' screens' style through the local wp-scripts; npm run start watches them in a POSIX shell
 npm run lint                 # lint:scripts (ESLint), lint:styles (Stylelint) and lint:types (tsc)
-npm run test:e2e             # Playwright on .wp-env.tests.json, starting it if needed; the style must be built
+npm run test:e2e             # Playwright on .wp-env.tests.json, starting it if needed; the blocks and the style must be built
 npm run quality-check:all    # composer quality-check, then npm run lint and npm run test:e2e
 ```
 
@@ -103,7 +105,7 @@ Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/`
 
 ## Contract
 
-The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its order type and statuses, its option and meta names, the order action that creates a quote, the admin action that accepts one, its block, v1's shortcode, its templates' names and variables, and the constants a site defines, `TIPARNA_QRWC_DEBUG` and `TIPARNA_QRWC_REMOVE_ALL_DATA`. Each stored or checked name is written whole on the `src/` class that owns it, a setting's option in `Options::SETTINGS` and any other name as a constant, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release. A release that renames, moves or removes a public method registered on a hook, or changes that hook or its priority, says so in its changelog, since a site may have unhooked it.
+The plugin's contract is the elements tagged `@api`, the hooks it fires and the names it stores, checks or documents: its order type and statuses, its option and meta names, the order action that creates a quote, the admin action that accepts one, the names of its blocks, v1's shortcode, and the constants a site defines, `TIPARNA_QRWC_DEBUG` and `TIPARNA_QRWC_REMOVE_ALL_DATA`. Each stored or checked name is written whole on the `src/` class that owns it, a setting's option in `Options::SETTINGS` and any other name as a constant, never as a global constant or an enum, and its literal is the contract. Breaking the contract ships as the next major. Every other function, constant and class, `src/` included, is internal and changes in any release. A release that renames, moves or removes a public method registered on a hook, or changes that hook or its priority, says so in its changelog, since a site may have unhooked it.
 
 ## Tests
 

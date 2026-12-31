@@ -3,6 +3,10 @@
 	<!-- Extend the shared ruleset from configs. -->
 	<rule ref="./vendor/tiparna/configs/php/quality-assurance/phpcs.dist.xml"/>
 
+	<!-- wp-scripts generates the build trees. -->
+	<exclude-pattern>*/blocks/build/*</exclude-pattern>
+	<exclude-pattern>*/assets/build/*</exclude-pattern>
+
 	<!-- WooCommerce registers the capabilities the plugin checks. -->
 	<rule ref="WordPress.WP.Capabilities">
 		<properties>

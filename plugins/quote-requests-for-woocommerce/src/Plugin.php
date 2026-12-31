@@ -67,6 +67,7 @@ final class Plugin {
 		Admin\QuoteCreation::class,
 		Admin\QuoteAcceptance::class,
 		Customer\QuotePage::class,
+		Customer\QuotePreview::class,
 		Customer\AccountPages::class,
 		Customer\CustomerAnswers::class,
 		Orders\OrderPayment::class,
