@@ -164,17 +164,17 @@ final class AutocompletionTest extends TestCase {
 	#[DataProvider( 'storages' )]
 	public function test_a_descendant_the_plugin_leaves_alone_is_noted_on_the_completed_order_and_its_own_child_is_completed( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
-		$reasons = array(
-			'trash'          => 'it is in the trash',
-			'cancelled'      => 'it is cancelled',
-			'refunded'       => 'it has been refunded',
-			'auto-draft'     => 'it is a draft',
-			'checkout-draft' => 'it is a draft',
-			'pending'        => 'it has not been paid',
-			'failed'         => 'it has not been paid',
-			'on-hold'        => 'it has not been paid',
-		) + ( $hpos ? array() : array( 'draft' => 'it is a draft' ) ); // WordPress restores a trashed order of another plugin's type as a draft, which WooCommerce sets on no order.
-		foreach ( $reasons as $status => $reason ) {
+		$names = array(
+			'trash'          => 'trash',
+			'cancelled'      => 'Cancelled',
+			'refunded'       => 'Refunded',
+			'auto-draft'     => 'auto-draft',
+			'checkout-draft' => 'Draft',
+			'pending'        => 'Pending payment',
+			'failed'         => 'Failed',
+			'on-hold'        => 'On hold',
+		) + ( $hpos ? array() : array( 'draft' => 'draft' ) ); // WordPress restores a trashed order of another plugin's type as a draft, which WooCommerce sets on no order.
+		foreach ( $names as $status => $name ) {
 			list( $root, $child, $grandchild ) = $this->create_tree();
 			$child_id                          = $child->get_id(); // An order in the trash forgets its id.
 			$child->set_total( '10' );
@@ -194,7 +194,7 @@ final class AutocompletionTest extends TestCase {
 
 			self::assertSame( $status, wc_get_order( $child_id )->get_status() );
 			self::assertSame( 'completed', wc_get_order( $grandchild->get_id() )->get_status() );
-			self::assertSame( array( \sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because %s.', esc_url( wc_get_order( $child_id )->get_edit_order_url() ), $child_id, $reason ) ), $this->get_left_alone_notes( $root ) );
+			self::assertSame( array( \sprintf( "Linked orders that were not completed because of their status:\n<a href=\"%s\">Order #%d - %s</a>", esc_url( wc_get_order( $child_id )->get_edit_order_url() ), $child_id, $name ) ), $this->get_left_alone_notes( $root ) );
 		}
 	}
 
@@ -275,9 +275,10 @@ final class AutocompletionTest extends TestCase {
 				\implode(
 					"\n",
 					array(
-						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it has not been paid.', esc_url( $unpaid->get_edit_order_url() ), $unpaid->get_id() ),
-						\sprintf( 'Linked order <a href="%s">#A-7</a> was not completed, because it has not been paid.', esc_url( $beneath->get_edit_order_url() ) ),
-						\sprintf( 'Linked order <a href="%s">#%d</a> was not completed, because it is cancelled.', esc_url( $cancelled->get_edit_order_url() ), $cancelled->get_id() ),
+						'Linked orders that were not completed because of their status:',
+						\sprintf( '<a href="%s">Order #%d - Pending payment</a>', esc_url( $unpaid->get_edit_order_url() ), $unpaid->get_id() ),
+						\sprintf( '<a href="%s">Order #A-7 - On hold</a>', esc_url( $beneath->get_edit_order_url() ) ),
+						\sprintf( '<a href="%s">Order #%d - Cancelled</a>', esc_url( $cancelled->get_edit_order_url() ), $cancelled->get_id() ),
 					)
 				),
 			),
@@ -309,6 +310,6 @@ final class AutocompletionTest extends TestCase {
 			'order_id' => $order->get_id(),
 			'type'     => 'internal',
 		);
-		return \array_values( \array_filter( \array_map( static fn ( \stdClass $note ): string => $note->content, wc_get_order_notes( $args ) ), static fn ( string $content ): bool => \str_contains( $content, 'was not completed' ) ) );
+		return \array_values( \array_filter( \array_map( static fn ( \stdClass $note ): string => $note->content, wc_get_order_notes( $args ) ), static fn ( string $content ): bool => \str_contains( $content, 'were not completed' ) ) );
 	}
 }
