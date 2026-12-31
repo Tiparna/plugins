@@ -251,7 +251,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	#[\Override]
 	public function update_status( $new_status, $note = '', $manual = false ): bool {
 		parent::update_status( $new_status, $note, $manual ); // Its answer is no where another plugin throws once the status is stored.
-		return OrderUtil::remove_status_prefix( (string) $new_status ) === $this->data['status'];
+		return 0 !== $this->get_id() && OrderUtil::remove_status_prefix( (string) $new_status ) === $this->data['status'];
 	}
 
 	/**
@@ -268,7 +268,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function apply_coupon( $raw_coupon ): true|WP_Error {
-		$add_status = fn ( array $statuses ): array => array( ...$statuses, $this->get_status() );
+		$add_status = fn ( array $statuses ): array => array( ...$statuses, $this->get_status( 'edit' ) ); // Unlike a new quote's empty status, the pending WooCommerce shows for it is also an order's.
 		add_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
 		try {
 			return parent::apply_coupon( $raw_coupon );
@@ -409,7 +409,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		$from = $this->get_status( 'edit' );
 		if ( OrderStatus::TRASH === $from ) { // Out of the trash, a quote only takes back the status it had, which WooCommerce and WordPress store with their prefix.
 			$had = $this->get_meta( '_wp_trash_meta_status' );
-			return '' === $had && '' === $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ? OrderStatus::PENDING === $status : "wc-$status" === $had; // WooCommerce restores an order without a recorded status as pending.
+			return in_array( $had, $this->get_valid_statuses(), true ) ? "wc-$status" === $had : OrderStatus::PENDING === $status && '' === $this->get_meta( OrderType::META_ACCEPTED_ORDER ); // WooCommerce restores an order whose status it does not know as pending.
 		}
 
 		$is_new = ! $this->is_valid_status( $from );

@@ -41,7 +41,7 @@ function tiparna_qrwc_get_quote( mixed $quote ): ?Tiparna_QRWC_Quote {
  *
  * @phpstan-param array{status?: string, customer_id?: int, customer_note?: string, created_via?: string, currency?: string, billing?: array<mixed>, shipping?: array<mixed>} $args
  *
- * @param   array<string, mixed> $args Optional. The quote's status without its 'wc-' prefix, customer_id, customer_note, created_via and currency, and its billing and shipping address as WC_Order::get_address() returns them. Default is a new request in the shop's currency without a customer.
+ * @param   array<string, mixed> $args Optional. The quote's status without its 'wc-' prefix, customer_id, customer_note, created_via and currency, and WooCommerce's own fields of its billing and shipping address, as WC_Order::get_address() names them. Default is a new request in the shop's currency without a customer.
  *
  * @return  Tiparna_QRWC_Quote|WP_Error
  */
