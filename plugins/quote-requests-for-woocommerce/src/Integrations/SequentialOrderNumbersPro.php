@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Integrations;
 
+use Tiparna\QuoteRequests\Answering;
 use Tiparna\QuoteRequests\OrderType;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
@@ -9,9 +10,9 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInte
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Lets a customer look up a quote by the number that WooCommerce Sequential Order Numbers Pro gave it.
+ * Lets a customer look up a quote by the number that WooCommerce Sequential Order Numbers Pro gave it, and has that plugin number the order of an accepted quote.
  *
- * That plugin finds orders alone by their number.
+ * That plugin finds orders alone by their number, and before its version 1.21.7 it numbered no order that other code makes.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -39,6 +40,7 @@ final class SequentialOrderNumbersPro implements ComponentInterface, Conditional
 	#[\Override]
 	public function register_hooks(): void {
 		add_filter( 'quote_requests_for_woocommerce/quote_lookup/quote_id', array( $this, 'find_quote_id' ), 10, 2 );
+		add_action( 'woocommerce_new_order', array( $this, 'set_order_number' ) );
 	}
 
 	// endregion
@@ -67,6 +69,23 @@ final class SequentialOrderNumbersPro implements ComponentInterface, Conditional
 			)
 		);
 		return \is_array( $quotes ) && array() !== $quotes ? $quotes[0]->get_id() : $quote_id;
+	}
+
+	/**
+	 * Gives the order of a quote its number once it is stored, since that plugin writes the number under the order's id, and gives none to an order that has one.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int $order_id The new order's id.
+	 *
+	 * @return  void
+	 */
+	public function set_order_number( int $order_id ): void {
+		$order = wc_get_order( $order_id );
+		if ( $order instanceof \WC_Order && '' !== $order->get_meta( Answering::META_ORIGIN ) ) {
+			wc_seq_order_number_pro()->set_sequential_order_number( $order );
+		}
 	}
 
 	// endregion

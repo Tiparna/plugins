@@ -51,4 +51,17 @@ final class ProductBundlesTest extends TestCase {
 		self::assertStringContainsString( wp_create_nonce( 'wc_bundles_edit_bundle' ), $params );
 		self::assertSame( 10, has_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) ) );
 	}
+
+	// WordPress would call a method that is not there in the editor's footer, and the page would end before its scripts.
+	#[RunInSeparateProcess]
+	public function test_an_older_version_without_the_template_gets_its_script_alone(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles-8.6.php';
+		wp_register_script( 'wc-pb-admin-order-panel', 'https://example.org/meta-boxes-order.js', array(), '1', false );
+		$this->open_editor( $this->create_quote() );
+
+		new ProductBundles()->enqueue_order_script();
+
+		self::assertTrue( wp_script_is( 'wc-pb-admin-order-panel' ) );
+		self::assertFalse( has_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) ) );
+	}
 }

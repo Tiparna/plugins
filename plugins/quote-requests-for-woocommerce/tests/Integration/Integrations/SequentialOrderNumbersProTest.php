@@ -42,6 +42,27 @@ final class SequentialOrderNumbersProTest extends TestCase {
 		self::assertStringNotContainsString( 'Engine', self::text( $this->look_up( 'RE-0815', 'mallory@example.com' )->body ) );
 	}
 
+	// Before its version 1.21.7 the plugin gave no number to an order that other code makes.
+	#[RunInSeparateProcess]
+	public function test_the_order_of_a_quote_has_its_number_before_other_code_hears_of_it(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/sequential-order-numbers-pro.php';
+		new SequentialOrderNumbersPro()->register_hooks();
+		$seen = array();
+		add_action(
+			'quote_requests_for_woocommerce/order_from_quote/created',
+			static function ( \WC_Order $order ) use ( &$seen ): void {
+				$seen[] = $order->get_meta( '_order_number' );
+			},
+			1
+		);
+
+		$order = tiparna_qrwc_accept_quote( $this->create_offer()->get_id() );
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertSame( array( $order->get_id() ), \array_map( static fn ( \WC_Order $order ): int => $order->get_id(), wc_seq_order_number_pro()->numbered ) );
+		self::assertSame( array( "SOS-{$order->get_id()}" ), $seen );
+	}
+
 	// The plugin numbers the new order itself once it is stored, unless it has a number.
 	public function test_the_order_does_not_take_the_quotes_number(): void {
 		$quote = $this->create_offer();

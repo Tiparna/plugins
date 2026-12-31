@@ -73,7 +73,7 @@ final class ProductBundles implements ComponentInterface, ConditionalComponentIn
 			)
 		);
 
-		if ( false === has_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) ) ) {
+		if ( \method_exists( 'WC_PB_Admin', 'admin_variation_template' ) && false === has_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) ) ) { // @phpstan-ignore function.alreadyNarrowedType (That plugin has the template since its version 8.7.0.)
 			add_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) );
 		}
 	}
