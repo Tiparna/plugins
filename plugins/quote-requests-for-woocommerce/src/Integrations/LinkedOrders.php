@@ -104,7 +104,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 	}
 
 	/**
-	 * Sets what a new child of a quote is created with, so it is a new request in the quote's currency.
+	 * Sets what a new child of a quote is created with, so it is a new request in the quote's currency and has its addresses before it is announced.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -118,6 +118,8 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 		return $order instanceof \Tiparna_QRWC_Quote ? array(
 			'status'          => OrderType::STATUS_REQUEST,
 			'currency'        => $order->get_currency(),
+			'billing'         => $order->get_address( 'billing' ),
+			'shipping'        => $order->get_address( 'shipping' ),
 			'create_function' => 'tiparna_qrwc_create_quote',
 		) + $args : $args;
 	}

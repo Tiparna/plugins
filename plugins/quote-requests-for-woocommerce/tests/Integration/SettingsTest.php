@@ -57,7 +57,6 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( 'General settings', 'Integrations settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $this->render()->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
-	// WooCommerce stores each field's default whenever its own version changes, so a default other than the seeded one would win or lose by which write runs first.
 	public function test_the_tab_has_a_field_for_each_setting_with_the_default_the_migrations_seed(): void {
 		$fields   = \array_filter( self::$tab->get_settings_for_section( '' ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
 		$defaults = \array_column( $fields, 'default', 'id' );

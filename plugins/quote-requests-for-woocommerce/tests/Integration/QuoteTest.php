@@ -462,6 +462,34 @@ final class QuoteTest extends TestCase {
 		self::assertArrayNotHasKey( 'wc-quote-waiting', wc_get_order_statuses() );
 	}
 
+	// Another plugin can store the status itself, which records none to restore.
+	public function test_a_quote_in_the_trash_without_a_recorded_status_comes_back_as_an_order_does_unless_it_was_accepted(): void {
+		$this->use_storage( true, false );
+		$quote    = $this->create_quote( 'quote-waiting' );
+		$accepted = $this->create_quote( 'quote-accepted' );
+		self::assertTrue( $quote->update_status( 'trash' ) );
+		self::assertTrue( $accepted->update_status( 'trash' ) );
+
+		self::assertTrue( tiparna_qrwc_get_quote( $quote->get_id() )?->untrash() );
+		self::assertFalse( tiparna_qrwc_get_quote( $accepted->get_id() )?->untrash() );
+
+		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+		self::assertSame( 'pending', $quote?->get_status() );
+		self::assertTrue( $quote->update_status( 'quote-request' ) );
+	}
+
+	public function test_a_filter_on_the_status_other_code_shows_does_not_reopen_an_accepted_quote(): void {
+		$show  = static fn (): string => 'pending';
+		$quote = $this->create_quote( 'quote-accepted' );
+		add_filter( 'woocommerce_order_get_status', $show );
+
+		try {
+			self::assertFalse( $quote->can_change_status_to( 'quote-request' ) );
+		} finally {
+			remove_filter( 'woocommerce_order_get_status', $show );
+		}
+	}
+
 	public function test_only_a_request_or_a_rejected_quote_is_edited(): void {
 		$editable = \array_filter( array( 'quote-request', 'quote-waiting', 'quote-accepted', 'quote-rejected', 'quote-expired', 'quote-cancelled', 'auto-draft' ), fn ( string $status ): bool => $this->create_quote( $status )->is_editable() );
 

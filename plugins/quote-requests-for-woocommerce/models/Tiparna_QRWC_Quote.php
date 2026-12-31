@@ -380,7 +380,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		 *
 		 * @param   Tiparna_QRWC_Quote $quote    The quote.
 		 * @param   string             $status   The status without its 'wc-' prefix.
-		 * @param   string             $previous The status before, or an empty string for a new quote.
+		 * @param   string             $previous The status before, or an empty string where the quote is new or had none of a quote's.
 		 */
 		do_action( 'quote_requests_for_woocommerce/quote/status_changed', $this, $status, $previous );
 	}
@@ -406,9 +406,10 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 			return true;
 		}
 
-		$from = $this->get_status();
+		$from = $this->get_status( 'edit' );
 		if ( OrderStatus::TRASH === $from ) { // Out of the trash, a quote only takes back the status it had, which WooCommerce and WordPress store with their prefix.
-			return "wc-$status" === $this->get_meta( '_wp_trash_meta_status' );
+			$had = $this->get_meta( '_wp_trash_meta_status' );
+			return '' === $had && '' === $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ? OrderStatus::PENDING === $status : "wc-$status" === $had; // WooCommerce restores an order without a recorded status as pending.
 		}
 
 		$is_new = ! $this->is_valid_status( $from );

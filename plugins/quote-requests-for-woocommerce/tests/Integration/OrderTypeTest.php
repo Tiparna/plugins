@@ -72,6 +72,13 @@ final class OrderTypeTest extends TestCase {
 		self::assertSame( $types, wc_get_order_types( 'view-orders' ) );
 	}
 
+	// WordPress prints these three for screen readers alone, and speaks of posts where a type has none.
+	public function test_the_hidden_headings_of_the_posts_list_speak_of_quotes(): void {
+		$labels = get_post_type_object( 'tiparna_shop_quote' )->labels ?? null;
+
+		self::assertSame( array( 'Filter quotes', 'Quotes navigation', 'Quotes list' ), array( $labels?->filter_items_list, $labels?->items_list_navigation, $labels?->items_list ) );
+	}
+
 	// WordPress prints a status's count into its label with sprintf().
 	public function test_a_statuss_label_can_hold_a_percent_sign(): void {
 		$add = static fn ( array $statuses ): array => $statuses + array( 'wc-quote-deposit' => '50% deposit' );

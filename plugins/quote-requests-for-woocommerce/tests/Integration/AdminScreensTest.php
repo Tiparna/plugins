@@ -84,11 +84,11 @@ final class AdminScreensTest extends TestCase {
 		self::assertSame( array( $text, $plural ), $get() );
 
 		$this->open_list();
-		$replaced = \array_values( \array_diff( $get(), array( $text, $plural ) ) );
+		$replaced = \array_diff( $get(), array( $text, $plural ) );
 
 		self::assertCount( 1, $replaced );
-		self::assertMatchesRegularExpression( '/quote/i', $replaced[0] );
-		self::assertDoesNotMatchRegularExpression( '/order/i', $replaced[0] );
+		self::assertMatchesRegularExpression( isset( $replaced[1] ) ? '/quotes/' : '/quote/i', \implode( $replaced ) );
+		self::assertDoesNotMatchRegularExpression( '/order/i', \implode( $replaced ) );
 	}
 
 	#[DataProvider( 'storages' )]

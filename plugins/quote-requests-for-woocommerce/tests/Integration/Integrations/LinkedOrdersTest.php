@@ -69,17 +69,24 @@ final class LinkedOrdersTest extends TestCase {
 	public function test_the_new_child_of_a_quote_in_any_status_is_a_quote( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		update_option( self::LINK, 'yes' );
+		$emails = array();
+		$listen = static function ( \Tiparna_QRWC_Quote $quote ) use ( &$emails ): void {
+			$emails[ $quote->get_id() ] = $quote->get_billing_email();
+		};
 		foreach ( array( 'quote-request', 'quote-accepted', 'quote-cancelled' ) as $status ) {
 			$parent = $this->create_quote( $status );
 			$parent->set_currency( 'JPY' );
 			$parent->save();
 			self::assertTrue( tiparna_lowc_get_order_node( $parent->get_id() )?->can_create_child() );
 
+			add_action( 'quote_requests_for_woocommerce/quote/status_changed', $listen );
 			$child = tiparna_lowc_create_linked_child( $parent->get_id() );
+			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $listen );
 
 			self::assertIsInt( $child );
 			$this->orders[] = $child;
-			$child          = tiparna_qrwc_get_quote( $child );
+			self::assertSame( 'grace@example.com', $emails[ $child ] ?? null );
+			$child = tiparna_qrwc_get_quote( $child );
 			self::assertSame( array( 'quote-request', 'grace@example.com', 'JPY' ), array( $child?->get_status(), $child?->get_billing_email(), $child?->get_currency() ) );
 			self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $child )?->get_parent()?->get_order()->get_id() );
 		}
