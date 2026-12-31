@@ -128,23 +128,22 @@ final class AdminScreensTest extends TestCase {
 		);
 	}
 
-	// WooCommerce prints a note that was just added in an AJAX request, which has no screen.
+	// WooCommerce's editor loads the notes again in an AJAX request, which has no screen, once one was added.
 	#[DataProvider( 'notes_to_customers' )]
 	public function test_a_note_to_a_customer_does_not_count_as_sent_on_a_quote( string $create, string $label ): void {
 		$this->open_screen( 'dashboard', '' );
-		$_POST                = array(
-			'post_id'   => (string) $this->$create()->get_id(),
-			'note'      => 'Which colour?',
-			'note_type' => 'customer',
-		);
-		$_REQUEST['security'] = wp_create_nonce( 'add-order-note' );
-		add_filter( 'wp_die_handler', static fn (): \Closure => static fn (): never => throw new \LogicException( 'Done.' ) );
+		$order = $this->$create();
+		$order->add_order_note( 'Which colour?', 1 );
+		$_POST['order_id']    = (string) $order->get_id();
+		$_REQUEST['security'] = wp_create_nonce( 'get-order-notes' );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', static fn (): \Closure => static fn (): never => throw new \LogicException( 'Done.' ) );
 
 		\ob_start();
 		try {
-			do_action( 'wp_ajax_woocommerce_add_order_note' );
+			do_action( 'wp_ajax_woocommerce_get_order_notes' );
 		} catch ( \LogicException ) {
-			$html = (string) \ob_get_contents();
+			$html = \json_decode( (string) \ob_get_contents(), true )['data']['html'] ?? '';
 		} finally {
 			\ob_end_clean();
 		}
