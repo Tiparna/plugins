@@ -341,20 +341,22 @@ final class LinkingTest extends TestCase {
 		$this->register_order_type();
 		$root   = $this->create_typed_order();
 		$middle = $this->create_order();
+		$first  = $this->create_order();
 		$typed  = $this->create_typed_order();
 		$child  = $this->create_order();
 		self::assertTrue( tiparna_lowc_link_orders( $root->get_id(), $middle->get_id() ) );
+		self::assertTrue( tiparna_lowc_link_orders( $middle->get_id(), $first->get_id() ) );
 		self::assertTrue( tiparna_lowc_link_orders( $middle->get_id(), $typed->get_id() ) );
 
 		remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
 		self::assertTrue( tiparna_lowc_link_orders( $middle->get_id(), $child->get_id() ) );
 		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
-		self::assertSame( array( $root->get_id(), $middle->get_id(), $typed->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( tiparna_lowc_get_root_order( $child->get_id() )?->get_order() ) );
+		self::assertSame( array( $root->get_id(), $middle->get_id(), $first->get_id(), $typed->get_id(), $child->get_id() ), tiparna_lowc_get_orders_tree( tiparna_lowc_get_root_order( $child->get_id() )?->get_order() ) );
 
 		remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
 		self::assertTrue( tiparna_lowc_unlink_order( $child->get_id() ) );
 		add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', array( $this, 'support_order_type' ) );
-		self::assertSame( array( $root->get_id(), $middle->get_id(), $typed->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
+		self::assertSame( array( $root->get_id(), $middle->get_id(), $first->get_id(), $typed->get_id() ), tiparna_lowc_get_orders_tree( $root->get_id() ) );
 		self::assertSame( $root->get_id(), tiparna_lowc_get_root_order( $typed->get_id() )?->get_id() );
 	}
 

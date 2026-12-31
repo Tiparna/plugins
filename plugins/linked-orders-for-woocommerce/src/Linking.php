@@ -106,15 +106,15 @@ final class Linking {
 			}
 
 			$unsaved = null;
-			self::store_links( $child->get_order(), $parent->get_depth() + 1, $parent, array() );
+			self::store_links( $child->get_order(), $parent->get_depth() + 1, $parent );
 			self::refresh_links( $child->get_order() );
 			if ( (string) $parent->get_order()->get_id() !== $child->get_order()->get_meta( self::META_PARENT ) ) {
 				$unsaved = $child;
 			} else {
-				self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), array( ...$parent->get_children(), $child ) );
+				self::store_links( $parent->get_order(), $parent->get_depth(), null, array( ...self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), $child->get_order()->get_id() ) );
 				self::refresh_links( $parent->get_order() );
 				if ( ! \in_array( $child->get_order()->get_id(), self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), true ) ) {
-					self::store_links( $child->get_order(), 0, null, array() );
+					self::store_links( $child->get_order(), 0, null );
 					$unsaved = $parent;
 				}
 			}
@@ -145,7 +145,7 @@ final class Linking {
 	 * An unlink rewrites the parent's list of children, so it holds the linking lock and reads the orders' meta from the database under it. It rewrites the order's descendants and its parent's children only once the order reads back as a root, so a refused unlink leaves the tree as it was.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   int $order_id The id of the order.
 	 *
@@ -179,8 +179,8 @@ final class Linking {
 
 			if ( ! \is_null( $parent ) ) {
 				self::refresh_links( $parent->get_order() );
-				$children = \array_filter( $parent->get_children(), static fn ( \Tiparna_LOWC_Order_Node $child ): bool => $child->get_order()->get_id() !== $order->get_id() );
-				self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), \array_values( $children ) );
+				$child_ids = \array_diff( self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), array( $order->get_id() ) );
+				self::store_links( $parent->get_order(), $parent->get_depth(), null, \array_values( $child_ids ) );
 			}
 		} finally {
 			$lock->release( $owner );
@@ -307,29 +307,25 @@ final class Linking {
 	/**
 	 * Stores an order's depth, parent and children in its meta, as v1 stored them, and saves the order.
 	 *
-	 * A parent or child that has no node stays stored, because its order type may be switched off for a while, as when the plugin that registers it is inactive, and the link has to be there once the type is back. Whatever reads the links passes over an order without a node, one that was deleted included.
+	 * A link and an unlink hand on the stored ids of the children rather than their nodes, because an order has no node while its type is switched off, as when the plugin that registers it is inactive, and the link has to be there once the type is back. The stored parent stays for the same reason. Whatever reads the links passes over an order without a node, one that was deleted included.
 	 *
 	 * @since   2.0.0
 	 * @version 2.1.0
 	 *
-	 * @param   \WC_Order                      $order       The order.
-	 * @param   int                            $depth       The order's depth, 0 for a root.
-	 * @param   \Tiparna_LOWC_Order_Node|null  $parent_node The parent's node, or null for a root or to keep the stored parent.
-	 * @param   list<\Tiparna_LOWC_Order_Node> $children    The nodes of all children that have one.
+	 * @param   \WC_Order                     $order       The order.
+	 * @param   int                           $depth       The order's depth, 0 for a root.
+	 * @param   \Tiparna_LOWC_Order_Node|null $parent_node The parent's node, or null for a root or to keep the stored parent.
+	 * @param   list<int>|null                $child_ids   Optional. The ids of the order's children. Default is null, which keeps the stored ones.
 	 *
 	 * @return  void
 	 */
-	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_LOWC_Order_Node $parent_node, array $children ): void {
-		$child_ids = \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), $children );
-		$others    = \array_diff( self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ), $child_ids );
-		$nodeless  = \array_filter( $others, static fn ( int $id ): bool => \is_null( tiparna_lowc_get_order_node( $id ) ) );
-
+	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_LOWC_Order_Node $parent_node, ?array $child_ids = null ): void {
 		$order->update_meta_data( self::META_DEPTH, (string) $depth );
 		if ( 0 === $depth || ! \is_null( $parent_node ) ) {
 			$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
 		}
 
-		$order->update_meta_data( self::META_CHILDREN, array( ...$nodeless, ...$child_ids ) );
+		$order->update_meta_data( self::META_CHILDREN, $child_ids ?? self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) );
 		$order->save();
 	}
 
@@ -379,7 +375,7 @@ final class Linking {
 
 			$order = $node->get_order();
 			self::refresh_links( $order );
-			self::store_links( $order, $depths[ $id ], null, $node->get_children() );
+			self::store_links( $order, $depths[ $id ], null );
 			if ( $order_id === $id ) {
 				self::refresh_links( $order );
 				if ( 0 !== \filter_var( $order->get_meta( self::META_DEPTH ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) {
@@ -387,8 +383,7 @@ final class Linking {
 				}
 			}
 
-			foreach ( $node->get_children() as $child ) {
-				$child_id = $child->get_order()->get_id();
+			foreach ( self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ) as $child_id ) {
 				if ( ! isset( $depths[ $child_id ] ) ) {
 					$depths[ $child_id ] = $depths[ $id ] + 1;
 					$pending[]           = $child_id;

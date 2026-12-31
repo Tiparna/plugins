@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * @api
  *
  * @since   1.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @mixin   WC_Order
  */
@@ -444,15 +444,17 @@ final class Tiparna_LOWC_Order_Node {
 	/**
 	 * Saves the node's depth, parent and children to the order's meta, as v1 stored them, and saves the order.
 	 *
+	 * The node's children replace the stored ones, so an order whose type is switched off, which has no node, is no longer among them.
+	 *
 	 * @since       1.0.0
-	 * @version     2.0.0
+	 * @version     2.1.0
 	 * @deprecated  2.0.0 Use tiparna_lowc_link_orders() or tiparna_lowc_unlink_order().
 	 *
 	 * @return      void
 	 */
 	public function save(): void {
 		_deprecated_function( __METHOD__, '2.0.0', 'tiparna_lowc_link_orders() or tiparna_lowc_unlink_order()' );
-		Linking::store_links( $this->order, $this->get_depth(), $this->get_parent(), $this->get_children() );
+		Linking::store_links( $this->order, $this->get_depth(), $this->get_parent(), array_map( static fn ( self $child ): int => $child->order->get_id(), $this->get_children() ) );
 	}
 
 	// endregion
