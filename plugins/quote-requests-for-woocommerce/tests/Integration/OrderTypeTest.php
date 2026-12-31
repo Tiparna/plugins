@@ -68,6 +68,32 @@ final class OrderTypeTest extends TestCase {
 		self::assertSame( $types, wc_get_order_types( 'view-orders' ) );
 	}
 
+	// v1 could mark the stock of a quote's line as taken, and WooCommerce gives such stock back where staff delete or change the line.
+	#[DataProvider( 'storages' )]
+	public function test_the_lines_of_a_quote_move_no_stock_where_staff_edit_them( bool $hpos, bool $sync ): void {
+		require_once WC_ABSPATH . 'includes/admin/wc-admin-functions.php';
+		$this->use_storage( $hpos, $sync );
+		$product = new \WC_Product_Simple();
+		$product->set_manage_stock( true );
+		$product->set_stock_quantity( 5 );
+		$product->save();
+
+		try {
+			$stocks = array();
+			foreach ( array( $this->create_quote(), $this->create_order() ) as $order ) {
+				$item = $order->get_item( $order->add_product( $product, 3 ) );
+				$item->update_meta_data( '_reduced_stock', '3' );
+				$item->save();
+				wc_maybe_adjust_line_item_product_stock( $item, 0 );
+				$stocks[] = wc_get_product( $product->get_id() )->get_stock_quantity();
+			}
+		} finally {
+			$product->delete( true );
+		}
+
+		self::assertSame( array( 5, 8 ), $stocks );
+	}
+
 	// WordPress prints these three for screen readers alone, and speaks of posts where a type has none.
 	public function test_the_hidden_headings_of_the_posts_list_speak_of_quotes(): void {
 		$labels = get_post_type_object( 'tiparna_shop_quote' )->labels ?? null;

@@ -25,7 +25,7 @@ final class PersonalData implements ComponentInterface {
 	public function register_hooks(): void {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'add_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'add_eraser' ) );
-		add_filter( 'woocommerce_privacy_export_order_personal_data_meta', array( $this, 'export_conditions' ) );
+		add_filter( 'woocommerce_privacy_export_order_personal_data', array( $this, 'export_conditions' ), 10, 2 );
 		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( $this, 'remove_conditions' ) );
 	}
 
@@ -130,7 +130,7 @@ final class PersonalData implements ComponentInterface {
 	}
 
 	/**
-	 * Lets the next query for orders find quotes in any status.
+	 * Lets the next query for orders find quotes in any status and in the trash.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -143,12 +143,12 @@ final class PersonalData implements ComponentInterface {
 		remove_filter( 'woocommerce_order_query_args', array( $this, 'select_quotes' ) );
 		return array(
 			'type'   => OrderType::NAME,
-			'status' => \array_keys( OrderType::get_statuses() ),
+			'status' => array( ...\array_keys( OrderType::get_statuses() ), 'trash' ),
 		) + $args;
 	}
 
 	/**
-	 * Lets the next query for orders find quotes in any status, on one page.
+	 * Lets the next query for orders find quotes in any status and in the trash, on one page.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -168,12 +168,20 @@ final class PersonalData implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   array<string, string> $meta The labels of the exported meta, by key.
+	 * @param   list<array{name: string, value: string}> $data  The exported data.
+	 * @param   \WC_Order                                $order The order.
 	 *
-	 * @return  array<string, string>
+	 * @return  list<array{name: string, value: string}>
 	 */
-	public function export_conditions( array $meta ): array {
-		return $meta + array( OrderType::META_CONDITIONS => __( 'Conditions', 'quote-requests-for-woocommerce' ) );
+	public function export_conditions( array $data, \WC_Order $order ): array {
+		if ( $order instanceof \Tiparna_QRWC_Quote && '' !== $order->get_conditions() ) {
+			$data[] = array(
+				'name'  => __( 'Conditions', 'quote-requests-for-woocommerce' ),
+				'value' => $order->get_conditions(),
+			);
+		}
+
+		return $data;
 	}
 
 	/**

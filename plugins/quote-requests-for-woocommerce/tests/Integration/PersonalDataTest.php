@@ -26,13 +26,15 @@ final class PersonalDataTest extends TestCase {
 		$own   = $this->create_offer( $user, 'quote-expired' );
 		$guest->set_billing_email( 'grace@example.org' ); // The account's own quote names another address.
 		$guest->save();
+		$trashed = $this->create_offer( $user )->get_id();
+		tiparna_qrwc_get_quote( $trashed )?->delete();
 		$this->create_offer();
 		$this->create_order( array( 'customer_id' => $user ) );
 
 		$export = $this->use_tool( 'exporter', 'grace@example.org' );
 
 		self::assertTrue( $export['done'] );
-		self::assertEqualsCanonicalizing( array( "order-{$guest->get_id()}", "order-{$own->get_id()}" ), \array_column( $export['data'], 'item_id' ) );
+		self::assertEqualsCanonicalizing( array( "order-{$guest->get_id()}", "order-{$own->get_id()}", "order-$trashed" ), \array_column( $export['data'], 'item_id' ) );
 		self::assertSame( array( 'Quotes' ), \array_values( \array_unique( \array_column( $export['data'], 'group_label' ) ) ) );
 		foreach ( $export['data'] as $item ) {
 			$values = \implode( ' ', \array_column( $item['data'], 'value' ) );
@@ -40,6 +42,36 @@ final class PersonalDataTest extends TestCase {
 				self::assertStringContainsString( $part, $values );
 			}
 		}
+	}
+
+	// Another plugin can keep something of its own under the same key.
+	public function test_the_export_of_an_order_leaves_its_meta_alone(): void {
+		require_once WC_ABSPATH . 'includes/class-wc-privacy-exporters.php';
+		$order = $this->create_order();
+		$order->set_billing_email( 'barbara@example.com' );
+		$order->update_meta_data( '_conditions', 'Margin is thin.' );
+		$order->save();
+
+		$export = \WC_Privacy_Exporters::order_data_exporter( 'barbara@example.com', 1 );
+
+		self::assertSame( array( "order-{$order->get_id()}" ), \array_column( $export['data'], 'item_id' ) );
+		self::assertNotContains( 'Margin is thin.', \array_column( $export['data'][0]['data'], 'value' ) );
+	}
+
+	// Staff can bring a quote back from the trash.
+	#[DataProvider( 'storages' )]
+	public function test_the_eraser_reaches_a_quote_in_the_trash( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		update_option( 'woocommerce_erasure_request_removes_order_data', 'yes' );
+		$id = $this->create_offer()->get_id();
+		tiparna_qrwc_get_quote( $id )?->delete();
+
+		self::assertTrue( $this->use_tool( 'eraser', 'grace@example.com' )['items_removed'] );
+
+		wp_cache_flush();
+		self::assertSame( array( 'trash', '[deleted]', '' ), array( tiparna_qrwc_get_quote( $id )?->get_status(), tiparna_qrwc_get_quote( $id )?->get_billing_first_name(), tiparna_qrwc_get_quote( $id )?->get_conditions() ) );
+		self::assertTrue( tiparna_qrwc_get_quote( $id )?->untrash() );
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $id )?->get_status() );
 	}
 
 	#[DataProvider( 'storages' )]

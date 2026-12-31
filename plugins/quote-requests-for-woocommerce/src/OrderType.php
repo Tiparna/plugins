@@ -137,6 +137,7 @@ final class OrderType implements ComponentInterface {
 		add_filter( 'woocommerce_register_shop_order_post_statuses', array( $this, 'add_statuses' ) );
 		add_filter( 'wp_untrash_post_status', array( $this, 'restore_status' ), 10, 3 );
 		add_filter( 'wc_order_types', array( $this, 'add_type_to_clean_up' ), 10, 2 );
+		add_filter( 'woocommerce_prevent_adjust_line_item_product_stock', array( $this, 'keep_stock' ), 10, 2 );
 	}
 
 	// endregion
@@ -306,6 +307,21 @@ final class OrderType implements ComponentInterface {
 	 */
 	public function add_type_to_clean_up( array $order_types, string $purpose ): array {
 		return 'view-orders' === $purpose && ( doing_action( 'wp_scheduled_delete' ) || doing_action( 'wp_scheduled_auto_draft_delete' ) ) ? array( ...$order_types, self::NAME ) : $order_types;
+	}
+
+	/**
+	 * Keeps WooCommerce from moving stock where staff change or delete a quote's item, since only the order made from a quote takes any.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   bool           $prevent Whether other code prevents it.
+	 * @param   \WC_Order_Item $item    The item.
+	 *
+	 * @return  bool
+	 */
+	public function keep_stock( bool $prevent, \WC_Order_Item $item ): bool {
+		return $prevent || $item->get_order() instanceof \Tiparna_QRWC_Quote;
 	}
 
 	// endregion
