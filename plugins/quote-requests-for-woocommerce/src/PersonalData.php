@@ -26,7 +26,7 @@ final class PersonalData implements ComponentInterface {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'add_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'add_eraser' ) );
 		add_filter( 'woocommerce_privacy_export_order_personal_data', array( $this, 'export_conditions' ), 10, 2 );
-		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( $this, 'remove_texts' ) );
+		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( $this, 'remove_conditions' ) );
 	}
 
 	// endregion
@@ -70,26 +70,18 @@ final class PersonalData implements ComponentInterface {
 	}
 
 	/**
-	 * Returns a page of the data in the quotes of a person.
+	 * Returns the data in the quotes of a person, all at once.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @param   string $email The person's email address.
-	 * @param   int    $page  The page's number, from 1.
 	 *
 	 * @return  array{data: list<array<mixed>>, done: bool}
 	 */
-	public function export( string $email, int $page ): array {
-		if ( '' === $email ) { // WooCommerce would take every guest's quote without an address for the person's.
-			return array(
-				'data' => array(),
-				'done' => true,
-			);
-		}
-
+	public function export( string $email ): array {
 		add_filter( 'woocommerce_order_query_args', array( $this, 'select_quotes' ) );
-		$export = \WC_Privacy_Exporters::order_data_exporter( $email, $page );
+		$export = \WC_Privacy_Exporters::order_data_exporter( $email, 1 );
 		$data   = array();
 		foreach ( (array) $export['data'] as $item ) {
 			$data[] = array(
@@ -101,7 +93,7 @@ final class PersonalData implements ComponentInterface {
 
 		return array(
 			'data' => $data,
-			'done' => true === $export['done'],
+			'done' => true,
 		);
 	}
 
@@ -116,21 +108,12 @@ final class PersonalData implements ComponentInterface {
 	 * @return  array<mixed> What WordPress expects of an eraser.
 	 */
 	public function erase( string $email ): array {
-		if ( '' === $email ) {
-			return array(
-				'items_removed'  => false,
-				'items_retained' => false,
-				'messages'       => array(),
-				'done'           => true,
-			);
-		}
-
-		add_filter( 'woocommerce_order_query_args', array( $this, 'select_all_quotes' ) );
+		add_filter( 'woocommerce_order_query_args', array( $this, 'select_quotes' ) );
 		return array( 'done' => true ) + \WC_Privacy_Erasers::order_data_eraser( $email, 1 );
 	}
 
 	/**
-	 * Lets the next query for orders find quotes in any status and in the trash.
+	 * Lets the next query for orders find quotes in any status, all on one page.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -143,23 +126,9 @@ final class PersonalData implements ComponentInterface {
 		remove_filter( 'woocommerce_order_query_args', array( $this, 'select_quotes' ) );
 		return array(
 			'type'   => OrderType::NAME,
-			'status' => array( ...\array_keys( OrderType::get_statuses() ), 'trash' ),
+			'status' => \array_keys( OrderType::get_statuses() ),
+			'limit'  => -1,
 		) + $args;
-	}
-
-	/**
-	 * Lets the next query for orders find quotes in any status and in the trash, on one page.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   array<string, mixed> $args The query's arguments.
-	 *
-	 * @return  array<string, mixed>
-	 */
-	public function select_all_quotes( array $args ): array {
-		remove_filter( 'woocommerce_order_query_args', array( $this, 'select_all_quotes' ) );
-		return array( 'limit' => -1 ) + $this->select_quotes( $args );
 	}
 
 	/**
@@ -185,27 +154,18 @@ final class PersonalData implements ComponentInterface {
 	}
 
 	/**
-	 * Empties a quote's conditions while WooCommerce removes the person from it, which then saves the quote, and deletes the notes that are in the trash with it, such as the reason a customer gave.
+	 * Empties a quote's conditions while WooCommerce removes the person from it, which then saves the quote.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
-	 *
-	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
 	 * @param   \WC_Order $order The order.
 	 *
 	 * @return  void
 	 */
-	public function remove_texts( \WC_Order $order ): void {
-		global $wpdb;
-
-		if ( ! $order instanceof \Tiparna_QRWC_Quote ) {
-			return;
-		}
-
-		$order->set_conditions( '' );
-		foreach ( $wpdb->get_col( $wpdb->prepare( "SELECT comment_ID FROM %i WHERE comment_post_ID = %d AND comment_type = 'order_note' AND comment_approved = 'post-trashed'", $wpdb->comments, $order->get_id() ) ?? '' ) as $note_id ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WooCommerce hides notes from WordPress's queries, and finds none in the trash itself.
-			wc_delete_order_note( absint( $note_id ) );
+	public function remove_conditions( \WC_Order $order ): void {
+		if ( $order instanceof \Tiparna_QRWC_Quote ) {
+			$order->set_conditions( '' );
 		}
 	}
 
