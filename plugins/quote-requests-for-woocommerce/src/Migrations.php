@@ -40,6 +40,7 @@ final class Migrations {
 			self::rename_v1_order_type( ... ),
 			self::rename_v1_order_type_in_internal_comments( ... ),
 			self::rename_v1_product_fields( ... ),
+			self::create_quote_page( ... ),
 		);
 	}
 
@@ -92,19 +93,12 @@ final class Migrations {
 			'tiparna_qrwc_linked_orders_link_quotes'     => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking', 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-as-order-children', 'no' ),
 			'tiparna_qrwc_delete_data'                   => get_option( 'dws-qrwc_plugin_remove-data-uninstall', 'no' ),
+			'woocommerce_tiparna_qrwc_new_request_settings' => get_option( 'woocommerce_dws_new_quote_request_settings' ),
+			'woocommerce_tiparna_qrwc_cancelled_request_settings' => get_option( 'woocommerce_dws_cancelled_quote_request_settings' ),
+			'woocommerce_tiparna_qrwc_declined_quote_settings' => get_option( 'woocommerce_dws_rejected_quote_settings' ),
+			'woocommerce_tiparna_qrwc_customer_request_received_settings' => get_option( 'woocommerce_dws_customer_processing_quote_request_settings' ),
+			'woocommerce_tiparna_qrwc_customer_quote_ready_settings' => get_option( 'woocommerce_dws_customer_waiting_quote_request_settings' ),
 		);
-
-		$emails = array(
-			'woocommerce_dws_new_quote_request_settings' => 'woocommerce_tiparna_qrwc_new_request_settings',
-			'woocommerce_dws_cancelled_quote_request_settings' => 'woocommerce_tiparna_qrwc_cancelled_request_settings',
-			'woocommerce_dws_rejected_quote_settings'    => 'woocommerce_tiparna_qrwc_declined_quote_settings',
-			'woocommerce_dws_customer_processing_quote_request_settings' => 'woocommerce_tiparna_qrwc_customer_request_received_settings',
-			'woocommerce_dws_customer_waiting_quote_request_settings' => 'woocommerce_tiparna_qrwc_customer_quote_ready_settings',
-		);
-		foreach ( $emails as $v1_key => $key ) {
-			$stored           = get_option( $v1_key );
-			$settings[ $key ] = \is_array( $stored ) ? \array_intersect_key( $stored, \array_flip( array( 'enabled', 'recipient', 'subject', 'heading', 'additional_content', 'email_type', 'cc', 'bcc' ) ) ) : false;
-		}
 
 		self::add_missing_options( \array_filter( $settings, static fn ( mixed $value ): bool => false !== $value ) );
 	}
@@ -142,19 +136,23 @@ final class Migrations {
 	protected static function rename_v1_order_type(): void {
 		global $wpdb;
 
-		$queries = array(
-			$wpdb->posts               => "UPDATE %i SET post_type = 'tiparna_shop_quote' WHERE post_type = 'dws_shop_quote'",
-			"{$wpdb->prefix}wc_orders" => "UPDATE %i SET type = 'tiparna_shop_quote' WHERE type = 'dws_shop_quote'",
-		);
-		foreach ( $queries as $table => $query ) {
-			$wpdb->flush();
-			$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
-			if ( ! \is_null( $listed ) ) { // Its letters can differ in case from the prefix's, since some servers store table names in lower case.
-				$wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
-			}
+		$orders = "{$wpdb->prefix}wc_orders";
 
-			if ( '' !== $wpdb->last_error ) {
-				throw new \RuntimeException( "v1's quotes in the table $table could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+		// v1 left a quote that staff reopened the number of its old order, by which it would count as accepted. What a quote in the trash was before does not show in its status, so it keeps the number.
+		$queries = array(
+			array( "DELETE FROM %i WHERE meta_key = '_accepted_order_id' AND post_id IN ( SELECT ID FROM %i WHERE post_type = 'dws_shop_quote' AND post_status NOT IN ( 'wc-quote-accepted', 'trash' ) )", array( $wpdb->postmeta, $wpdb->posts ) ),
+			array( "UPDATE %i SET post_type = 'tiparna_shop_quote' WHERE post_type = 'dws_shop_quote'", array( $wpdb->posts ) ),
+		);
+
+		$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $orders ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
+		if ( ! \is_null( $listed ) ) { // Any listed name counts, since some servers store table names in lower case, whatever letters the prefix has.
+			$queries[] = array( "DELETE FROM %i WHERE meta_key = '_accepted_order_id' AND order_id IN ( SELECT id FROM %i WHERE type = 'dws_shop_quote' AND status NOT IN ( 'wc-quote-accepted', 'trash' ) )", array( "{$orders}_meta", $orders ) );
+			$queries[] = array( "UPDATE %i SET type = 'tiparna_shop_quote' WHERE type = 'dws_shop_quote'", array( $orders ) );
+		}
+
+		foreach ( $queries as list( $query, $tables ) ) {
+			if ( false === $wpdb->query( $wpdb->prepare( $query, $tables ) ?? '' ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
+				throw new \RuntimeException( "v1's quotes in the table {$tables[0]} could not be renamed." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
 
@@ -231,6 +229,25 @@ final class Migrations {
 				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 			}
 		}
+	}
+
+	/**
+	 * Creates the page on which customers without an account see their quotes, unless the shop has one, and lets WordPress learn the addresses of the account's pages.
+	 *
+	 * The page takes the site's language, whoever's visit runs the step.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	protected static function create_quote_page(): void {
+		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
+		wc_switch_to_site_locale();
+		wc_create_page( _x( 'your-quote', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_tracking_page', __( 'Your quote', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/quote /-->' );
+		wc_restore_locale();
+
+		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
 	}
 
 	// endregion

@@ -1,4 +1,4 @@
 Significance: minor
 Type: added
 
-A completed order gets a note that names each linked order left alone for its status or because it has not been paid, with a link to it and the reason.
+A completed order gets a note that lists the linked orders left alone because of their status, with a link to each.

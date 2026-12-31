@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+WooCommerce's own pages, order tracking and Store API, which open an order to who knows its number, key or email address, do not open a quote.

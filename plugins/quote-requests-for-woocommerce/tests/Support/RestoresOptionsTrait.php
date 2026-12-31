@@ -10,6 +10,7 @@ trait RestoresOptionsTrait {
 
 	#[Before]
 	protected function store_options(): void {
+		wp_cache_flush(); // An uninstall runs in a child process, so this process can still cache the rows it deleted, and WordPress would update a row that is gone.
 		foreach ( self::OPTIONS as $key ) {
 			$this->stored_options[ $key ] = get_option( $key );
 		}

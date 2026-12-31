@@ -2,7 +2,6 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration;
 
-use PHPUnit\Framework\Attributes\AfterClass;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,11 +20,6 @@ final class UninstallTest extends TestCase {
 	protected const int USER = 1;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
-
-	#[AfterClass]
-	public static function forget_the_rows_the_uninstall_deleted(): void {
-		wp_cache_flush(); // The uninstall ran in a child process, so this process still caches the rows it deleted, such as a setting the tab saved.
-	}
 
 	#[Group( 'changes-files' )]
 	#[RunInSeparateProcess]

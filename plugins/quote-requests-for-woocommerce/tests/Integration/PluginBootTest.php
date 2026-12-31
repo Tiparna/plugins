@@ -5,6 +5,9 @@ namespace Tiparna\QuoteRequests\Tests\Integration;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Integrations\CompositeProducts;
+use Tiparna\QuoteRequests\Integrations\ProductBundles;
+use Tiparna\QuoteRequests\Integrations\SequentialOrderNumbersPro;
 use Tiparna\QuoteRequests\Migrations;
 use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\Recurrence;
@@ -18,11 +21,11 @@ final class PluginBootTest extends TestCase {
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
 
-	public function test_the_plugin_boots_with_every_component(): void {
+	public function test_the_plugin_boots_every_component_but_the_integrations_with_absent_plugins(): void {
 		$plugin = tiparna_qrwc_plugin();
 
 		self::assertSame( 'succeeded', $plugin->boundary->status );
-		self::assertSame( array(), $plugin->kernel?->skipped );
+		self::assertSame( array( SequentialOrderNumbersPro::class, ProductBundles::class, CompositeProducts::class ), $plugin->kernel?->skipped );
 	}
 
 	#[Group( 'changes-files' )]

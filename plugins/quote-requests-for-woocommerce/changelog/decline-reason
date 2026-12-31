@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+A customer can say why they decline a quote, which goes into the quote's notes, and a setting makes the reason required.

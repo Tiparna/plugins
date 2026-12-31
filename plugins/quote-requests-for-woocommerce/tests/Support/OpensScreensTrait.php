@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Before;
 // A screen hooks what it changes for the rest of its request, which the suite's process outlives, so a closing screen takes back the hooks added since it opened.
 trait OpensScreensTrait {
 	use LoadsAdminScreensTrait;
+	use ReadsPagesTrait;
 
 	protected ?array $hooks = null;
 
@@ -113,14 +114,6 @@ trait OpensScreensTrait {
 	// The posts editor hands on its post and the order-tables editor its order.
 	protected static function get_edited( \WC_Order $order ): \WC_Order|\WP_Post|null {
 		return OrderUtil::custom_orders_table_usage_is_enabled() ? $order : get_post( $order->get_id() );
-	}
-
-	protected static function parse( string $html ): \Dom\HTMLDocument {
-		return \Dom\HTMLDocument::createFromString( "<!DOCTYPE html><html><body>$html</body></html>", \LIBXML_NOERROR );
-	}
-
-	protected static function text( ?\Dom\Node $node ): string {
-		return \trim( (string) \preg_replace( '/\s+/', ' ', (string) $node?->textContent ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
 	#[After]

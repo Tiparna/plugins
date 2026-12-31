@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+Other plugins change the columns and actions of the account's list of quotes through quote_requests_for_woocommerce/account/columns, quote_requests_for_woocommerce/account/render_column and quote_requests_for_woocommerce/account/actions.

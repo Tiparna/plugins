@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+WordPress's tools export and erase the personal data in quotes, their conditions included, as WooCommerce's settings have it for orders.

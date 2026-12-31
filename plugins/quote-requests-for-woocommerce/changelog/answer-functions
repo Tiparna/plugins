@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+Other plugins answer a quote through tiparna_qrwc_accept_quote(), tiparna_qrwc_reject_quote() and tiparna_qrwc_cancel_quote(), change its order on quote_requests_for_woocommerce/order_from_quote/before_save, and hear of it on quote_requests_for_woocommerce/order_from_quote/created and quote_requests_for_woocommerce/quote/rejected.

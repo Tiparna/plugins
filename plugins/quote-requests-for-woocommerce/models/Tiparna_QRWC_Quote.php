@@ -3,7 +3,8 @@
 use Automattic\WooCommerce\Enums\OrderStatus;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\OrderType;
+use Tiparna\QuoteRequests\Quotes\Answering;
+use Tiparna\QuoteRequests\Quotes\OrderType;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,32 +19,10 @@ defined( 'ABSPATH' ) || exit;
  * @version 2.0.0
  */
 final class Tiparna_QRWC_Quote extends WC_Order {
-	// region MAGIC METHODS
-
-	/**
-	 * Constructor.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int|object $quote Optional. The quote, its post or its id. Default is a new quote, which save() stores.
-	 *
-	 * @throws  InvalidArgumentException Thrown when the order is not a quote, which save() would turn it into.
-	 */
-	public function __construct( $quote = 0 ) {
-		parent::__construct( $quote );
-
-		if ( 0 < $this->get_id() && OrderType::NAME !== OrderUtil::get_order_type( $this->get_id() ) ) {
-			throw new InvalidArgumentException( 'The order is not a quote.' );
-		}
-	}
-
-	// endregion
-
 	// region GETTERS
 
 	/**
-	 * Returns when the quote was accepted, rejected or cancelled, when it expired or when it ends, or null when it stores no such date or none that can be read.
+	 * Returns when the quote was accepted, rejected or cancelled, when it expired or when it ends, or null when it stores no such date.
 	 *
 	 * @since   1.0.0
 	 * @version 2.0.0
@@ -54,8 +33,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	public function get_date( string $type ): ?WC_DateTime {
 		$date = $this->get_meta( OrderType::META_DATES[ $type ] ?? '' );
-		$date = is_string( $date ) ? DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $date, new DateTimeZone( 'UTC' ) ) : false;
-		return false === $date ? null : wc_string_to_datetime( $date->format( 'Y-m-d\TH:i:s\Z' ) ); // In the site's time zone, as WooCommerce's own dates.
+		return is_string( $date ) && '' !== $date ? wc_string_to_datetime( str_replace( ' ', 'T', $date ) . 'Z' ) : null; // Stored in UTC, returned in the site's time zone as WooCommerce's own dates.
 	}
 
 	/**
@@ -82,6 +60,101 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	public function get_conditions(): string {
 		$conditions = $this->get_meta( OrderType::META_CONDITIONS );
 		return is_string( $conditions ) ? $conditions : '';
+	}
+
+	/**
+	 * Returns the order made from the accepted quote, or null when it has none or the order is gone.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  WC_Order|null
+	 */
+	public function get_accepted_order(): ?WC_Order {
+		$order = wc_get_order( $this->get_meta( OrderType::META_ACCEPTED_ORDER ) );
+		return $order instanceof WC_Order ? $order : null;
+	}
+
+	/**
+	 * Returns the status the customer reads: accepted once the quote names its order, and expired once its end date has passed without an answer, whatever its own status says by then.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_customer_status(): string {
+		return match ( true ) {
+			'' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) => OrderType::STATUS_ACCEPTED,
+			$this->has_status( OrderType::STATUS_WAITING ) && $this->has_ended() => OrderType::STATUS_EXPIRED,
+			default => $this->get_status(),
+		};
+	}
+
+	/**
+	 * Returns the label of the status the customer reads.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_customer_status_label(): string {
+		$status = $this->get_customer_status();
+		return match ( $status ) {
+			OrderType::STATUS_REQUEST   => _x( 'Request received', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_WAITING   => _x( 'Waiting for your answer', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_EXPIRED   => _x( 'Expired', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_REJECTED  => _x( 'Declined', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_ACCEPTED  => _x( 'Accepted', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			OrderType::STATUS_CANCELLED => _x( 'Cancelled', 'quote status for customers', 'quote-requests-for-woocommerce' ),
+			default                     => OrderType::get_statuses()[ "wc-$status" ] ?? '',
+		};
+	}
+
+	/**
+	 * Returns whether the customer may know of the quote: not while it is a draft or in the trash, and as a request or a cancelled quote only where they asked for it, since staff can still be working on theirs.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	public function is_visible_to_customer(): bool {
+		return $this->is_valid_status( $this->get_status() )
+			&& ( 'checkout' === $this->get_created_via() || $this->has_offer() )
+			&& 'yes' !== $this->get_meta( '_anonymized' ); // WooCommerce leaves the key of an order whose personal data it removed, and gives all of them the same email address.
+	}
+
+	/**
+	 * Returns whether the customer may see the quote's amounts, which staff can still be working on while it is a request.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	public function has_offer(): bool {
+		return ! in_array( $this->get_customer_status(), array( OrderType::STATUS_REQUEST, OrderType::STATUS_CANCELLED ), true );
+	}
+
+	/**
+	 * Returns a hash of everything the customer agrees to by accepting the stored quote, which changes when any part of it does.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_offer_hash(): string {
+		$props = array( 'customer_id', 'billing', 'shipping', 'currency', 'prices_include_tax', 'discount_total', 'discount_tax', 'shipping_total', 'shipping_tax', 'cart_tax', 'total', 'total_tax' );
+		$offer = array(
+			array_intersect_key( $this->get_base_data(), array_flip( $props ) ),
+			array_map( static fn ( WC_Order_Item $item ): array => $item->get_data(), $this->get_items( Answering::ITEM_TYPES ) ),
+			$this->get_conditions(),
+			$this->get_meta( OrderType::META_DATES['expiring'] ),
+		);
+		return hash( 'sha256', (string) wp_json_encode( $offer ) );
 	}
 
 	// endregion
@@ -157,14 +230,31 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Returns the address at which the customer sees the quote: in their account, or with its key on the shop's page for quotes, or an empty string where the shop has neither.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
+	 *
+	 * @return  string
 	 */
 	#[\Override]
-	public function get_remaining_refund_amount(): string {
-		return '0';
+	public function get_view_order_url(): string {
+		$page = Options::get_tracking_page();
+		$url  = match ( true ) {
+			0 !== $this->get_customer_id() && '' !== get_option( 'woocommerce_myaccount_view-quote_endpoint', 'view-quote' ) => wc_get_endpoint_url( 'view-quote', (string) $this->get_id(), wc_get_page_permalink( 'myaccount' ) ),
+			0 !== $page => add_query_arg(
+				array(
+					'quote_id'  => $this->get_id(),
+					'quote_key' => $this->get_order_key(),
+				),
+				(string) get_permalink( $page )
+			),
+			default => '',
+		};
+
+		/** This filter is documented in woocommerce/includes/class-wc-order.php */
+		$url = apply_filters( 'woocommerce_get_view_order_url', $url, $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+		return is_string( $url ) ? $url : '';
 	}
 
 	/**
@@ -206,17 +296,9 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function set_status( $new_status, $note = '', $manual_update = false ): array {
-		$from = $this->get_status( 'edit' );
-		$to   = OrderUtil::remove_status_prefix( (string) $new_status );
-		if ( $this->object_read && $from === $to ) { // WooCommerce would turn the status of a plugin that is gone into pending.
-			return array(
-				'from' => $from,
-				'to'   => $to,
-			);
-		}
-
-		$is_restored = OrderStatus::TRASH === $from;
-		$is_allowed  = ! $this->object_read || ( $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || $is_restored || '' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ) );
+		$from       = $this->get_status( 'edit' );
+		$to         = OrderUtil::remove_status_prefix( (string) $new_status );
+		$is_allowed = ! $this->object_read || ( $from !== $to && $this->can_change_status_to( $to ) && ( OrderType::STATUS_ACCEPTED !== $to || '' !== $this->get_meta( OrderType::META_ACCEPTED_ORDER ) ) );
 		if ( ! $is_allowed && $manual_update && in_array( $from, array( OrderStatus::AUTO_DRAFT, OrderStatus::DRAFT ), true ) ) {
 			$is_allowed = true;
 			$to         = OrderType::STATUS_REQUEST; // WooCommerce deletes drafts, and its editor does not say that a status was refused.
@@ -224,21 +306,17 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 
 		if ( $is_allowed ) {
 			parent::set_status( $to, $note, $manual_update );
-			if ( $this->object_read && ! $is_restored && $this->is_valid_status( $to ) ) {
-				$dates = array(
-					OrderType::STATUS_ACCEPTED  => OrderType::META_DATES['accepted'],
-					OrderType::STATUS_REJECTED  => OrderType::META_DATES['rejected'],
-					OrderType::STATUS_EXPIRED   => OrderType::META_DATES['expired'],
-					OrderType::STATUS_CANCELLED => OrderType::META_DATES['cancelled'],
-				);
-				foreach ( $dates as $status => $key ) {
-					$status === $to ? $this->update_meta_data( $key, gmdate( 'Y-m-d H:i:s' ) ) : $this->delete_meta_data( $key );
-				}
+		}
 
-				if ( OrderType::STATUS_WAITING === $to && ( $this->has_ended() || ! $this->meta_exists( OrderType::META_DATES['expiring'] ) ) ) {
-					$days = Options::get_int( 'tiparna_qrwc_validity_days' );
-					$this->set_date_expiring( 0 === $days ? null : current_datetime()->modify( "+$days days" )->setTime( 23, 59, 59 ) );
-				}
+		if ( $is_allowed && $this->object_read && ! in_array( OrderStatus::TRASH, array( $from, $to ), true ) ) { // In the trash, a quote keeps the date of the status it had.
+			foreach ( array( 'accepted', 'rejected', 'expired', 'cancelled' ) as $type ) {
+				$key = OrderType::META_DATES[ $type ];
+				"quote-$type" === $to ? $this->update_meta_data( $key, gmdate( 'Y-m-d H:i:s' ) ) : $this->delete_meta_data( $key );
+			}
+
+			if ( OrderType::STATUS_WAITING === $to && ( $this->has_ended() || ! $this->meta_exists( OrderType::META_DATES['expiring'] ) ) ) {
+				$days = Options::get_int( 'tiparna_qrwc_validity_days' );
+				$this->set_date_expiring( 0 === $days ? null : current_datetime()->modify( "+$days days" )->setTime( 23, 59, 59 ) );
 			}
 		}
 
@@ -262,8 +340,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function update_status( $new_status, $note = '', $manual = false ): bool {
-		parent::update_status( $new_status, $note, $manual ); // Its answer is no where another plugin throws once the status is stored.
-		return 0 !== $this->get_id() && OrderUtil::remove_status_prefix( (string) $new_status ) === $this->data['status'];
+		return parent::update_status( $new_status, $note, $manual ) && OrderUtil::remove_status_prefix( (string) $new_status ) === $this->get_status( 'edit' );
 	}
 
 	/**
@@ -280,13 +357,12 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function apply_coupon( $raw_coupon ): true|WP_Error {
-		$add_status = fn ( array $statuses ): array => array( ...$statuses, $this->get_status( 'edit' ) ); // Unlike a new quote's empty status, the pending WooCommerce shows for it is also an order's.
+		$add_status = fn ( array $statuses ): array => array( ...$statuses, $this->get_status( 'edit' ) );
 		add_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
-		try {
-			return parent::apply_coupon( $raw_coupon );
-		} finally {
-			remove_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
-		}
+		$applied    = parent::apply_coupon( $raw_coupon );
+		remove_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
+
+		return $applied;
 	}
 
 	/**
@@ -303,11 +379,10 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	public function untrash(): bool {
 		$add_statuses = static fn ( array $statuses ): array => $statuses + OrderType::get_statuses();
 		add_filter( 'wc_order_statuses', $add_statuses );
-		try {
-			return parent::untrash();
-		} finally {
-			remove_filter( 'wc_order_statuses', $add_statuses );
-		}
+		$is_restored  = parent::untrash();
+		remove_filter( 'wc_order_statuses', $add_statuses );
+
+		return $is_restored;
 	}
 
 	/**
@@ -343,8 +418,6 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Runs WooCommerce's hooks for a change of status, then notes the change by the quotes' own labels, which WooCommerce does not know, and announces it.
 	 *
-	 * A change that could not be stored waits for the save that stores it. The status tells whether it is stored, since WooCommerce also calls a save failed when another plugin throws once the quote is written.
-	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
@@ -352,23 +425,19 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	protected function status_transition(): void {
-		if ( isset( $this->get_changes()['status'] ) ) {
-			return;
-		}
-
 		/**
 		 * The change WooCommerce recorded.
 		 *
 		 * @var array{from: string, to: string, note: string|false, manual: bool}|false $change
 		 */
 		$change = $this->status_transition;
-		if ( false !== $change ) {
-			$this->status_transition = array( 'note' => false ) + $change;
+		if ( false === $change ) {
+			return;
 		}
 
+		$this->status_transition = array( 'note' => false ) + $change;
 		parent::status_transition();
-
-		if ( false === $change || in_array( $change['from'], array( OrderStatus::TRASH, $change['to'] ), true ) || ! $this->is_valid_status( $change['to'] ) ) {
+		if ( OrderStatus::TRASH === $change['from'] || ! $this->is_valid_status( $change['to'] ) ) {
 			return;
 		}
 
@@ -419,16 +488,16 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		}
 
 		$from = $this->get_status( 'edit' );
-		if ( OrderStatus::TRASH === $from ) { // Out of the trash, a quote only takes back the status it had, which WooCommerce and WordPress store with their prefix.
+		if ( OrderStatus::TRASH === $from ) { // Out of the trash, a quote only takes back the status it had.
 			$had = $this->get_meta( '_wp_trash_meta_status' );
-			return in_array( $had, $this->get_valid_statuses(), true ) ? "wc-$status" === $had : OrderStatus::PENDING === $status && '' === $this->get_meta( OrderType::META_ACCEPTED_ORDER ); // WooCommerce restores an order whose status it does not know as pending.
+			return in_array( $had, $this->get_valid_statuses(), true ) ? "wc-$status" === $had : OrderStatus::PENDING === $status; // WooCommerce restores an order whose status it does not know as pending.
+		}
+
+		if ( ! in_array( "wc-$status", $this->get_valid_statuses(), true ) ) {
+			return false;
 		}
 
 		$is_new = ! $this->is_valid_status( $from );
-		if ( OrderStatus::AUTO_DRAFT === $status || ! in_array( "wc-$status", $this->get_valid_statuses(), true ) ) { // is_valid_status() passes a status with its prefix, which the comparisons below do not know.
-			return $is_new && OrderStatus::AUTO_DRAFT === $status;
-		}
-
 		if ( $is_new && OrderType::STATUS_REQUEST === $status ) { // A new quote needs one status to be stored with.
 			return true;
 		}
