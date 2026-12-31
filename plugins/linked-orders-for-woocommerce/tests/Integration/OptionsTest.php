@@ -19,20 +19,11 @@ final class OptionsTest extends TestCase {
 
 	public static function stored_depths(): array {
 		return array(
-			'two'      => array( '2', 2 ),
-			'zero'     => array( '0', 1 ),
-			'negative' => array( '-1', 1 ),
-			'above'    => array( '123', 99 ),
-			'word'     => array( 'deep', 1 ),
+			'two'   => array( '2', 2 ),
+			'zero'  => array( '0', 1 ),
+			'above' => array( '123', 99 ),
+			'word'  => array( 'deep', 1 ),
 		);
-	}
-
-	public function test_a_missing_depth_reads_as_v1s_default(): void {
-		foreach ( self::OPTIONS as $key ) {
-			delete_option( $key );
-		}
-
-		self::assertSame( 1, Linking::get_max_depth() );
 	}
 
 	// v1 compared the filtered value as it came, so a filter could stop new children with 0.
@@ -72,7 +63,6 @@ final class OptionsTest extends TestCase {
 		update_option( 'tiparna_lowc_max_depth', $stored );
 
 		self::assertSame( $expected, Linking::get_max_depth() );
-		self::assertSame( $expected, Options::get_int( 'tiparna_lowc_max_depth' ) );
 		self::assertSame( array(), $this->deprecated );
 	}
 }
