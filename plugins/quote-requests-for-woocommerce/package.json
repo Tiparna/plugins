@@ -43,7 +43,10 @@
 		"packages-update": "npm update",
 		"packages-update:wp": "wp-scripts packages-update",
 
-		"build": "exit 0",
+		"build": "npm run build:assets",
+		"build:assets": "wp-scripts build admin=./assets/src/admin.scss --output-path=assets/build",
+		"start": "npm run start:assets",
+		"start:assets": "wp-scripts start admin=./assets/src/admin.scss --output-path=assets/build",
 
 		"format": "npm run format:scripts && npm run format:styles",
 		"format:scripts": "wp-scripts format tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
@@ -52,7 +55,7 @@
 
 		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
 		"lint:scripts": "wp-scripts lint-js tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
-		"lint:styles": "wp-scripts lint-style 'assets/src/**/*.scss' --allow-empty-input",
+		"lint:styles": "wp-scripts lint-style 'assets/src/**/*.scss'",
 		"lint:types": "tsc",
 		"lint:all": "composer lint:php && npm run lint",
 

@@ -2,6 +2,7 @@
 
 use Automattic\WooCommerce\Enums\OrderStatus;
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\OrderType;
 
 defined( 'ABSPATH' ) || exit;
@@ -90,12 +91,27 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		return ! is_null( $date ) && time() >= $date->getTimestamp();
 	}
 
+	/**
+	 * Returns the conditions the quote is offered under, as plain text that can hold several lines, or an empty string when it has none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_conditions(): string {
+		$conditions = $this->get_meta( '_conditions' );
+		return is_string( $conditions ) ? $conditions : '';
+	}
+
 	// endregion
 
 	// region SETTERS
 
 	/**
-	 * Sets the moment after which the quote can no longer be accepted, or removes it.
+	 * Sets the moment after which the quote can no longer be accepted.
+	 *
+	 * A quote that stores neither a moment nor that it never ends takes the end date the shop's settings give it once it goes to the customer.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -105,7 +121,21 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @return  void
 	 */
 	public function set_date_expiring( ?DateTimeInterface $date ): void {
-		is_null( $date ) ? $this->delete_meta_data( self::DATES['expiring'] ) : $this->update_meta_data( self::DATES['expiring'], gmdate( 'Y-m-d H:i:s', $date->getTimestamp() ) );
+		$this->update_meta_data( self::DATES['expiring'], is_null( $date ) ? '' : gmdate( 'Y-m-d H:i:s', $date->getTimestamp() ) );
+	}
+
+	/**
+	 * Sets the conditions the quote is offered under.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $conditions The conditions as plain text, or an empty string for none.
+	 *
+	 * @return  void
+	 */
+	public function set_conditions( string $conditions ): void {
+		$this->update_meta_data( '_conditions', $conditions );
 	}
 
 	// endregion
@@ -183,6 +213,8 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Sets the status and the date that belongs to it, and leaves both as they are where the quote refuses the change, which the answer shows by naming the same status twice.
 	 *
+	 * A quote that goes to the customer without an end date of its own, or with one that has passed, takes the one the shop's settings give it.
+	 *
 	 * It throws nothing, since WooCommerce calls it from its order form outside any catch.
 	 *
 	 * @since   1.0.0
@@ -212,6 +244,11 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 				foreach ( $dates as $status => $key ) {
 					$status === $to ? $this->update_meta_data( $key, gmdate( 'Y-m-d H:i:s' ) ) : $this->delete_meta_data( $key );
 				}
+
+				if ( OrderType::STATUS_WAITING === $to && ( $this->has_ended() || ! $this->meta_exists( self::DATES['expiring'] ) ) ) {
+					$days = Options::get_int( 'tiparna_qrwc_validity_days' );
+					$this->set_date_expiring( 0 === $days ? null : current_datetime()->modify( "+$days days" )->setTime( 23, 59, 59 ) );
+				}
 			}
 		}
 
@@ -236,6 +273,29 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	#[\Override]
 	public function update_status( $new_status, $note = '', $manual = false ): bool {
 		return parent::update_status( $new_status, $note, $manual ) && $this->has_status( OrderUtil::remove_status_prefix( (string) $new_status ) );
+	}
+
+	/**
+	 * Applies a coupon without counting it as used, since a quote is only an offer and its order uses the coupon.
+	 *
+	 * WooCommerce counts no use for an order in one of its unpaid ends, so the quote's status joins those for this call alone.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string|WC_Coupon $raw_coupon The coupon or its code.
+	 *
+	 * @return  true|WP_Error
+	 */
+	#[\Override]
+	public function apply_coupon( $raw_coupon ): true|WP_Error {
+		$add_status = fn ( array $statuses ): array => array( ...$statuses, $this->get_status() );
+		add_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
+		try {
+			return parent::apply_coupon( $raw_coupon );
+		} finally {
+			remove_filter( 'woocommerce_update_coupon_usage_invalid_statuses', $add_status );
+		}
 	}
 
 	/**

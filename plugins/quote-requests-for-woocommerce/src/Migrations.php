@@ -88,6 +88,7 @@ final class Migrations {
 			'tiparna_qrwc_request_button_text'           => get_option( 'dws-qrwc_request-lists_add-to-list-text' ),
 			'tiparna_qrwc_removed_from_list_message'     => get_option( 'dws-qrwc_request-list-messages_removed-invalid-product-from-list' ),
 			'tiparna_qrwc_tracking_page'                 => get_option( 'dws-qrwc_general_tracking-page' ),
+			'tiparna_qrwc_validity_days'                 => '0', // v1 gave its quotes no end date.
 			'tiparna_qrwc_linked_orders_link_quotes'     => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking', 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-as-order-children', 'no' ),
 			'tiparna_qrwc_delete_data'                   => get_option( 'dws-qrwc_plugin_remove-data-uninstall', 'no' ),

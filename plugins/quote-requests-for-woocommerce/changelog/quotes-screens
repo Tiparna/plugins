@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The quotes' list and editor are WooCommerce's own for orders, worded for quotes, on either order storage, and leave out what only an order can have: the refund button, the payment fields, the downloads, the order emails and the bulk actions that set an order's status.

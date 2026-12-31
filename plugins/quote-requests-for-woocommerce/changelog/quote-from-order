@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The button that creates a quote from an order stands in the order's actions, where v1 had it in the Linked Orders box, so it works without Linked Orders too, saves the order first and leaves a note on both.

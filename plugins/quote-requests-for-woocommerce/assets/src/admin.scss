@@ -1,0 +1,56 @@
+// WooCommerce colors a status by its name and shows one it does not know in
+// gray.
+.order-status {
+
+	&.status-quote-request {
+		background: #f8dda7;
+		color: #573b00;
+	}
+
+	&.status-quote-waiting {
+		background: #c8d7e1;
+		color: #003d66;
+	}
+
+	&.status-quote-accepted {
+		background: #c6e1c6;
+		color: #2c4700;
+	}
+
+	&.status-quote-rejected {
+		background: #eba3a3;
+		color: #550202;
+	}
+}
+
+// WooCommerce's editor needs the payment fields in its form, and nobody pays a
+// quote.
+.order_data_column .form-field:has(
+	[name="_payment_method"],
+	[name="_transaction_id"]
+) {
+	display: none;
+}
+
+// The list of actions is empty unless another plugin adds one.
+ul.order_actions li#actions:not(:has(option:not([value=""]))) {
+	display: none;
+
+	+ li {
+		border-top: 0;
+	}
+}
+
+// The button of the empty list leads to WooCommerce's guide to orders.
+.woocommerce-BlankState-cta {
+	display: none;
+}
+
+// The day belongs to the last choice.
+.tiparna-quote-requests__end-date {
+	margin-top: 4px;
+}
+
+fieldset:not(:has([value="date"]:checked)) + .tiparna-quote-requests__end-date {
+	display: none;
+}

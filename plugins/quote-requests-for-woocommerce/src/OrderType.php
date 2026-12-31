@@ -100,6 +100,7 @@ final class OrderType implements ComponentInterface {
 		add_action( 'woocommerce_after_register_post_type', array( $this, 'register_order_type' ) );
 		add_filter( 'woocommerce_register_shop_order_post_statuses', array( $this, 'add_statuses' ) );
 		add_filter( 'wp_untrash_post_status', array( $this, 'restore_status' ), 10, 3 );
+		add_filter( 'wc_order_types', array( $this, 'add_type_to_clean_up' ), 10, 2 );
 	}
 
 	// endregion
@@ -184,6 +185,7 @@ final class OrderType implements ComponentInterface {
 					'search_items'       => __( 'Search quotes', 'quote-requests-for-woocommerce' ),
 					'not_found'          => __( 'No quotes found', 'quote-requests-for-woocommerce' ),
 					'not_found_in_trash' => __( 'No quotes found in the trash', 'quote-requests-for-woocommerce' ),
+					'linked_orders_for_woocommerce_add_new_child' => __( 'Add new child quote', 'quote-requests-for-woocommerce' ), // Linked Orders names its button by it.
 				),
 				'description'                      => __( 'This is where quotes are stored.', 'quote-requests-for-woocommerce' ),
 				'public'                           => false,
@@ -251,6 +253,21 @@ final class OrderType implements ComponentInterface {
 	 */
 	public function restore_status( string $status, int $post_id, string $previous_status ): string {
 		return self::NAME === get_post_type( $post_id ) ? $previous_status : $status;
+	}
+
+	/**
+	 * Adds the quotes to the types WooCommerce's order tables empty from the trash and clear of abandoned drafts, which are those its orders screen lists.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   list<string> $order_types The order types.
+	 * @param   string       $purpose     What WooCommerce asks for the types for.
+	 *
+	 * @return  list<string>
+	 */
+	public function add_type_to_clean_up( array $order_types, string $purpose ): array {
+		return 'view-orders' === $purpose && ( doing_action( 'wp_scheduled_delete' ) || doing_action( 'wp_scheduled_auto_draft_delete' ) ) ? array( ...$order_types, self::NAME ) : $order_types;
 	}
 
 	// endregion

@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests;
 
+use Tiparna\QuoteRequests\Integrations\LinkedOrders;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsTab;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsTabDefinitionInterface;
@@ -66,7 +67,53 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	 */
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
+		$linked_orders = LinkedOrders::should_load() ? array(
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_qrwc_linked_orders',
+				'title' => __( 'Linked Orders', 'quote-requests-for-woocommerce' ),
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_linked_orders_link_quotes',
+					'title' => __( 'Link quotes to each other', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Give a quote the Linked orders box, from which staff add child quotes', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_linked_orders_quotes_as_children',
+					'title' => __( 'Link quotes to orders', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Make a quote created from an order a child of that order', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_qrwc_linked_orders',
+			),
+		) : array();
+
 		return array(
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_qrwc_quotes',
+				'title' => __( 'Quotes', 'quote-requests-for-woocommerce' ),
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'number',
+					'id'    => 'tiparna_qrwc_validity_days',
+					'title' => __( 'Days a quote is valid', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Counted from the day the quote goes to the customer, who can accept it until the end of the last day. With 0, a quote has no end date. Staff can choose another end date on each quote.', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_qrwc_quotes',
+			),
+			...$linked_orders,
 			array(
 				'type'  => 'title',
 				'id'    => 'tiparna_qrwc_plugin',

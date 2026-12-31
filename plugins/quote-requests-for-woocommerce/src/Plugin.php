@@ -58,6 +58,12 @@ final class Plugin {
 		AdminNotices::class,
 		Settings::class,
 		OrderType::class,
+		AdminScreens::class,
+		ListTable::class,
+		EditScreen::class,
+		MetaBox::class,
+		QuoteCreation::class,
+		Integrations\LinkedOrders::class,
 	);
 
 	/**

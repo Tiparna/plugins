@@ -31,11 +31,23 @@ final class MetaBoxTest extends TestCase {
 
 	protected AdminNotices $notices;
 
+	protected int $sent = 0;
+
 	#[Before]
 	protected function prepare_shop(): void {
 		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
 		update_option( 'tiparna_qrwc_validity_days', '10' );
 		update_option( 'timezone_string', 'Europe/Berlin' );
+		add_action( 'quote_requests_for_woocommerce/quote/status_changed', array( $this, 'count_sent' ), 10, 2 );
+	}
+
+	#[After]
+	protected function stop_counting(): void {
+		remove_action( 'quote_requests_for_woocommerce/quote/status_changed', array( $this, 'count_sent' ) );
+	}
+
+	public function count_sent( \Tiparna_QRWC_Quote $quote, string $status ): void {
+		$this->sent += 'quote-waiting' === $status ? 1 : 0;
 	}
 
 	#[After]
@@ -131,20 +143,20 @@ final class MetaBoxTest extends TestCase {
 		);
 	}
 
-	// The customer would otherwise get the quote with an end date staff did not mean.
+	// The customer would otherwise get the quote with an end date staff did not mean, and a new one would stay an abandoned draft, which the clean-up deletes.
 	#[DataProvider( 'refused' )]
 	public function test_a_quote_whose_end_date_is_refused_is_saved_but_not_sent( string $choice, string $day ): void {
 		foreach ( self::storages() as list( $hpos, $sync ) ) {
 			$this->use_storage( $hpos, $sync );
-			foreach ( array( $this->create_dated(), $this->create_quote() ) as $quote ) {
-				$date    = array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) );
-				$changes = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
+			foreach ( array( $this->create_dated(), $this->create_quote(), $this->create_quote( 'auto-draft' ) ) as $quote ) {
+				$date = array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) );
+				$sent = $this->sent;
 
 				$quote = $this->submit_terms( $quote, $choice, '-1 day' === $day ? current_datetime()->modify( $day )->format( 'Y-m-d' ) : $day, 'Changed.', 'wc-quote-waiting' );
 
 				self::assertSame( array( 'quote-request', 'Changed.' ), array( $quote?->get_status(), $quote?->get_conditions() ) );
 				self::assertSame( $date, array( $quote->meta_exists( '_date_expiring' ), $quote->get_meta( '_date_expiring' ) ) );
-				self::assertSame( $changes, did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) );
+				self::assertSame( $sent, $this->sent );
 				self::assertCount( 1, $this->get_messages() );
 				self::assertStringContainsString( 'Valid until was not saved', $this->get_messages()[0] );
 				self::assertStringContainsString( 'Choose today or a later day. The quote did not go to the customer.', $this->get_messages()[0] );

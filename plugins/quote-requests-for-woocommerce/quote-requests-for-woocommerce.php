@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Once the site meets the plugin's floors, loads its autoloader and functions, boots it on plugins_loaded, declares its WooCommerce feature compatibility and unschedules its jobs on deactivation, showing a notice where its bootstrap package is missing.
+ * Once the site meets the plugin's floors, loads its autoloader and functions, boots it on plugins_loaded, declares its WooCommerce feature compatibility and unschedules its jobs on deactivation, showing a notice where its bootstrap package or built style is missing.
  *
  * Plugin Name:          Quote Requests for WooCommerce
  * Plugin URI:           https://github.com/tiparna/quote-requests-for-woocommerce
@@ -37,7 +37,7 @@ defined( 'ABSPATH' ) || exit;
 define( 'TIPARNA_QRWC_FILE', __FILE__ );
 
 $tiparna_qrwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
-if ( ! is_readable( $tiparna_qrwc_bootstrap ) ) { // The floor gate lives in the bootstrap package, so nothing built may load without it.
+if ( ! is_readable( $tiparna_qrwc_bootstrap ) || ! is_readable( __DIR__ . '/assets/build/admin.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the style build lacks its style, so nothing built may load.
 	add_action(
 		'all_admin_notices',
 		static function (): void {

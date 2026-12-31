@@ -16,6 +16,10 @@ A WooCommerce extension for quotes that staff prepare or customers request, and 
 
 Not every product has a fixed price. Prices can change too often to keep up with, or depend on what the customer needs. A quote looks and works like an order in the admin area, waits on the customer's answer, and becomes an order once the customer accepts it.
 
+Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
+
+With [Linked Orders for WooCommerce](https://wordpress.org/plugins/linked-orders-for-woocommerce/) active, a quote can have child quotes, and a quote created from an order can become its child.
+
 Quotes work whether WooCommerce stores orders in its own order tables or as posts.
 
 == Installation ==
@@ -38,6 +42,8 @@ This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower
 
 If the minimum required version of WooCommerce is present, you will find a `Quotes` tab in the WooCommerce `Settings` page, which the plugin's `Settings` link on the `Plugins` page opens. There you will be able to:
 
+1. Set for how many days a quote is valid.
+1. Choose how quotes are linked to each other and to orders, if Linked Orders for WooCommerce is active.
 1. Choose whether to remove the plugin's settings when it is uninstalled.
 
 == Frequently Asked Questions ==

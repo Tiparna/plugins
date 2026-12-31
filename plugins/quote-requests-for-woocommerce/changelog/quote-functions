@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+Other plugins create quotes through tiparna_qrwc_create_quote() and tiparna_qrwc_create_quote_from_order().
