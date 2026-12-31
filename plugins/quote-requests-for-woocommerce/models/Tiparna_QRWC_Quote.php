@@ -95,7 +95,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	public function get_accepted_order(): ?WC_Order {
 		$order = wc_get_order( filter_var( $this->get_meta( OrderType::META_ACCEPTED_ORDER ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE ) ?? 0 );
-		return $order instanceof WC_Order && ! $order instanceof self ? $order : null;
+		return $order instanceof WC_Order ? $order : null;
 	}
 
 	/**
@@ -170,9 +170,14 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @return  string
 	 */
 	public function get_offer_hash(): string {
-		$data  = $this->get_base_data();
-		$offer = array( Answering::get_contents( $this ), $data['customer_id'], $data['billing'], $data['shipping'], $this->get_conditions(), $this->get_meta( OrderType::META_DATES['expiring'] ) );
-		return hash( 'sha256', maybe_serialize( map_deep( $offer, 'strval' ) ) );
+		$props = array( 'customer_id', 'billing', 'shipping', 'currency', 'prices_include_tax', 'discount_total', 'discount_tax', 'shipping_total', 'shipping_tax', 'cart_tax', 'total', 'total_tax' );
+		$offer = array(
+			array_intersect_key( $this->get_base_data(), array_flip( $props ) ),
+			array_map( static fn ( WC_Order_Item $item ): array => $item->get_data(), $this->get_items( Answering::ITEM_TYPES ) ),
+			$this->get_conditions(),
+			$this->get_meta( OrderType::META_DATES['expiring'] ),
+		);
+		return hash( 'sha256', (string) wp_json_encode( $offer ) );
 	}
 
 	// endregion
