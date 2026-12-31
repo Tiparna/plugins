@@ -274,6 +274,7 @@ final class QuoteTest extends TestCase {
 			$order = $this->create_order();
 			self::assertTrue( $order->apply_coupon( 'tiparna-qrwc-once' ) );
 			self::assertSame( 1, $uses() );
+			self::assertFalse( has_filter( 'woocommerce_update_coupon_usage_invalid_statuses' ) );
 
 			self::assertTrue( $quote->remove_coupon( 'tiparna-qrwc-once' ) );
 			self::assertSame( 1, $uses() );
@@ -338,6 +339,9 @@ final class QuoteTest extends TestCase {
 			$quote->set_status( 'quote-cancelled' );
 			$quote->set_status( 'quote-waiting', 'Sent by email.' );
 			$quote->save();
+			$quote->save();
+			$quote->set_status( 'quote-cancelled' );
+			$quote->set_status( 'quote-waiting' );
 			$quote->save();
 			self::assertFalse( $quote->update_status( 'quote-accepted' ) );
 			$quote->delete();

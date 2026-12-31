@@ -51,9 +51,23 @@ final class OrderTypeTest extends TestCase {
 			$ids[] = $id;
 		}
 
-		do_action( 'wp_scheduled_delete' );
-		do_action( 'wp_scheduled_auto_draft_delete' );
+		$cleaned = array();
+		$record  = static function ( array $order_types ) use ( &$cleaned ): array {
+			$cleaned[] = $order_types;
+			return $order_types;
+		};
+		add_filter( 'wc_order_types', $record, 11 );
+		try {
+			do_action( 'wp_scheduled_delete' );
+			do_action( 'wp_scheduled_auto_draft_delete' );
+		} finally {
+			remove_filter( 'wc_order_types', $record, 11 );
+		}
 		wp_cache_flush();
+
+		foreach ( $cleaned as $order_types ) {
+			self::assertSame( array(), \array_diff( $types, $order_types ) );
+		}
 
 		self::assertSame( array( false, false, true, true ), \array_map( static fn ( int $id ): bool => ! \is_null( tiparna_qrwc_get_quote( $id ) ), $ids ) );
 		self::assertSame( $types, wc_get_order_types( 'view-orders' ) );

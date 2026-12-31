@@ -80,7 +80,7 @@ final class QuoteCreation implements ComponentInterface {
 	// region HOOKS
 
 	/**
-	 * Prints the button in the actions box of a stored order.
+	 * Prints the button in the actions box of a stored order, for a user who may create quotes.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -91,7 +91,7 @@ final class QuoteCreation implements ComponentInterface {
 	 */
 	public function render_button( int $order_id ): void {
 		$order = wc_get_order( $order_id );
-		if ( ! $order instanceof \WC_Order || 'shop_order' !== $order->get_type() || $order->has_status( OrderStatus::AUTO_DRAFT ) ) {
+		if ( ! $order instanceof \WC_Order || 'shop_order' !== $order->get_type() || $order->has_status( OrderStatus::AUTO_DRAFT ) || ! $this->can_create() ) {
 			return;
 		}
 
@@ -103,7 +103,7 @@ final class QuoteCreation implements ComponentInterface {
 	}
 
 	/**
-	 * Creates a quote for the saved order's customer, or reports why there is none.
+	 * Creates a quote for the saved order's customer, or reports why there is none, for a user who may create quotes.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -113,6 +113,10 @@ final class QuoteCreation implements ComponentInterface {
 	 * @return  void
 	 */
 	public function create_quote( \WC_Order $order ): void {
+		if ( ! $this->can_create() ) {
+			return;
+		}
+
 		$quote = tiparna_qrwc_create_quote_from_order( $order->get_id(), array( 'created_via' => 'admin' ) );
 		if ( ! is_wp_error( $quote ) ) {
 			$this->urls[ $order->get_id() ] = $quote->get_edit_order_url();
@@ -142,6 +146,22 @@ final class QuoteCreation implements ComponentInterface {
 	 */
 	public function redirect_to_quote( string $location, int $order_id ): string {
 		return $this->urls[ $order_id ] ?? $location;
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns whether the current user may create quotes, by the rights WooCommerce asks for before it opens the editor of a new one.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	protected function can_create(): bool {
+		return current_user_can( 'publish_shop_orders' ) || current_user_can( 'manage_woocommerce' );
 	}
 
 	// endregion

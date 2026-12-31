@@ -92,6 +92,9 @@ final class MetaBoxTest extends TestCase {
 		$endless->save();
 		self::assertSame( 'none', self::get_checked( $this->render_terms( $endless ) ) );
 
+		$box = $this->render_terms( $this->create_quote() );
+		self::assertSame( current_datetime()->modify( '+10 days' )->format( 'Y-m-d' ), $box->querySelector( 'input[type="date"]' )?->getAttribute( 'value' ) );
+
 		update_option( 'tiparna_qrwc_validity_days', '0' );
 		$box = $this->render_terms( $this->create_quote() );
 		self::assertSame( array( 'none', 'date' ), \array_keys( self::get_choices( $box ) ) );
@@ -168,6 +171,42 @@ final class MetaBoxTest extends TestCase {
 		}
 	}
 
+	// The status is as valid without its prefix, and WooCommerce takes both.
+	public function test_a_quote_is_not_sent_with_a_refused_end_date_when_its_status_comes_without_a_prefix(): void {
+		$quote = $this->submit_terms( $this->create_quote(), 'date', '2020-01-15', 'Changed.', 'quote-waiting' );
+
+		self::assertSame( array( 'quote-request', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_conditions(), $this->sent ) );
+	}
+
+	// Sent again as it stands, the quote would get the shop's end date in place of the one the form showed.
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_whose_day_has_passed_is_sent_again_only_with_another_choice( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_quote( 'quote-expired' );
+		$quote->update_meta_data( '_date_expiring', '2020-01-15 22:59:59' );
+		$quote->save();
+
+		$quote = $this->submit_terms( $quote, 'date', '2020-01-15', 'Changed.', 'wc-quote-waiting' );
+		self::assertSame( array( 'quote-expired', '2020-01-15 22:59:59', 'Changed.', 0 ), array( $quote?->get_status(), $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions(), $this->sent ) );
+		self::assertStringContainsString( 'The quote did not go to the customer.', $this->get_messages()[0] ?? '' );
+
+		$quote = $this->submit_terms( $quote, 'default', '', 'Changed.', 'wc-quote-waiting' );
+		self::assertSame( array( 'quote-waiting', current_datetime()->modify( '+10 days' )->format( 'Y-m-d' ), 1 ), array( $quote?->get_status(), $quote?->get_date( 'expiring' )?->date( 'Y-m-d' ), $this->sent ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_a_refused_end_date_leaves_a_waiting_quote_with_the_customer( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_quote( 'quote-waiting' );
+		$date  = $quote->get_meta( '_date_expiring' );
+
+		$quote = $this->submit_terms( $quote, 'date', '2020-01-15', 'Changed.', 'wc-quote-waiting' );
+
+		self::assertSame( array( 'quote-waiting', $date, 'Changed.' ), array( $quote?->get_status(), $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions() ) );
+		self::assertStringContainsString( 'Choose today or a later day.', $this->get_messages()[0] ?? '' );
+		self::assertStringNotContainsString( 'The quote did not go to the customer.', $this->get_messages()[0] ?? '' );
+	}
+
 	#[DataProvider( 'storages' )]
 	public function test_a_quote_goes_out_with_the_end_date_of_the_same_form( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
@@ -194,6 +233,7 @@ final class MetaBoxTest extends TestCase {
 		$box = $this->render_terms( $quote );
 		self::assertSame( 'Half in advance.', self::text( $box->querySelector( 'textarea' ) ) );
 		self::assertCount( 0, $box->querySelectorAll( 'input:not([type="hidden"]):not([disabled]), textarea:not([disabled])' ) );
+		self::assertStringContainsString( 'This quote is accepted, so its terms no longer change.', self::text( $box->body ) );
 
 		$quote = $this->submit_terms( $quote, 'none', '', 'Changed.' );
 		self::assertSame( array( '2031-01-15 22:59:59', 'Half in advance.' ), array( $quote?->get_meta( '_date_expiring' ), $quote?->get_conditions() ) );

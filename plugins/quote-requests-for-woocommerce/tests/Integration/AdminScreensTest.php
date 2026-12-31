@@ -47,6 +47,45 @@ final class AdminScreensTest extends TestCase {
 		self::assertSame( $statuses, wc_get_order_statuses() );
 	}
 
+	public static function replaced_texts(): array {
+		return array(
+			'heading'          => array( 'Order', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'preview'          => array( 'Order #%s', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'locked-row'       => array( 'Order %s is locked.', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'total'            => array( 'Order Total', 'includes/admin/meta-boxes/views/html-order-items.php' ),
+			'search'           => array( 'Search orders', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'search-by'        => array( 'Order ID', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'preview-edit'     => array( 'Edit this order', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'customer-note'    => array( 'Customer notes about the order', 'includes/admin/meta-boxes/class-wc-meta-box-order-data.php' ),
+			'empty-list'       => array( 'When you receive a new order, it will appear here.', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'custom-fields'    => array( 'Custom fields can be used to add extra metadata to an order that you can %1$suse in your theme%2$s.', 'src/Internal/Admin/Orders/MetaBoxes/CustomMetaBox.php' ),
+			'locked-items'     => array( 'This order is no longer editable.', 'includes/admin/meta-boxes/views/html-order-items.php' ),
+			'unlock-items'     => array( 'To edit this order change the status back to "Pending payment"', 'includes/admin/meta-boxes/views/html-order-items.php' ),
+			'take-over'        => array( '%s is currently editing this order. Do you want to take over?', 'src/Internal/Admin/Orders/EditLock.php' ),
+			'count-trashed'    => array( '%s order moved to the Trash.', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'count-restored'   => array( '%s order restored from the Trash.', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'count-deleted'    => array( '%s order permanently deleted.', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'count-anonymized' => array( 'Removed personal data from %s order.', 'src/Internal/Admin/Orders/ListTable.php' ),
+			'count-locked'     => array( '%s order not updated, somebody is editing it.', 'includes/admin/class-wc-admin-post-types.php' ),
+		);
+	}
+
+	// A text WooCommerce rewords would say order again without any error.
+	#[DataProvider( 'replaced_texts' )]
+	public function test_a_text_woocommerce_prints_about_an_order_speaks_of_a_quote( string $text, string $file ): void {
+		$plural = \str_replace( 'order', 'orders', $text );
+		$get    = static fn (): array => array( apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ), apply_filters( 'ngettext_woocommerce', $plural, $text, $plural, 2, 'woocommerce' ) );
+		self::assertStringContainsString( "'$text'", (string) \file_get_contents( WC()->plugin_path() . "/$file" ) );
+		self::assertSame( array( $text, $plural ), $get() );
+
+		$this->open_list();
+		$replaced = \array_values( \array_diff( $get(), array( $text, $plural ) ) );
+
+		self::assertCount( 1, $replaced );
+		self::assertMatchesRegularExpression( '/quote/i', $replaced[0] );
+		self::assertDoesNotMatchRegularExpression( '/order/i', $replaced[0] );
+	}
+
 	public static function locked_items(): array {
 		return array(
 			'waiting'  => array( 'quote-waiting', 'To edit this quote, change its status back to "New request".' ),
@@ -105,7 +144,8 @@ final class AdminScreensTest extends TestCase {
 	public function test_a_saved_or_trashed_quote_is_confirmed_as_a_quote( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$this->open_editor( $this->create_quote() );
-		self::assertSame( 'Quote updated.', apply_filters( $hpos ? 'woocommerce_order_updated_messages' : 'post_updated_messages', array() )['tiparna_shop_quote'][1] ?? null );
+		$messages = apply_filters( $hpos ? 'woocommerce_order_updated_messages' : 'post_updated_messages', array() )['tiparna_shop_quote'] ?? array();
+		self::assertSame( array( 'Quote updated.', 'Quote updated.' ), array( $messages[1] ?? null, $messages[4] ?? null ) );
 
 		$this->open_list();
 		$_REQUEST['bulk_action'] = 'trashed';

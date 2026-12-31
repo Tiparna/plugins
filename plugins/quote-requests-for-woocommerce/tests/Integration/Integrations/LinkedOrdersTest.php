@@ -32,6 +32,8 @@ final class LinkedOrdersTest extends TestCase {
 
 	protected AdminNotices $notices;
 
+	protected array $logged = array();
+
 	#[Before]
 	protected function prepare_shop(): void {
 		$this->notices = new AdminNotices( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
@@ -39,15 +41,30 @@ final class LinkedOrdersTest extends TestCase {
 		update_option( self::AS_CHILDREN, 'no' );
 		update_option( 'tiparna_lowc_max_depth', '1' );
 		wp_set_current_user( 1 );
+		add_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ), 10, 3 );
 	}
 
 	#[After]
 	protected function clean_up(): void {
+		remove_filter( 'woocommerce_logger_log_message', array( $this, 'record_message' ) );
 		foreach ( $this->notices->get_notices( NoticeScope::User, 1 ) as $notice ) {
 			$this->notices->remove( $notice->id, NoticeScope::User, 1 );
 		}
 
 		wp_set_current_user( 0 );
+	}
+
+	// A message returned as null is not written, and WooCommerce filters each once for each of its log handlers.
+	public function record_message( mixed $message, string $level, array $context ): mixed {
+		if ( Plugin::SLUG !== ( $context['source'] ?? null ) ) {
+			return $message;
+		}
+
+		if ( ! \in_array( $message, $this->logged, true ) ) {
+			$this->logged[] = $message;
+		}
+
+		return null;
 	}
 
 	public function test_the_plugin_boots_without_linked_orders(): void {
@@ -79,6 +96,8 @@ final class LinkedOrdersTest extends TestCase {
 		update_option( self::LINK, 'yes' );
 		foreach ( array( 'quote-request', 'quote-accepted', 'quote-cancelled' ) as $status ) {
 			$parent = $this->create_quote( $status );
+			$parent->set_currency( 'JPY' );
+			$parent->save();
 			self::assertTrue( tiparna_lowc_get_order_node( $parent->get_id() )?->can_create_child() );
 
 			$child = tiparna_lowc_create_linked_child( $parent->get_id() );
@@ -86,7 +105,7 @@ final class LinkedOrdersTest extends TestCase {
 			self::assertIsInt( $child );
 			$this->orders[] = $child;
 			$child          = tiparna_qrwc_get_quote( $child );
-			self::assertSame( array( 'quote-request', 'grace@example.com' ), array( $child?->get_status(), $child?->get_billing_email() ) );
+			self::assertSame( array( 'quote-request', 'grace@example.com', 'JPY' ), array( $child?->get_status(), $child?->get_billing_email(), $child?->get_currency() ) );
 			self::assertSame( $parent->get_id(), tiparna_lowc_get_order_node( $child )?->get_parent()?->get_order()->get_id() );
 		}
 
@@ -119,6 +138,42 @@ final class LinkedOrdersTest extends TestCase {
 		update_option( self::AS_CHILDREN, 'yes' );
 		self::assertSame( $order->get_id(), $this->get_parent_of_a_quote_from( $order ) );
 		self::assertSame( array(), $this->get_messages() );
+	}
+
+	// A job has no user, and a customer whose request runs the function has no place for a notice to staff.
+	#[DataProvider( 'storages' )]
+	public function test_code_that_runs_without_staff_links_the_quote_and_shows_nobody_a_failure( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		update_option( self::AS_CHILDREN, 'yes' );
+		$order    = $this->create_order();
+		$customer = wp_insert_user(
+			array(
+				'user_login' => 'tiparna-qrwc-customer',
+				'user_pass'  => wp_generate_password(),
+				'role'       => 'customer',
+			)
+		);
+		self::assertIsInt( $customer );
+		$refuse = static fn ( array $order_types ): array => \array_diff( $order_types, array( 'shop_order' ) );
+
+		try {
+			foreach ( array( 0, $customer ) as $user_id ) {
+				wp_set_current_user( $user_id );
+				self::assertSame( $order->get_id(), $this->get_parent_of_a_quote_from( $order ) );
+
+				add_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+				self::assertNull( $this->get_parent_of_a_quote_from( $order ) );
+				remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+			}
+
+			self::assertSame( array(), $this->notices->get_notices( NoticeScope::User, $customer ) );
+			self::assertCount( 2, $this->logged );
+			self::assertStringContainsString( "was not linked to order {$order->get_id()}: ", $this->logged[0] );
+		} finally {
+			remove_filter( 'linked_orders_for_woocommerce/post_type/supported_order_types', $refuse, 11 );
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+			wp_delete_user( $customer );
+		}
 	}
 
 	// With quotes under orders alone, the quote's own box offers no child, as in v1.

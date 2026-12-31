@@ -173,11 +173,14 @@ final class AdminScreens implements ComponentInterface {
 			'Order %s is locked.' => __( 'Quote %s is locked.', 'quote-requests-for-woocommerce' ),
 			'Order Total' => __( 'Quote Total', 'quote-requests-for-woocommerce' ),
 			'Search orders' => __( 'Search quotes', 'quote-requests-for-woocommerce' ),
+			'Order ID' => __( 'Quote ID', 'quote-requests-for-woocommerce' ),
 			'Edit this order' => __( 'Edit this quote', 'quote-requests-for-woocommerce' ),
 			'Customer notes about the order' => __( 'Customer notes about the quote', 'quote-requests-for-woocommerce' ),
 			'When you receive a new order, it will appear here.' => __( 'When you receive or add a quote, it will appear here.', 'quote-requests-for-woocommerce' ),
 			/* translators: 1: The start of the link. 2: The end of the link. */
 			'Custom fields can be used to add extra metadata to an order that you can %1$suse in your theme%2$s.' => __( 'Custom fields can be used to add extra metadata to a quote that you can %1$suse in your theme%2$s.', 'quote-requests-for-woocommerce' ),
+			/* translators: %s: The name of the user who edits the quote. */
+			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
 			'This order is no longer editable.' => __( 'This quote is no longer editable.', 'quote-requests-for-woocommerce' ),
 			'To edit this order change the status back to "Pending payment"' => $this->get_locked_hint(),
 			default => $translation,
@@ -207,6 +210,8 @@ final class AdminScreens implements ComponentInterface {
 			'%s order permanently deleted.' => _n( '%s quote permanently deleted.', '%s quotes permanently deleted.', $number, 'quote-requests-for-woocommerce' ),
 			/* translators: %s: The number of quotes. */
 			'Removed personal data from %s order.' => _n( 'Removed personal data from %s quote.', 'Removed personal data from %s quotes.', $number, 'quote-requests-for-woocommerce' ),
+			/* translators: %s: The number of quotes. */
+			'%s order not updated, somebody is editing it.' => _n( '%s quote not updated, somebody is editing it.', '%s quotes not updated, somebody is editing them.', $number, 'quote-requests-for-woocommerce' ),
 			default => $translation,
 		};
 	}

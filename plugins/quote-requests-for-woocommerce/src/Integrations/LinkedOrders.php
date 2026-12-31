@@ -5,6 +5,7 @@ namespace Tiparna\QuoteRequests\Integrations;
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\OrderType;
+use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
@@ -27,9 +28,13 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   AdminNotices $notices The notices that report a quote that could not be linked.
+	 * @param   AdminNotices       $notices The notices that report a quote that could not be linked.
+	 * @param   PsrLoggerInterface $logger  The plugin's logger, which records a quote that could not be linked.
 	 */
-	public function __construct( protected AdminNotices $notices ) {}
+	public function __construct(
+		protected AdminNotices $notices,
+		protected PsrLoggerInterface $logger
+	) {}
 
 	// endregion
 
@@ -112,6 +117,7 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 	public function create_child_as_quote( array $args, \WC_Order $order ): array {
 		return $order instanceof \Tiparna_QRWC_Quote ? array(
 			'status'          => OrderType::STATUS_REQUEST,
+			'currency'        => $order->get_currency(),
 			'create_function' => 'tiparna_qrwc_create_quote',
 		) + $args : $args;
 	}
@@ -133,7 +139,9 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 	}
 
 	/**
-	 * Makes a quote created from an order a child of that order where the shop's setting and Linked Orders allow it, and otherwise says that it is not linked.
+	 * Makes a quote created from an order a child of that order where the shop's setting allows it.
+	 *
+	 * For staff, Linked Orders' rules on who may create a child of which order apply, and a notice says why a quote is not linked. Code that runs without them, such as a job, links as through Linked Orders' own function, which leaves those rules to its caller.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -148,9 +156,22 @@ final class LinkedOrders implements ComponentInterface, ConditionalComponentInte
 			return;
 		}
 
-		$can_link = tiparna_lowc_get_order_node( $order )?->can_create_child() ?? false;
+		$is_staff = current_user_can( 'edit_shop_orders' );
+		$can_link = ! $is_staff || ( tiparna_lowc_get_order_node( $order )?->can_create_child() ?? false );
 		$linked   = $can_link ? tiparna_lowc_link_orders( $order->get_id(), $quote->get_id() ) : new \WP_Error( 'tiparna_qrwc_no_child_allowed', __( 'The order cannot have a new linked child.', 'quote-requests-for-woocommerce' ) );
-		if ( is_wp_error( $linked ) ) {
+		if ( ! is_wp_error( $linked ) ) {
+			return;
+		}
+
+		$this->logger->warning(
+			'Quote {quote} was not linked to order {order}: {reason}',
+			array(
+				'quote'  => $quote->get_id(),
+				'order'  => $order->get_id(),
+				'reason' => $linked->get_error_message(),
+			)
+		);
+		if ( $is_staff ) {
 			/* translators: 1: The quote's number. 2: The order's number. 3: Why they were not linked. */
 			$this->notices->add( new Notice( 'quote-not-linked', esc_html( \sprintf( __( 'Quote #%1$s was not linked to order #%2$s: %3$s', 'quote-requests-for-woocommerce' ), $quote->get_order_number(), $order->get_order_number(), $linked->get_error_message() ) ) ) );
 		}

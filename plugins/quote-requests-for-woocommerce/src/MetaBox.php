@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests;
 
 use Automattic\WooCommerce\Enums\OrderStatus;
+use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
@@ -169,7 +170,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			'<input type="date" class="tiparna-quote-requests__end-date" name="%1$s" value="%2$s" aria-label="%3$s"%4$s />',
 			esc_attr( "{$name}[day]" ),
 			esc_attr( $day ),
-			esc_attr__( 'Last day', 'quote-requests-for-woocommerce' ),
+			esc_attr__( 'Last day the quote is valid', 'quote-requests-for-woocommerce' ),
 			disabled( Forms::is_disabled( $field ), true, false )
 		);
 	}
@@ -177,7 +178,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 	/**
 	 * Returns what a submitted choice stores as the end date, or an error, which keeps the quote from going to the customer, where it names no day from today on.
 	 *
-	 * A day nobody changed stays as it is stored, with its time of day and also once it has passed, so staff can save the quote's other fields.
+	 * A day nobody changed stays as it is stored, with its time of day. Once it has passed, it stays only while the quote does not go to the customer, so staff can save the quote's other fields.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -197,9 +198,11 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			return null;
 		}
 
-		$day    = \is_array( $raw ) && 'date' === $choice && \is_string( $raw['day'] ?? null ) ? $raw['day'] : '';
-		$stored = $quote->get_date( 'expiring' );
-		if ( ! \is_null( $stored ) && $stored->date( 'Y-m-d' ) === $day ) {
+		$status  = OrderUtil::remove_status_prefix( \is_string( $_POST['order_status'] ?? null ) ? sanitize_key( wp_unslash( $_POST['order_status'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form checked its nonce.
+		$is_sent = OrderType::STATUS_WAITING === $status && ! $quote->has_status( OrderType::STATUS_WAITING );
+		$day     = \is_array( $raw ) && 'date' === $choice && \is_string( $raw['day'] ?? null ) ? $raw['day'] : '';
+		$stored  = $quote->get_date( 'expiring' );
+		if ( ! \is_null( $stored ) && $stored->date( 'Y-m-d' ) === $day && ! ( $is_sent && $quote->has_ended() ) ) {
 			return \gmdate( 'Y-m-d H:i:s', $stored->getTimestamp() );
 		}
 
@@ -208,8 +211,7 @@ final class MetaBox implements ComponentInterface, ObjectFormDefinitionInterface
 			return \gmdate( 'Y-m-d H:i:s', $end->getTimestamp() );
 		}
 
-		$status = \is_string( $_POST['order_status'] ?? null ) ? sanitize_key( wp_unslash( $_POST['order_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form checked its nonce.
-		if ( 'wc-' . OrderType::STATUS_WAITING !== $status || $quote->has_status( OrderType::STATUS_WAITING ) ) {
+		if ( ! $is_sent ) {
 			return new \WP_Error( 'tiparna_qrwc_invalid_end_date', __( 'Choose today or a later day.', 'quote-requests-for-woocommerce' ) );
 		}
 

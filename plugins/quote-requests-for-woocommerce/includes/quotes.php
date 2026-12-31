@@ -75,7 +75,7 @@ function tiparna_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|
 		return new WP_Error( $exception->getErrorCode(), $exception->getMessage() );
 	}
 
-	if ( ! $quote->has_status( $status ) ) {
+	if ( ! isset( OrderType::get_statuses()[ "wc-$status" ] ) || ! $quote->has_status( $status ) ) {
 		/* translators: %s: The status. */
 		return new WP_Error( 'tiparna_qrwc_invalid_status', sprintf( __( 'A new quote cannot have the status %s.', 'quote-requests-for-woocommerce' ), $status ) );
 	}

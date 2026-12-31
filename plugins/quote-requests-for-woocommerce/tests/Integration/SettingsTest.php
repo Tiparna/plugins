@@ -62,7 +62,7 @@ final class SettingsTest extends TestCase {
 		$names = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children' );
 		self::assertSame( array( '0', 'yes', 'no' ), \array_map( 'get_option', $names ) );
 		$days = $this->render()->getElementById( 'tiparna_qrwc_validity_days' );
-		self::assertSame( array( 'number', '0', '0', '365' ), array( $days?->getAttribute( 'type' ), $days?->getAttribute( 'value' ), $days?->getAttribute( 'min' ), $days?->getAttribute( 'max' ) ) );
+		self::assertSame( array( 'number', '0', '0', '365', '1', '14' ), \array_map( static fn ( string $name ): ?string => $days?->getAttribute( $name ), array( 'type', 'value', 'min', 'max', 'step', 'placeholder' ) ) );
 
 		$this->save(
 			array(

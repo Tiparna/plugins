@@ -84,6 +84,30 @@ final class QuoteCreationTest extends TestCase {
 		self::assertNull( $button( $this->create_quote() ) );
 	}
 
+	// WooCommerce asks for the same right before it opens the editor of a new order.
+	#[DataProvider( 'storages' )]
+	public function test_the_button_is_only_for_who_may_create_orders( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$order = $this->create_customers_order();
+		$deny  = static fn ( array $capabilities ): array => array(
+			'publish_shop_orders' => false,
+			'manage_woocommerce'  => false,
+		) + $capabilities;
+		add_filter( 'user_has_cap', $deny );
+
+		try {
+			$this->open_editor( $order );
+			$box = $this->render_box( array( \WC_Meta_Box_Order_Actions::class, 'output' ), $order );
+			$this->submit( $order, array( 'wc_order_action' => self::ACTION ) );
+		} finally {
+			remove_filter( 'user_has_cap', $deny );
+		}
+
+		self::assertNotNull( $box->querySelector( '.save_order' ) );
+		self::assertNull( $box->querySelector( 'button[value="' . self::ACTION . '"]' ) );
+		self::assertSame( array(), $this->created );
+	}
+
 	// The form's own changes are stored first, so the quote carries them.
 	#[DataProvider( 'storages' )]
 	public function test_the_button_makes_a_quote_for_the_orders_customer_and_opens_it( bool $hpos, bool $sync ): void {
@@ -102,7 +126,7 @@ final class QuoteCreationTest extends TestCase {
 		self::assertCount( 1, $this->created );
 		$quote = tiparna_qrwc_get_quote( $this->created[0][0] );
 		self::assertInstanceOf( \Tiparna_QRWC_Quote::class, $quote );
-		self::assertSame( array( 'quote-request', 1, 'JPY', array() ), array( $quote->get_status(), $quote->get_customer_id(), $quote->get_currency(), $quote->get_items( self::ITEMS ) ) );
+		self::assertSame( array( 'quote-request', 1, 'JPY', 'admin', array() ), array( $quote->get_status(), $quote->get_customer_id(), $quote->get_currency(), $quote->get_created_via(), $quote->get_items( self::ITEMS ) ) );
 		self::assertCount( 2, wc_get_order( $order->get_id() )->get_items( self::ITEMS ) );
 		self::assertSame( array( 'King', 'ada@example.com', 'London' ), array( $quote->get_billing_last_name(), $quote->get_billing_email(), $quote->get_shipping_city() ) );
 		self::assertFalse( $quote->meta_exists( '_date_expiring' ) );
@@ -200,10 +224,13 @@ final class QuoteCreationTest extends TestCase {
 
 	// An accepted quote names the order it became, which a new one cannot.
 	public function test_no_quote_is_made_with_a_status_it_cannot_take_or_that_could_not_be_stored(): void {
-		$fail = static fn () => throw new \RuntimeException( 'The disk is full.' );
-		foreach ( array( 'processing', 'quote-accepted' ) as $status ) {
-			self::assertSame( 'tiparna_qrwc_invalid_status', $this->get_error_code( tiparna_qrwc_create_quote( array( 'status' => $status ) ) ) );
+		$fail   = static fn () => throw new \RuntimeException( 'The disk is full.' );
+		$stored = self::get_stored_quotes();
+		foreach ( array( 'processing', 'pending', 'auto-draft', 'trash', 'quote-accepted' ) as $status ) {
+			self::assertSame( 'tiparna_qrwc_invalid_status', $this->get_error_code( tiparna_qrwc_create_quote( array( 'status' => $status ) ) ), $status );
 		}
+
+		self::assertSame( $stored, self::get_stored_quotes() );
 
 		add_action( 'woocommerce_before_order_object_save', $fail );
 		try {
