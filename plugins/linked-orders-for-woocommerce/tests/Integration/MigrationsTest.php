@@ -20,6 +20,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\LinkedOrders\Tests\Support\CreatesUsersTrait;
 use Tiparna\LinkedOrders\Tests\Support\OrderStorageTrait;
 use Tiparna\LinkedOrders\Tests\Support\RecordsDeprecationsTrait;
+use Tiparna\LinkedOrders\Tests\Support\RegistersOrderTypeTrait;
 use Tiparna\LinkedOrders\Tests\Support\RestoresOptionsTrait;
 use Tiparna\LinkedOrders\Tests\Support\StoresLinksTrait;
 
@@ -28,6 +29,7 @@ final class MigrationsTest extends TestCase {
 	use CreatesUsersTrait;
 	use OrderStorageTrait;
 	use RecordsDeprecationsTrait;
+	use RegistersOrderTypeTrait;
 	use RestoresOptionsTrait;
 	use StoresLinksTrait;
 
@@ -350,6 +352,37 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( array( $listed->get_id(), $unlisted->get_id() ), wc_get_order( $parent->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 		self::assertSame( '1', wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
 		self::assertSame( (string) $parent->get_id(), wc_get_order( $unlisted->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+	}
+
+	// The plugin that registers another order type can be inactive while a shop updates, and its orders are there again, with their links, once it is back.
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_keeps_the_links_to_orders_of_a_type_that_is_switched_off( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->register_order_type();
+		$typed_root  = $this->create_typed_order();
+		$middle      = $this->create_order();
+		$typed_child = $this->create_typed_order();
+		$unlisted    = $this->create_order();
+		$deleted     = $this->create_order();
+		$orphan      = $this->create_order();
+		$typed_leaf  = $this->create_typed_order();
+		self::store_links( $typed_root, 0, 0, array( $middle->get_id() ) );
+		self::store_links( $middle, 1, $typed_root->get_id(), array( $typed_child->get_id() ) );
+		self::store_links( $typed_child, 2, $middle->get_id(), array() );
+		self::store_links( $unlisted, 2, $middle->get_id(), array() );
+		self::store_links( $orphan, 1, $deleted->get_id(), array( $typed_leaf->get_id() ) );
+		self::store_links( $typed_leaf, 2, $orphan->get_id(), array() );
+		$deleted->delete( true );
+
+		$this->unregister_order_type();
+		self::repair_links_after( 0 );
+		$this->register_order_type();
+
+		self::assertSame( array( $typed_root->get_id(), $middle->get_id(), $typed_child->get_id(), $unlisted->get_id() ), tiparna_lowc_get_orders_tree( $typed_root->get_id() ) );
+		self::assertSame( '1', wc_get_order( $middle->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( (string) $typed_root->get_id(), wc_get_order( $middle->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+		self::assertSame( '0', wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_depth' ) );
+		self::assertSame( array( $typed_leaf->get_id() ), wc_get_order( $orphan->get_id() )->get_meta( '_tiparna_lowc_children' ) );
 	}
 
 	// A batch holds 50 orders, so the orphan after 50 roots waits for the second one, which starts after the last root even once an order before it is gone.
