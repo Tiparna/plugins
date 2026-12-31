@@ -177,6 +177,17 @@ final class CommentsTest extends TestCase {
 		new \Tiparna_IC_Comment( $public );
 	}
 
+	public function test_the_model_has_no_edit_link_where_another_plugin_switches_the_links_off(): void {
+		$model = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
+		add_filter( 'get_edit_comment_link', '__return_false' );
+
+		try {
+			self::assertNull( $model->get_edit_comment_link() );
+		} finally {
+			remove_filter( 'get_edit_comment_link', '__return_false' );
+		}
+	}
+
 	public function test_the_model_answers_for_the_user_it_is_asked_about(): void {
 		$model    = new \Tiparna_IC_Comment( (int) tiparna_ic_create_internal_comment( array( 'comment_post_ID' => $this->post ) ) );
 		$stranger = self::create_user( 'ic-comments-stranger', 'subscriber' );

@@ -136,7 +136,8 @@ final class Tiparna_IC_Comment {
 	 * @return  string|null
 	 */
 	public function get_edit_comment_link(): ?string {
-		return get_edit_comment_link( (int) $this->comment->comment_ID );
+		$link = get_edit_comment_link( (int) $this->comment->comment_ID );
+		return is_string( $link ) ? $link : null; // Another plugin switches the link off with a filter that returns false.
 	}
 
 	// endregion
