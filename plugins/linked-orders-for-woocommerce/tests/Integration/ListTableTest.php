@@ -476,24 +476,25 @@ final class ListTableTest extends TestCase {
 		return \trim( (string) \ob_get_clean() );
 	}
 
-	// WooCommerce's orders list sets the term on the order tables' query, while on the posts list its own callback, which it hooks only in admin requests, replaces the query's ids with those of the orders it found.
+	// WooCommerce's orders list sets the term on the order tables' query, while its posts list, which it builds only in admin requests, replaces the query's ids with those of the orders it found.
 	protected function search( string $term ): array {
 		if ( OrderUtil::custom_orders_table_usage_is_enabled() ) {
 			return $this->query( null, array(), array( 's' => $term ) );
 		}
 
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
 		require_once WC_ABSPATH . 'includes/admin/list-tables/class-wc-admin-list-table-orders.php';
-		$search = array( new \ReflectionClass( \WC_Admin_List_Table_Orders::class )->newInstanceWithoutConstructor(), 'search_custom_fields' );
-		$page   = $GLOBALS['pagenow'] ?? null;
-		add_action( 'parse_query', $search );
+		$hooks = \array_map( static fn ( \WP_Hook $hook ): \WP_Hook => clone $hook, $GLOBALS['wp_filter'] );
+		$page  = $GLOBALS['pagenow'] ?? null;
+		new \WC_Admin_List_Table_Orders();
 		$GLOBALS['pagenow'] = 'edit.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restored after the query.
 		$_GET['s']          = $term;
 
 		try {
 			return $this->query( null, array(), array( 's' => $term ) );
 		} finally {
-			remove_action( 'parse_query', $search );
-			$GLOBALS['pagenow'] = $page; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The value it had.
+			$GLOBALS['wp_filter'] = $hooks; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The hooks from before the list.
+			$GLOBALS['pagenow']   = $page; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The value it had.
 			unset( $_GET['s'] );
 		}
 	}
