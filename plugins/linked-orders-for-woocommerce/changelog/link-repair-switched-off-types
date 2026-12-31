@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+An update from 1.x keeps the links to orders of a type that is switched off at the moment, such as quotes while their plugin is inactive, where it had made their children roots and dropped them from their parents for good.

@@ -12,10 +12,12 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\Migration\BatchedMigratio
 /**
  * Repairs the links between orders that v1 left inconsistent, walking the linked orders by id, 50 per batch.
  *
- * Under the linking lock, a child whose parent no longer loads becomes the root of its own tree, a child its parent does not list joins the parent's children, and a child stored at any other depth than one below its parent moves there with its descendants.
+ * Under the linking lock, a child whose parent no longer exists becomes the root of its own tree, a child its parent does not list joins the parent's children, and a child stored at any other depth than one below its parent moves there with its descendants.
+ *
+ * An order that exists but does not load, such as one whose type belongs to a plugin that is inactive at the moment, keeps its links, which have to be there once the type is back.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class LinkRepair implements BatchedMigrationStepInterface {
 	// region INHERITED METHODS
@@ -24,7 +26,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @global  \wpdb $wpdb The WordPress database connection.
 	 *
@@ -56,18 +58,23 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 				}
 
 				Linking::refresh_links( $order );
-				$order_id = $order->get_id();
-				$parent   = $this->get_parent( $order, $this->get_depth( $order ) );
-				$depth    = 0;
+				$order_id  = $order->get_id();
+				$parent_id = $this->get_parent_id( $order, $this->get_depth( $order ) );
+				$parent    = $this->load( $parent_id );
+				if ( ! \is_null( $parent_id ) && \is_null( $parent ) ) { // The parent's type is switched off, so its depth and children cannot be read.
+					continue;
+				}
+
+				$depth = 0;
 				if ( ! \is_null( $parent ) ) {
 					Linking::refresh_links( $parent );
-					$depth    = $this->get_depth( $parent ) + 1;
-					$children = $this->get_children( $parent );
+					$depth     = $this->get_depth( $parent ) + 1;
+					$child_ids = $this->get_child_ids( $parent );
 					// Two of v1's links at a time could lose a child from its parent's list.
-					if ( ! \in_array( $order_id, $this->get_ids( $children ), true ) ) {
-						$this->save( $parent, $this->get_depth( $parent ), array( ...$children, $order ) );
+					if ( ! \in_array( $order_id, $child_ids, true ) ) {
+						$this->save( $parent, $this->get_depth( $parent ), array( ...$child_ids, $order_id ) );
 						Linking::refresh_links( $parent );
-						if ( ! \in_array( $order_id, $this->get_ids( $this->get_children( $parent ) ), true ) ) {
+						if ( ! \in_array( $order_id, $this->get_child_ids( $parent ), true ) ) {
 							throw new \RuntimeException( "The order $order_id could not be listed among its parent's children." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
 						}
 					}
@@ -119,67 +126,67 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	}
 
 	/**
-	 * Returns the parent an order at a depth names, which only an order below the root has, where it loads.
+	 * Returns whether an order exists, whether or not it loads.
 	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
+	 * WooCommerce reads the type of an order from its row, so it answers for a type nobody registers too.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @param   int $id The order's id.
+	 *
+	 * @return  bool
+	 */
+	protected function exists( int $id ): bool {
+		return 0 !== $id && '' !== (string) OrderUtil::get_order_type( $id ); // On the posts storage, WordPress reads the global post for 0 and returns false for a missing one.
+	}
+
+	/**
+	 * Returns the id of the parent an order at a depth names, which only an order below the root has, where that parent exists.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
 	 *
 	 * @param   \WC_Order $order The order.
 	 * @param   int       $depth The order's depth.
 	 *
-	 * @return  \WC_Order|null
+	 * @return  int|null
 	 */
-	protected function get_parent( \WC_Order $order, int $depth ): ?\WC_Order {
-		return $depth > 0 ? $this->load( \filter_var( $order->get_meta( '_tiparna_lowc_parent' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) : null;
+	protected function get_parent_id( \WC_Order $order, int $depth ): ?int {
+		$id = $depth > 0 ? \filter_var( $order->get_meta( '_tiparna_lowc_parent' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) : null;
+		return \is_int( $id ) && $this->exists( $id ) ? $id : null;
 	}
 
 	/**
-	 * Returns the children an order lists that load.
+	 * Returns the ids of the children an order lists that exist.
 	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @since   2.1.0
+	 * @version 2.1.0
 	 *
 	 * @param   \WC_Order $order The order.
 	 *
-	 * @return  list<\WC_Order>
-	 */
-	protected function get_children( \WC_Order $order ): array {
-		$ids = $order->get_meta( '_tiparna_lowc_children' );
-		$ids = \is_array( $ids ) ? \filter_var( $ids, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ) : array();
-
-		return \array_values( \array_filter( \array_map( $this->load( ... ), \is_array( $ids ) ? $ids : array() ), static fn ( ?\WC_Order $child ): bool => ! \is_null( $child ) ) );
-	}
-
-	/**
-	 * Returns the ids of orders.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   list<\WC_Order> $orders The orders.
-	 *
 	 * @return  list<int>
 	 */
-	protected function get_ids( array $orders ): array {
-		return \array_map( static fn ( \WC_Order $order ): int => $order->get_id(), $orders );
+	protected function get_child_ids( \WC_Order $order ): array {
+		return \array_values( \array_filter( Linking::parse_child_ids( $order->get_meta( '_tiparna_lowc_children' ) ), $this->exists( ... ) ) );
 	}
 
 	/**
 	 * Stores an order at a depth with its children, and the parent that depth lets it keep, as v1's node saves it.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
-	 * @param   \WC_Order       $order    The order.
-	 * @param   int             $depth    The order's depth.
-	 * @param   list<\WC_Order> $children The order's children.
+	 * @param   \WC_Order $order     The order.
+	 * @param   int       $depth     The order's depth.
+	 * @param   list<int> $child_ids The ids of the order's children.
 	 *
 	 * @return  void
 	 */
-	protected function save( \WC_Order $order, int $depth, array $children ): void {
+	protected function save( \WC_Order $order, int $depth, array $child_ids ): void {
 		$order->update_meta_data( '_tiparna_lowc_depth', (string) $depth );
-		$order->update_meta_data( '_tiparna_lowc_parent', (string) $this->get_parent( $order, $depth )?->get_id() );
-		$order->update_meta_data( '_tiparna_lowc_children', $this->get_ids( $children ) );
+		$order->update_meta_data( '_tiparna_lowc_parent', (string) $this->get_parent_id( $order, $depth ) );
+		$order->update_meta_data( '_tiparna_lowc_children', $child_ids );
 		$order->save();
 	}
 
@@ -189,7 +196,7 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * The order itself is stored last, because its depth is what tells the walk that the tree needs a repair. A run stopped before that leaves it as it was, so the next run stores the whole tree again, the descendants with lower ids included, which the walk has passed.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   int $order_id The order's id.
 	 * @param   int $depth    The order's new depth.
@@ -210,10 +217,9 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 			}
 
 			Linking::refresh_links( $order );
-			$children    = $this->get_children( $order );
-			$tree[ $id ] = array( $order, $children );
-			foreach ( $children as $child ) {
-				$child_id = $child->get_id();
+			$child_ids   = $this->get_child_ids( $order );
+			$tree[ $id ] = array( $order, $child_ids );
+			foreach ( $child_ids as $child_id ) {
 				if ( ! isset( $depths[ $child_id ] ) ) {
 					$depths[ $child_id ] = $depths[ $id ] + 1;
 					$pending[]           = $child_id;
@@ -221,8 +227,8 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 			}
 		}
 
-		foreach ( \array_reverse( $tree, true ) as $id => list( $order, $children ) ) {
-			$this->save( $order, $depths[ $id ], $children );
+		foreach ( \array_reverse( $tree, true ) as $id => list( $order, $child_ids ) ) {
+			$this->save( $order, $depths[ $id ], $child_ids );
 			Linking::refresh_links( $order );
 			if ( $this->get_depth( $order ) !== $depths[ $id ] ) {
 				throw new \RuntimeException( "The order $id could not be stored at depth {$depths[ $id ]}." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
