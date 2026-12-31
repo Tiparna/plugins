@@ -84,15 +84,21 @@ final class AdminScreensTest extends TestCase {
 	#[DataProvider( 'replaced_texts' )]
 	public function test_a_text_woocommerce_prints_about_an_order_speaks_of_a_quote( string $text, string $file ): void {
 		$is_count = \str_starts_with( (string) $this->dataName(), 'count-' );
-		$plural   = \str_replace( 'order', 'orders', $text );
-		$get      = static fn (): string => $is_count ? apply_filters( 'ngettext_woocommerce', $plural, $text, $plural, 2, 'woocommerce' ) : apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' );
+		$plural   = \str_replace( array( 'order', 'editing it' ), array( 'orders', 'editing them' ), $text );
+		$get      = static fn ( int $number = 2 ): string => $is_count ? apply_filters( 'ngettext_woocommerce', 1 === $number ? $text : $plural, $text, $plural, $number, 'woocommerce' ) : apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' );
 		self::assertMatchesRegularExpression( ( $is_count ? '/_n' : '/_[_e]' ) . "\(\s*'" . \preg_quote( $text, '/' ) . "'/", (string) \file_get_contents( WC()->plugin_path() . "/$file" ) );
 		self::assertSame( $is_count ? $plural : $text, $get() );
 
 		$this->open_list();
 
-		self::assertMatchesRegularExpression( $is_count ? '/quotes/' : '/quote/i', $get() );
+		if ( $is_count ) {
+			self::assertSame( array( \str_replace( 'order', 'quote', $text ), \str_replace( 'order', 'quote', $plural ) ), array( $get( 1 ), $get() ) );
+			return;
+		}
+
+		self::assertMatchesRegularExpression( '/quote/i', $get() );
 		self::assertDoesNotMatchRegularExpression( '/order/i', $get() );
+		self::assertSame( \substr_count( $text, '%' ), \substr_count( $get(), '%' ) );
 	}
 
 	// No quote takes anything from the stock, so nothing is to be put back.

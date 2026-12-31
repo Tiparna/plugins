@@ -108,7 +108,7 @@ final class EditScreen implements ComponentInterface {
 	 * @return  void
 	 */
 	public function prepare_status_field( \WC_Order $order ): void {
-		$this->printed_quote = OrderType::get_quote( $order );
+		$this->printed_quote = $order instanceof \Tiparna_QRWC_Quote ? $order : null;
 		if ( ! \is_null( $this->printed_quote ) ) {
 			add_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
 		}

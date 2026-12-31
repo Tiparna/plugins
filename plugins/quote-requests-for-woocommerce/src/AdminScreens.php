@@ -164,7 +164,7 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function set_up_items( \WC_Order $order ): void {
-		$this->printed_quote = OrderType::get_quote( $order );
+		$this->printed_quote = $order instanceof \Tiparna_QRWC_Quote ? $order : null;
 		if ( \is_null( $this->printed_quote ) ) {
 			remove_filter( 'gettext_woocommerce', array( $this, 'replace_text' ) );
 		} else {
