@@ -11,7 +11,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Adds a column to the lists of the selected post types and order types, which counts each post's internal comments and opens a quick view of them.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class ListColumn implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -48,7 +48,7 @@ final class ListColumn implements ComponentInterface {
 	 * {@inheritDoc}
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 */
 	#[\Override]
 	public function register_hooks(): void {
@@ -59,7 +59,7 @@ final class ListColumn implements ComponentInterface {
 
 			// WooCommerce's order tables list each order type through hooks of its own, which other post types never reach.
 			add_filter( "woocommerce_{$post_type}_list_table_columns", array( $this, 'insert_column' ) );
-			add_action( "woocommerce_{$post_type}_list_table_custom_column", array( $this, 'render_order_cell' ), 10, 2 );
+			add_action( "woocommerce_{$post_type}_list_table_custom_column", array( $this, 'render_cell' ), 10, 2 );
 		}
 
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_list_assets' ) );
@@ -117,55 +117,25 @@ final class ListColumn implements ComponentInterface {
 	}
 
 	/**
-	 * Prints an order's cell of the internal comments column in the order tables' list.
+	 * Prints a post's or order's cell of the internal comments column: the number of its comments the user can see, in a button that opens their quick view, which links to them on the Comments screen where the user may list them.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
-	 * @param   string $column The column's id.
-	 * @param   mixed  $order  The row's order.
+	 * @param   string                 $column        The column's id.
+	 * @param   int|\WC_Abstract_Order $post_or_order The row's post id, or its order in the order tables' list.
 	 *
 	 * @return  void
 	 */
-	public function render_order_cell( string $column, mixed $order ): void {
-		if ( $order instanceof \WC_Abstract_Order ) {
-			$this->render_cell( $column, $order->get_id() );
-		}
-	}
-
-	/**
-	 * Prints a post's cell of the internal comments column: the number of its comments the user can see, in a button that opens their quick view, which links to them on the Comments screen where the user may list them.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string $column  The column's id.
-	 * @param   int    $post_id The row's post id.
-	 *
-	 * @return  void
-	 */
-	public function render_cell( string $column, int $post_id ): void {
+	public function render_cell( string $column, int|\WC_Abstract_Order $post_or_order ): void {
 		if ( self::COLUMN !== $column ) {
 			return;
 		}
 
+		$post_id    = \is_int( $post_or_order ) ? $post_or_order : $post_or_order->get_id();
 		$is_trashed = 'trash' === get_post_status( $post_id );
-		if ( $is_trashed ) {
-			$count = \count( tiparna_ic_get_internal_comments_from_trash_meta( $post_id ) );
-		} elseif ( current_user_can( Capabilities::SEE ) && current_user_can( Capabilities::SEE_PRIVATE ) && current_user_can( 'edit_post', $post_id ) ) {
-			// A user who sees every comment of the post needs no check per comment.
-			$count = get_comments(
-				array(
-					'post_id' => $post_id,
-					'type'    => Comments::TYPE,
-					'status'  => Comments::STATUS,
-					'count'   => true,
-				)
-			);
-		} else {
-			$count = \count( tiparna_ic_get_internal_comments( $post_id, array( 'hierarchical' => false ) ) );
-		}
-
+		$comments   = $is_trashed ? tiparna_ic_get_internal_comments_from_trash_meta( $post_id ) : tiparna_ic_get_internal_comments( $post_id, array( 'hierarchical' => false ) );
+		$count      = \count( $comments );
 		if ( 0 === $count ) {
 			echo '<span aria-hidden="true">&#8212;</span><span class="screen-reader-text">' . esc_html__( 'No internal comments', 'internal-comments' ) . '</span>';
 			return;
@@ -222,17 +192,16 @@ final class ListColumn implements ComponentInterface {
 	 * Loads the quick view's script and stylesheet on the list of a selected post type, for a user who may see its column.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   string $hook_suffix The admin screen's hook suffix.
 	 *
 	 * @return  void
 	 */
 	public function enqueue_list_assets( string $hook_suffix ): void {
-		$screen    = \function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		$post_type = null;
 		if ( 'edit.php' === $hook_suffix ) {
-			$post_type = \is_null( $screen ) || '' === $screen->post_type ? 'post' : $screen->post_type;
+			$post_type = get_current_screen()->post_type ?? 'post';
 		} elseif ( \function_exists( 'wc_get_page_screen_id' ) && ! \in_array( $_GET['action'] ?? '', array( 'edit', 'new' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Tells the order tables' list from the order screen, which shares its hook suffix.
 			$post_type = \array_find( Options::get_list( 'tiparna_ic_post_types' ), static fn ( string $type ): bool => wc_get_page_screen_id( $type ) === $hook_suffix );
 		}

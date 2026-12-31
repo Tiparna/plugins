@@ -10,7 +10,7 @@ use Tiparna\InternalComments\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * Shows an internal comment's revisions and privacy on WordPress's comment edit screen, and hides the fields that saving keeps as stored.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.0.2
  */
 final class CommentEditScreen implements ComponentInterface {
 	// region INHERITED METHODS
@@ -36,7 +36,7 @@ final class CommentEditScreen implements ComponentInterface {
 	 * Hides the author, status, date and parent of an internal comment on WordPress's comment edit screen, since saving keeps them as stored.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
 	 * @param   string $hook_suffix The admin page's hook suffix.
 	 *
@@ -44,28 +44,24 @@ final class CommentEditScreen implements ComponentInterface {
 	 */
 	public function enqueue_comment_screen_style( string $hook_suffix ): void {
 		// The comment screen loads its comment before it prints the page's head.
-		$comment = $GLOBALS['comment'] ?? null;
-		if ( 'comment.php' !== $hook_suffix || ! $comment instanceof \WP_Comment || Comments::TYPE !== $comment->comment_type ) {
-			return;
+		if ( 'comment.php' === $hook_suffix && true === tiparna_ic_is_internal_comment( $GLOBALS['comment'] ?? null ) ) {
+			wp_add_inline_style( 'wp-admin', '#namediv, #comment-status, .misc-pub-curtime, .misc-pub-reply-to { display: none; }' );
 		}
-
-		wp_register_style( Plugin::SLUG . '-comment-screen', false ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- A style without a file has no version to bust.
-		wp_enqueue_style( Plugin::SLUG . '-comment-screen' );
-		wp_add_inline_style( Plugin::SLUG . '-comment-screen', '#namediv, #comment-status, .misc-pub-curtime, .misc-pub-reply-to { display: none; }' );
 	}
 
 	/**
 	 * Adds the revision history meta box to the edit screen of an internal comment the user can see.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.0.2
 	 *
-	 * @param   mixed $comment The edited comment.
+	 * @param   \WP_Comment $comment The edited comment.
 	 *
 	 * @return  void
 	 */
-	public function add_revisions_meta_box( mixed $comment ): void {
-		if ( $comment instanceof \WP_Comment && Comments::TYPE === $comment->comment_type && current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) ) {
+	public function add_revisions_meta_box( \WP_Comment $comment ): void {
+		// The capability refuses any comment that is not internal.
+		if ( current_user_can( Permissions::SEE_COMMENT, (int) $comment->comment_ID ) ) {
 			add_meta_box( 'tiparna-internal-comments-revisions', __( 'Revision history', 'internal-comments' ), array( $this, 'render_revisions' ), 'comment', 'normal' );
 		}
 	}

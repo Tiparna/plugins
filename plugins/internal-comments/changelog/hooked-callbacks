@@ -1,0 +1,4 @@
+Significance: patch
+Type: removed
+
+Tiparna\InternalComments\Permissions::relax_core_comment_actions() and Tiparna\InternalComments\ListColumn::render_order_cell(); WordPress's __return_false() and ListColumn::render_cell() run on their hooks.

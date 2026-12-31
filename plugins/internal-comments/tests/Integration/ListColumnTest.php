@@ -29,7 +29,7 @@ final class ListColumnTest extends TestCase {
 	use RegistersHooksTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_ic_post_types', 'tiparna_ic_private_comments_enabled' );
+	protected const array OPTIONS = array( 'tiparna_ic_post_types' );
 
 	// WordPress reports a deprecated hook only when something listens on it.
 	protected const string V1_PRECEDING_COLUMN = 'internal_comments/wp_table_output/insert_after';
@@ -146,7 +146,7 @@ final class ListColumnTest extends TestCase {
 	}
 
 	// v1 showed the column and loaded its quick view only for users who may see internal comments.
-	public function test_the_column_and_its_assets_need_the_capability_to_see_internal_comments(): void {
+	public function test_the_column_and_its_assets_need_the_capabilities_to_see_internal_comments_and_the_column(): void {
 		$columns = static fn (): array => apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) );
 		$loads   = static function (): bool {
 			new ListColumn( self::make_assets() )->enqueue_list_assets( 'edit.php' );
@@ -155,13 +155,8 @@ final class ListColumnTest extends TestCase {
 
 		self::assertArrayNotHasKey( ListColumn::COLUMN, self::without( array( Capabilities::SEE ), $columns ) );
 		self::assertFalse( self::without( array( Capabilities::SEE ), $loads ) );
+		self::assertArrayNotHasKey( ListColumn::COLUMN, self::without( array( Capabilities::SEE_COLUMN ), $columns ) );
 		self::assertArrayHasKey( ListColumn::COLUMN, $columns() );
-	}
-
-	public function test_the_column_needs_its_own_capability(): void {
-		$columns = self::without( array( Capabilities::SEE_COLUMN ), static fn (): array => apply_filters( 'manage_post_posts_columns', array( 'title' => 'Title' ) ) );
-
-		self::assertArrayNotHasKey( ListColumn::COLUMN, $columns );
 	}
 
 	public function test_the_posts_list_loads_the_quick_views_assets(): void {

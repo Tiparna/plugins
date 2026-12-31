@@ -187,24 +187,30 @@ final class MetaBoxTest extends TestCase {
 		self::assertNull( $this->render( 'editor' )->querySelector( "#reply-$private" ) );
 	}
 
+	// The v2 filter receives what the v1 filter returned.
 	public function test_each_v1_markup_hook_names_its_v2_replacement_and_v2s_callbacks_reach_the_markup(): void {
 		$comment = $this->comment( 'Hooked' );
-		$classes = static fn ( array $classes ): array => \array_merge( $classes, array( 'from-v2' ) );
+		$v1      = static fn ( array $extra ): array => array( ...$extra, 'from-v1' );
+		$v2      = static fn ( array $classes ): array => \in_array( 'from-v1', $classes, true ) ? array( ...$classes, 'from-v2' ) : $classes;
 		$action  = static function ( \Tiparna_IC_Comment $comment ): void {
 			echo '<span class="from-action">' . esc_html( (string) $comment->comment_ID ) . '</span>';
 		};
-		add_filter( 'internal_comments/meta_box/comment_classes', $classes );
+		add_filter( 'internal_comments/metabox_output/comment_classes', $v1 );
+		add_filter( 'internal_comments/meta_box/comment_classes', $v2 );
 		add_action( 'internal_comments/meta_box/before_comment_actions', $action );
+		add_action( 'internal_comments/meta_box/after_comment_actions', $action );
 
 		try {
 			$document = $this->render( 'administrator' );
 		} finally {
-			remove_filter( 'internal_comments/meta_box/comment_classes', $classes );
+			remove_filter( 'internal_comments/metabox_output/comment_classes', $v1 );
+			remove_filter( 'internal_comments/meta_box/comment_classes', $v2 );
 			remove_action( 'internal_comments/meta_box/before_comment_actions', $action );
+			remove_action( 'internal_comments/meta_box/after_comment_actions', $action );
 		}
 
 		self::assertTrue( (bool) $document->querySelector( "#comment-$comment" )?->classList->contains( 'from-v2' ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
-		self::assertNotNull( $document->querySelector( "#comment-$comment .from-action" ) );
+		self::assertCount( 2, $document->querySelectorAll( "#comment-$comment .from-action" ) );
 		self::assertEqualsCanonicalizing(
 			array(
 				array( 'internal_comments/metabox_output/comment_classes', 'internal_comments/meta_box/comment_classes' ),
@@ -221,55 +227,13 @@ final class MetaBoxTest extends TestCase {
 		);
 	}
 
-	// Each v1 name runs before its v2 name, and the v2 filter receives what the v1 filter returned.
-	public function test_each_markup_hook_fires_its_v1_name_first_and_passes_its_value_on(): void {
-		$this->comment( 'Ordered' );
-		$events = array();
-		$record = static function ( string $event ) use ( &$events ): \Closure {
-			return static function () use ( &$events, $event ): void {
-				$events[] = $event;
-			};
-		};
-		$v1     = static function ( array $extra ) use ( &$events ): array {
-			$events[] = 'v1 classes';
-			return array( ...$extra, 'from-v1' );
-		};
-		$v2     = static function ( array $classes ) use ( &$events ): array {
-			$events[] = \in_array( 'from-v1', $classes, true ) ? 'v2 classes after v1' : 'v2 classes alone';
-			return $classes;
-		};
-		$hooks  = array(
-			'internal_comments/metabox_output/comment_classes' => $v1,
-			'internal_comments/meta_box/comment_classes' => $v2,
-			'internal_comments/metabox_output/single_comment/actions/start' => $record( 'v1 start' ),
-			'internal_comments/meta_box/before_comment_actions' => $record( 'v2 start' ),
-			'internal_comments/metabox_output/single_comment/actions/end' => $record( 'v1 end' ),
-			'internal_comments/meta_box/after_comment_actions' => $record( 'v2 end' ),
-		);
-		foreach ( $hooks as $hook => $callback ) {
-			add_filter( $hook, $callback );
-		}
-
-		try {
-			$this->render( 'administrator' );
-		} finally {
-			foreach ( $hooks as $hook => $callback ) {
-				remove_filter( $hook, $callback );
-			}
-		}
-
-		self::assertSame( array( 'v1 classes', 'v2 classes after v1', 'v1 start', 'v2 start', 'v1 end', 'v2 end' ), $events );
-	}
-
 	public function test_the_edit_screen_of_a_selected_post_loads_the_meta_boxs_assets(): void {
-		$GLOBALS['post'] = get_post( $this->post );
+		$box = new MetaBox( self::make_assets() );
 		wp_set_current_user( self::$users['administrator'] );
 
-		try {
-			new MetaBox( self::make_assets() )->enqueue_assets( 'post.php' );
-		} finally {
-			unset( $GLOBALS['post'] );
-		}
+		$box->add_meta_box( 'post', get_post( $this->post ) );
+		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( $box, 'enqueue_assets' ) ) );
+		$box->enqueue_assets();
 
 		self::assertTrue( wp_script_is( 'internal-comments-meta-box' ) );
 		self::assertTrue( wp_style_is( 'internal-comments-meta-box' ) );

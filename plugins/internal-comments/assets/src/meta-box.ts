@@ -16,26 +16,32 @@ interface CommentResponse {
 const root = document.querySelector< HTMLElement >(
 	'.tiparna-internal-comments[data-post-id]'
 );
+const list = root?.querySelector< HTMLElement >(
+	'.tiparna-internal-comments__comments'
+);
+const status = root?.querySelector< HTMLElement >(
+	'.tiparna-internal-comments__status'
+);
 
-if ( root ) {
+if ( root && list && status ) {
 	const postId = root.dataset.postId ?? '';
-	const list = root.querySelector< HTMLElement >(
-		'.tiparna-internal-comments__comments'
-	);
-	const status = root.querySelector< HTMLElement >(
-		'.tiparna-internal-comments__status'
-	);
 
 	// The status line shows the outcome, and wp.a11y speaks it, which a live region repeating the same text may not.
 	const announce = ( message: string, isError = false ): void => {
-		if ( status ) {
-			status.textContent = message;
-			status.classList.toggle( 'is-error', isError );
-		}
-
+		status.textContent = message;
+		status.classList.toggle( 'is-error', isError );
 		if ( message !== '' ) {
 			speak( message, isError ? 'assertive' : 'polite' );
 		}
+	};
+
+	const clearError = ( group: HTMLElement ): void => {
+		group
+			.querySelector( '.tiparna-internal-comments-form__error' )
+			?.remove();
+		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
+		field?.removeAttribute( 'aria-invalid' );
+		field?.removeAttribute( 'aria-describedby' );
 	};
 
 	// A reply's or an edit's error shows inside its form, tied to its field. Any other shows on the status line.
@@ -50,52 +56,28 @@ if ( root ) {
 			return;
 		}
 
-		let error = group.querySelector< HTMLElement >(
-			'.tiparna-internal-comments-form__error'
-		);
-		if ( ! error ) {
-			error = document.createElement( 'p' );
-			error.className = 'tiparna-internal-comments-form__error';
-			error.id = `tiparna-internal-comments-form-error-${ ++errors }`;
-			field.closest( 'p' )?.after( error );
-		}
-
+		clearError( group );
+		const error = document.createElement( 'p' );
+		error.className = 'tiparna-internal-comments-form__error';
+		error.id = `tiparna-internal-comments-form-error-${ ++errors }`;
 		error.textContent = message;
+		field.closest( 'p' )?.after( error );
 		field.setAttribute( 'aria-invalid', 'true' );
 		field.setAttribute( 'aria-describedby', error.id );
 		announce( '' );
 		speak( message, 'assertive' );
 	};
 
-	const clearError = ( group: HTMLElement ): void => {
-		group
-			.querySelector( '.tiparna-internal-comments-form__error' )
-			?.remove();
-		const field = group.querySelector< HTMLTextAreaElement >( 'textarea' );
-		field?.removeAttribute( 'aria-invalid' );
-		field?.removeAttribute( 'aria-describedby' );
-	};
-
 	const errorMessage = ( error: unknown ): string =>
-		error instanceof Object &&
-		'message' in error &&
-		typeof error.message === 'string'
-			? error.message
-			: __(
-					'The request failed. Please try again.',
-					'internal-comments'
-				);
+		( error as { message?: string } | null )?.message ||
+		__( 'The request failed. Please try again.', 'internal-comments' );
 
 	// A form's place in its comment's item: before the list of the comment's replies.
 	const place = ( item: Element, form: HTMLElement ): void => {
-		const replies = item.querySelector(
-			':scope > .tiparna-internal-comment-replies'
+		item.insertBefore(
+			form,
+			item.querySelector( ':scope > .tiparna-internal-comment-replies' )
 		);
-		if ( replies ) {
-			replies.before( form );
-		} else {
-			item.append( form );
-		}
 	};
 
 	// Every request answers with the post's comments rendered by the server, which replace the list, so one runs at a time.
@@ -125,28 +107,26 @@ if ( root ) {
 		root.setAttribute( 'aria-busy', 'true' );
 		try {
 			const response = await apiFetch< ListResponse >( options );
-			if ( list ) {
-				// The edit and reply forms open on other comments carry their drafts over to the new list.
-				const drafts = Array.from(
-					list.querySelectorAll< HTMLElement >(
-						'li[data-comment-id] > [data-form]'
-					)
+			// The edit and reply forms open on other comments carry their drafts over to the new list.
+			const drafts = Array.from(
+				list.querySelectorAll< HTMLElement >(
+					'li[data-comment-id] > [data-form]'
 				)
-					.filter( ( form ) => form !== group )
-					.map( ( form ) => ( {
-						form,
-						id: form.parentElement?.dataset.commentId ?? '',
-					} ) );
-				list.innerHTML = response.html;
-				drafts.forEach( ( { form, id } ) => {
-					const item = list.querySelector(
-						`li[data-comment-id="${ id }"]`
-					);
-					if ( item ) {
-						place( item, form );
-					}
-				} );
-			}
+			)
+				.filter( ( form ) => form !== group )
+				.map( ( form ) => ( {
+					form,
+					id: form.parentElement?.dataset.commentId ?? '',
+				} ) );
+			list.innerHTML = response.html;
+			drafts.forEach( ( { form, id } ) => {
+				const item = list.querySelector(
+					`li[data-comment-id="${ id }"]`
+				);
+				if ( item ) {
+					place( item, form );
+				}
+			} );
 
 			clearError( group );
 			announce( done );
@@ -163,28 +143,23 @@ if ( root ) {
 	};
 
 	const readContent = ( group: HTMLElement ): string | null => {
-		const content =
-			group.querySelector< HTMLTextAreaElement >( 'textarea' )?.value ??
-			'';
-		if ( content.trim() === '' ) {
-			fail(
-				group,
-				__(
-					'An internal comment cannot be empty.',
-					'internal-comments'
-				)
-			);
-			group.querySelector< HTMLTextAreaElement >( 'textarea' )?.focus();
-
-			return null;
+		const field = group.querySelector( 'textarea' );
+		if ( field && field.value.trim() !== '' ) {
+			return field.value;
 		}
 
-		return content;
+		fail(
+			group,
+			__( 'An internal comment cannot be empty.', 'internal-comments' )
+		);
+		field?.focus();
+
+		return null;
 	};
 
 	const focusAction = ( commentId: string, action: string ): void => {
 		(
-			list?.querySelector< HTMLButtonElement >(
+			list.querySelector< HTMLButtonElement >(
 				`button[data-action="${ action }"][data-comment-id="${ commentId }"]`
 			) ?? root
 		).focus();
@@ -204,26 +179,22 @@ if ( root ) {
 	// The edit and reply forms are cloned from templates the meta box prints, one open at a time per comment.
 	const openForm = (
 		item: HTMLElement,
-		template: string,
 		commentId: string,
 		action: string,
+		text: string,
 		save: ( group: HTMLElement, content: string ) => Promise< boolean >
-	): HTMLTextAreaElement | null => {
+	): void => {
 		item.querySelector( ':scope > [data-form]' )?.remove();
-		const fragment = document
-			.querySelector< HTMLTemplateElement >( template )
-			?.content.cloneNode( true );
-		if ( ! ( fragment instanceof DocumentFragment ) ) {
-			return null;
+		const form = document
+			.querySelector< HTMLTemplateElement >(
+				`#tiparna-internal-comments-${ action }-form`
+			)
+			?.content.querySelector< HTMLElement >( '[data-form]' );
+		if ( ! form ) {
+			return;
 		}
 
-		const group = fragment.querySelector< HTMLElement >( '[data-form]' );
-		const textarea =
-			fragment.querySelector< HTMLTextAreaElement >( 'textarea' );
-		if ( ! group || ! textarea ) {
-			return null;
-		}
-
+		const group = document.importNode( form, true );
 		const close = (): void => {
 			group.remove();
 			announce( '' );
@@ -253,9 +224,11 @@ if ( root ) {
 		onSubmitKey( group, submit );
 
 		place( item, group );
-		textarea.focus();
-
-		return textarea;
+		const field = group.querySelector( 'textarea' );
+		if ( field ) {
+			field.focus();
+			field.value = text;
+		}
 	};
 
 	const newForm = root.querySelector< HTMLElement >( '[data-form="new"]' );
@@ -297,7 +270,7 @@ if ( root ) {
 		onSubmitKey( newForm, postComment );
 	}
 
-	list?.addEventListener( 'click', ( event ) => {
+	list.addEventListener( 'click', ( event ) => {
 		const button =
 			event.target instanceof Element
 				? event.target.closest< HTMLButtonElement >(
@@ -317,11 +290,11 @@ if ( root ) {
 			button.disabled = true;
 			apiFetch< CommentResponse >( { path } )
 				.then( ( comment ) => {
-					const textarea = openForm(
+					openForm(
 						item,
-						'#tiparna-internal-comments-edit-form',
 						commentId,
 						action,
+						comment.content,
 						( group, content ) =>
 							send(
 								group,
@@ -336,30 +309,22 @@ if ( root ) {
 								)
 							)
 					);
-					if ( textarea ) {
-						textarea.value = comment.content;
-					}
 				} )
 				.catch( ( error: unknown ) =>
 					announce( errorMessage( error ), true )
 				)
 				.finally( () => ( button.disabled = false ) );
 		} else if ( action === 'reply' ) {
-			openForm(
-				item,
-				'#tiparna-internal-comments-reply-form',
-				commentId,
-				action,
-				( group, content ) =>
-					send(
-						group,
-						{
-							path: `/internal-comments/v1/posts/${ postId }/comments`,
-							method: 'POST',
-							data: { content, parent: Number( commentId ) },
-						},
-						__( 'Reply posted.', 'internal-comments' )
-					)
+			openForm( item, commentId, action, '', ( group, content ) =>
+				send(
+					group,
+					{
+						path: `/internal-comments/v1/posts/${ postId }/comments`,
+						method: 'POST',
+						data: { content, parent: Number( commentId ) },
+					},
+					__( 'Reply posted.', 'internal-comments' )
+				)
 			);
 		} else if ( action === 'trash' ) {
 			const confirmation = button.dataset.confirm;
