@@ -37,7 +37,7 @@ final class OrderDeletion implements ComponentInterface {
 	 * The posts storage's orders list and WordPress's scheduled trash emptying delete an order through the posts API, which does not fire woocommerce_before_delete_order, so before_delete_post runs it too. On the order tables, WooCommerce refuses to delete the post of an order that exists.
 	 *
 	 * @since   2.0.0
-	 * @version 2.1.0
+	 * @version 2.0.0
 	 *
 	 * @param   int $order_id The id of the order or post being deleted.
 	 *

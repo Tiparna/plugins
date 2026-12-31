@@ -465,7 +465,7 @@ final class Tiparna_LOWC_Order_Node {
 	 * Reads the node's depth and the ids of its parent and children from the order's meta, once.
 	 *
 	 * @since   1.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @return  void
 	 */

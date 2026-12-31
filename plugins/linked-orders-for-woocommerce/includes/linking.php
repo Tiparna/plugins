@@ -58,7 +58,7 @@ function tiparna_lowc_is_root_order( mixed $order ): ?bool {
  * @api
  *
  * @since   2.0.0
- * @version 2.1.0
+ * @version 2.0.0
  *
  * @param   int $parent_id The id of the parent order.
  * @param   int $child_id  The id of the child order.
@@ -162,7 +162,7 @@ function tiparna_lowc_create_linked_child( int $parent_id, array $args = array()
 
 	$child->set_address( $parent->get_address( 'billing' ), 'billing' );
 	$child->set_address( $parent->get_address( 'shipping' ), 'shipping' );
-	$child->set_currency( $parent->get_currency( 'edit' ) ); // The stored one, since WooCommerce throws for a currency the shop does not list, which a filter can return.
+	$child->set_currency( $parent->get_currency() );
 	$child->add_meta_data( Linking::META_CREATED_BY, (string) get_current_user_id() );
 
 	/**
