@@ -25,6 +25,7 @@ final class QuoteTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$quote = new \Tiparna_QRWC_Quote();
 		$quote->set_status( 'pending' ); // An order's status, which no quote takes.
+		$quote->set_status( '' );
 		$quote->set_billing_email( 'grace@example.com' );
 		$id             = $quote->save();
 		$this->orders[] = $id;
@@ -464,6 +465,23 @@ final class QuoteTest extends TestCase {
 		} finally {
 			remove_filter( 'quote_requests_for_woocommerce/quote/statuses', '__return_empty_array' );
 		}
+	}
+
+	// WooCommerce's editor sets the status it read, also where the quote's fields alone changed.
+	#[DataProvider( 'storages' )]
+	public function test_a_quote_keeps_the_status_of_a_plugin_that_is_gone( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$add = static fn ( array $statuses ): array => $statuses + array( 'wc-quote-workshop' => 'In the workshop' );
+		add_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+
+		$quote = $this->create_quote( 'quote-workshop' );
+		remove_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+
+		$quote = tiparna_qrwc_get_quote( $quote->get_id() );
+		$quote?->set_status( 'wc-quote-workshop', '', true );
+		$quote?->save();
+
+		self::assertSame( 'quote-workshop', tiparna_qrwc_get_quote( $quote?->get_id() ?? 0 )?->get_status( 'edit' ) );
 	}
 
 	public function test_a_change_asks_the_filter_once(): void {

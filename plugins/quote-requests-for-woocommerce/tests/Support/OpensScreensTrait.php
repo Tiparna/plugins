@@ -93,6 +93,15 @@ trait OpensScreensTrait {
 
 	protected function submit( \WC_Order $order, array $fields ): void {
 		$this->open_editor( $order );
+		if ( ! OrderUtil::custom_orders_table_usage_is_enabled() && $order->has_status( 'auto-draft' ) ) { // WordPress stores a new post as a draft before WooCommerce reads the form.
+			wp_update_post(
+				array(
+					'ID'          => $order->get_id(),
+					'post_status' => 'draft',
+				)
+			);
+		}
+
 		$_POST = wp_slash( $fields ) + array(
 			'order_status'    => 'wc-' . $order->get_status(),
 			'customer_user'   => (string) $order->get_customer_id(),

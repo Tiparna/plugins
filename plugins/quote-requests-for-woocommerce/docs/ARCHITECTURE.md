@@ -42,7 +42,7 @@ Staff work with quotes on WooCommerce's own list and editor of orders, which Woo
 - `ListTable` and `EditScreen` add and take out single parts. The status field keeps the quote's present status and offers the changes `can_change_status_to()` allows, except accepting it and, for a new quote, ending it.
 - `MetaBox` holds the end date, which has three states: a date, an empty value for a quote that never ends, and no value, which becomes the date the shop's settings give once the quote goes to the customer. A refused date keeps the quote from going to the customer, and the rest of the form is saved.
 - `QuoteCreation` prints the button in an order's editor as one of WooCommerce's order actions, so WooCommerce saves the order before `tiparna_qrwc_create_quote_from_order()` creates the quote.
-- `Integrations\LinkedOrders` loads only beside Linked Orders. As its two settings allow, it lets quotes have child quotes and makes a quote created from an order that order's child. A quote that cannot be linked stays, the reason is logged, and staff see it in a notice.
+- `Integrations\LinkedOrders` loads only beside Linked Orders. As its two settings allow, it lets quotes have child quotes and makes a quote created from an order that order's child. A quote created from an order stays where it cannot be linked, the reason is logged, and staff see it in a notice. Linked Orders itself creates a quote's child, and deletes it again where the link fails.
 
 ## Data
 

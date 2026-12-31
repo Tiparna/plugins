@@ -130,11 +130,12 @@ final class ListTableTest extends TestCase {
 			'mark_completed'       => 'Completed',
 			'mark_cancelled'       => 'Cancelled',
 			'mark_printed'         => 'Mark as printed',
+			'mark_quote-cancelled' => 'Change status to cancelled',
 			'trash'                => 'Trash',
 			'remove_personal_data' => 'Remove personal data',
 		);
 
-		self::assertSame( array( 'mark_printed', 'trash', 'remove_personal_data' ), \array_keys( apply_filters( "bulk_actions-{$screen}", $actions ) ) );
+		self::assertSame( array( 'mark_printed', 'mark_quote-cancelled', 'trash', 'remove_personal_data' ), \array_keys( apply_filters( "bulk_actions-{$screen}", $actions ) ) );
 	}
 
 	// WooCommerce fills the preview in an AJAX request, which has no screen.

@@ -73,7 +73,7 @@ final class ListTable implements ComponentInterface {
 
 		add_filter( "manage_{$screen->id}_columns", array( $this, 'insert_end_date_column' ) );
 		add_action( $is_posts ? 'manage_' . OrderType::NAME . '_posts_custom_column' : "manage_{$screen->id}_custom_column", array( $this, 'render_end_date_cell' ), 10, 2 );
-		add_filter( "bulk_actions-{$screen->id}", array( $this, 'remove_status_bulk_actions' ), 999 );
+		add_filter( "bulk_actions-{$screen->id}", array( $this, 'remove_status_bulk_actions' ) );
 	}
 
 	/**
@@ -135,7 +135,7 @@ final class ListTable implements ComponentInterface {
 	}
 
 	/**
-	 * Removes the bulk actions that set an order's status, none of which a quote takes.
+	 * Removes WooCommerce's bulk actions that set an order's status, none of which a quote takes.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -145,7 +145,7 @@ final class ListTable implements ComponentInterface {
 	 * @return  array<string, string>
 	 */
 	public function remove_status_bulk_actions( array $actions ): array {
-		return \array_filter( $actions, static fn ( string $action ): bool => ! \str_starts_with( $action, 'mark_' ) || ! wc_is_order_status( 'wc-' . \substr( $action, 5 ) ), \ARRAY_FILTER_USE_KEY );
+		return \array_diff_key( $actions, \array_flip( array( 'mark_processing', 'mark_on-hold', 'mark_completed', 'mark_cancelled' ) ) );
 	}
 
 	/**
