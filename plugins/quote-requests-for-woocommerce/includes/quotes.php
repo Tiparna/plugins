@@ -32,6 +32,8 @@ function tiparna_qrwc_get_quote( mixed $quote ): ?Tiparna_QRWC_Quote {
 /**
  * Creates a quote.
  *
+ * A quote created as quote-waiting goes to its customer at once, and without items: create a request, add the items, then change its status.
+ *
  * On a failure it returns an error with the code tiparna_qrwc_not_booted until the plugin has booted, tiparna_qrwc_invalid_status when a new quote cannot have the status, tiparna_qrwc_quote_not_stored when the save fails, or WooCommerce's own when it refuses another argument.
  *
  * @api

@@ -49,6 +49,20 @@ final class QuotePage implements ComponentInterface {
 
 	// endregion
 
+	// region MAGIC METHODS
+
+	/**
+	 * Constructor.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   LinkSending $links Offers to send the link to a quote again.
+	 */
+	public function __construct( protected LinkSending $links ) {}
+
+	// endregion
+
 	// region INHERITED METHODS
 
 	/**
@@ -134,7 +148,7 @@ final class QuotePage implements ComponentInterface {
 		$key       = $is_page && \is_string( $_GET['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['quote_key'] ) ) : null;
 		// phpcs:enable
 
-		$quote       = OrderType::get_quote( $account_id ?? ( $is_lookup ? $this->find_quote_id( $number ) : $number ) );
+		$quote       = OrderType::get_quote( $account_id ?? ( $is_lookup ? self::find_quote_id( $number ) : $number ) );
 		$access      = Permissions::get_access( $quote, $key ?? '', $is_lookup ? $email : '' );
 		$is_customer = ! \is_null( $quote ) && QuoteAccess::Full === $access;
 		$visible     = $access->can_see() ? $quote : null;
@@ -144,7 +158,7 @@ final class QuotePage implements ComponentInterface {
 			quote: $visible,
 			number: (string) $visible?->get_order_number(),
 			is_customer: $is_customer,
-			message: $has_asked || QuoteAccess::None !== $access ? self::render_message( $quote, $access ) : '',
+			message: $has_asked || QuoteAccess::None !== $access ? $this->render_message( $quote, $access, $number, $email ) : '',
 			notes: $is_customer ? $quote->get_customer_order_notes() : array(), // @phpstan-ignore argument.type (WooCommerce returns comments, unlike its stubs say.)
 			lookup: $is_page && QuoteAccess::None === $access ? \compact( 'number', 'email' ) : null
 		);
@@ -210,33 +224,6 @@ final class QuotePage implements ComponentInterface {
 		return (string) \preg_replace( "~\\[(?=/?(?:$names))~", '&#091;', $html );
 	}
 
-	// endregion
-
-	// region HELPERS
-
-	/**
-	 * Renders what the visitor reads in place of what they may not do, with WooCommerce's login form where an account helps.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   \Tiparna_QRWC_Quote|null $quote  The quote, or null where there is none.
-	 * @param   QuoteAccess              $access How far the visitor may go.
-	 *
-	 * @return  string
-	 */
-	protected static function render_message( ?\Tiparna_QRWC_Quote $quote, QuoteAccess $access ): string {
-		$message = $access->get_message();
-		$message = '' === $message ? '' : '<p class="tiparna-quote-requests__message">' . esc_html( $message ) . '</p>';
-		if ( ! \is_null( $quote ) && \in_array( $access, array( QuoteAccess::LoginToSee, QuoteAccess::LoginToAnswer ), true ) ) {
-			\ob_start();
-			woocommerce_login_form( array( 'redirect' => remove_query_arg( 'quote_key', $quote->get_view_order_url() ) ) ); // It prints nothing for a visitor who is logged in.
-			$message .= \ob_get_clean();
-		}
-
-		return self::escape_shortcodes( $message );
-	}
-
 	/**
 	 * Returns the id of the quote with a number, which is the number itself unless another plugin gives quotes numbers of their own.
 	 *
@@ -247,7 +234,7 @@ final class QuotePage implements ComponentInterface {
 	 *
 	 * @return  int
 	 */
-	protected function find_quote_id( string $number ): int {
+	public static function find_quote_id( string $number ): int {
 		/**
 		 * Filters the id of the quote that a customer looks up by its number.
 		 *
@@ -258,6 +245,37 @@ final class QuotePage implements ComponentInterface {
 		 * @param   string $number   The number the customer entered, without a leading #.
 		 */
 		return (int) apply_filters( 'quote_requests_for_woocommerce/quote_lookup/quote_id', \filter_var( $number, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0, $number );
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Renders what the visitor reads in place of what they may not do, with WooCommerce's login form where an account helps, or a button that sends the link where that does.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \Tiparna_QRWC_Quote|null $quote  The quote, or null where there is none.
+	 * @param   QuoteAccess              $access How far the visitor may go.
+	 * @param   string                   $number The number the visitor entered.
+	 * @param   string                   $email  The email address the visitor entered.
+	 *
+	 * @return  string
+	 */
+	protected function render_message( ?\Tiparna_QRWC_Quote $quote, QuoteAccess $access, string $number, string $email ): string {
+		$message = $access->get_message();
+		$message = '' === $message ? '' : '<p class="tiparna-quote-requests__message">' . esc_html( $message ) . '</p>';
+		if ( ! \is_null( $quote ) && \in_array( $access, array( QuoteAccess::LoginToSee, QuoteAccess::LoginToAnswer ), true ) ) {
+			\ob_start();
+			woocommerce_login_form( array( 'redirect' => remove_query_arg( 'quote_key', $quote->get_view_order_url() ) ) ); // It prints nothing for a visitor who is logged in.
+			$message .= \ob_get_clean();
+		} elseif ( ! \is_null( $quote ) && QuoteAccess::LinkToAnswer === $access ) {
+			$message .= $this->links->render_form( $quote, $number, $email );
+		}
+
+		return self::escape_shortcodes( $message );
 	}
 
 	// endregion

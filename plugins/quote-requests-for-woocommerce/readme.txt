@@ -20,6 +20,8 @@ Customers see their quotes in their account, or without an account through a lin
 
 Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
 
+Customers get an email when their quote is ready, with the quote as a PDF, a reminder before it ends, and another when it has expired. The shop gets one when a customer accepts or declines a quote. Each email has its own settings among WooCommerce's emails.
+
 With [Linked Orders for WooCommerce](https://wordpress.org/plugins/linked-orders-for-woocommerce/) active, a quote can have child quotes, a quote created from an order can become its child, and the order of an accepted quote joins them. Staff can put the bundles of Product Bundles and the composites of Composite Products on a quote, and customers can look up a quote by the number that Sequential Order Numbers Pro gave it.
 
 Quotes work whether WooCommerce stores orders in its own order tables or as posts.
@@ -47,6 +49,7 @@ If the minimum required version of WooCommerce is present, you will find a `Quot
 1. Set for how many days a quote is valid, and what customers read about it.
 1. Choose the page on which customers without an account see their quotes. The plugin creates one with the `Quote` block.
 1. Choose whether customers must give a reason when they decline a quote.
+1. Choose the logo, the footer and the paper size of a quote's PDF.
 1. Choose how quotes are linked to each other and to orders, if Linked Orders for WooCommerce is active.
 1. Choose whether to remove the plugin's settings when it is uninstalled.
 
@@ -67,6 +70,14 @@ Yes. Open your page for quotes in the editor. If it still holds version 1's shor
 The items, conditions and buttons are locked against removal, because customers agree to what they read there. To remove one or to put it into a column, unlock it first in the block's menu.
 
 Copies of version 1's templates in your theme are no longer used.
+
+= Can I change the emails and the PDF? =
+
+Yes. Under `WooCommerce > Settings > Emails` you can switch each email on or off, change its subject, its heading and the text at its end, choose how many days before the end date the reminder goes out, and choose whether the email with the quote carries the PDF. Your logo, a footer and the paper size of the PDF are in the `Quotes` tab. A theme can replace the plugin's templates for both, in its folder `woocommerce/quote-requests-for-woocommerce/`.
+
+= Which languages can the PDF show? =
+
+All that are written in Latin, Greek or Cyrillic letters. The PDF has no letters for Arabic, Hebrew, Chinese, Japanese or Korean. For those, switch the PDF off in the settings of the email `Quote ready`, or have a developer connect another PDF library through the plugin's filter.
 
 = What happens to my quotes when I uninstall the plugin? =
 

@@ -59,9 +59,10 @@ final class QuoteEmailsTest extends TestCase {
 			'from-the-trash' => array(
 				'quote-request',
 				static function ( \Tiparna_QRWC_Quote $quote ): void {
+					$id = $quote->get_id(); // Deleting takes it off the quote.
 					$quote->delete();
-					$quote->untrash();
-					$quote->update_status( 'quote-waiting' );
+					tiparna_qrwc_get_quote( $id )?->untrash();
+					tiparna_qrwc_get_quote( $id )?->update_status( 'quote-waiting' );
 				},
 			),
 			'editor'         => array( 'quote-request', fn ( \Tiparna_QRWC_Quote $quote ) => $this->submit( $quote, array( 'order_status' => 'wc-quote-waiting' ) ) ),
@@ -69,18 +70,21 @@ final class QuoteEmailsTest extends TestCase {
 
 		foreach ( $ways as $way => list( $status, $send ) ) {
 			$quote = $this->create_offer( 0, $status );
+			$id    = $quote->get_id();
 			$this->take_emails();
 
 			$send( $quote );
 
 			$email = $this->emails[0] ?? array();
 			self::assertSame( array( array( 'tiparna_qrwc_customer_quote_ready', self::CUSTOMER ) ), $this->take_emails(), $way );
-			foreach ( array( 'Engine', '333.33', 'The rest on delivery.', esc_url( $quote->get_view_order_url() ), wc_format_datetime( tiparna_qrwc_get_quote( $quote->get_id() )?->get_date( 'expiring' ) ) ) as $text ) {
+			$stored = tiparna_qrwc_get_quote( $id ); // The editor sums the lines up.
+			self::assertNotNull( $stored );
+			foreach ( array( 'Engine', $stored->get_total(), 'The rest on delivery.', esc_html( $stored->get_view_order_url() ), wc_format_datetime( $stored->get_date( 'expiring' ) ) ) as $text ) {
 				self::assertStringContainsString( $text, $email['message'], $way );
 			}
 
 			self::assertStringNotContainsString( 'rder #', $email['message'], $way );
-			self::assertSame( array( "quote-{$quote->get_order_number()}.pdf" ), \array_keys( $email['files'] ), $way );
+			self::assertSame( array( "quote-{$stored->get_order_number()}.pdf" ), \array_keys( $email['files'] ), $way );
 			self::assertStringStartsWith( '%PDF-', \reset( $email['files'] ), $way );
 			self::assertFileDoesNotExist( \reset( $email['attachments'] ), $way );
 		}
@@ -125,6 +129,7 @@ final class QuoteEmailsTest extends TestCase {
 		self::get_email( 'tiparna_qrwc_new_request' )->email_type               = $format;
 		self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = $format;
 		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote->set_created_via( 'checkout' ); // The customer sees the page of a request they sent themselves.
 
 		try {
 			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
@@ -140,6 +145,14 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertStringContainsString( 'Engine', $received );
 		self::assertStringContainsString( 'Please call first.', $received );
 		self::assertDoesNotMatchRegularExpression( '/333|301|250|&yen;|¥/', $received );
+	}
+
+	public function test_a_customer_whose_data_the_shop_erased_gets_no_email(): void {
+		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote->update_meta_data( '_anonymized', 'yes' );
+		$quote->update_status( 'quote-waiting' );
+
+		self::assertSame( array(), $this->take_emails() );
 	}
 
 	public static function ends(): array {

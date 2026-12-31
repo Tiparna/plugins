@@ -11,7 +11,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommer
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Accepts, rejects and cancels quotes, one answer at a time for each quote, and makes the one order of an accepted quote.
+ * Accepts, rejects, cancels and expires quotes, one change at a time for each quote, and makes the one order of an accepted quote.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -135,7 +135,60 @@ final class Answering {
 			 * @param   string              $reason The reason as plain text, or an empty string where none was given.
 			 */
 			do_action( 'quote_requests_for_woocommerce/quote/rejected', $quote, $reason );
+		} else {
+			/**
+			 * Fires once a customer or another plugin has cancelled a request, but not where staff set its status, which quote_requests_for_woocommerce/quote/status_changed tells.
+			 *
+			 * @since   2.0.0
+			 * @version 2.0.0
+			 *
+			 * @param   \Tiparna_QRWC_Quote $quote The quote.
+			 */
+			do_action( 'quote_requests_for_woocommerce/quote/cancelled', $quote );
 		}
+
+		return $quote;
+	}
+
+	/**
+	 * Sets a quote that has ended to expired, unless its customer is answering it at this moment or a plugin keeps its status.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int $quote_id The quote's id.
+	 *
+	 * @return  void
+	 */
+	public static function expire( int $quote_id ): void {
+		if ( ! OrderController::lock_order( $quote_id, 0 ) ) {
+			return;
+		}
+
+		$quote = self::read( $quote_id );
+		if ( OrderType::STATUS_EXPIRED === $quote?->get_customer_status() && $quote->can_change_status_to( OrderType::STATUS_EXPIRED ) ) {
+			$quote->update_status( OrderType::STATUS_EXPIRED );
+		}
+	}
+
+	/**
+	 * Returns a quote as it is stored now, since this request can have loaded it before another one answered it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int $quote_id The quote's id.
+	 *
+	 * @return  \Tiparna_QRWC_Quote|null
+	 */
+	public static function read( int $quote_id ): ?\Tiparna_QRWC_Quote {
+		clean_post_cache( $quote_id );
+		\WC_Cache_Helper::invalidate_cache_group( 'orders' ); // As WooCommerce does whenever it saves an order.
+
+		$no_data_caching = static fn (): string => 'no';
+		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );
+		$quote           = OrderType::get_quote( $quote_id );
+		remove_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );
 
 		return $quote;
 	}
@@ -270,28 +323,6 @@ final class Answering {
 		 * @param   \Tiparna_QRWC_Quote $quote The quote.
 		 */
 		do_action( 'quote_requests_for_woocommerce/order_from_quote/created', $order, $quote );
-	}
-
-	/**
-	 * Returns a quote as it is stored now, since this request can have loaded it before another one answered it.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   int $quote_id The quote's id.
-	 *
-	 * @return  \Tiparna_QRWC_Quote|null
-	 */
-	protected static function read( int $quote_id ): ?\Tiparna_QRWC_Quote {
-		clean_post_cache( $quote_id );
-		\WC_Cache_Helper::invalidate_cache_group( 'orders' ); // As WooCommerce does whenever it saves an order.
-
-		$no_data_caching = static fn (): string => 'no';
-		add_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );
-		$quote           = OrderType::get_quote( $quote_id );
-		remove_filter( 'pre_option_woocommerce_hpos_datastore_caching_enabled', $no_data_caching );
-
-		return $quote;
 	}
 
 	// endregion

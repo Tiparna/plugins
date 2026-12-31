@@ -60,6 +60,8 @@ final class Plugin {
 		Quotes\OrderType::class,
 		Quotes\Permissions::class,
 		Quotes\PersonalData::class,
+		Quotes\EndDates::class,
+		Emails\QuoteEmails::class,
 		Pdf\PdfDownload::class,
 		Admin\AdminScreens::class,
 		Admin\ListTable::class,
@@ -67,10 +69,12 @@ final class Plugin {
 		Admin\MetaBox::class,
 		Admin\QuoteCreation::class,
 		Admin\QuoteAcceptance::class,
+		Admin\QuoteSending::class,
 		Customer\QuotePage::class,
 		Customer\QuotePreview::class,
 		Customer\AccountPages::class,
 		Customer\CustomerAnswers::class,
+		Customer\LinkSending::class,
 		Orders\OrderPayment::class,
 		Integrations\LinkedOrders::class,
 		Integrations\SequentialOrderNumbersPro::class,
@@ -87,7 +91,7 @@ final class Plugin {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_global: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_global: list<non-empty-string>, scheduled_hooks: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
 		'option_prefixes'  => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'woocommerce_' . self::PREFIX . '_', 'dws-qrwc_' ),
@@ -108,6 +112,7 @@ final class Plugin {
 		'meta'             => array( 'post' => array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), // By name, since quotes can store meta under the prefix and stay.
 		'meta_prefixes'    => array( 'post' => array( '_dws-qrwc_' ) ),
 		'user_meta_global' => array( '_quote_requests_for_woocommerce_admin_notices' ),
+		'scheduled_hooks'  => array( Quotes\EndDates::HOOK ),
 	);
 
 	/**
@@ -213,6 +218,7 @@ final class Plugin {
 	 */
 	public function deactivate(): void {
 		$this->scheduler->unschedule_footprint( self::FOOTPRINT );
+		delete_transient( Quotes\EndDates::ENSURED ); // Activated again within the hour, the plugin schedules its job anew.
 	}
 
 	// endregion

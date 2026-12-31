@@ -392,15 +392,16 @@ final class QuoteTest extends TestCase {
 
 	public static function quotes_with_a_new_email_address(): array {
 		$note = 'The email address changed, so the link sent before no longer works.';
+		$sent = 'Email "Quote ready" sent.';
 
 		return array(
-			'waiting'                    => array( 'quote-waiting', 0, 0, null, array( "$note Send the quote again." ) ),
+			'waiting'                    => array( 'quote-waiting', 0, 0, null, array( "$note Send the quote again.", $sent ) ),
 			'declined'                   => array( 'quote-rejected', 0, 0, null, array( $note ) ),
 			'not-sent-yet'               => array( 'quote-request', 0, 0, null, array() ),
-			'sent-with-the-same-save'    => array( 'quote-rejected', 0, 0, 'quote-waiting', array( 'Quote status changed from Rejected by customer to Waiting on customer.' ) ),
-			'seen-in-the-account-alone'  => array( 'quote-waiting', 1, 1, null, array() ),
-			'moved-to-an-account'        => array( 'quote-waiting', 0, 1, null, array( "$note Send the quote again." ) ),
-			'account-without-quote-page' => array( 'quote-waiting', 1, 1, null, array( "$note Send the quote again." ), '' ),
+			'sent-with-the-same-save'    => array( 'quote-rejected', 0, 0, 'quote-waiting', array( $sent, 'Quote status changed from Rejected by customer to Waiting on customer.' ) ),
+			'seen-in-the-account-alone'  => array( 'quote-waiting', 1, 1, null, array( $sent ) ),
+			'moved-to-an-account'        => array( 'quote-waiting', 0, 1, null, array( "$note Send the quote again.", $sent ) ),
+			'account-without-quote-page' => array( 'quote-waiting', 1, 1, null, array( "$note Send the quote again.", $sent ), '' ),
 		);
 	}
 
@@ -513,7 +514,7 @@ final class QuoteTest extends TestCase {
 		}
 
 		self::assertSame( array( array( 'quote-request', '', 'quote-request' ), array( 'quote-waiting', 'quote-request', 'quote-waiting' ) ), $changes );
-		self::assertSame( array( 'Sent by email. Quote status changed from New request to Waiting on customer.' ), \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ) );
+		self::assertSame( array( 'Email "Quote ready" sent.', 'Sent by email. Quote status changed from New request to Waiting on customer.' ), \array_column( wc_get_order_notes( array( 'order_id' => $id ) ), 'content' ) );
 	}
 
 	public function test_a_filter_that_takes_statuses_away_neither_reopens_an_accepted_quote_nor_leaves_a_new_one_without(): void {

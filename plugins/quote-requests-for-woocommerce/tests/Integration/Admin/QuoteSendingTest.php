@@ -35,7 +35,6 @@ final class QuoteSendingTest extends TestCase {
 		self::assertSame( $quote->get_edit_order_url(), $this->follow( $button ) );
 		self::assertSame( array( array( 'tiparna_qrwc_customer_quote_ready', 'grace@example.com' ) ), $this->take_emails() );
 		self::assertSame( array( 'The quote was sent to the customer again.' ), $this->get_messages() );
-		self::assertSame( 'Quote sent to the customer again.', wc_get_order_notes( array( 'order_id' => $quote->get_id() ) )[0]->content ?? '' );
 		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
 	}
 
@@ -49,7 +48,6 @@ final class QuoteSendingTest extends TestCase {
 
 		self::assertSame( array(), $this->take_emails() );
 		self::assertSame( array( 'The quote was not sent. Please check the email address on it and the site&#039;s email settings.' ), $this->get_messages() );
-		self::assertNotContains( 'Quote sent to the customer again.', \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
 	}
 
 	public function test_only_a_quote_that_waits_on_the_customer_can_be_sent_and_only_where_its_email_is_on(): void {
@@ -61,6 +59,7 @@ final class QuoteSendingTest extends TestCase {
 		}
 
 		$quote = $this->create_offer();
+		$this->leave_screen(); // It puts back the hooks from before the screen, without the filter below.
 		add_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_ready', '__return_false' );
 		try {
 			self::assertNull( $this->get_button( $quote ) );

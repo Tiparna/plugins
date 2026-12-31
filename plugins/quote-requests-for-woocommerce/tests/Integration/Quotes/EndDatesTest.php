@@ -10,12 +10,14 @@ use Tiparna\QuoteRequests\Quotes\EndDates;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\ScheduledHook;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
+use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( EndDates::class )]
 #[CoversClass( Answering::class )]
 final class EndDatesTest extends TestCase {
 	use CreatesOffersTrait;
 	use RecordsEmailsTrait;
+	use RunsRequestsTrait;
 
 	protected const string JOB = 'quote_requests_for_woocommerce/quotes/check_end_dates';
 
@@ -112,6 +114,23 @@ final class EndDatesTest extends TestCase {
 		}
 
 		self::assertSame( array( 'quote-expired', 'quote-expired' ), \array_map( static fn ( \Tiparna_QRWC_Quote $quote ): ?string => tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), $quotes ) );
+	}
+
+	public static function environments(): array {
+		return array(
+			'copy' => array( 'staging', 'quote-waiting' ),
+			'shop' => array( 'production', 'quote-expired' ),
+		);
+	}
+
+	#[DataProvider( 'environments' )]
+	public function test_the_job_runs_on_the_shop_alone_and_not_on_a_copy_of_it( string $environment, string $expected ): void {
+		$quote = $this->create_offer();
+		$this->set_end( $quote, '-1 second' );
+
+		$other = self::request( \sprintf( 'do_action( "%s" ); echo tiparna_qrwc_get_quote( %d )?->get_status();', self::JOB, $quote->get_id() ), "--exec=putenv( 'WP_ENVIRONMENT_TYPE=$environment' );" );
+
+		self::assertSame( $expected, $other['last'], $other['output'] );
 	}
 
 	public function test_the_job_is_scheduled(): void {
