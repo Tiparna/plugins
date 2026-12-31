@@ -158,7 +158,7 @@ final class AccountPages implements ComponentInterface {
 			return;
 		}
 
-		$page                       = \max( 1, (int) $value );
+		$page                       = \max( 1, \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 1 );
 		list( $quotes, $max_pages ) = $this->get_quotes( $page );
 
 		/**
@@ -226,7 +226,7 @@ final class AccountPages implements ComponentInterface {
 	 * @return  void
 	 */
 	public function render_quote( string $value ): void {
-		$quote = OrderType::get_quote( (int) $value );
+		$quote = OrderType::get_quote( \filter_var( $value, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0 );
 		echo '<div class="tiparna-quote-requests">' . $this->templates->render_quote( $quote, Permissions::get_access( $quote ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The templates escape what they print.
 	}
 

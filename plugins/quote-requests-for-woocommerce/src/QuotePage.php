@@ -128,7 +128,7 @@ final class QuotePage implements ComponentInterface {
 		$key       = \is_string( $_GET['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_GET['quote_key'] ) ) : null;
 		// phpcs:enable
 
-		$quote  = OrderType::get_quote( $is_lookup ? $this->find_quote_id( $number ) : (int) $number );
+		$quote  = OrderType::get_quote( $is_lookup ? $this->find_quote_id( $number ) : \filter_var( $number, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0 );
 		$access = $is_lookup ? Permissions::get_access( $quote, '', $email ) : Permissions::get_access( $quote, $key ?? '' );
 		$output = wc_print_notices( true );
 		if ( $is_lookup || ! \is_null( $key ) || QuoteAccess::None !== $access ) {

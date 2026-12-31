@@ -115,7 +115,7 @@ final class AccountPagesTest extends TestCase {
 		$refused = self::text( $this->open( 'view-quote', (string) $quote->get_id(), $this->create_user( 'mallory', 'customer' ) )->body );
 		self::assertStringContainsString( 'We could not find this quote.', $refused );
 		self::assertStringNotContainsString( 'Engine', $refused );
-		foreach ( array( $guest->get_id(), $draft->get_id(), $order->get_id(), '', 'abc' ) as $id ) {
+		foreach ( array( $guest->get_id(), $draft->get_id(), $order->get_id(), '', 'abc', "{$quote->get_id()}abc" ) as $id ) {
 			self::assertSame( $refused, self::text( $this->open( 'view-quote', (string) $id, $owner )->body ), (string) $id );
 		}
 

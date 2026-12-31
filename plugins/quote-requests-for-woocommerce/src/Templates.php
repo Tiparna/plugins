@@ -106,6 +106,19 @@ final class Templates {
 		);
 	}
 
+	/**
+	 * Returns the class a block theme gives its buttons, with a space before it, or an empty string.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_button_class(): string {
+		$class = wc_wp_theme_get_element_class_name( 'button' );
+		return '' === $class ? '' : " $class";
+	}
+
 	// endregion
 
 	// region HELPERS
@@ -157,19 +170,6 @@ final class Templates {
 				'{expiration_time}' => wc_format_datetime( $date, wc_time_format() ),
 			)
 		);
-	}
-
-	/**
-	 * Returns the class a block theme gives its buttons, with a space before it, or an empty string.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  string
-	 */
-	public static function get_button_class(): string {
-		$class = wc_wp_theme_get_element_class_name( 'button' );
-		return '' === $class ? '' : " $class";
 	}
 
 	// endregion

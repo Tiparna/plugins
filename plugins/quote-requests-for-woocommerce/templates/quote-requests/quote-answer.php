@@ -28,18 +28,14 @@ if ( null !== $order ) {
 if ( 'quote-waiting' === $status ) {
 	?>
 	<form method="post" class="tiparna-quote-requests__accept">
-		<?php foreach ( $fields as $tiparna_qrwc_name => $tiparna_qrwc_value ) : ?>
-			<input type="hidden" name="<?php echo esc_attr( $tiparna_qrwc_name ); ?>" value="<?php echo esc_attr( $tiparna_qrwc_value ); ?>" />
-		<?php endforeach; ?>
+		<?php wc_query_string_form_fields( $fields ); ?>
 		<p><?php echo (float) $quote->get_total() > 0 ? esc_html__( 'If you accept, the quote becomes an order with the amounts and conditions on this page, which you can pay right away.', 'quote-requests-for-woocommerce' ) : esc_html__( 'If you accept, the quote becomes an order with the amounts and conditions on this page.', 'quote-requests-for-woocommerce' ); ?></p>
 		<p><button type="submit" class="button alt<?php echo esc_attr( $button_class ); ?>" name="tiparna_qrwc_answer" value="accept"><?php esc_html_e( 'Accept quote', 'quote-requests-for-woocommerce' ); ?></button></p>
 	</form>
 	<details class="tiparna-quote-requests__decline">
 		<summary><?php esc_html_e( 'Decline this quote', 'quote-requests-for-woocommerce' ); ?></summary>
 		<form method="post">
-			<?php foreach ( $fields as $tiparna_qrwc_name => $tiparna_qrwc_value ) : ?>
-				<input type="hidden" name="<?php echo esc_attr( $tiparna_qrwc_name ); ?>" value="<?php echo esc_attr( $tiparna_qrwc_value ); ?>" />
-			<?php endforeach; ?>
+			<?php wc_query_string_form_fields( $fields ); ?>
 			<p class="form-row form-row-wide">
 				<label for="tiparna-qrwc-reason"><?php echo $needs_reason ? esc_html__( 'Why do you decline?', 'quote-requests-for-woocommerce' ) : esc_html__( 'Why do you decline? (optional)', 'quote-requests-for-woocommerce' ); ?></label>
 				<textarea id="tiparna-qrwc-reason" class="input-text" name="reason" rows="3"<?php echo $needs_reason ? ' required' : ''; ?>></textarea>
@@ -53,9 +49,7 @@ if ( 'quote-waiting' === $status ) {
 if ( 'quote-request' === $status ) {
 	?>
 	<form method="post" class="tiparna-quote-requests__cancel">
-		<?php foreach ( $fields as $tiparna_qrwc_name => $tiparna_qrwc_value ) : ?>
-			<input type="hidden" name="<?php echo esc_attr( $tiparna_qrwc_name ); ?>" value="<?php echo esc_attr( $tiparna_qrwc_value ); ?>" />
-		<?php endforeach; ?>
+		<?php wc_query_string_form_fields( $fields ); ?>
 		<p><button type="submit" class="button<?php echo esc_attr( $button_class ); ?>" name="tiparna_qrwc_answer" value="cancel"><?php esc_html_e( 'Cancel request', 'quote-requests-for-woocommerce' ); ?></button></p>
 	</form>
 	<?php
