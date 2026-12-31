@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-Beside Linked Orders, the order of an accepted quote joins the orders the quote is linked under; staff configure the bundles of Product Bundles and the composites of Composite Products on a quote; and a customer looks up a quote by the number Sequential Order Numbers Pro gave it.
+Beside Linked Orders, the order of an accepted quote joins the orders the quote is linked under; staff configure the bundles of Product Bundles and the composites of Composite Products on a quote; and Sequential Order Numbers Pro numbers the order of an accepted quote, while a customer looks up a quote by the number it gave that.
