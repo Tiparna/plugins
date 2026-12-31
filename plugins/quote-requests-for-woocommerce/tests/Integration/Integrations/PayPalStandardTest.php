@@ -24,7 +24,7 @@ final class PayPalStandardTest extends TestCase {
 		);
 	}
 
-	// PayPal Standard lets the customer change the address at PayPal of an order that needs shipping, and WooCommerce then replaces its shipping with a rate of the shop.
+	// PayPal Standard can let the customer change the address at PayPal of an order that needs shipping, and WooCommerce then replaces its shipping with a rate of the shop.
 	#[DataProvider( 'payment_methods' )]
 	public function test_paypal_is_told_that_the_agreed_shipping_stays( string $method, bool $from_quote, string $status, bool $needs_shipping ): void {
 		$order = tiparna_qrwc_accept_quote( $this->create_offer()->get_id() );

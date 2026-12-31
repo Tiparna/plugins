@@ -2,7 +2,7 @@
 /**
  * Shows a quote's customer the answers they can give, or the way to the order made from an accepted quote.
  *
- * A theme replaces this template with a copy of its own at woocommerce/quote-requests/quote-answer.php. Each form sends all of $fields, without which its answer is refused.
+ * A theme replaces this template with a copy of its own at woocommerce/quote-requests/quote-answer.php. Each form sends all of $fields, which name the offer it answers and hold a guest's key.
  *
  * @since   2.0.0
  * @version 2.0.0

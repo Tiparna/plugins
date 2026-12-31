@@ -10,7 +10,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 /**
  * Keeps the agreed shipping of an order made from a quote when WooCommerce's own PayPal Standard takes the payment.
  *
- * Where an order needs shipping, that gateway lets the customer choose another address at PayPal, and then replaces the order's shipping with a rate of the shop.
+ * Where an order needs shipping, that gateway can let the customer choose another address at PayPal, and then replaces the order's shipping with a rate of the shop.
  *
  * @since   2.0.0
  * @version 2.0.0
