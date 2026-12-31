@@ -9,7 +9,7 @@
  */
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use Tiparna\QuoteRequests\OrderType;
+use Tiparna\QuoteRequests\Quotes\OrderType;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -2,7 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Integrations;
 
-use Tiparna\QuoteRequests\Answering;
+use Tiparna\QuoteRequests\Quotes\Answering;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;

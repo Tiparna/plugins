@@ -2,7 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Integrations;
 
-use Tiparna\QuoteRequests\OrderType;
+use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
 

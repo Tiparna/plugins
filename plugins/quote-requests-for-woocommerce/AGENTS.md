@@ -10,31 +10,35 @@ v1 sites upgrade in place: migration steps move v1's quotes to the plugin's orde
 quote-requests-for-woocommerce.php   the entry: the @api TIPARNA_QRWC_FILE, the build gate, whose notice shows where bootstrap load.php or the built style is missing, then load.php, the floor check, the autoloader and functions.php, then the boot on plugins_loaded 15, the order-tables declaration and deactivation, as static closures
 functions.php                the @api tiparna_qrwc_plugin(), then the includes/ loader; it hooks nothing
 uninstall.php                the framework's uninstall engine over Plugin::FOOTPRINT, with two consents: Options::DELETE_DATA for the settings and QuoteDeletion::CONSENT for the quotes too
-src/                         the plugin's classes, each named for its concept
+src/                         the plugin's classes, each named for its concept, in a folder per area
 ├── Plugin.php               SLUG, PREFIX (tiparna_qrwc), COMPONENTS, FOOTPRINT, the identity, the logger, the scheduler, the migration runner and the kernel
 ├── Options.php              the settings by the type each reads as, with their defaults in stored form and their limits, and the typed readers
 ├── Migrations.php           get_steps() over the protected steps, append-only: v1's settings, the defaults, v1's order type, its name in Internal Comments' settings, v1's product fields, then the page for quotes
 ├── Settings.php             the tiparna-quote-requests tab of WooCommerce's settings, its groups of fields, and the plugin row's links
-├── OrderType.php            the tiparna_shop_quote order type, the quotes' statuses with their labels, the read of a quote once the plugin has booted, WooCommerce's clean-up of trashed quotes and drafts, and the stock a quote's items never move
-├── AdminScreens.php         makes WooCommerce's list and editor of orders speak of quotes, on the quotes' screens alone, lets the list know their statuses, and loads the screens' style
-├── ListTable.php            the quotes list's end date column and preview, without the actions that set an order's status, on either storage
-├── PostsListTable.php       WooCommerce's list of orders for the quotes stored as posts
-├── EditScreen.php           the statuses a quote's editor offers, without the boxes and actions only an order can have
-├── MetaBox.php              the Terms box of a quote's editor: its end date and conditions, on either storage
-├── QuoteCreation.php        the button in an order's editor that creates a quote for its customer
-├── Answering.php            accepts, rejects and cancels a quote under a lock, and makes the one order of an accepted quote in one transaction with it
-├── QuoteAcceptance.php      the button in a quote's editor that accepts it for the customer
-├── Permissions.php          who may see and answer a quote, and what keeps WooCommerce's customer pages and Store API from opening one
-├── QuoteAccess.php          the cases of how far a visitor may go with a quote, each with what the visitor reads
-├── QuotePage.php            the block and v1's shortcode for the page that shows a quote by its link or looks it up
-├── AccountPages.php         the account's list of quotes and the page of one
-├── CustomerAnswers.php      takes the answers the customers' forms send
-├── Templates.php            renders the plugin's templates, or a theme's copies of them
-├── OrderPayment.php         lets the order of a quote be paid although a product is out of stock, and with the amounts of the quote, also through the Store API
-├── AgreedOrder.php          the order of a quote while the Store API pays it: WooCommerce cannot work out its amounts again
-├── PersonalData.php         quotes in WordPress's tools for exporting and erasing personal data
-├── Integrations/            LinkedOrders, SequentialOrderNumbersPro, ProductBundles and CompositeProducts, each gated on a symbol of its plugin, and PayPalStandard, which keeps the agreed shipping with WooCommerce's own gateway
-└── QuoteDeletion.php        deletes the quotes on uninstall, by SQL, only where the constant asks for it
+├── Quotes/                  what a quote is, who may see and answer it, and what an answer does
+│   ├── OrderType.php        the tiparna_shop_quote order type, the quotes' statuses with their labels, the read of a quote once the plugin has booted, WooCommerce's clean-up of trashed quotes and drafts, and the stock a quote's items never move
+│   ├── Permissions.php      who may see and answer a quote, and what keeps WooCommerce's customer pages and Store API from opening one
+│   ├── QuoteAccess.php      the cases of how far a visitor may go with a quote, each with what the visitor reads
+│   ├── Answering.php        accepts, rejects and cancels a quote under a lock, and makes the one order of an accepted quote in one transaction with it
+│   ├── PersonalData.php     quotes in WordPress's tools for exporting and erasing personal data
+│   └── QuoteDeletion.php    deletes the quotes on uninstall, by SQL, only where the constant asks for it
+├── Admin/                   the staff's screens
+│   ├── AdminScreens.php     makes WooCommerce's list and editor of orders speak of quotes, on the quotes' screens alone, lets the list know their statuses, and loads the screens' style
+│   ├── ListTable.php        the quotes list's end date column and preview, without the actions that set an order's status, on either storage
+│   ├── PostsListTable.php   WooCommerce's list of orders for the quotes stored as posts
+│   ├── EditScreen.php       the statuses a quote's editor offers, without the boxes and actions only an order can have
+│   ├── MetaBox.php          the Terms box of a quote's editor: its end date and conditions, on either storage
+│   ├── QuoteCreation.php    the button in an order's editor that creates a quote for its customer
+│   └── QuoteAcceptance.php  the button in a quote's editor that accepts it for the customer
+├── Customer/                the customers' pages and answers
+│   ├── AccountPages.php     the account's list of quotes and the page of one
+│   ├── QuotePage.php        the block and v1's shortcode for the page that shows a quote by its link or looks it up
+│   ├── CustomerAnswers.php  takes the answers the customers' forms send
+│   └── Templates.php        renders the plugin's templates, or a theme's copies of them
+├── Orders/                  the order an accepted quote becomes
+│   ├── OrderPayment.php     lets the order of a quote be paid although a product is out of stock, and with the amounts of the quote, also through the Store API
+│   └── AgreedOrder.php      the order of a quote while the Store API pays it: WooCommerce cannot work out its amounts again
+└── Integrations/            LinkedOrders, SequentialOrderNumbersPro, ProductBundles and CompositeProducts, each gated on a symbol of its plugin, and PayPalStandard, which keeps the agreed shipping with WooCommerce's own gateway
 models/Tiparna_QRWC_Quote.php   the global quote class on the classmap: an order of the plugin's own type, with its dates, its conditions and the rules on what may follow which status, firing quote/status_changed
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── answers.php              accepts, rejects and cancels a quote
@@ -121,7 +125,7 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 - A hook the plugin fires is named `quote_requests_for_woocommerce/area/name`, its root the slug with underscores for its dashes, as the framework roots its own, with `/` between levels and `_` between words, and its last level says what kind of hook it is: a past participle for an event (`quote_requests_for_woocommerce/quote/status_changed`), `before_` or `after_` for a position, an imperative for a scheduled hook, a predicate (`is_`, `has_`, `can_`, `should_`) for a boolean filter (`quote_requests_for_woocommerce/quote/can_change_status`), and the noun of the value for any other filter, plural for a list (`quote_requests_for_woocommerce/quote/statuses`).
 - An element v1 had keeps v1's `@since`, and its `@version` names the release that last changed it.
 - Inline comments state a non-obvious why in one capitalized sentence, and every file describes the present, never the change; a `phpcs:ignore` names its sniff and gives a reason.
-- `src/` is one concept folder, so a class goes in the first place that fits: a concrete member of a framework kind that the framework keeps in a plural folder takes the framework's path (`EditScreen/Hosts/`, `EditScreen/Stores/`); a feature the plugin turns on as a whole gets a singular folder holding its gate, the gate's children and its fields class; a member of a set the plugin grows by a class per case, such as a batched migration step, an unlock strategy per rule or an integration per companion plugin, goes in the set's plural folder from its first member, beside the class that lists the members (`Migrations/`, beside `Migrations.php`); and anything else, the template's anatomy and every plugin-wide component, sits at the root. Folder names are PascalCase nouns, never a bare verb, so a folder says what it holds.
+- `src/` has a folder per area of the plugin: `Quotes/` for what a quote is and who may do what with it, `Admin/` for the staff's screens, `Customer/` for what customers see and send, `Orders/` for the order an accepted quote becomes, and `Integrations/` with a class per companion plugin or payment gateway. The template's anatomy, `Plugin`, `Options`, `Migrations` and `Settings`, sits at the root. A class goes where its reader would look for it, a feature that belongs to none of the areas gets a folder of its own, and the tests of `tests/Integration/` lie in the same folders. Folder names are PascalCase nouns, never a bare verb, so a folder says what it holds.
 - Markdown keeps one line per paragraph, sentence-case headings and an impersonal, present-tense voice.
 - Commit subjects are capitalized imperatives of 72 characters or fewer, with no `type(scope):` prefix and no trailing period. The body says what was wrong and why before what changed, and an agent-assisted commit ends with `Assisted-by: <agent>:<model-id>`, never `Co-Authored-By`.
 

@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests;
 
 use Tiparna\QuoteRequests\Integrations\LinkedOrders;
+use Tiparna\QuoteRequests\Quotes\QuoteDeletion;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsTab;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Setting\SettingsTabDefinitionInterface;

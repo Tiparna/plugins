@@ -10,7 +10,7 @@
 
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
-use Tiparna\QuoteRequests\QuoteDeletion;
+use Tiparna\QuoteRequests\Quotes\QuoteDeletion;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Bootstrap\Requirements;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Uninstallation\Uninstaller;

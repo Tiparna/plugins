@@ -3,7 +3,7 @@
 namespace Tiparna\QuoteRequests\Tests\Support;
 
 use PHPUnit\Framework\Attributes\After;
-use Tiparna\QuoteRequests\CustomerAnswers;
+use Tiparna\QuoteRequests\Customer\CustomerAnswers;
 
 // A visitor's request to the pages of quotes. A form goes back with the fields the page printed, as a browser sends it.
 trait VisitsQuotesTrait {

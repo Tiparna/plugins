@@ -4,7 +4,7 @@ namespace Tiparna\QuoteRequests\Integrations;
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\OrderType;
+use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;

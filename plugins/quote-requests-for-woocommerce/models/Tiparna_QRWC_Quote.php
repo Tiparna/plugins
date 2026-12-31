@@ -2,9 +2,9 @@
 
 use Automattic\WooCommerce\Enums\OrderStatus;
 use Automattic\WooCommerce\Utilities\OrderUtil;
-use Tiparna\QuoteRequests\Answering;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\OrderType;
+use Tiparna\QuoteRequests\Quotes\Answering;
+use Tiparna\QuoteRequests\Quotes\OrderType;
 
 defined( 'ABSPATH' ) || exit;
 
