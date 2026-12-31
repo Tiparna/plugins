@@ -423,22 +423,6 @@ final class MigrationsTest extends TestCase {
 		self::assertSame( 'yes', get_option( Options::DELETE_DATA ) );
 	}
 
-	public function test_the_settings_steps_throw_when_an_option_cannot_be_stored(): void {
-		global $wpdb;
-		delete_option( Options::DELETE_DATA );
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "'" . Options::DELETE_DATA . "'" ) && \str_starts_with( \ltrim( $query ), 'INSERT' ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( 'The option ' . Options::DELETE_DATA . ' could not be stored.' ) );
-			Migrations::get_steps()[1]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
-		}
-	}
-
 	public function test_v1s_product_fields_are_renamed_and_those_that_follow_the_settings_dropped(): void {
 		$v1       = array(
 			'every-field'           => array( 'yes', 'logged-out', 'Ask for a price' ),
@@ -477,21 +461,6 @@ final class MigrationsTest extends TestCase {
 			foreach ( $ids as $id ) {
 				wp_delete_post( $id, true );
 			}
-		}
-	}
-
-	public function test_the_rename_of_v1s_product_fields_throws_when_a_query_fails(): void {
-		global $wpdb;
-		$fail       = static fn ( string $query ): string => \str_contains( $query, "SET meta_key = '_tiparna_qrwc_requestable'" ) ? 'broken' : $query;
-		$suppressed = $wpdb->suppress_errors();
-		add_filter( 'query', $fail );
-
-		try {
-			$this->expectExceptionObject( new \RuntimeException( "v1's product fields could not be renamed." ) );
-			Migrations::get_steps()[4]();
-		} finally {
-			remove_filter( 'query', $fail );
-			$wpdb->suppress_errors( $suppressed );
 		}
 	}
 

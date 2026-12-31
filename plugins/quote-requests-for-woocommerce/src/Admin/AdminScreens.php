@@ -276,9 +276,8 @@ final class AdminScreens implements ComponentInterface {
 	 * @return  void
 	 */
 	public function enqueue_assets(): void {
-		if ( $this->assets->register_style( Plugin::SLUG . '-quotes-screens', 'assets/build/quotes-screens.css' ) ) {
-			wp_enqueue_style( Plugin::SLUG . '-quotes-screens' );
-		}
+		$this->assets->register_style( Plugin::SLUG . '-quotes-screens', 'assets/build/quotes-screens.css' );
+		wp_enqueue_style( Plugin::SLUG . '-quotes-screens' );
 	}
 
 	// endregion

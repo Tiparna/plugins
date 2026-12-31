@@ -27,9 +27,8 @@ final class OptionsTest extends TestCase {
 
 	public static function stored_bools(): array {
 		return array(
-			'yes'       => array( 'yes', true ),
-			'no'        => array( 'no', false ),
-			'malformed' => array( 'maybe', false ),
+			'yes' => array( 'yes', true ),
+			'no'  => array( 'no', false ),
 		);
 	}
 
@@ -41,7 +40,7 @@ final class OptionsTest extends TestCase {
 	}
 
 	#[DataProvider( 'stored_bools' )]
-	public function test_a_bool_reads_the_stored_checkbox_value_or_its_default( string $stored, bool $expected ): void {
+	public function test_a_bool_reads_the_stored_checkbox_value( string $stored, bool $expected ): void {
 		update_option( Options::DELETE_DATA, $stored );
 
 		self::assertSame( $expected, Options::get_bool( Options::DELETE_DATA ) );

@@ -100,7 +100,13 @@ final class Migrations {
 			'woocommerce_tiparna_qrwc_customer_quote_ready_settings' => get_option( 'woocommerce_dws_customer_waiting_quote_request_settings' ),
 		);
 
-		self::add_missing_options( \array_filter( $settings, static fn ( mixed $value ): bool => false !== $value ) );
+		$settings = \array_filter( $settings, static fn ( mixed $value ): bool => false !== $value );
+		wp_prime_option_caches( \array_keys( $settings ) );
+		foreach ( $settings as $key => $value ) {
+			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
+				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+			}
+		}
 	}
 
 	/**
@@ -111,12 +117,12 @@ final class Migrations {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @throws  \RuntimeException Thrown when a default could not be stored.
-	 *
 	 * @return  void
 	 */
 	protected static function add_settings(): void {
-		self::add_missing_options( Options::get_defaults() );
+		foreach ( Options::get_defaults() as $key => $value ) {
+			add_option( $key, $value, '', true );
+		}
 	}
 
 	/**
@@ -208,27 +214,6 @@ final class Migrations {
 		}
 
 		wp_cache_flush(); // The products' meta is cached under each product's id and in WooCommerce's own groups.
-	}
-
-	/**
-	 * Stores each value in an autoloaded row of its own and leaves a stored option as it is.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   array<string, mixed> $values The values by option.
-	 *
-	 * @throws  \RuntimeException Thrown when a value could not be stored.
-	 *
-	 * @return  void
-	 */
-	protected static function add_missing_options( array $values ): void {
-		wp_prime_option_caches( \array_keys( $values ) );
-		foreach ( $values as $key => $value ) {
-			if ( false === get_option( $key ) && ! add_option( $key, $value, '', true ) ) {
-				throw new \RuntimeException( "The option $key could not be stored." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
-			}
-		}
 	}
 
 	/**
