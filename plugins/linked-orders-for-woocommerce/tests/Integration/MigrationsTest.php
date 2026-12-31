@@ -468,6 +468,34 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
+	// A failed read of the parent finds no order either, as if it had been deleted.
+	#[DataProvider( 'storages' )]
+	public function test_the_link_repair_throws_and_keeps_the_link_when_the_parent_cannot_be_read( bool $hpos, bool $sync ): void {
+		global $wpdb;
+		$this->use_storage( $hpos, $sync );
+		$parent = $this->create_order();
+		$child  = $this->create_order();
+		self::store_links( $parent, 0, 0, array( $child->get_id() ) );
+		self::store_links( $child, 1, $parent->get_id(), array() );
+		wp_cache_flush();
+		$fail       = static fn ( string $query ): string => 1 === \preg_match( "~^\s*SELECT (id, type|\*) FROM \S+ WHERE id (=|IN \() {$parent->get_id()}\b~i", $query ) ? 'broken' : $query;
+		$suppressed = $wpdb->suppress_errors();
+		$message    = '';
+		add_filter( 'query', $fail );
+
+		try {
+			new LinkRepair()->process_batch( $parent->get_id() );
+		} catch ( \RuntimeException $error ) {
+			$message = $error->getMessage();
+		} finally {
+			remove_filter( 'query', $fail );
+			$wpdb->suppress_errors( $suppressed );
+		}
+
+		self::assertSame( "The order {$parent->get_id()} could not be read.", $message );
+		self::assertSame( (string) $parent->get_id(), wc_get_order( $child->get_id() )->get_meta( '_tiparna_lowc_parent' ) );
+	}
+
 	// v1 could lose a child from the children of an order it later orphaned, and a request killed while it rewrites a tree's depths leaves some unwritten.
 	#[DataProvider( 'storages' )]
 	public function test_the_link_repair_stores_each_child_one_level_below_its_parent( bool $hpos, bool $sync ): void {

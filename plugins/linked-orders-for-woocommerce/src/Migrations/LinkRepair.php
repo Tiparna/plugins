@@ -133,12 +133,24 @@ final class LinkRepair implements BatchedMigrationStepInterface {
 	 * @since   2.1.0
 	 * @version 2.1.0
 	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
 	 * @param   int $id The order's id.
+	 *
+	 * @throws  \RuntimeException Thrown when the order's row cannot be read.
 	 *
 	 * @return  bool
 	 */
 	protected function exists( int $id ): bool {
-		return 0 !== $id && '' !== (string) OrderUtil::get_order_type( $id ); // On the posts storage, WordPress reads the global post for 0 and returns false for a missing one.
+		global $wpdb;
+
+		$wpdb->flush();
+		$type = 0 === $id ? '' : (string) OrderUtil::get_order_type( $id ); // On the posts storage, WordPress reads the global post for 0 and returns false for a missing one.
+		if ( '' !== $wpdb->last_error ) { // A failed query finds no order either, and the repair would drop the links to it for good.
+			throw new \RuntimeException( "The order $id could not be read." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped where it is shown.
+		}
+
+		return '' !== $type;
 	}
 
 	/**
