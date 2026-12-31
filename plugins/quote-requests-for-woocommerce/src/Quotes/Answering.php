@@ -171,6 +171,10 @@ final class Answering {
 		}
 	}
 
+	// endregion
+
+	// region HELPERS
+
 	/**
 	 * Returns a quote as it is stored now, since this request can have loaded it before another one answered it.
 	 *
@@ -181,7 +185,7 @@ final class Answering {
 	 *
 	 * @return  \Tiparna_QRWC_Quote|null
 	 */
-	public static function read( int $quote_id ): ?\Tiparna_QRWC_Quote {
+	protected static function read( int $quote_id ): ?\Tiparna_QRWC_Quote {
 		clean_post_cache( $quote_id );
 		\WC_Cache_Helper::invalidate_cache_group( 'orders' ); // As WooCommerce does whenever it saves an order.
 
@@ -192,10 +196,6 @@ final class Answering {
 
 		return $quote;
 	}
-
-	// endregion
-
-	// region HELPERS
 
 	/**
 	 * Stores the order of a quote and the quote as accepted, both or neither, and returns whether they are stored.

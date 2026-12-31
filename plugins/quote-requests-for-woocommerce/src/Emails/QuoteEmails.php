@@ -15,7 +15,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
  *
  * Those that show an offer go out at once, as the quote was saved. The news of an answer or a request goes the way of WooCommerce's own emails, which a shop can defer until after the request.
  *
- * The ids stand here and not in the emails' classes, because WooCommerce loads the class they extend only once it sends one.
+ * The ids stand here and not in the emails' classes, because WooCommerce loads the class they extend only once something asks for its emails.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -205,15 +205,16 @@ final class QuoteEmails implements ComponentInterface {
 	}
 
 	/**
-	 * Returns how many days before a quote's end its customer is reminded.
+	 * Returns how many days before a quote's end its customer is reminded, from the stored setting, since each change of status asks and most need no emails loaded.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @return  int
 	 */
-	public function get_reminder_days(): int {
-		$days = \filter_var( self::get_email( self::QUOTE_REMINDER )?->get_option( 'days_before' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
+	public static function get_reminder_days(): int {
+		$settings = get_option( 'woocommerce_' . self::QUOTE_REMINDER . '_settings' );
+		$days     = \filter_var( \is_array( $settings ) ? $settings['days_before'] ?? null : null, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
 		return \min( \max( $days ?? 3, 1 ), 365 );
 	}
 

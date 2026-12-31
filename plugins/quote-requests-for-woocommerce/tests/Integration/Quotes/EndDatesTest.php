@@ -10,6 +10,7 @@ use Tiparna\QuoteRequests\Quotes\EndDates;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\ScheduledHook;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
 #[CoversClass( EndDates::class )]
@@ -17,9 +18,12 @@ use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 final class EndDatesTest extends TestCase {
 	use CreatesOffersTrait;
 	use RecordsEmailsTrait;
+	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
 	protected const string JOB = 'quote_requests_for_woocommerce/quotes/check_end_dates';
+
+	protected const array OPTIONS = array( 'woocommerce_tiparna_qrwc_customer_quote_reminder_settings' );
 
 	protected const array REMINDER = array( 'tiparna_qrwc_customer_quote_reminder', 'grace@example.com' );
 
@@ -36,6 +40,35 @@ final class EndDatesTest extends TestCase {
 
 		$this->set_end( $quote, '+1 day' );
 		self::assertSame( array( self::REMINDER ), $this->run_job( 2 ) );
+	}
+
+	public static function reminder_days(): array {
+		return array(
+			'chosen-by-the-shop' => array( '10', '+9 days', array( self::REMINDER ) ),
+			'left-empty'         => array( '', '+4 days', array() ),
+			'none'               => array( '0', '+20 hours', array( self::REMINDER ) ),
+			'over-a-year'        => array( '9999', '+367 days', array() ),
+		);
+	}
+
+	#[DataProvider( 'reminder_days' )]
+	public function test_the_shop_chooses_how_many_days_before_the_end_the_reminder_goes_out( string $days, string $end, array $expected ): void {
+		update_option( self::OPTIONS[0], array( 'days_before' => $days ) );
+		$quote = $this->create_offer();
+		$this->set_end( $quote, $end );
+
+		self::assertSame( $expected, $this->run_job( 1 ) );
+	}
+
+	// The shop has its orders copied from one storage to the other before it switches.
+	public function test_no_second_reminder_follows_once_the_shop_switches_its_order_storage(): void {
+		$this->use_storage( false, true );
+		$quote = $this->create_offer();
+		$this->set_end( $quote, '+2 days' );
+		self::assertSame( array( self::REMINDER ), $this->run_job( 1 ) );
+
+		$this->use_storage( true, true );
+		self::assertSame( array(), $this->run_job( 1 ) );
 	}
 
 	#[DataProvider( 'storages' )]
@@ -57,7 +90,8 @@ final class EndDatesTest extends TestCase {
 			'refused-by-the-shop'      => array( 'quote-waiting', '-1 second', static fn ( int $id ) => add_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' ) ),
 			'being-answered'           => array( 'quote-waiting', '-1 second', static fn ( int $id ) => add_option( "wc_store_api_order_lock_$id", \number_format( \microtime( true ) + 60, 6, '.', '' ), '', false ) ),
 			'reminder-switched-off'    => array( 'quote-waiting', '+1 day', static fn ( int $id ) => add_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_reminder', '__return_false' ) ),
-			'answered-in-the-meantime' => array( 'quote-waiting', '-1 second', static fn ( int $id ) => add_filter( 'woocommerce_order_query', $GLOBALS['tiparna_qrwc_answer'] = static fn ( array $ids ): array => array( tiparna_qrwc_reject_quote( $id ), $ids )[1] ) ),
+			'extended-in-the-meantime' => array( 'quote-waiting', '+1 day', static fn ( int $id ) => self::change_during_the_run( static fn () => self::extend( $id ) ) ),
+			'answered-in-the-meantime' => array( 'quote-waiting', '-1 second', static fn ( int $id ) => self::change_during_the_run( static fn () => tiparna_qrwc_reject_quote( $id ) ) ),
 		);
 	}
 
@@ -65,8 +99,7 @@ final class EndDatesTest extends TestCase {
 	public function test_the_job_leaves_a_quote_alone( string $status, ?string $end, ?\Closure $prepare ): void {
 		$quote = $this->create_offer( 0, $status );
 		$this->set_end( $quote, $end );
-		$modified = tiparna_qrwc_get_quote( $quote->get_id() )?->get_date_modified()?->getTimestamp();
-		$id       = $quote->get_id();
+		$id = $quote->get_id();
 
 		try {
 			\is_null( $prepare ) || $prepare( $id );
@@ -74,15 +107,15 @@ final class EndDatesTest extends TestCase {
 		} finally {
 			remove_filter( 'quote_requests_for_woocommerce/quote/can_change_status', '__return_false' );
 			remove_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_reminder', '__return_false' );
-			remove_filter( 'woocommerce_order_query', $GLOBALS['tiparna_qrwc_answer'] ?? '' );
+			remove_filter( 'woocommerce_order_query', $GLOBALS['tiparna_qrwc_change'] ?? '' );
 			delete_option( "wc_store_api_order_lock_$id" );
-			unset( $GLOBALS['tiparna_qrwc_answer'] );
+			unset( $GLOBALS['tiparna_qrwc_change'] );
 		}
 
 		$stored = tiparna_qrwc_get_quote( $id );
 		self::assertSame( array(), \array_diff( $emails, array( 'tiparna_qrwc_declined_quote' ) ) );
 		self::assertNotSame( 'quote-expired', $stored?->get_status() );
-		self::assertSame( $modified, $stored?->get_date_modified()?->getTimestamp() );
+		self::assertSame( '', $stored?->get_meta( '_tiparna_qrwc_reminder_sent' ) );
 	}
 
 	// The email with the offer already names the date.
@@ -108,7 +141,7 @@ final class EndDatesTest extends TestCase {
 		};
 		add_action( 'quote_requests_for_woocommerce/quote/status_changed', $fail, 1 );
 		try {
-			$this->run_job( 2 );
+			$this->run_job( 1 );
 		} finally {
 			remove_action( 'quote_requests_for_woocommerce/quote/status_changed', $fail, 1 );
 		}
@@ -145,6 +178,18 @@ final class EndDatesTest extends TestCase {
 		}
 
 		self::assertTrue( $scheduler->is_scheduled( new ScheduledHook( self::JOB ) ) );
+	}
+
+	// Runs between the job's search for quotes and its look at each of them.
+	protected static function change_during_the_run( \Closure $change ): void {
+		$GLOBALS['tiparna_qrwc_change'] = static fn ( array $ids ): array => array( $change(), $ids )[1];
+		add_filter( 'woocommerce_order_query', $GLOBALS['tiparna_qrwc_change'] );
+	}
+
+	protected static function extend( int $quote_id ): void {
+		$quote = tiparna_qrwc_get_quote( $quote_id );
+		$quote?->set_date_expiring( new \DateTimeImmutable( '+30 days' ) );
+		$quote?->save();
 	}
 
 	protected function set_end( \Tiparna_QRWC_Quote $quote, ?string $end ): void {

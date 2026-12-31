@@ -14,7 +14,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Schedulin
 /**
  * Looks at the end dates of waiting quotes once an hour, reminds the customers of those that end soon and sets the ended ones to expired.
  *
- * What a customer may do does not depend on it, since a quote past its end date takes no answer whatever its status.
+ * Whether a customer may accept a quote does not depend on it, since that is checked against the end date itself.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -134,7 +134,7 @@ final class EndDates implements ComponentInterface {
 	}
 
 	/**
-	 * Visits each waiting quote that has ended or ends soon, but not on a copy of a shop, which would write to its customers.
+	 * Visits each waiting quote that has ended or ends soon, but not where WordPress's environment type marks the site as a copy of a shop, which would write to its customers.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -185,8 +185,7 @@ final class EndDates implements ComponentInterface {
 	 * @return  void
 	 */
 	public function skip_reminder( \Tiparna_QRWC_Quote $quote, string $status ): void {
-		$date = $quote->get_date( 'expiring' );
-		if ( OrderType::STATUS_WAITING === $status && ! \is_null( $date ) && $date->getTimestamp() <= $this->get_soon() ) {
+		if ( OrderType::STATUS_WAITING === $status && $this->ends_soon( $quote ) ) {
 			self::mark_as_reminded( $quote );
 		}
 	}
@@ -204,13 +203,28 @@ final class EndDates implements ComponentInterface {
 	 * @return  int
 	 */
 	protected function get_soon(): int {
-		return \time() + $this->emails->get_reminder_days() * \DAY_IN_SECONDS;
+		return \time() + QuoteEmails::get_reminder_days() * \DAY_IN_SECONDS;
+	}
+
+	/**
+	 * Returns whether a quote has an end date and reaches it soon.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \Tiparna_QRWC_Quote $quote The quote.
+	 *
+	 * @return  bool
+	 */
+	protected function ends_soon( \Tiparna_QRWC_Quote $quote ): bool {
+		$date = $quote->get_date( 'expiring' );
+		return ! \is_null( $date ) && $date->getTimestamp() <= $this->get_soon();
 	}
 
 	/**
 	 * Sets a quote to expired once it has ended, and otherwise reminds its customer once of each end date.
 	 *
-	 * The mark is stored before the email goes out, so a run that dies in between loses one reminder and none goes out twice.
+	 * The mark is stored before the email goes out, so a run that dies in between loses one reminder and repeats none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -220,33 +234,34 @@ final class EndDates implements ComponentInterface {
 	 * @return  void
 	 */
 	protected function check_quote( int $quote_id ): void {
-		$quote  = Answering::read( $quote_id );
+		$quote  = OrderType::get_quote( $quote_id );
 		$status = $quote?->get_customer_status();
 		if ( OrderType::STATUS_EXPIRED === $status ) {
 			Answering::expire( $quote_id );
 		} elseif (
-			! \is_null( $quote ) && OrderType::STATUS_WAITING === $status
+			! \is_null( $quote ) && OrderType::STATUS_WAITING === $status && $this->ends_soon( $quote )
 			&& $quote->get_meta( self::META_REMINDED ) !== $quote->get_meta( OrderType::META_DATES['expiring'] )
 			&& $this->emails->is_enabled( QuoteEmails::QUOTE_REMINDER, $quote )
+			&& self::mark_as_reminded( $quote )
 		) {
-			self::mark_as_reminded( $quote );
 			$this->emails->send( QuoteEmails::QUOTE_REMINDER, $quote );
 		}
 	}
 
 	/**
-	 * Stores that a quote's customer needs no other reminder of its present end date.
+	 * Stores that a quote's customer needs no other reminder of its present end date, and returns whether that is stored.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @param   \Tiparna_QRWC_Quote $quote The quote.
 	 *
-	 * @return  void
+	 * @return  bool
 	 */
-	protected static function mark_as_reminded( \Tiparna_QRWC_Quote $quote ): void {
+	protected static function mark_as_reminded( \Tiparna_QRWC_Quote $quote ): bool {
 		$quote->update_meta_data( self::META_REMINDED, $quote->get_meta( OrderType::META_DATES['expiring'] ) ); // @phpstan-ignore argument.type (The plugin stores the date as a string.)
-		$quote->save_meta_data();
+		$quote->save(); // Saving the metadata alone would not reach the order tables from the posts storage.
+		return \is_null( $quote->get_last_save_error() );
 	}
 
 	// endregion
