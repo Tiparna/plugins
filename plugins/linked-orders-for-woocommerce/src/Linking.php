@@ -76,10 +76,10 @@ final class Linking {
 	/**
 	 * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created, and returns true, or the error that says why they are not linked.
 	 *
-	 * A link reads and rewrites the parent's list of children, so it holds the linking lock and reads both orders' meta from the database under it. WooCommerce logs a save that fails and returns as if it had saved, so the parent lists the child only once the child's parent reads back from the database.
+	 * A link reads and rewrites the parent's list of children, so it holds the linking lock and reads both orders' meta from the database under it. WooCommerce logs a save that fails and returns as if it had saved, so the parent lists the child only once the child's parent reads back from the database, and the child is a root again where the parent's list does not.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   int $parent_id The id of the parent order.
 	 * @param   int $child_id  The id of the child order.
@@ -105,13 +105,23 @@ final class Linking {
 				return new \WP_Error( 'tiparna_lowc_link_refused', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s cannot become a child, because it has a parent or children or is the parent itself.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
 			}
 
+			$unsaved = null;
 			self::store_links( $child->get_order(), $parent->get_depth() + 1, $parent, array() );
 			self::refresh_links( $child->get_order() );
 			if ( (string) $parent->get_order()->get_id() !== $child->get_order()->get_meta( self::META_PARENT ) ) {
-				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $child->get_post_type() ), $child->get_order()->get_order_number() ) );
+				$unsaved = $child;
+			} else {
+				self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), array( ...$parent->get_children(), $child ) );
+				self::refresh_links( $parent->get_order() );
+				if ( ! \in_array( $child->get_order()->get_id(), self::parse_child_ids( $parent->get_order()->get_meta( self::META_CHILDREN ) ), true ) ) {
+					self::store_links( $child->get_order(), 0, null, array() );
+					$unsaved = $parent;
+				}
 			}
 
-			self::store_links( $parent->get_order(), $parent->get_depth(), $parent->get_parent(), array( ...$parent->get_children(), $child ) );
+			if ( ! \is_null( $unsaved ) ) {
+				return new \WP_Error( 'tiparna_lowc_link_not_saved', \sprintf( /* translators: 1: The order type's singular name. 2: The order number. */ __( '%1$s #%2$s could not be saved.', 'linked-orders-for-woocommerce' ), OrderTypes::get_singular_name( $unsaved->get_post_type() ), $unsaved->get_order()->get_order_number() ) );
+			}
 		} finally {
 			$lock->release( $owner );
 		}

@@ -3,7 +3,7 @@
  * Links orders into trees, creates linked children and walks the trees.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @package Tiparna\LinkedOrders
  */
@@ -53,12 +53,12 @@ function tiparna_lowc_is_root_order( mixed $order ): ?bool {
 /**
  * Links two orders as parent and child, then fires linked_orders_for_woocommerce/link/created.
  *
- * On a failure it returns an error with the code tiparna_lowc_missing_order when either order has no node, as no order has until the plugin has booted, tiparna_lowc_link_refused when the child is the parent or has a parent or children, tiparna_lowc_linking_busy when another request still links orders after five seconds, or tiparna_lowc_link_not_saved when the child's save does not store its parent. An error is truthy, so compare the answer with true.
+ * On a failure it returns an error with the code tiparna_lowc_missing_order when either order has no node, as no order has until the plugin has booted, tiparna_lowc_link_refused when the child is the parent or has a parent or children, tiparna_lowc_linking_busy when another request still links orders after five seconds, or tiparna_lowc_link_not_saved when the child's save does not store its parent or the parent's does not store the child. An error is truthy, so compare the answer with true.
  *
  * @api
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  *
  * @param   int $parent_id The id of the parent order.
  * @param   int $child_id  The id of the child order.
