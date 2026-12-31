@@ -123,5 +123,7 @@ The plugin's contract is the elements tagged `@api`, the hooks it fires and the 
 
 - Integration and end to end share the tests site, so a row that changes shared data in a separate process restores it there, or flushes the parent's object cache in `#[AfterClass]`, and an end-to-end spec sets its own preconditions, since either suite may run first.
 - The Memberships rows run against a double of its loader, its one function and its three hooks, since Memberships is a paid plugin absent from WP Packages.
+- The lock binds whatever asks WooCommerce which payment methods are available. Two kinds of PayPal button create and pay an order without asking, so they take a locked payment method for as long as they are switched on: those of WooCommerce's own PayPal Standard, which a store connected to PayPal through Jetpack shows on product, cart and checkout pages, and the mini-cart button of WooCommerce PayPal Payments while its Pay Now is on.
+- WooCommerce Subscriptions stores the payment method a customer changes a subscription to without checking it against the available ones, so a locked one can end up there. It also copies an order's meta to the subscription and to its renewals, so an order's grants can reach every renewal.
 - Two writes to one subject's grants at the same moment can lose one, since each rewrites the whole list.
 - The `multisite` group seeds no v1 user grants, so their copy into every site's list is exercised only on a single site.
