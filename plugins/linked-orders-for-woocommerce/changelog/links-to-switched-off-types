@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+Linking or unlinking an order keeps its links to orders of a type that is switched off at the moment, such as quotes while their plugin is inactive, where it had dropped them for good.

@@ -12,7 +12,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\PluginIdentity;
  * Links and unlinks orders, and holds what keeps the links consistent: their stored names, rerooting, depths, the linking lock and the order queries by link.
  *
  * @since   2.0.0
- * @version 2.0.0
+ * @version 2.1.0
  */
 final class Linking {
 	// region FIELDS AND CONSTANTS
@@ -296,21 +296,44 @@ final class Linking {
 	/**
 	 * Stores an order's depth, parent and children in its meta, as v1 stored them, and saves the order.
 	 *
+	 * A parent or child that has no node stays stored, because its order type may be switched off for a while, as when the plugin that registers it is inactive, and the link has to be there once the type is back. Whatever reads the links passes over an order without a node, one that was deleted included.
+	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   \WC_Order                      $order       The order.
 	 * @param   int                            $depth       The order's depth, 0 for a root.
-	 * @param   \Tiparna_LOWC_Order_Node|null  $parent_node The parent's node, or null for a root.
-	 * @param   list<\Tiparna_LOWC_Order_Node> $children    The children's nodes.
+	 * @param   \Tiparna_LOWC_Order_Node|null  $parent_node The parent's node, or null for a root or to keep the stored parent.
+	 * @param   list<\Tiparna_LOWC_Order_Node> $children    The nodes of all children that have one.
 	 *
 	 * @return  void
 	 */
 	public static function store_links( \WC_Order $order, int $depth, ?\Tiparna_LOWC_Order_Node $parent_node, array $children ): void {
+		$child_ids = \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), $children );
+		$others    = \array_diff( self::parse_child_ids( $order->get_meta( self::META_CHILDREN ) ), $child_ids );
+		$nodeless  = \array_filter( $others, static fn ( int $id ): bool => \is_null( tiparna_lowc_get_order_node( $id ) ) );
+
 		$order->update_meta_data( self::META_DEPTH, (string) $depth );
-		$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
-		$order->update_meta_data( self::META_CHILDREN, \array_map( static fn ( \Tiparna_LOWC_Order_Node $child ): int => $child->get_order()->get_id(), $children ) );
+		if ( 0 === $depth || ! \is_null( $parent_node ) ) {
+			$order->update_meta_data( self::META_PARENT, (string) $parent_node?->get_order()->get_id() );
+		}
+
+		$order->update_meta_data( self::META_CHILDREN, array( ...$nodeless, ...$child_ids ) );
 		$order->save();
+	}
+
+	/**
+	 * Returns the ids in a stored list of children, without what is no id, or none for a value that is no list.
+	 *
+	 * @since   2.1.0
+	 * @version 2.1.0
+	 *
+	 * @param   mixed $stored The value an order's meta holds under META_CHILDREN.
+	 *
+	 * @return  list<int>
+	 */
+	public static function parse_child_ids( mixed $stored ): array {
+		return \is_array( $stored ) ? \array_values( \array_filter( \filter_var( $stored, \FILTER_VALIDATE_INT, \FILTER_REQUIRE_ARRAY | \FILTER_NULL_ON_FAILURE ), \is_int( ... ) ) ) : array();
 	}
 
 	// endregion
@@ -323,7 +346,7 @@ final class Linking {
 	 * The caller holds the linking lock, or has waited for it in vain. WooCommerce logs a save that fails and returns as if it had saved, so the order's depth reads back before any descendant is rewritten, and one that does not leaves them as they were.
 	 *
 	 * @since   2.0.0
-	 * @version 2.0.0
+	 * @version 2.1.0
 	 *
 	 * @param   int $order_id The id of the order.
 	 *
@@ -345,9 +368,7 @@ final class Linking {
 
 			$order = $node->get_order();
 			self::refresh_links( $order );
-			$parent_id = \filter_var( $order->get_meta( self::META_PARENT ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE );
-			$parent    = $depths[ $id ] > 0 && ! \is_null( $parent_id ) ? tiparna_lowc_get_order_node( $parent_id ) : null;
-			self::store_links( $order, $depths[ $id ], $parent, $node->get_children() );
+			self::store_links( $order, $depths[ $id ], null, $node->get_children() );
 			if ( $order_id === $id ) {
 				self::refresh_links( $order );
 				if ( 0 !== \filter_var( $order->get_meta( self::META_DEPTH ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ) {

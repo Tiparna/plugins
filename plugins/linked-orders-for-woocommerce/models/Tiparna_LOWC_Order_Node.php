@@ -78,7 +78,7 @@ final class Tiparna_LOWC_Order_Node {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array<int|null>
+	 * @var     list<int>
 	 */
 	protected array $child_ids = array();
 
@@ -475,8 +475,7 @@ final class Tiparna_LOWC_Order_Node {
 		$this->is_read   = true;
 		$this->depth     = filter_var( $this->order->get_meta( Linking::META_DEPTH ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE ) ?? 0;
 		$this->parent_id = filter_var( $this->order->get_meta( Linking::META_PARENT ), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE );
-		$children        = $this->order->get_meta( Linking::META_CHILDREN );
-		$this->child_ids = is_array( $children ) ? filter_var( $children, FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY | FILTER_NULL_ON_FAILURE ) : array();
+		$this->child_ids = Linking::parse_child_ids( $this->order->get_meta( Linking::META_CHILDREN ) );
 	}
 
 	// endregion
