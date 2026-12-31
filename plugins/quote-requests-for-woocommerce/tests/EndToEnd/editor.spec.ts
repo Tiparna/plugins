@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { cli, keepOptions } from './cli';
+import { expectAccessible, QUOTE, visit } from './visitor';
 
-const QUOTE = 'tiparna-quote-requests/quote';
+const BLOCK = 'tiparna-quote-requests/quote';
 const PREVIEWS = [
 	'Waiting for your answer',
 	'Quote details',
@@ -15,7 +15,7 @@ const PREVIEWS = [
 
 test.describe( 'Block editor', () => {
 	let pageId: number | null = null;
-	let quote: { id: number; key: string } | null = null;
+	let quote: { id: number; key: string };
 	let restoreOptions: () => void;
 
 	test.beforeAll( () => {
@@ -38,7 +38,7 @@ test.describe( 'Block editor', () => {
 		restoreOptions();
 		cli(
 			'eval',
-			`tiparna_qrwc_get_quote( ${ quote?.id } )?->delete( true );`
+			`tiparna_qrwc_get_quote( ${ quote.id } )?->delete( true );`
 		);
 		if ( null !== pageId ) {
 			await requestUtils.rest( {
@@ -51,60 +51,52 @@ test.describe( 'Block editor', () => {
 
 	test( 'a shop arranges the page of a quote', async ( {
 		admin,
+		baseURL,
+		browser,
 		editor,
 		page,
 	} ) => {
 		await admin.createNewPost( { postType: 'page', title: 'Your offer' } );
-		await editor.insertBlock( { name: QUOTE } );
+		await editor.insertBlock( { name: BLOCK } );
 		for ( const text of PREVIEWS ) {
 			await expect(
 				editor.canvas.getByText( text ).first()
 			).toBeVisible();
 		}
 
-		// A customer accepts what the page shows, so WordPress keeps the parts of the offer from being removed by accident.
-		await editor.selectBlocks(
-			editor.canvas.locator( `[data-type="${ QUOTE }-conditions"]` )
-		);
-		await editor.clickBlockToolbarButton( 'Options' );
-		await expect(
-			page.getByRole( 'menuitem', { name: 'Unlock' } )
-		).toBeVisible();
-		await expect(
-			page.getByRole( 'menuitem', { name: 'Delete' } )
-		).toHaveCount( 0 );
-		await page.keyboard.press( 'Escape' );
+		// A customer accepts what the page shows, so a shop has to unlock the parts of the offer before it can take one away.
+		const select = ( name: string ) =>
+			editor.selectBlocks(
+				editor.canvas.locator( `[data-type="${ BLOCK }-${ name }"]` )
+			);
+		const option = ( name: string ) =>
+			page.getByRole( 'menuitem', { name: new RegExp( `^${ name }` ) } );
+		for ( const name of [ 'items', 'conditions', 'answer' ] ) {
+			await select( name );
+			await editor.clickBlockToolbarButton( 'Options' );
+			await expect( option( 'Unlock' ) ).toBeVisible();
+			await expect( option( 'Delete' ) ).toHaveCount( 0 );
+			await expect( option( 'Hide' ) ).toHaveCount( 0 );
+			await page.keyboard.press( 'Escape' );
+		}
 
-		await editor.selectBlocks(
-			editor.canvas.locator( `[data-type="${ QUOTE }-addresses"]` )
-		);
-		await editor.clickBlockOptionsMenuItem( 'Delete' );
+		await select( 'addresses' );
+		await editor.clickBlockToolbarButton( 'Options' );
+		await expect( option( 'Hide' ) ).toBeVisible();
+		await option( 'Delete' ).click();
 		pageId = await editor.publishPost();
 
-		const customer = await page
-			.context()
-			.browser()
-			?.newContext( {
-				storageState: { cookies: [], origins: [] },
-				viewport: { width: 375, height: 800 },
-			} );
-		const visit = await customer?.newPage();
-		await visit?.goto(
-			new URL(
-				`/?page_id=${ pageId }&quote_id=${ quote?.id }&quote_key=${ quote?.key }`,
-				page.url()
-			).href
+		const customer = await visit( browser, baseURL );
+		await customer.goto(
+			`/?page_id=${ pageId }&quote_id=${ quote.id }&quote_key=${ quote.key }`
 		);
-		const block = visit!.locator( '.tiparna-quote-requests' );
+		const block = customer.locator( QUOTE );
 		await expect( block ).toContainText( 'Half in advance.' );
 		await expect(
 			block.getByRole( 'button', { name: 'Accept quote' } )
 		).toBeVisible();
 		await expect( block ).not.toContainText( 'Arlington' );
-		const results = await new AxeBuilder( { page: visit! } )
-			.include( '.tiparna-quote-requests' )
-			.analyze();
-		expect( results.violations ).toEqual( [] );
-		await customer?.close();
+		await expectAccessible( customer );
+		await customer.context().close();
 	} );
 } );

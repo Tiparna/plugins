@@ -24,6 +24,7 @@ final class EntryHeadersTest extends TestCase {
 
 		self::assertSame( 1, \preg_match( '/^\s*\*\s*Version:\s*(\S+)\s*$/m', $entry, $header ) );
 		self::assertIsArray( $blocks );
+		self::assertNotSame( array(), $blocks );
 		foreach ( $blocks as $block ) {
 			self::assertSame( $header[1], \json_decode( (string) \file_get_contents( $block ), true, 512, \JSON_THROW_ON_ERROR )['version'] ?? null, $block );
 		}

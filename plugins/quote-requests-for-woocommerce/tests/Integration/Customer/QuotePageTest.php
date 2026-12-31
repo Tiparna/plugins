@@ -28,9 +28,9 @@ final class QuotePageTest extends TestCase {
 
 	protected const string LOG_IN_TO_SEE = 'Please log in to your account to see this quote.';
 
-	protected const string LOG_IN_TO_ANSWER = 'Please log in to your account to answer this quote.';
+	protected const string LOG_IN_TO_ANSWER = 'To answer this quote or see its order, please log in to your account.';
 
-	protected const string OPEN_THE_LINK = 'To answer this quote, open the link we sent to the email address on it.';
+	protected const string OPEN_THE_LINK = 'To answer this quote or see its order, open the link we sent to the email address on it.';
 
 	public static function visitors(): array {
 		return array(
@@ -119,6 +119,7 @@ final class QuotePageTest extends TestCase {
 		self::assertSame( \is_null( $label ), \str_contains( $text, self::NOT_FOUND ) );
 		self::assertSame( ! \is_null( $label ), \str_contains( $text, 'Engine' ) );
 		self::assertStringContainsString( $label ?? '', self::text( $page->querySelector( self::BLOCK . 'status' ) ) );
+		self::assertSame( \is_null( $label ) ? '' : (string) $quote->get_id(), self::text( $page->querySelector( '.order-number' ) ) );
 		foreach ( array( '301.50', '333.33', '9.99', '20.00' ) as $amount ) {
 			self::assertSame( $has_amounts, \str_contains( $text, $amount ), $amount );
 		}
@@ -194,6 +195,121 @@ final class QuotePageTest extends TestCase {
 		self::assertStringContainsString( $message, self::text( $page->body ) );
 		self::assertNull( $page->querySelector( 'form.login' ) );
 		self::assertNull( $this->look_up( (string) $this->create_offer()->get_id(), 'grace@example.com' )->querySelector( 'form.login' ) );
+	}
+
+	public static function ends(): array {
+		return array(
+			'waiting'   => array( 'quote-waiting', true ),
+			'request'   => array( 'quote-request', true ),
+			'expired'   => array( 'quote-expired', false ),
+			'rejected'  => array( 'quote-rejected', false ),
+			'cancelled' => array( 'quote-cancelled', false ),
+		);
+	}
+
+	#[DataProvider( 'ends' )]
+	public function test_only_a_quote_that_still_takes_an_answer_asks_a_visitor_to_log_in( string $status, bool $is_open ): void {
+		$quote = $this->create_offer( $this->create_user( 'grace', 'customer' ), $status );
+		$quote->set_created_via( 'checkout' );
+		$quote->save();
+
+		$page = $this->visit_with_key( $quote );
+
+		self::assertStringContainsString( 'Engine', self::text( $page->body ) );
+		self::assertSame( $is_open, \str_contains( self::text( $page->body ), self::LOG_IN_TO_ANSWER ) );
+		self::assertSame( $is_open, ! \is_null( $page->querySelector( 'form.login' ) ) );
+	}
+
+	public function test_an_accepted_quote_asks_a_visitor_to_log_in_to_see_its_order(): void {
+		$quote = $this->create_offer( $this->create_user( 'grace', 'customer' ) );
+		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
+		self::assertInstanceOf( \WC_Order::class, $order );
+
+		$page = $this->visit_with_key( $quote );
+
+		self::assertStringContainsString( self::LOG_IN_TO_ANSWER, self::text( $page->body ) );
+		self::assertStringNotContainsString( $order->get_order_key(), $page->saveHtml() );
+	}
+
+	// WordPress runs the shortcodes of a page after its blocks have printed what customers and visitors sent.
+	public function test_only_the_shops_own_shortcodes_run(): void {
+		$quote = $this->create_offer();
+		$quote->set_customer_note( 'Note [qrwc_probe by=note]' );
+		$quote->set_conditions( 'Condition [qrwc_probe--by=dashes]' ); // WordPress makes one long dash of them before it runs the shortcodes.
+		$quote->set_billing_first_name( '[qrwc_probe by=name]' );
+		$quote->save();
+		$server = $_SERVER;
+		$ran    = array();
+		add_shortcode(
+			'qrwc_probe',
+			static function ( mixed $attributes ) use ( &$ran ): string {
+				$ran[] = \is_array( $attributes ) ? $attributes['by'] ?? 'address' : 'address';
+				return 'It ran.';
+			}
+		);
+		$account = $this->create_offer( $this->create_user( 'grace', 'customer' ) );
+		$content = '<!-- wp:tiparna-quote-requests/quote --><!-- wp:shortcode -->[qrwc_probe by=shop]<!-- /wp:shortcode --><!-- wp:tiparna-quote-requests/quote-items /--><!-- wp:tiparna-quote-requests/quote-conditions /--><!-- wp:tiparna-quote-requests/quote-addresses /--><!-- wp:tiparna-quote-requests/quote-lookup /--><!-- /wp:tiparna-quote-requests/quote -->';
+
+		try {
+			wc_add_notice( 'Unknown user [qrwc_probe by=notice]', 'error' );
+			$page = $this->visit_with_key( $quote, 0, $content );
+			$form = $this->visit( array( 'quote_id' => '[qrwc_probe by=number]' ), 0, $content );
+
+			$_SERVER['REQUEST_URI'] = '/your-quote//[qrwc_probe]/'; // The login form names the page it is on.
+			$login                  = $this->look_up( (string) $account->get_id(), 'grace@example.com' )->querySelector( 'form.login' );
+		} finally {
+			$_SERVER = $server;
+			remove_shortcode( 'qrwc_probe' );
+			wc_clear_notices();
+		}
+
+		self::assertSame( array( 'shop', 'shop' ), $ran );
+		self::assertStringContainsString( 'Note [qrwc_probe by=note]', self::text( $page->body ) );
+		self::assertStringContainsString( 'Unknown user [qrwc_probe by=notice]', self::text( $page->body ) );
+		self::assertSame( '[qrwc_probe by=number]', $this->get_fields( $form->querySelector( 'form' ) )['quote_id'] ?? null );
+		self::assertStringContainsString( '[qrwc_probe]', $this->get_fields( $login )['_wp_http_referer'] ?? '' );
+	}
+
+	// A captcha prints its script there.
+	public function test_the_login_form_keeps_the_scripts_of_other_plugins(): void {
+		$quote  = $this->create_offer( $this->create_user( 'grace', 'customer' ) );
+		$script = 'var a=["x"],b=a[0],c={"d":[1]};';
+		$print  = static fn () => print( "<script>$script</script>" ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The row's own script.
+		add_action( 'woocommerce_login_form', $print );
+
+		try {
+			$pages = array( $this->visit_with_key( $quote ), $this->look_up( (string) $quote->get_id(), 'grace@example.com' ) );
+		} finally {
+			remove_action( 'woocommerce_login_form', $print );
+		}
+
+		foreach ( $pages as $page ) {
+			self::assertSame( $script, $page->querySelector( 'form.login script' )?->textContent );
+		}
+	}
+
+	public static function addresses(): array {
+		return array(
+			'a-wrong-link'       => array( '/your-quote/?page_id=5&quote_id=1&quote_key=wrong', '/your-quote/?page_id=5' ),
+			'an-old-link'        => array( '/your-quote/?quote_id=1&quote_email=grace%40example.com', '/your-quote/' ),
+			'another-hosts-name' => array( '//example.net/your-quote/', '/example.net/your-quote/' ),
+			'a-hidden-host'      => array( '/%0a/example.net/your-quote/', '/example.net/your-quote/' ),
+		);
+	}
+
+	// What a link carried would come back after the look-up, such as on a login that fails.
+	#[DataProvider( 'addresses' )]
+	public function test_the_form_leaves_the_link_behind_and_stays_on_the_site( string $address, string $expected ): void {
+		$server = $_SERVER;
+
+		$_SERVER['REQUEST_URI'] = $address;
+		try {
+			$form = $this->visit()->querySelector( self::BLOCK . 'lookup' );
+		} finally {
+			$_SERVER = $server;
+		}
+
+		self::assertSame( $expected, $form?->getAttribute( 'action' ) );
 	}
 
 	public function test_a_quote_without_blocks_of_its_own_shows_them_all_in_their_order(): void {
@@ -324,7 +440,7 @@ final class QuotePageTest extends TestCase {
 		self::assertNotNull( self::parse( do_blocks( '<!-- wp:tiparna-quote-requests/quote /-->' ) )->querySelector( 'input[name="quote_email"]' ) );
 	}
 
-	// The editor's preview renders the block in wp-admin, where WooCommerce loads neither a session nor its notices.
+	// Code that renders the page in wp-admin finds neither WooCommerce's session nor its notices.
 	public function test_the_block_shows_the_form_in_wp_admin(): void {
 		delete_transient( '_wc_activation_redirect' ); // For 30 seconds after its activation, WooCommerce sends the first request in wp-admin to its setup.
 		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ) ) );', '--context=admin' );
@@ -334,10 +450,11 @@ final class QuotePageTest extends TestCase {
 
 	public function test_the_old_shortcode_shows_the_same_as_the_block(): void {
 		$quote = $this->create_offer();
-		$page  = $this->visit_with_key( $quote );
 
-		self::assertSame( self::text( $page->body ), self::text( self::parse( do_shortcode( '[dws_qrwc_quote_tracking]' ) )->body ) );
-		self::assertStringContainsString( 'Engine', self::text( $page->body ) );
+		$page = $this->visit_with_key( $quote, 0, '[dws_qrwc_quote_tracking]' );
+
+		self::assertSame( self::get_blocks( $this->visit_with_key( $quote ) ), self::get_blocks( $page ) );
+		self::assertStringContainsString( 'Engine', self::text( $page->querySelector( self::BLOCK . 'items' ) ) );
 	}
 
 	public function test_what_staff_and_customers_wrote_is_shown_as_text(): void {
@@ -398,11 +515,15 @@ final class QuotePageTest extends TestCase {
 
 				return array( defined( 'DONOTCACHEPAGE' ), 10 === has_filter( 'wp_robots', 'wp_robots_sensitive_page' ), 10 === has_action( 'wp_head', 'wp_strict_cross_origin_referrer' ) );
 			};
-			echo wp_json_encode( array( $run( %d ), $run( %d ) ) );
+			echo wp_json_encode( array( $run( %1$d ), $run( %2$d ) ) );
 			PHP;
-		$request = self::request( \sprintf( $php, (int) wc_get_page_id( 'shop' ), $page ) );
-
+		$shop    = (int) wc_get_page_id( 'shop' );
+		$request = self::request( \sprintf( $php, $shop, $page ) );
 		self::assertSame( '[[false,false,false],[true,true,true]]', $request['last'], $request['output'] );
+
+		// A shop can put the block on any page, so the key in the address counts wherever it stands.
+		$request = self::request( '$_GET["quote_key"] = "wc_order_x"; ' . \sprintf( $php, $shop, $shop ) );
+		self::assertSame( '[[true,true,true],[true,true,true]]', $request['last'], $request['output'] );
 	}
 
 	protected static function get_blocks( \Dom\HTMLDocument $page ): array {

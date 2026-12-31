@@ -175,6 +175,50 @@ final class AccountPagesTest extends TestCase {
 		self::assertStringNotContainsString( 'Engine', $refused );
 	}
 
+	// WooCommerce prints the account from a shortcode, whose output WordPress does not look through for others.
+	public function test_the_shops_shortcodes_run_in_the_account_and_a_customers_do_not(): void {
+		$owner = $this->create_user( 'grace', 'customer' );
+		$quote = $this->create_offer( $owner );
+		$quote->set_customer_note( '[qrwc_probe]' );
+		$quote->save();
+		$this->page_id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:tiparna-quote-requests/quote --><!-- wp:shortcode -->[qrwc_probe]<!-- /wp:shortcode --><!-- wp:tiparna-quote-requests/quote-items /--><!-- /wp:tiparna-quote-requests/quote -->',
+			)
+		);
+		update_option( 'tiparna_qrwc_tracking_page', $this->page_id );
+		add_shortcode( 'qrwc_probe', static fn (): string => '<div class="qrwc-probe">It ran.</div>' );
+
+		try {
+			$page = $this->open( 'view-quote', (string) $quote->get_id(), $owner );
+		} finally {
+			remove_shortcode( 'qrwc_probe' );
+		}
+
+		self::assertCount( 1, $page->querySelectorAll( '.qrwc-probe' ) );
+		self::assertCount( 1, $page->querySelectorAll( '.tiparna-quote-requests > .qrwc-probe:first-child' ) );
+		self::assertStringContainsString( '[qrwc_probe]', self::text( $page->body ) );
+	}
+
+	// WooCommerce puts what lies in this class side by side in the account of some themes.
+	public function test_only_the_page_carries_woocommerces_class(): void {
+		$owner = $this->create_user( 'grace', 'customer' );
+		$quote = $this->create_offer( $owner );
+		self::assertNotNull( self::parse( do_blocks( '<!-- wp:tiparna-quote-requests/quote /-->' ) )->querySelector( '.woocommerce.tiparna-quote-requests' ) );
+
+		add_filter( 'woocommerce_is_account_page', '__return_true' );
+		try {
+			$page = $this->open( 'view-quote', (string) $quote->get_id(), $owner );
+		} finally {
+			remove_filter( 'woocommerce_is_account_page', '__return_true' );
+		}
+
+		self::assertNotNull( $page->querySelector( '.tiparna-quote-requests' ) );
+		self::assertNull( $page->querySelector( '.woocommerce' ) );
+	}
+
 	public function test_the_menu_shows_the_list_after_the_orders_while_it_has_an_address(): void {
 		self::assertSame( array( 'dashboard', 'orders', 'quotes' ), \array_slice( \array_keys( wc_get_account_menu_items() ), 0, 3 ) );
 		self::assertSame( 'Quotes', wc_get_account_menu_items()['quotes'] );

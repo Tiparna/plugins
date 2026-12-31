@@ -17,7 +17,7 @@ final class QuotePreviewTest extends TestCase {
 	use ReadsPagesTrait;
 
 	protected const array TEXTS = array(
-		'status'     => 'Waiting for your answer',
+		'status'     => 'Quote #1234 of',
 		'items'      => 'Quote details',
 		'conditions' => 'Conditions',
 		'answer'     => 'Accept quote',
@@ -45,7 +45,7 @@ final class QuotePreviewTest extends TestCase {
 		$count  = static fn (): array => wc_get_orders(
 			array(
 				'type'   => array( 'shop_order', 'tiparna_shop_quote' ),
-				'status' => 'any',
+				'status' => 'all',
 				'limit'  => -1,
 				'return' => 'ids',
 			)
@@ -74,40 +74,25 @@ final class QuotePreviewTest extends TestCase {
 
 	#[DataProvider( 'users' )]
 	public function test_the_sample_is_gone_after_its_request( string $role, int $status ): void {
-		$quote = $this->create_quote();
-
 		self::assertSame( $status, $this->preview( 'status', $this->create_user( 'evelyn', $role ) )->get_status() );
 
 		self::assertSame( '', do_blocks( '<!-- wp:tiparna-quote-requests/quote-status /-->' ) );
-		self::assertSame( (string) $quote->get_id(), (string) $quote->get_order_number() );
-		self::assertSame( '0', (string) new \Tiparna_QRWC_Quote()->get_order_number() );
 	}
 
-	public function test_the_preview_of_another_block_gets_no_sample(): void {
-		$seen   = array();
-		$record = static function ( array $context ) use ( &$seen ): array {
-			$seen[] = $context;
-			return $context;
-		};
-		add_filter( 'render_block_context', $record, \PHP_INT_MAX );
-		try {
-			$this->request( 'core/archives', $this->create_user( 'evelyn', 'editor' ) );
-		} finally {
-			remove_filter( 'render_block_context', $record, \PHP_INT_MAX );
-		}
+	// The editor also loads the page itself over REST, with what its visitors would see.
+	public function test_the_page_itself_shows_no_sample_over_rest(): void {
+		$page = (int) get_option( 'tiparna_qrwc_tracking_page' );
 
-		self::assertNotSame( array(), $seen );
-		self::assertSame( array(), \array_filter( \array_merge( ...$seen ), static fn ( string $key ): bool => \str_starts_with( $key, 'tiparna-quote-requests/' ), \ARRAY_FILTER_USE_KEY ) );
+		$rendered = self::text( self::parse( rest_do_request( new \WP_REST_Request( 'GET', "/wp/v2/pages/$page" ) )->get_data()['content']['rendered'] ?? '' )->body );
+
+		self::assertStringContainsString( 'Quote number', $rendered );
+		self::assertStringNotContainsString( 'Quote details', $rendered );
 	}
 
 	protected function preview( string $name, int $user_id ): \WP_REST_Response {
-		return $this->request( "tiparna-quote-requests/quote-$name", $user_id );
-	}
-
-	protected function request( string $block, int $user_id ): \WP_REST_Response {
 		wp_set_current_user( $user_id );
 		try {
-			$request = new \WP_REST_Request( 'GET', "/wp/v2/block-renderer/$block" );
+			$request = new \WP_REST_Request( 'GET', "/wp/v2/block-renderer/tiparna-quote-requests/quote-$name" );
 			$request->set_query_params( array( 'context' => 'edit' ) );
 			return rest_do_request( $request );
 		} finally {

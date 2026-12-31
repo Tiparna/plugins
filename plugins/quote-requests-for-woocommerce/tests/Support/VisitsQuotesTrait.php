@@ -16,7 +16,7 @@ trait VisitsQuotesTrait {
 		$_GET     = wp_slash( \array_map( 'strval', $query ) );
 		$_REQUEST = $_POST + $_GET; // phpcs:ignore WordPress.Security.NonceVerification -- The row's own request.
 
-		return self::parse( do_blocks( $content ) );
+		return self::parse( do_shortcode( wptexturize( do_blocks( $content ) ) ) ); // In the order of a page.
 	}
 
 	protected function visit_with_key( \WC_Order $order, int $user_id = 0, string ...$content ): \Dom\HTMLDocument {

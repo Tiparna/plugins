@@ -1,29 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Browser, Page } from '@playwright/test';
 import { expect, test } from '@wordpress/e2e-test-utils-playwright';
 import { cli, keepOptions } from './cli';
+import { expectAccessible, QUOTE, visit } from './visitor';
 
 type Quote = { id: number; url: string };
-
-const QUOTE = '.tiparna-quote-requests';
-
-// A context takes the config's storage state, the administrator's session, unless it names its own.
-const visit = async (
-	browser: Browser,
-	baseURL: string | undefined
-): Promise< Page > =>
-	(
-		await browser.newContext( {
-			baseURL,
-			storageState: { cookies: [], origins: [] },
-			viewport: { width: 375, height: 800 },
-		} )
-	).newPage();
-
-const expectAccessible = async ( page: Page ): Promise< void > => {
-	const results = await new AxeBuilder( { page } ).include( QUOTE ).analyze();
-	expect( results.violations ).toEqual( [] );
-};
 
 // The tests environment stores orders in WooCommerce's order tables. The Integration suite covers the posts storage.
 test.describe( 'Customers', () => {
