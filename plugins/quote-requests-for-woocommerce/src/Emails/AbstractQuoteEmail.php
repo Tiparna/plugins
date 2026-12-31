@@ -118,14 +118,14 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	/**
 	 * {@inheritDoc}
 	 *
-	 * WooCommerce takes every entity it does not know out of the text, and an escaped apostrophe is one of them.
+	 * WooCommerce takes every entity it does not know out of the text, such as most currencies' symbols, so all but the three that stand for HTML become their characters first.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 */
 	#[\Override]
 	public function get_content_plain(): string {
-		return \str_replace( '&#039;', "'", $this->render( $this->template_plain, true ) );
+		return \html_entity_decode( \str_replace( array( '&amp;', '&lt;', '&gt;' ), array( '&amp;amp;', '&amp;lt;', '&amp;gt;' ), $this->render( $this->template_plain, true ) ) );
 	}
 
 	// endregion

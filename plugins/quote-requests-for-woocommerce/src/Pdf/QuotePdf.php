@@ -18,16 +18,6 @@ final class QuotePdf {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * How many tags a document may have, which leaves half of the 256 MB free that WordPress allows such work. A few hundred items stay below it.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     int
-	 */
-	protected const int MAX_TAGS = 8000;
-
-	/**
 	 * How many bytes of text a document may have, since far longer ones take a minute.
 	 *
 	 * @since   2.0.0
@@ -136,16 +126,18 @@ final class QuotePdf {
 	 *
 	 * @param   string $html The document.
 	 *
-	 * @throws  \LengthException If the document is so long that PHP could run out of memory, which would end the request before the email goes out.
+	 * @throws  \LengthException If the document is so long that PHP could run out of memory or time, which would end the request before the email goes out.
 	 *
 	 * @return  string
 	 */
 	protected static function render( string $html ): string {
-		if ( self::MAX_TAGS < \substr_count( $html, '<' ) || self::MAX_TEXT < \strlen( wp_strip_all_tags( $html ) ) ) {
+		wp_raise_memory_limit( 'tiparna_qrwc_pdf' );
+		$limit  = wp_convert_hr_to_bytes( (string) \ini_get( 'memory_limit' ) ); // Below zero where PHP has none.
+		$needed = 30 * \MB_IN_BYTES + 15 * \KB_IN_BYTES * \substr_count( $html, '<' ); // Measured: 17 MB, and 6 to 15 KB for each tag.
+		if ( ( 0 < $limit && $limit - \memory_get_usage() < $needed ) || self::MAX_TEXT < \strlen( wp_strip_all_tags( $html ) ) ) {
 			throw new \LengthException( 'The quote is too long for a PDF.' );
 		}
 
-		wp_raise_memory_limit( 'tiparna_qrwc_pdf' );
 		$dompdf = new Dompdf(
 			array(
 				'isRemoteEnabled'     => false,

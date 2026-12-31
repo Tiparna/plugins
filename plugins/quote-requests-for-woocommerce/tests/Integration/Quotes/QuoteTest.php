@@ -8,12 +8,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
+use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( \Tiparna_QRWC_Quote::class )]
 final class QuoteTest extends TestCase {
 	use CreatesOffersTrait;
 	use CreatesUsersTrait;
+	use InterruptsHooksTrait;
 	use RestoresOptionsTrait;
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_validity_days', 'tiparna_qrwc_tracking_page', 'woocommerce_myaccount_view-quote_endpoint' );
@@ -422,6 +424,15 @@ final class QuoteTest extends TestCase {
 		$quote->save();
 
 		self::assertSame( $expected, \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
+	}
+
+	public function test_staff_read_nothing_of_a_new_email_address_that_was_not_stored(): void {
+		$quote = $this->create_quote( 'quote-waiting' );
+		$quote->set_billing_email( 'hopper@example.com' );
+
+		self::interrupt( 'woocommerce_before_order_object_save', static fn () => throw new \RuntimeException( 'No.' ), static fn (): int => $quote->save() );
+
+		self::assertSame( array( "Error saving order ID {$quote->get_id()}. No.", 'Email "Quote ready" sent.' ), \array_column( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ), 'content' ) );
 	}
 
 	public function test_a_quotes_address_is_the_accounts_page_or_the_shops_page_with_its_key(): void {

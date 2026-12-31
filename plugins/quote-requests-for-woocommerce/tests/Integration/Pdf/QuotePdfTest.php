@@ -83,21 +83,24 @@ final class QuotePdfTest extends TestCase {
 		}
 	}
 
-	// PHP cannot catch that it ran out of memory, and the request would end without the email.
-	public static function long_notes(): array {
-		return array(
-			'lines' => array( \str_repeat( "\n", 9000 ) ),
-			'text'  => array( \str_repeat( 'Bolt. ', 20000 ) ),
-		);
-	}
-
-	#[DataProvider( 'long_notes' )]
-	public function test_a_quote_that_is_too_long_gets_no_pdf( string $note ): void {
+	public function test_a_quote_whose_text_is_too_long_gets_no_pdf(): void {
 		$quote = $this->create_offer();
-		$quote->set_customer_note( "First.{$note}Last." );
+		$quote->set_customer_note( \str_repeat( 'Bolt. ', 20000 ) );
 
 		self::assertNull( $this->get_pdf()->make( $quote ) );
 		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+	}
+
+	// PHP cannot catch that it ran out of memory, and the request would end without the email.
+	public function test_a_long_quote_gets_no_pdf_where_other_plugins_left_too_little_memory(): void {
+		$quote = $this->create_offer();
+		$quote->set_customer_note( 'First.' . \str_repeat( "\n", 2000 ) . 'Last.' );
+		self::assertNotNull( $this->get_pdf()->make( $quote ) );
+
+		$taken = \str_repeat( '.', wp_convert_hr_to_bytes( (string) \ini_get( 'memory_limit' ) ) - \memory_get_usage() - 50 * \MB_IN_BYTES );
+		self::assertNull( $this->get_pdf()->make( $quote ) );
+		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+		unset( $taken );
 	}
 
 	public function test_an_option_of_an_item_prints_as_text_without_its_link(): void {
@@ -188,7 +191,7 @@ final class QuotePdfTest extends TestCase {
 	}
 
 	protected function create_image(): string {
-		$upload = wp_upload_bits( 'logo.png', null, (string) \base64_decode( self::PNG, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- An image.
+		$upload = wp_upload_bits( 'logo.png', null, \base64_decode( self::PNG, true ) . \str_repeat( "\0", 100000 ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- An image.
 		$id     = wp_insert_attachment(
 			array(
 				'post_mime_type' => 'image/png',

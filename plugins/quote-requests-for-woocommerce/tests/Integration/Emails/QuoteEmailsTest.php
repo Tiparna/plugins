@@ -140,7 +140,7 @@ final class QuoteEmailsTest extends TestCase {
 		$quote = $this->create_offer( 0, 'quote-request' );
 		$quote->set_created_via( 'checkout' ); // The customer sees the page of a request they sent themselves.
 		$quote->set_billing_first_name( "O'Brien" );
-		$quote->set_customer_note( "Please don't call." );
+		$quote->set_customer_note( "Please don't call <early>." );
 
 		try {
 			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
@@ -149,16 +149,16 @@ final class QuoteEmailsTest extends TestCase {
 			self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = 'html';
 		}
 
-		$messages = \array_map( static fn ( string $message ): string => \html_entity_decode( $message, \ENT_QUOTES ), \array_column( $this->emails, 'message', 'id' ) );
+		$messages = \array_map( static fn ( string $message ): string => \html_entity_decode( 'html' === $format ? wp_strip_all_tags( $message ) : $message, \ENT_QUOTES ), \array_column( $this->emails, 'message', 'id' ) );
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
-		self::assertStringContainsString( '333.33', $messages['tiparna_qrwc_new_request'] );
-		self::assertStringContainsString( "O'Brien", $messages['tiparna_qrwc_new_request'] );
+		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
+		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		$received = $messages['tiparna_qrwc_customer_request_received'];
-		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call." ) as $text ) {
+		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call <early>." ) as $text ) {
 			self::assertStringContainsString( $text, $received );
 		}
 
-		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|&yen;|¥/', $received );
+		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
 	}
 
 	public function test_a_customer_whose_data_the_shop_erased_gets_no_email(): void {

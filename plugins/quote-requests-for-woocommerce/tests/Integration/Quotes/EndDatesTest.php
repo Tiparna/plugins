@@ -9,6 +9,7 @@ use Tiparna\QuoteRequests\Quotes\Answering;
 use Tiparna\QuoteRequests\Quotes\EndDates;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\ScheduledHook;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
@@ -17,6 +18,7 @@ use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 #[CoversClass( Answering::class )]
 final class EndDatesTest extends TestCase {
 	use CreatesOffersTrait;
+	use InterruptsHooksTrait;
 	use RecordsEmailsTrait;
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
@@ -45,7 +47,8 @@ final class EndDatesTest extends TestCase {
 	public static function reminder_days(): array {
 		return array(
 			'chosen-by-the-shop' => array( '10', '+9 days', array( self::REMINDER ) ),
-			'left-empty'         => array( '', '+4 days', array() ),
+			'left-empty'         => array( '', '+2 days', array( self::REMINDER ) ),
+			'left-empty-early'   => array( '', '+4 days', array() ),
 			'none'               => array( '0', '+20 hours', array( self::REMINDER ) ),
 			'over-a-year'        => array( '9999', '+367 days', array() ),
 		);
@@ -58,6 +61,14 @@ final class EndDatesTest extends TestCase {
 		$this->set_end( $quote, $end );
 
 		self::assertSame( $expected, $this->run_job( 1 ) );
+	}
+
+	public function test_no_reminder_goes_out_before_its_mark_is_stored(): void {
+		$quote = $this->create_offer();
+		$this->set_end( $quote, '+2 days' );
+
+		self::assertSame( array(), self::interrupt( 'woocommerce_before_order_object_save', static fn () => throw new \RuntimeException( 'No.' ), fn (): array => $this->run_job( 1 ) ) );
+		self::assertSame( array( self::REMINDER ), $this->run_job( 2 ) );
 	}
 
 	// The shop has its orders copied from one storage to the other before it switches.

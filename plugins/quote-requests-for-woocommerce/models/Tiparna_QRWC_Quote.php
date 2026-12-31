@@ -419,7 +419,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		}
 
 		$id = parent::save();
-		if ( $is_moved && ! $is_sent && $this->is_visible_to_customer() && $old_url !== $this->get_view_order_url() ) { // The address of an account's page holds no key.
+		if ( $is_moved && ! $is_sent && is_null( $this->get_last_save_error() ) && $this->is_visible_to_customer() && $old_url !== $this->get_view_order_url() ) { // The address of an account's page holds no key.
 			$note = __( 'The email address changed, so the link sent before no longer works.', 'quote-requests-for-woocommerce' );
 			$this->add_order_note( $this->has_status( OrderType::STATUS_WAITING ) ? $note . ' ' . __( 'Send the quote again.', 'quote-requests-for-woocommerce' ) : $note );
 		}
