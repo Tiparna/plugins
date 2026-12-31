@@ -12,11 +12,13 @@ use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
 	use CreatesQuotesTrait;
+	use LoadsAdminScreensTrait;
 	use RestoresOptionsTrait;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
@@ -140,6 +142,94 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			wp_delete_post( $old, true );
 		}
+	}
+
+	public static function failures_of_the_page(): array {
+		return array(
+			'page'      => array( 'wp_insert_post_empty_content', '__return_true' ),
+			'option'    => array( 'pre_update_option_tiparna_qrwc_tracking_page', '__return_false' ),
+			'addresses' => array( 'pre_update_option_woocommerce_queue_flush_rewrite_rules', static fn (): string => 'no' ),
+		);
+	}
+
+	// A step that throws runs again.
+	#[DataProvider( 'failures_of_the_page' )]
+	public function test_the_step_fails_where_the_shop_gets_no_page( string $hook, callable $fail ): void {
+		$page = get_option( 'tiparna_qrwc_tracking_page' );
+		foreach ( get_posts( array( 'post_type' => 'page', 's' => 'tiparna-quote-requests/quote' ) ) as $post ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One short line.
+			wp_delete_post( $post->ID, true );
+		}
+		delete_option( 'tiparna_qrwc_tracking_page' );
+		update_option( 'woocommerce_queue_flush_rewrite_rules', 'no' );
+		add_filter( $hook, $fail );
+
+		try {
+			Migrations::get_steps()[5]();
+			self::fail( 'The step finished.' );
+		} catch ( \RuntimeException $exception ) {
+			self::assertSame( 'The page for quotes could not be stored.', $exception->getMessage() );
+		} finally {
+			remove_filter( $hook, $fail );
+			Migrations::get_steps()[5]();
+		}
+
+		self::assertNotSame( $page, get_option( 'tiparna_qrwc_tracking_page' ) );
+		self::assertSame( 'publish', get_post_status( (int) get_option( 'tiparna_qrwc_tracking_page' ) ) );
+	}
+
+	// The step runs for whoever opens the first page after an update, such as an administrator who reads wp-admin in another language.
+	public function test_the_page_is_made_in_the_sites_language(): void {
+		$create = Migrations::get_steps()[5];
+		wp_delete_post( (int) get_option( 'tiparna_qrwc_tracking_page' ), true );
+		$name = static fn ( string $translation, string $text ): string => 'Your quote' === $text ? 'Your quote in ' . determine_locale() : $translation;
+		$user = get_user_by( 'id', 1 );
+		update_user_meta( 1, 'locale', 'de_DE' );
+		wp_set_current_user( 1 );
+		set_current_screen( 'dashboard' );
+		add_filter( 'gettext_quote-requests-for-woocommerce', $name, 10, 2 );
+
+		try {
+			self::assertSame( 'de_DE', determine_locale() );
+			$create();
+			self::assertSame( 'de_DE', determine_locale() );
+		} finally {
+			remove_filter( 'gettext_quote-requests-for-woocommerce', $name );
+			unset( $GLOBALS['current_screen'] );
+			wp_set_current_user( 0 );
+			delete_user_meta( $user->ID, 'locale' );
+		}
+
+		$page = (int) get_option( 'tiparna_qrwc_tracking_page' );
+		self::assertSame( 'Your quote in en_US', get_post_field( 'post_title', $page ) );
+		wp_delete_post( $page, true );
+		$create();
+	}
+
+	// v1 let staff take an accepted quote back and left it the number of its order.
+	#[DataProvider( 'storages' )]
+	public function test_a_v1_quote_that_was_reopened_no_longer_names_its_old_order( bool $hpos, bool $sync ): void {
+		global $wpdb;
+		$this->use_storage( $hpos, $sync );
+		$quotes = array();
+		foreach ( array( 'quote-waiting', 'quote-accepted', 'trash' ) as $status ) {
+			$quote = $this->create_quote( 'trash' === $status ? 'quote-accepted' : $status );
+			$quote->update_meta_data( '_accepted_order_id', '815' );
+			$quote->save();
+			$quotes[ $status ] = $quote->get_id();
+			'trash' === $status && $quote->delete();
+		}
+		$order = $this->create_order();
+		$order->update_meta_data( '_accepted_order_id', '816' );
+		$order->save();
+		$ids = \implode( ',', $quotes );
+		$wpdb->query( "UPDATE $wpdb->posts SET post_type = 'dws_shop_quote' WHERE ID IN ( $ids ) AND post_type = 'tiparna_shop_quote'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Writes the rows as v1 left them.
+		$wpdb->query( "UPDATE {$wpdb->prefix}wc_orders SET type = 'dws_shop_quote' WHERE id IN ( $ids )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Writes the rows as v1 left them.
+		wp_cache_flush();
+
+		Migrations::get_steps()[2]();
+
+		self::assertSame( array( '', '815', '815' ), \array_map( static fn ( int $id ): mixed => tiparna_qrwc_get_quote( $id )?->get_meta( '_accepted_order_id' ), \array_values( $quotes ) ) );
+		self::assertSame( '816', wc_get_order( $order->get_id() )->get_meta( '_accepted_order_id' ) );
 	}
 
 	#[DataProvider( 'storages' )]

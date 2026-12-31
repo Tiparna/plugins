@@ -143,15 +143,24 @@ final class Migrations {
 	protected static function rename_v1_order_type(): void {
 		global $wpdb;
 
+		$orders  = "{$wpdb->prefix}wc_orders";
 		$queries = array(
-			$wpdb->posts               => "UPDATE %i SET post_type = 'tiparna_shop_quote' WHERE post_type = 'dws_shop_quote'",
-			"{$wpdb->prefix}wc_orders" => "UPDATE %i SET type = 'tiparna_shop_quote' WHERE type = 'dws_shop_quote'",
+			$wpdb->posts => array(
+				$wpdb->prepare( "DELETE FROM %i WHERE meta_key = '_accepted_order_id' AND post_id IN ( SELECT ID FROM %i WHERE post_type = 'dws_shop_quote' AND post_status NOT IN ( 'wc-quote-accepted', 'trash' ) )", $wpdb->postmeta, $wpdb->posts ),
+				$wpdb->prepare( "UPDATE %i SET post_type = 'tiparna_shop_quote' WHERE post_type = 'dws_shop_quote'", $wpdb->posts ),
+			),
+			$orders      => array(
+				$wpdb->prepare( "DELETE FROM %i WHERE meta_key = '_accepted_order_id' AND order_id IN ( SELECT id FROM %i WHERE type = 'dws_shop_quote' AND status NOT IN ( 'wc-quote-accepted', 'trash' ) )", "{$orders}_meta", $orders ),
+				$wpdb->prepare( "UPDATE %i SET type = 'tiparna_shop_quote' WHERE type = 'dws_shop_quote'", $orders ),
+			),
 		);
-		foreach ( $queries as $table => $query ) {
+		foreach ( $queries as $table => $steps ) {
 			$wpdb->flush();
 			$listed = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The order tables exist only once WooCommerce created them.
-			if ( ! \is_null( $listed ) ) { // Its letters can differ in case from the prefix's, since some servers store table names in lower case.
-				$wpdb->query( $wpdb->prepare( $query, $table ) ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the literal queries above.
+			foreach ( \is_null( $listed ) ? array() : $steps as $query ) { // The table's letters can differ in case from the prefix's, since some servers store table names in lower case.
+				if ( '' === $wpdb->last_error ) {
+					$wpdb->query( $query ?? '' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- A one-time rename, whose caches are flushed below, by the queries prepared above.
+				}
 			}
 
 			if ( '' !== $wpdb->last_error ) {
@@ -237,15 +246,28 @@ final class Migrations {
 	/**
 	 * Creates the page on which customers without an account see their quotes, unless the shop has one, and lets WordPress learn the addresses of the account's pages.
 	 *
+	 * The page takes the site's language, whoever's visit runs the step.
+	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
+	 *
+	 * @throws  \RuntimeException Thrown when the page or the note to learn the addresses could not be stored.
 	 *
 	 * @return  void
 	 */
 	protected static function create_quote_page(): void {
 		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
-		wc_create_page( _x( 'your-quote', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_tracking_page', __( 'Your quote', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/quote /-->' );
+		wc_switch_to_site_locale();
+		try {
+			$page_id = absint( wc_create_page( _x( 'your-quote', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_tracking_page', __( 'Your quote', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/quote /-->' ) );
+		} finally {
+			wc_restore_locale();
+		}
+
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
+		if ( 0 === $page_id || \filter_var( get_option( 'tiparna_qrwc_tracking_page' ), \FILTER_VALIDATE_INT ) !== $page_id || 'yes' !== get_option( 'woocommerce_queue_flush_rewrite_rules' ) ) {
+			throw new \RuntimeException( 'The page for quotes could not be stored.' );
+		}
 	}
 
 	// endregion
