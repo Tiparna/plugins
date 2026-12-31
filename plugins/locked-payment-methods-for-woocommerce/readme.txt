@@ -2,7 +2,7 @@
 Contributors: tiparna
 Tags: payment methods, woocommerce, checkout, manual permission
 Tested up to: 7.2
-Stable tag: 2.0.1
+Stable tag: 2.0.2
 Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
@@ -85,6 +85,10 @@ Requires PHP 8.5 and WordPress 7.2. Update WooCommerce first: below 11.4, locked
 == Changelog ==
 
 <!-- Start changelog -->
+
+### 2.0.2 - 2026-12-31
+#### Fixed
+- An update from 1.x that runs together with an update of WooCommerce keeps the settings, where it had put back the defaults and so unlocked every payment method.
 
 ### 2.0.1 - 2026-12-30
 #### Changed

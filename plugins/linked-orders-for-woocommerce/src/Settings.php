@@ -197,7 +197,10 @@ final class Settings implements ComponentInterface, SettingsSectionDefinitionInt
 
 		$fields = array();
 		foreach ( $filtered as $id => $field ) {
-			$fields[] = array( 'id' => $names[ $id ] ?? "tiparna_lowc_{$group}_$id" ) + $field; // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
+			$fields[] = array(
+				'id'                => $names[ $id ] ?? "tiparna_lowc_{$group}_$id", // A field a v1 callback adds lives in the option its v1 id names, whatever id it sets, as v1's settings adapter did.
+				'skip_initial_save' => true, // An update of WooCommerce can come before the migrations, and its defaults would then keep them from copying v1's settings.
+			) + $field;
 		}
 
 		return $fields;

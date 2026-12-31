@@ -2,7 +2,7 @@
 Contributors: tiparna
 Tags: linked orders, woocommerce
 Tested up to: 7.2
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 Requires at least: 7.2
 Requires PHP: 8.5
 License: GPLv3 or later
@@ -73,6 +73,10 @@ Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. dws becomes tiparna in the
 == Changelog ==
 
 <!-- Start changelog -->
+
+### 2.0.1 - 2026-12-31
+#### Fixed
+- An update from 1.x that runs together with an update of WooCommerce keeps the settings, where it had put back the defaults.
 
 ### 2.0.0 - 2026-12-30
 #### Added

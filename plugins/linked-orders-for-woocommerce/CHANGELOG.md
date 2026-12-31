@@ -6,6 +6,10 @@ Pending entries live in [`changelog/`](./changelog) — add via `composer change
 
 <!-- Start changelog -->
 
+## 2.0.1 - 2026-12-31
+### Fixed
+- An update from 1.x that runs together with an update of WooCommerce keeps the settings, where it had put back the defaults.
+
 ## 2.0.0 - 2026-12-30
 ### Added
 - An order type can word its add-child button and row action through the linked_orders_for_woocommerce_add_new_child label, such as "Add new child quote", and the orders list and notices name an order's type only where it starts a sentence.
