@@ -59,6 +59,8 @@ No. Internal comments are stored under a status of their own, which keeps them o
 
 Internal comments are meant strictly for internal use, but they are not encrypted in the database, so avoid storing sensitive information in them. Think of them more as a digital version of sticky notes.
 
+The files that Tools → Export makes hold every internal comment on the content they cover, private ones too. Allow exports only to people who may read all of them.
+
 = Is this compatible with WooCommerce? =
 
 Yes. You can use internal comments on WooCommerce orders, products and coupons. On orders, the meta box and the orders list column work whether WooCommerce stores orders in its order tables or as posts, with or without the compatibility sync between the two.
