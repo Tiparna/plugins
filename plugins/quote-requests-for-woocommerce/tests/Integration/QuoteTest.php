@@ -414,8 +414,11 @@ final class QuoteTest extends TestCase {
 		wc_get_container()->get( DataSynchronizer::class )->process_batch( array( $quote?->get_id() ) );
 		$this->use_storage( false, false );
 		wp_cache_flush();
+		$copy = tiparna_qrwc_get_quote( $quote?->get_id() );
+		$this->use_storage( true, true ); // The clean-up deletes the quote from both storages.
+		wp_cache_flush();
 
-		return tiparna_qrwc_get_quote( $quote?->get_id() );
+		return $copy;
 	}
 
 	protected function dates( ?\Tiparna_QRWC_Quote $quote ): array {
