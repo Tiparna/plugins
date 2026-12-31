@@ -199,7 +199,7 @@ final class AccountPages implements ComponentInterface {
 	}
 
 	/**
-	 * Prints the page of a quote as the shop arranged it on its page for quotes, or in the plugin's own order where visitors may not see that page.
+	 * Prints the page of a quote as the shop arranged it on its page for quotes, or in the plugin's own order where visitors may not see that page or it holds no such block.
 	 *
 	 * The quote is the one the address names, and anybody but its customer reads that it was not found.
 	 *
@@ -211,7 +211,7 @@ final class AccountPages implements ComponentInterface {
 	public function render_quote(): void {
 		$page  = get_post( Options::get_tracking_page() );
 		$block = 'publish' === $page?->post_status && '' === $page->post_password ? wp_get_first_block( parse_blocks( $page->post_content ), QuotePage::BLOCK ) : array();
-		echo render_block( array() === $block ? QuotePage::DEFAULT_BLOCK : $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The blocks escape what they print. @phpstan-ignore argument.type (Core's parser returns such a block.)
+		echo do_shortcode( shortcode_unautop( render_block( array() === $block ? QuotePage::DEFAULT_BLOCK : $block ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The blocks escape what they print. @phpstan-ignore argument.type (Core's parser returns such a block.)
 	}
 
 	// endregion

@@ -19,8 +19,7 @@
 		"multiple": false,
 		"color": {
 			"background": true,
-			"text": true,
-			"link": true
+			"text": true
 		},
 		"spacing": {
 			"margin": true,

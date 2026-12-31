@@ -13,7 +13,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 /**
  * Shows a quote in blocks that a shop arranges in the editor, on its page for quotes and in the customer's account.
  *
- * The block around the others gets a QuoteView as block context, and the blocks inside print only what that holds, so one place decides what a visitor sees.
+ * The block around the others gets a QuoteView as block context. A block that prints personal data, an answer or a way to pay asks it first whether the visitor is the quote's customer.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -62,6 +62,7 @@ final class QuotePage implements ComponentInterface {
 		add_action( 'init', array( $this, 'register_blocks' ) );
 		add_filter( 'render_block_data', array( $this, 'add_default_blocks' ) );
 		add_filter( 'render_block_context', array( $this, 'add_view' ), 10, 2 );
+		add_filter( 'render_block', array( $this, 'escape_block' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'send_headers' ) );
 		add_shortcode( 'dws_qrwc_quote_tracking', static fn (): string => render_block( self::DEFAULT_BLOCK ) ); // The page of a shop that comes from v1 holds this one.
 	}
@@ -136,16 +137,33 @@ final class QuotePage implements ComponentInterface {
 		$quote       = OrderType::get_quote( $account_id ?? ( $is_lookup ? $this->find_quote_id( $number ) : $number ) );
 		$access      = Permissions::get_access( $quote, $key ?? '', $is_lookup ? $email : '' );
 		$is_customer = ! \is_null( $quote ) && QuoteAccess::Full === $access;
+		$visible     = $access->can_see() ? $quote : null;
 		$has_asked   = ! $is_page || $is_lookup || ! \is_null( $key );
 
 		$context['tiparna-quote-requests/view'] = new QuoteView(
-			quote: $access->can_see() ? $quote : null,
+			quote: $visible,
+			number: (string) $visible?->get_order_number(),
 			is_customer: $is_customer,
 			message: $has_asked || QuoteAccess::None !== $access ? self::render_message( $quote, $access ) : '',
 			notes: $is_customer ? $quote->get_customer_order_notes() : array(), // @phpstan-ignore argument.type (WooCommerce returns comments, unlike its stubs say.)
 			lookup: $is_page && QuoteAccess::None === $access ? \compact( 'number', 'email' ) : null
 		);
 		return $context;
+	}
+
+	/**
+	 * Escapes the shortcodes in what a block inside a quote printed.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string                        $content The printed block.
+	 * @param   array{blockName: string|null} $block   The parsed block.
+	 *
+	 * @return  string
+	 */
+	public function escape_block( string $content, array $block ): string {
+		return \str_starts_with( $block['blockName'] ?? '', self::BLOCK . '-' ) ? self::escape_shortcodes( $content ) : $content;
 	}
 
 	/**
@@ -165,6 +183,31 @@ final class QuotePage implements ComponentInterface {
 		wc_nocache_headers();
 		add_filter( 'wp_robots', 'wp_robots_sensitive_page' );
 		add_action( 'wp_head', 'wp_strict_cross_origin_referrer' );
+	}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns HTML in which no registered shortcode runs.
+	 *
+	 * WordPress runs the shortcodes of a page once its blocks have printed, also in what a customer or a visitor sent. What follows a name does not matter, because WordPress changes dashes and digits in between. Other brackets stay, because browsers read no entities in the scripts that other plugins add to WooCommerce's forms.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  array<string, callable> $shortcode_tags The registered shortcodes, by name.
+	 *
+	 * @param   string $html The HTML.
+	 *
+	 * @return  string
+	 */
+	public static function escape_shortcodes( string $html ): string {
+		global $shortcode_tags;
+
+		$names = \implode( '|', \array_map( static fn ( int|string $name ): string => \preg_quote( (string) $name, '~' ), \array_keys( $shortcode_tags ) ) );
+		return (string) \preg_replace( "~\\[(?=/?(?:$names))~", '&#091;', $html );
 	}
 
 	// endregion
@@ -191,7 +234,7 @@ final class QuotePage implements ComponentInterface {
 			$message .= \ob_get_clean();
 		}
 
-		return $message;
+		return self::escape_shortcodes( $message );
 	}
 
 	/**

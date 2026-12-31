@@ -74,7 +74,7 @@ final class CustomerAnswers implements ComponentInterface {
 	/**
 	 * Carries out the answer and leads the customer on, or leaves them on the page with the reason why it was not taken.
 	 *
-	 * The customer accepts the offer they saw, so an answer without the offer's hash is refused.
+	 * The hash is of the offer as the customer's page was made, so an answer to an offer that has changed since is refused.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

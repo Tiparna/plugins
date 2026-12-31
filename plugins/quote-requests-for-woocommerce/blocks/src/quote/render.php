@@ -13,20 +13,21 @@
  * @var     string   $content The rendered blocks inside.
  */
 
+use Tiparna\QuoteRequests\Customer\QuotePage;
 use Tiparna\QuoteRequests\Customer\QuoteView;
 
 defined( 'ABSPATH' ) || exit;
 
 ?>
-<div <?php echo get_block_wrapper_attributes( array( 'class' => 'woocommerce tiparna-quote-requests' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
+<div <?php echo get_block_wrapper_attributes( array( 'class' => is_account_page() ? 'tiparna-quote-requests' : 'woocommerce tiparna-quote-requests' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
 	<?php
 	if ( null !== WC()->session ) { // The Site Editor and scheduled jobs render the page too, where WooCommerce loads neither a session nor its notices.
-		wc_print_notices();
+		echo QuotePage::escape_shortcodes( (string) wc_print_notices( true ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce escapes its notices, which can repeat what a visitor typed.
 	}
 
 	$tiparna_qrwc_view = $block->context['tiparna-quote-requests/view'] ?? null;
 	if ( $tiparna_qrwc_view instanceof QuoteView && null === $tiparna_qrwc_view->quote ) {
-		echo $tiparna_qrwc_view->message; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The plugin escapes its text and adds WooCommerce's login form.
+		echo $tiparna_qrwc_view->message; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- QuotePage escapes its text and adds WooCommerce's login form.
 	}
 
 	echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each block inside escapes what it prints.

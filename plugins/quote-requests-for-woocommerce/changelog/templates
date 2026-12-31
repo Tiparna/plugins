@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-The customers' pages have templates of their own under quote-requests/, which a theme copies to woocommerce/quote-requests/, so a theme's copies of v1's templates are no longer used.
+The page of a quote is made of blocks, which a shop arranges and styles in the editor and which the account shows in the same layout, so a theme's copies of v1's templates are no longer used.

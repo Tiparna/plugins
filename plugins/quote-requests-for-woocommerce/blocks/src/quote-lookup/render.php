@@ -22,7 +22,7 @@ if ( ! $tiparna_qrwc_view instanceof QuoteView || null === $tiparna_qrwc_view->l
 $tiparna_qrwc_button = wc_wp_theme_get_element_class_name( 'button' );
 
 ?>
-<form action="<?php echo esc_url( remove_query_arg( array( 'quote_id', 'quote_key', 'quote_email' ) ) ); ?>" method="post" <?php echo get_block_wrapper_attributes( array( 'class' => 'woocommerce-form' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
+<form action="<?php echo '/' . ltrim( esc_url( remove_query_arg( array( 'quote_id', 'quote_key', 'quote_email' ) ) ), '/' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- An escaped address that starts with two slashes would name another host. ?>" method="post" <?php echo get_block_wrapper_attributes( array( 'class' => 'woocommerce-form' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
 	<p><?php esc_html_e( 'To see your quote, open the link we sent you, or enter the quote number and your email address.', 'quote-requests-for-woocommerce' ); ?></p>
 	<p class="form-row form-row-first">
 		<label for="tiparna-qrwc-number"><?php esc_html_e( 'Quote number', 'quote-requests-for-woocommerce' ); ?></label>

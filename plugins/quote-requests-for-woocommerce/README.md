@@ -26,7 +26,7 @@ Other plugins integrate through the plugin's functions, its `Tiparna_QRWC_Quote`
 - `quote_requests_for_woocommerce/order_from_quote/before_save` hands on the order of an accepted quote before it is stored, to change it, and `quote_requests_for_woocommerce/order_from_quote/created` fires with the order and the quote once both are stored. Code that sends something or calls another service uses the second: until then the database can still take the acceptance back, also after `status_changed`. `quote_requests_for_woocommerce/quote/rejected` fires with the quote and the reason once a customer or another plugin has rejected it, and not where staff set the status, which `status_changed` tells.
 - `get_view_order_url()` returns where a quote's customer sees it, `get_accepted_order()` the order made from it, and `get_customer_status()` the status the customer reads, which is expired once the end date of a quote that waits for an answer has passed. `is_visible_to_customer()` and `has_offer()` say whether the customer may know of the quote and see its amounts.
 - `quote_requests_for_woocommerce/account/columns`, `quote_requests_for_woocommerce/account/render_column` and `quote_requests_for_woocommerce/account/actions` change the list of quotes in the customer's account, and `quote_requests_for_woocommerce/quote_lookup/quote_id` finds a quote by a number that is not its id.
-- The `Quote` block, `tiparna-quote-requests/quote`, shows a quote on any page, in the blocks `tiparna-quote-requests/quote-status`, `quote-items`, `quote-conditions`, `quote-answer`, `quote-messages`, `quote-addresses` and `quote-lookup` inside it, which a shop moves, removes and styles in the editor. WordPress's `render_block_{name}` filters change what one of them prints. v1's shortcode `[dws_qrwc_quote_tracking]` shows them all. The page whose id the option `tiparna_qrwc_tracking_page` holds is the one to which the links of quotes without an account lead, and the account shows a quote as that page arranges it.
+- The `Quote` block, `tiparna-quote-requests/quote`, shows a quote on any page, in the blocks `tiparna-quote-requests/quote-status`, `quote-items`, `quote-conditions`, `quote-answer`, `quote-messages`, `quote-addresses` and `quote-lookup` inside it, which a shop moves, removes and styles in the editor. WordPress's `render_block_{name}` filters change what one of them prints. v1's shortcode `[dws_qrwc_quote_tracking]` shows them all in their default order. The page whose id the option `tiparna_qrwc_tracking_page` holds is the one to which the links of quotes without an account lead, and the account shows a quote as that page arranges it.
 - The button in an order's editor submits `tiparna_qrwc_create_quote` as WooCommerce's `wc_order_action`, so WooCommerce saves the order before the plugin creates the quote. The one in a quote's editor is a link to the `admin-post.php` action `tiparna_qrwc_accept_quote`, which saves nothing of the editor.
 - `get_date()` returns when a quote was accepted, rejected or cancelled, when it expired or when it ends, and `has_ended()` whether its end date has passed, whatever its status. `set_date_expiring()` sets the end date, or with null that the quote never ends; a quote with neither takes the end date the shop's settings give once it goes to the customer. `get_conditions()` and `set_conditions()` read and write its conditions as plain text.
 - `tiparna_qrwc_get_plugin_slug()`, `tiparna_qrwc_get_plugin_name()` and `tiparna_qrwc_get_plugin_version()` read the plugin's header.
@@ -38,7 +38,7 @@ Other plugins integrate through the plugin's functions, its `Tiparna_QRWC_Quote`
 
 Development needs PHP and Composer at the `Requires PHP` floor or later, Node.js and npm at `package.json`'s `engines`, and Docker for `@wordpress/env`.
 
-Install the dependencies, prefix the framework into `vendor-prefixed/`, build the style and start the development site on <http://localhost:8840>:
+Install the dependencies, prefix the framework into `vendor-prefixed/`, build the blocks and the style, and start the development site on <http://localhost:8840>:
 
 ```sh
 npm run setup
@@ -46,7 +46,7 @@ npm run setup
 
 wp-env publishes the development site on every network interface, with fixed development credentials, so other devices on the local network can reach it.
 
-Rebuild the style on every change:
+Rebuild the blocks and the style on every change, in a POSIX shell:
 
 ```sh
 npm run start
@@ -70,7 +70,7 @@ Run the end-to-end suite against the tests site:
 npm run test:e2e
 ```
 
-Lint the style and the tests' scripts and types:
+Lint the style and the scripts and types of the blocks and the tests:
 
 ```sh
 npm run lint

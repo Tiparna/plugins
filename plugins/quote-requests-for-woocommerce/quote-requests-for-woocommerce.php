@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Once the site meets the plugin's floors, loads its autoloader and functions, boots it on plugins_loaded, declares its WooCommerce feature compatibility and unschedules its jobs on deactivation, showing a notice where its bootstrap package or built style is missing.
+ * Once the site meets the plugin's floors, loads its autoloader and functions, boots it on plugins_loaded, declares its WooCommerce feature compatibility and unschedules its jobs on deactivation, showing a notice where its bootstrap package, built blocks or built style is missing.
  *
  * Plugin Name:          Quote Requests for WooCommerce
  * Plugin URI:           https://github.com/tiparna/quote-requests-for-woocommerce

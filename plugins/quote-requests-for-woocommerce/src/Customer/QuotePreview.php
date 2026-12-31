@@ -49,7 +49,6 @@ final class QuotePreview implements ComponentInterface {
 	public function start( mixed $response, array $handler, \WP_REST_Request $request ): mixed {
 		if ( \str_starts_with( $request->get_route(), '/wp/v2/block-renderer/tiparna-quote-requests/' ) ) {
 			add_filter( 'render_block_context', array( $this, 'add_sample' ) );
-			add_filter( 'woocommerce_order_number', array( $this, 'number_sample' ), 10, 2 );
 		}
 
 		return $response;
@@ -67,7 +66,6 @@ final class QuotePreview implements ComponentInterface {
 	 */
 	public function stop( mixed $response ): mixed {
 		remove_filter( 'render_block_context', array( $this, 'add_sample' ) );
-		remove_filter( 'woocommerce_order_number', array( $this, 'number_sample' ) );
 
 		return $response;
 	}
@@ -92,6 +90,7 @@ final class QuotePreview implements ComponentInterface {
 
 		$context['tiparna-quote-requests/view'] = new QuoteView(
 			quote: self::create_sample(),
+			number: '1234',
 			is_customer: true,
 			notes: array( new \WP_Comment( (object) $message ) ),
 			lookup: array(
@@ -100,21 +99,6 @@ final class QuotePreview implements ComponentInterface {
 			)
 		);
 		return $context;
-	}
-
-	/**
-	 * Gives the sample a number, in place of the id it does not have.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   mixed     $number The order's number.
-	 * @param   \WC_Order $order  The order.
-	 *
-	 * @return  mixed
-	 */
-	public function number_sample( mixed $number, \WC_Order $order ): mixed {
-		return 0 === $order->get_id() ? '1234' : $number;
 	}
 
 	// endregion

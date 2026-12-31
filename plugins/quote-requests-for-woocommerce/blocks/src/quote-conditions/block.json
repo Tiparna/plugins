@@ -19,8 +19,7 @@
 		"multiple": false,
 		"color": {
 			"background": true,
-			"text": true,
-			"link": true
+			"text": true
 		},
 		"spacing": {
 			"margin": true,
@@ -29,7 +28,8 @@
 		"typography": {
 			"fontSize": true,
 			"lineHeight": true
-		}
+		},
+		"visibility": false
 	},
 	"textdomain": "quote-requests-for-woocommerce",
 	"render": "file:./render.php"

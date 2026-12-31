@@ -21,10 +21,9 @@ if ( ! $tiparna_qrwc_view instanceof QuoteView || null === $tiparna_qrwc_view->q
 	return;
 }
 
-$tiparna_qrwc_quote   = $tiparna_qrwc_view->quote;
-$tiparna_qrwc_created = $tiparna_qrwc_quote->get_date_created();
-$tiparna_qrwc_date    = OrderType::STATUS_WAITING === $tiparna_qrwc_quote->get_customer_status() ? $tiparna_qrwc_quote->get_date( 'expiring' ) : null;
-$tiparna_qrwc_text    = null === $tiparna_qrwc_date ? '' : strtr(
+$tiparna_qrwc_quote = $tiparna_qrwc_view->quote;
+$tiparna_qrwc_date  = OrderType::STATUS_WAITING === $tiparna_qrwc_quote->get_customer_status() ? $tiparna_qrwc_quote->get_date( 'expiring' ) : null;
+$tiparna_qrwc_text  = null === $tiparna_qrwc_date ? '' : strtr(
 	Options::get_end_date_message(),
 	array(
 		'{expiration_date}' => wc_format_datetime( $tiparna_qrwc_date ),
@@ -40,8 +39,8 @@ $tiparna_qrwc_text    = null === $tiparna_qrwc_date ? '' : strtr(
 			sprintf(
 				/* translators: 1: The quote's number. 2: Its date. 3: Its status. */
 				__( 'Quote #%1$s of %2$s: %3$s', 'quote-requests-for-woocommerce' ),
-				'<strong class="order-number">' . esc_html( $tiparna_qrwc_quote->get_order_number() ) . '</strong>',
-				'<strong class="order-date">' . ( null === $tiparna_qrwc_created ? '' : esc_html( wc_format_datetime( $tiparna_qrwc_created ) ) ) . '</strong>',
+				'<strong class="order-number">' . esc_html( $tiparna_qrwc_view->number ) . '</strong>',
+				'<strong class="order-date">' . esc_html( wc_format_datetime( $tiparna_qrwc_quote->get_date_created() ) ) . '</strong>', // @phpstan-ignore argument.type (WooCommerce prints nothing for a quote without a date.)
 				'<strong class="order-status">' . esc_html( $tiparna_qrwc_quote->get_customer_status_label() ) . '</strong>'
 			)
 		);

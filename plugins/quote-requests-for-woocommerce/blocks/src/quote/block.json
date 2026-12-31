@@ -58,8 +58,6 @@
 			"full"
 		],
 		"color": {
-			"background": true,
-			"text": true,
 			"link": true
 		},
 		"spacing": {

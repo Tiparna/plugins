@@ -7,7 +7,7 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 `quote-requests-for-woocommerce.php` is the only file WordPress includes to load the plugin, and it parses on PHP 7.4 so that a site below the floors gets a notice instead of a fatal error; `phpstan.safeguards.neon` analyzes it at PHP 7.4 and the oldest WordPress the bootstrap package runs on:
 
 1. It defines `TIPARNA_QRWC_FILE`; translations come from wordpress.org's language packs, which WordPress loads just in time.
-2. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php`, the built blocks and the built style of the quotes' screens are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
+2. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php`, the blocks' build manifest and the built style of the quotes' screens are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
 3. It requires `load.php`, then checks the `Requires PHP` and `Requires at least` headers. On a site below a floor, WordPress's own notice shows and nothing more loads.
 4. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
 5. From static closures, it boots the plugin on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded, declares the plugin compatible with WooCommerce's order tables and registers the deactivation callback.
@@ -52,10 +52,11 @@ A customer sees a quote from the moment it goes out. A request or a cancelled qu
 
 - `AccountPages` adds two endpoints to WooCommerce's account, `quotes` and `view-quote`, whose addresses stand among WooCommerce's own settings.
 - `QuotePage` registers the `tiparna-quote-requests/quote` block, which shows the quote whose link was opened, or a form that looks one up, in the blocks inside it: `quote-status`, `quote-items`, `quote-conditions`, `quote-answer`, `quote-messages`, `quote-addresses` and `quote-lookup`. A shop moves, removes and styles them in the editor. A `Quote` without blocks, such as the one the last migration step gives a shop without such a page, and v1's `[dws_qrwc_quote_tracking]` shortcode show all of them, in the order `blocks/src/quote/block.json` lists in its example. The page, and any other whose address carries a quote's key, is kept out of caches and search engines.
-- `AccountPages` shows one quote with the `Quote` block as the shop arranged it on its page for quotes, or with all the blocks where that page is not published, has a password or holds no such block. The look-up form shows only outside of the account.
-- `QuotePage::add_view()` finds the quote once per `Quote` block, asks `Permissions::get_access()` and hands the blocks inside a `QuoteView` as block context. They print only what it holds and read nothing of the request, so a block outside of a `Quote` prints nothing, wherever a shop puts it.
+- `AccountPages` shows one quote with the `Quote` block as the shop arranged it on its page for quotes, or with all the blocks where that page is not published, has a password or holds no such block. A `Quote` that only a synced pattern on the page holds does not count. The look-up form shows only outside of the account.
+- `QuotePage::add_view()` finds the quote once per `Quote` block, asks `Permissions::get_access()` and hands the blocks inside a `QuoteView` as block context. It holds the quote only for a visitor who may see its offer, and says whether they are its customer, which each block asks before it prints personal data, an answer or a way to pay. A block outside of a `Quote` prints nothing, wherever a shop puts it.
+- WordPress runs the shortcodes of a page after its blocks have printed, so `QuotePage` escapes the shortcodes in what the blocks of a quote print, which holds text from customers and visitors. A shortcode the shop puts among them runs, on the page and in the account.
 - The editor asks WordPress's block renderer for each block on its own, and `QuotePreview` hands it a sample for as long as that request lasts. The sample is never stored, and its messages come with it, because WooCommerce returns every order's messages for an order without an id.
-- The blocks that hold what a customer accepts, `quote-items`, `quote-conditions` and `quote-answer`, start locked against removal, which a shop can undo in the block's menu.
+- `quote-items`, `quote-conditions` and `quote-answer` start locked against removal, and WordPress offers no way to hide them, so that a shop does not take a part of the offer away by accident. A locked block also stays out of columns and groups until the shop unlocks it in the block's menu.
 - `Permissions::get_access()` decides how far a visitor may go, as `QuoteAccess` names it:
 
 | The visitor | A quote of an account | A quote without an account |
@@ -66,7 +67,7 @@ A customer sees a quote from the moment it goes out. A request or a cancelled qu
 | has none of these | reads that there is no such quote, whether there is one or not | the same |
 
   The names, addresses and notes on a quote show only to who may answer it.
-- `CustomerAnswers` takes the forms' answers. Each carries the quote's key, a nonce and a hash of the offer the page showed, so nobody accepts an amount, a condition or an end date they have not seen.
+- `CustomerAnswers` takes the forms' answers. Each carries the quote's key, a nonce and a hash of the offer the page showed, so nobody accepts an amount, a condition or an end date that changed after they opened the page.
 - `Permissions` also closes the ways by which WooCommerce opens an order to who knows its number, key or email address: the capabilities of an order's customer, the page after a purchase, order tracking and the Store API.
 
 ## Answers

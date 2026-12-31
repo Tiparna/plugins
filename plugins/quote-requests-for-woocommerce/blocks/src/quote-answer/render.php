@@ -23,15 +23,15 @@ if ( ! $tiparna_qrwc_view instanceof QuoteView || null === $tiparna_qrwc_view->q
 	return;
 }
 
-if ( ! $tiparna_qrwc_view->is_customer ) {
-	echo '<div ' . get_block_wrapper_attributes() . '>' . $tiparna_qrwc_view->message . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes the attributes, and the plugin its text, to which it adds WooCommerce's login form.
-	return;
-}
-
 $tiparna_qrwc_quote  = $tiparna_qrwc_view->quote;
 $tiparna_qrwc_order  = $tiparna_qrwc_quote->get_accepted_order();
 $tiparna_qrwc_status = $tiparna_qrwc_quote->get_customer_status();
 if ( null === $tiparna_qrwc_order && ! in_array( $tiparna_qrwc_status, array( 'quote-waiting', 'quote-request' ), true ) ) {
+	return;
+}
+
+if ( ! $tiparna_qrwc_view->is_customer ) {
+	echo '<div ' . get_block_wrapper_attributes() . '>' . $tiparna_qrwc_view->message . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes the attributes, and QuotePage its text, to which it adds WooCommerce's login form.
 	return;
 }
 
@@ -51,7 +51,7 @@ if ( 'quote-waiting' === $tiparna_qrwc_status ) {
 	?>
 	<form method="post" class="tiparna-quote-requests__accept">
 		<?php wc_query_string_form_fields( $tiparna_qrwc_fields ); ?>
-		<p><?php echo (float) $tiparna_qrwc_quote->get_total() > 0 ? esc_html__( 'If you accept, the quote becomes an order with the amounts and conditions on this page, which you can pay right away.', 'quote-requests-for-woocommerce' ) : esc_html__( 'If you accept, the quote becomes an order with the amounts and conditions on this page.', 'quote-requests-for-woocommerce' ); ?></p>
+		<p><?php echo (float) $tiparna_qrwc_quote->get_total() > 0 ? esc_html__( 'If you accept, the quote becomes an order with its amounts and conditions, which you can pay right away.', 'quote-requests-for-woocommerce' ) : esc_html__( 'If you accept, the quote becomes an order with its amounts and conditions.', 'quote-requests-for-woocommerce' ); ?></p>
 		<p><button type="submit" class="button alt <?php echo esc_attr( $tiparna_qrwc_button ); ?>" name="tiparna_qrwc_answer" value="accept"><?php esc_html_e( 'Accept quote', 'quote-requests-for-woocommerce' ); ?></button></p>
 	</form>
 	<details class="tiparna-quote-requests__decline">
