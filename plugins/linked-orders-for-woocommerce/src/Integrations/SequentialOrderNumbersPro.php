@@ -10,7 +10,7 @@ use Tiparna\LinkedOrders\Scoped\Tiparna\Framework\Core\ConditionalComponentInter
 /**
  * Gives a linked child its sequential number from WooCommerce Sequential Order Numbers Pro.
  *
- * Before its version 1.21.7, that plugin numbers no order that other code makes, such as a linked child.
+ * Versions of that plugin before 1.21.7 do not number an order when code creates it, so this component has them number a linked child.
  *
  * @since   2.0.0
  * @version 2.0.0
