@@ -9,6 +9,7 @@ use Tiparna\QuoteRequests\CustomerAnswers;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
 #[CoversClass( CustomerAnswers::class )]
@@ -16,6 +17,7 @@ final class CustomerAnswersTest extends TestCase {
 	use CreatesOffersTrait;
 	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
+	use RunsRequestsTrait;
 	use VisitsQuotesTrait;
 
 	protected const array OPTIONS = array( 'tiparna_qrwc_require_decline_reason' );
@@ -47,6 +49,13 @@ final class CustomerAnswersTest extends TestCase {
 		$order = tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order();
 		self::assertInstanceOf( \WC_Order::class, $order );
 		self::assertSame( $order->get_checkout_order_received_url(), $location );
+	}
+
+	// WooCommerce does not load its notices there.
+	public function test_the_form_sent_to_an_admin_page_does_nothing(): void {
+		$answer = self::request( 'echo did_action( "wp_loaded" );', '--context=admin', '--exec=$_POST = array( "tiparna_qrwc_answer" => "accept", "quote_id" => "1" );' );
+
+		self::assertSame( array( 0, '1' ), array( $answer['status'], $answer['last'] ), $answer['output'] );
 	}
 
 	public static function forgeries(): array {

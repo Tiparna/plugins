@@ -118,7 +118,10 @@ final class Permissions implements ComponentInterface {
 	 * @return  void
 	 */
 	public function hide_quote_from_blocks(): void {
-		set_query_var( 'order-received', $this->hide_quote( get_query_var( 'order-received' ) ) );
+		$order_id = get_query_var( 'order-received' );
+		if ( ! \is_null( OrderType::get_quote( absint( \is_scalar( $order_id ) ? $order_id : 0 ) ) ) ) { // The blocks read the id this way too.
+			set_query_var( 'order-received', 0 );
+		}
 	}
 
 	/**
@@ -136,11 +139,11 @@ final class Permissions implements ComponentInterface {
 	 * @return  TResponse|\WP_Error
 	 */
 	public function hide_quote_from_store_api( mixed $response, array $handler, \WP_REST_Request $request ): mixed {
-		if ( 1 !== \preg_match( '~^/wc/store(/v\d+)?/(order|checkout)/~', $request->get_route() ) || \is_null( OrderType::get_quote( $request['id'] ?? 0 ) ) ) {
+		if ( 1 !== \preg_match( '~^/wc/store(/v\d+)?/(order|checkout)/~i', $request->get_route() ) || \is_null( OrderType::get_quote( absint( \is_scalar( $request['id'] ) ? $request['id'] : 0 ) ) ) ) { // As WordPress finds the route and WooCommerce reads the id.
 			return $response;
 		}
 
-		return new \WP_Error( 'woocommerce_rest_invalid_order', __( 'Invalid order.', 'quote-requests-for-woocommerce' ), array( 'status' => 404 ) );
+		return new \WP_Error( 'woocommerce_rest_invalid_order', __( 'Invalid order ID.', 'woocommerce' ), array( 'status' => 404 ) ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- WooCommerce's own answer for an order that does not exist.
 	}
 
 	// endregion

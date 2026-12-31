@@ -80,7 +80,7 @@ final class CustomerAnswers implements ComponentInterface {
 	public function take_answer(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- The nonce's action holds the quote's id, which is read first.
 		$answer = $_POST['tiparna_qrwc_answer'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compared with literals.
-		if ( ! \in_array( $answer, array( 'accept', 'reject', 'cancel' ), true ) ) {
+		if ( ! \in_array( $answer, array( 'accept', 'reject', 'cancel' ), true ) || ! \function_exists( 'wc_add_notice' ) ) { // WooCommerce loads its notices for the shop's pages alone, and anybody can send the form elsewhere.
 			return;
 		}
 

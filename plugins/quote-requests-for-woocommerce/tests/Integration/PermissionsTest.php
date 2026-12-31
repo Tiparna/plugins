@@ -89,6 +89,12 @@ final class PermissionsTest extends TestCase {
 		}
 	}
 
+	public function test_the_store_api_does_not_tell_a_quote_from_a_number_without_an_order(): void {
+		$answer = static fn ( int $id ): array => rest_do_request( new \WP_REST_Request( 'GET', "/wc/store/v1/order/$id" ) )->get_data();
+
+		self::assertSame( $answer( \PHP_INT_MAX ), $answer( $this->create_offer()->get_id() ) );
+	}
+
 	protected function show_in_account( \WC_Order $order ): string {
 		\ob_start();
 		\WC_Shortcode_My_Account::view_order( $order->get_id() );
@@ -106,7 +112,7 @@ final class PermissionsTest extends TestCase {
 	}
 
 	protected function show_as_received_in_block( \WC_Order $order ): string {
-		set_query_var( 'order-received', (string) $order->get_id() );
+		set_query_var( 'order-received', "{$order->get_id()}x" ); // The blocks read it as a number.
 		$_GET['key'] = $order->get_order_key();
 		$this->run_hooked( 'template_redirect', Permissions::class );
 
@@ -139,15 +145,15 @@ final class PermissionsTest extends TestCase {
 	}
 
 	protected function show_in_store_api_unversioned( \WC_Order $order ): string {
-		return $this->show_in_store_api( $order, 'wc/store' );
+		return $this->show_in_store_api( $order, 'WC/Store' ); // WordPress finds a route in any case.
 	}
 
-	// A parameter of the query goes before the one of the same name in the route.
+	// A parameter of the query goes before the one of the same name in the route, and WooCommerce reads it as a number.
 	protected function show_in_store_api_by_query( \WC_Order $order ): string {
 		$request = new \WP_REST_Request( 'GET', "/wc/store/v1/order/{$this->create_order()->get_id()}" );
 		$request->set_query_params(
 			array(
-				'id'            => (string) $order->get_id(),
+				'id'            => "{$order->get_id()}x",
 				'key'           => $order->get_order_key(),
 				'billing_email' => $order->get_billing_email(),
 			)
