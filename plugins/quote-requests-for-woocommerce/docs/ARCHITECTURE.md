@@ -96,7 +96,7 @@ Where the server checks what a request may do:
 | The fields, and what `quote_requests_for_woocommerce/request_form/errors` adds | | | | yes |
 | No other request came from the same account, or from a guest's connection, in ten seconds | | | | yes |
 
-A visitor can enter anybody's email address. The confirmation therefore goes to an address once in ten minutes, and repeats neither the name nor the message nor the addresses that were typed in.
+A visitor can enter anybody's email address. The confirmation therefore goes to an address once in ten minutes.
 
 ## Answers
 

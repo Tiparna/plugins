@@ -13,7 +13,6 @@
  * @var     string                             $introduction       What the email says before the items, as HTML.
  * @var     array{url: string, label: string}  $button             The button's address, which can be empty, and label.
  * @var     bool                               $show_items         Whether the email shows the items and addresses.
- * @var     bool                               $show_entries       Whether it repeats what the customer entered: their name, note and addresses.
  * @var     bool                               $show_amounts       Whether it shows the amounts and conditions too, which the customer reads only once there is an offer.
  * @var     string                             $email_heading      The heading.
  * @var     string                             $additional_content The text the shop adds to the email.
@@ -28,7 +27,7 @@ $tiparna_qrwc_line = "\n\n----------------------------------------\n\n";
 
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n" . esc_html( wp_strip_all_tags( $email_heading ) ) . "\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
 
-if ( ! $sent_to_admin && $show_entries && '' !== $quote->get_billing_first_name() ) {
+if ( ! $sent_to_admin && '' !== $quote->get_billing_first_name() ) {
 	/* translators: %s: The customer's first name. */
 	echo esc_html( sprintf( __( 'Hi %s,', 'quote-requests-for-woocommerce' ), $quote->get_billing_first_name() ) ) . "\n\n";
 }
@@ -51,7 +50,7 @@ if ( $show_amounts ) {
 		echo esc_html( $tiparna_qrwc_item->get_name() . ' x ' . $tiparna_qrwc_item->get_quantity() ) . "\n";
 	}
 
-	if ( $show_entries && '' !== $quote->get_customer_note() ) {
+	if ( '' !== $quote->get_customer_note() ) {
 		echo "\n" . esc_html__( 'Your note', 'quote-requests-for-woocommerce' ) . ":\n" . esc_html( $quote->get_customer_note() ) . "\n";
 	}
 }
@@ -60,7 +59,7 @@ if ( $show_amounts && '' !== $quote->get_conditions() ) {
 	echo "\n" . esc_html__( 'Conditions', 'quote-requests-for-woocommerce' ) . ":\n" . esc_html( $quote->get_conditions() ) . "\n";
 }
 
-if ( $show_items && $show_entries ) {
+if ( $show_items ) {
 	WC()->mailer()->email_addresses( $quote, $sent_to_admin, $plain_text );
 }
 

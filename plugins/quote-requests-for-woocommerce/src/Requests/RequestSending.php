@@ -143,7 +143,6 @@ final readonly class RequestSending {
 		$quote->set_customer_id( $account->get_id() );
 		$quote->set_created_via( 'checkout' );
 		$quote->set_currency( get_woocommerce_currency() );
-		$quote->set_prices_include_tax( wc_prices_include_tax() );
 		$quote->set_customer_note( $values['order_comments'] ?? '' );
 		$quote->set_address( $account->get_billing(), 'billing' );
 		$quote->set_address( $account->get_shipping(), 'shipping' );

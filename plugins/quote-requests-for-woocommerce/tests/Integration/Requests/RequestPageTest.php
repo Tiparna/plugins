@@ -117,10 +117,10 @@ final class RequestPageTest extends TestCase {
 	public function test_no_other_page_shows_a_request(): void {
 		$this->add_to_request( $this->create_product( 5 ) );
 		$this->go_to( $this->create_page() );
-		self::assertSame( '', self::text( $this->open_request() ) );
+		self::assertSame( '', self::text( $this->open_request()->body ) );
 
 		delete_option( 'tiparna_qrwc_request_page' );
-		self::assertSame( '', self::text( $this->open_request() ) );
+		self::assertSame( '', self::text( $this->open_request()->body ) );
 	}
 
 	public function test_a_part_of_another_product_shows_without_fields_and_a_hidden_one_not_at_all(): void {

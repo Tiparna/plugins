@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-An account, or a connection without one, can send one request in ten seconds, and the confirmation goes to an email address once in ten minutes and repeats neither the name, the message nor the addresses that were entered, because anybody can enter anybody's address.
+An account, or a connection without one, can send one request in ten seconds, and the confirmation goes to an email address once in ten minutes, because anybody can enter anybody's address.
