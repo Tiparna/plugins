@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Quotes\OrderType;
+use Tiparna\QuoteRequests\Quotes\Transaction;
 use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 
 \defined( 'ABSPATH' ) || exit;
@@ -49,7 +50,7 @@ final readonly class RequestSending {
 		}
 
 		$quote = new \Tiparna_QRWC_Quote();
-		wc_transaction_query( 'start', true );
+		Transaction::start();
 		try {
 			$this->fill( $quote, $cart, $values );
 
@@ -72,15 +73,13 @@ final readonly class RequestSending {
 			$error = $exception;
 		}
 
+		$error = Transaction::end( $quote, $error );
 		if ( \is_null( $error ) ) {
-			wc_transaction_query( 'commit', true );
 			\WC_Rate_Limiter::set_rate_limit( $limit, 10 );
 			$cart->set_cart_contents( array() );
 			return $quote;
 		}
 
-		wc_transaction_query( 'rollback', true );
-		wp_cache_flush(); // Any plugin's hooks can have cached what the rollback takes back.
 		$this->logger->error(
 			'A request was not stored: {reason}',
 			array(

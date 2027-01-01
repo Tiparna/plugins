@@ -209,7 +209,7 @@ final class Answering {
 	 */
 	protected static function store_accepted( \Tiparna_QRWC_Quote $quote ): bool {
 		$order = self::make_order( $quote );
-		wc_transaction_query( 'start', true );
+		Transaction::start();
 		try {
 			/**
 			 * Fires before the order of an accepted quote is stored, to change it.
@@ -229,24 +229,23 @@ final class Answering {
 			if ( \is_null( $error ) ) {
 				$quote->update_meta_data( OrderType::META_ACCEPTED_ORDER, (string) $order->get_id() );
 				/* translators: %s: The order's number. */
-				if ( $quote->update_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) ) ) {
-					wc_transaction_query( 'commit', true );
-					return true;
-				}
-
-				$error = $quote->get_last_save_error();
+				$is_taken = $quote->update_status( OrderType::STATUS_ACCEPTED, \sprintf( __( 'Order #%s created from this quote.', 'quote-requests-for-woocommerce' ), $order->get_order_number() ) );
+				$error    = $is_taken ? null : $quote->get_last_save_error() ?? new \RuntimeException( 'It did not take the status.' );
 			}
 		} catch ( \Throwable $exception ) {
 			$error = $exception;
 		}
 
-		wc_transaction_query( 'rollback', true );
-		wp_cache_flush(); // Any plugin's hooks can have cached what the rollback takes back.
+		$error = Transaction::end( $order, $error );
+		if ( \is_null( $error ) ) {
+			return true;
+		}
+
 		new WooCommerceLogger( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ) )->error(
 			'Quote {quote} was not accepted: {reason}',
 			array(
 				'quote'     => $quote->get_id(),
-				'reason'    => $error?->getMessage() ?? 'it did not take the status.',
+				'reason'    => $error->getMessage(),
 				'exception' => $error,
 			)
 		);
