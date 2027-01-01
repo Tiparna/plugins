@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Customers review and send their request on a page with the new Quote Request block, and no longer through the cart and the checkout; the shop gets the page once it takes requests, or with the update where version 1 took any, and customers change quantities, take products out and enter their details there, with a message and, where the shop asks for it, their address.
+Customers review and send their request on a page with the new Quote Request block, and no longer through the cart and the checkout; the shop gets the page once it takes requests, or with the update where version 1 took any, and customers change quantities, take products out and enter their details there, with a message and, where the shop asks for it, their address, in place of version 1's billing address and optional shipping address.

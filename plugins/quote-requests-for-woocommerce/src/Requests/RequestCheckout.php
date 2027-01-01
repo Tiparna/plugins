@@ -51,6 +51,7 @@ final class RequestCheckout extends \WC_Checkout {
 		$fields['order_comments'] = array(
 			'type'        => 'textarea',
 			'label'       => __( 'Your message', 'quote-requests-for-woocommerce' ),
+			'placeholder' => $asks_address && wc_shipping_enabled() && ! wc_ship_to_billing_address_only() ? __( 'For example your questions, or a different delivery address', 'quote-requests-for-woocommerce' ) : '',
 			'class'       => array( 'form-row-wide' ),
 			'input_class' => array( 'tiparna-quote-requests__message-field' ),
 		);

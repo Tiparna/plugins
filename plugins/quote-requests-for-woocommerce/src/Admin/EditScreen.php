@@ -42,7 +42,7 @@ final class EditScreen implements ComponentInterface {
 		add_action( 'add_meta_boxes', array( $this, 'remove_meta_boxes' ), 999 );
 		add_filter( 'woocommerce_admin_order_should_render_refunds', array( $this, 'hide_refunds' ), 10, 3 );
 		add_filter( 'woocommerce_order_actions', array( $this, 'remove_order_actions' ), 10, 2 );
-		add_action( 'woocommerce_admin_order_data_after_payment_info', array( $this, 'prepare_status_field' ), 999 );
+		add_action( 'woocommerce_admin_order_data_after_payment_info', array( $this, 'prepare_data_box' ), 999 );
 	}
 
 	// endregion
@@ -98,7 +98,7 @@ final class EditScreen implements ComponentInterface {
 	}
 
 	/**
-	 * Hooks the limit on the statuses before WooCommerce prints a quote's status field.
+	 * Hooks the limit on the statuses before WooCommerce prints a quote's status field, and lets staff read the customer's message where the shop's checkout asks for none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -107,10 +107,11 @@ final class EditScreen implements ComponentInterface {
 	 *
 	 * @return  void
 	 */
-	public function prepare_status_field( \WC_Order $order ): void {
+	public function prepare_data_box( \WC_Order $order ): void {
 		if ( $order instanceof \Tiparna_QRWC_Quote ) {
 			$this->printed_quote = $order;
 			add_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
+			add_filter( 'woocommerce_enable_order_notes_field', '__return_true' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
 		}
 	}
 

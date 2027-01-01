@@ -24,6 +24,8 @@ final class RequestFormTest extends TestCase {
 		'tiparna_qrwc_requests_ask_address',
 		'woocommerce_checkout_phone_field',
 		'woocommerce_checkout_company_field',
+		'woocommerce_ship_to_countries',
+		'woocommerce_ship_to_destination',
 	);
 
 	public static function visitors(): array {
@@ -421,6 +423,26 @@ final class RequestFormTest extends TestCase {
 		self::assertSame( array( 'billing_first_name', 'billing_last_name', 'billing_company', 'billing_email', 'order_comments' ), \array_values( \array_filter( $fields, static fn ( string $field ): bool => \str_starts_with( $field, 'billing_' ) || 'order_comments' === $field ) ) );
 		self::assertNull( $this->send_form( array( 'billing_last_name' => '' ) + $this->get_form( 'send' ) ) );
 		self::assertSame( array( 'Company name is a required field.' ), $this->get_errors() );
+	}
+
+	public static function deliveries(): array {
+		return array(
+			'to-another-address'     => array( 'yes', 'billing', '', true ),
+			'without-asking-for-one' => array( 'no', 'billing', '', false ),
+			'to-the-billing-alone'   => array( 'yes', 'billing_only', '', false ),
+			'in-a-shop-without-any'  => array( 'yes', 'billing', 'disabled', false ),
+		);
+	}
+
+	// The form has fields for one address alone.
+	#[DataProvider( 'deliveries' )]
+	public function test_the_message_field_asks_for_another_address_where_the_shop_would_deliver_there( string $is_asked, string $destination, string $ships_to, bool $is_named ): void {
+		update_option( 'tiparna_qrwc_requests_ask_address', $is_asked );
+		update_option( 'woocommerce_ship_to_destination', $destination );
+		update_option( 'woocommerce_ship_to_countries', $ships_to );
+		$this->add_to_request( $this->create_product( 5 ) );
+
+		self::assertSame( $is_named, \str_contains( (string) $this->open_request()->getElementById( 'order_comments' )?->getAttribute( 'placeholder' ), 'delivery address' ) );
 	}
 
 	// Such as one that joins the street and the house number, which a second pass would join again.

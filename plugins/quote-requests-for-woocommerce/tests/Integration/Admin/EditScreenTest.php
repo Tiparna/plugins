@@ -65,6 +65,18 @@ final class EditScreenTest extends TestCase {
 		self::assertSame( self::ACTIONS, \array_intersect_key( apply_filters( 'woocommerce_order_actions', self::ACTIONS, $order ), self::ACTIONS ) );
 	}
 
+	// A shop can do without order notes at its checkout, but a request still asks for a message.
+	public function test_staff_read_the_customers_message_where_the_checkout_has_no_field_for_one(): void {
+		add_filter( 'woocommerce_enable_order_notes_field', '__return_false', 5 );
+		foreach ( array( array( $this->create_order(), false ), array( $this->create_quote(), true ) ) as list( $order, $is_shown ) ) {
+			$order->set_customer_note( 'Please deliver to the workshop.' );
+			$order->save();
+			$this->open_editor( $order );
+
+			self::assertSame( $is_shown, \str_contains( (string) $this->render_box( array( \WC_Meta_Box_Order_Data::class, 'output' ), $order )->querySelector( '.order_note' )?->textContent, 'Please deliver to the workshop.' ) );
+		}
+	}
+
 	// Accepting a quote makes its order, so no status field offers it.
 	#[DataProvider( 'storages' )]
 	public function test_the_status_field_offers_the_statuses_the_quote_can_take_now( bool $hpos, bool $sync ): void {

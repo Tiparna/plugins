@@ -219,7 +219,7 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 					'type'  => 'checkbox',
 					'id'    => 'tiparna_qrwc_requests_ask_address',
 					'title' => __( 'Address', 'quote-requests-for-woocommerce' ),
-					'desc'  => __( 'Ask customers for their billing address, which is also where you deliver', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Ask customers for their address. It is also where you deliver, unless they name another one in their message.', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			array(
