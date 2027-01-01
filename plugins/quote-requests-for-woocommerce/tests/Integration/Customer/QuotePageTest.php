@@ -134,6 +134,28 @@ final class QuotePageTest extends TestCase {
 		self::assertSame( $answers, self::get_offered_answers( $page ) );
 	}
 
+	// As a plugin for bundles hides a part.
+	public function test_a_hidden_part_stays_off_a_request_and_an_offer(): void {
+		$hide = static fn ( bool $is_visible, \WC_Order_Item $item ): bool => $is_visible && 'Gasket' !== $item->get_name();
+		add_filter( 'woocommerce_order_item_visible', $hide, 10, 2 );
+		try {
+			foreach ( array( 'quote-request', 'quote-waiting' ) as $status ) {
+				$quote = $this->create_offer( 0, $status );
+				$quote->set_created_via( 'checkout' );
+				$part = new \WC_Order_Item_Product();
+				$part->set_name( 'Gasket' );
+				$quote->add_item( $part );
+				$quote->save();
+
+				$text = self::text( $this->visit_with_key( $quote )->body );
+				self::assertStringContainsString( 'Engine', $text, $status );
+				self::assertStringNotContainsString( 'Gasket', $text, $status );
+			}
+		} finally {
+			remove_filter( 'woocommerce_order_item_visible', $hide );
+		}
+	}
+
 	public function test_a_waiting_quote_whose_end_date_has_passed_shows_as_expired(): void {
 		$quote = $this->create_offer();
 		$quote->set_date_expiring( new \DateTimeImmutable( '-1 second' ) );

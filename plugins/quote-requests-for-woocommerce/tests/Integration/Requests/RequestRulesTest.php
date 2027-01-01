@@ -92,14 +92,15 @@ final class RequestRulesTest extends TestCase {
 				array( false, false, true ),
 			),
 			'a-product-without-a-role'        => array( 'roles', array( 'customer' ), array( $choice => 'roles' ), array( false, false, false ) ),
+			'an-exception-for-the-product'    => array( 'roles', null, array( '_tiparna_qrwc_requestable' => 'yes' ), array( false, false, false ) ),
 			'roles-a-product-no-longer-uses'  => array( 'all', null, array( $roles => array( 'subscriber' ) ), array( true, true, true ) ),
 		);
 	}
 
 	#[DataProvider( 'customers' )]
 	public function test_the_product_or_else_the_shop_says_who_may_request( ?string $choice, ?array $roles, array $meta, array $expected ): void {
-		update_option( 'tiparna_qrwc_requests_customers', $choice ?? 'all' );
-		update_option( 'tiparna_qrwc_requests_roles', $roles ?? array() );
+		null !== $choice && update_option( 'tiparna_qrwc_requests_customers', $choice );
+		null !== $roles && update_option( 'tiparna_qrwc_requests_roles', $roles );
 		$product = $this->create_product_with( $meta );
 		$users   = array( 0, $this->create_user( 'grace', 'customer' ), $this->create_user( 'howard', 'subscriber' ) );
 
@@ -109,6 +110,22 @@ final class RequestRulesTest extends TestCase {
 		wp_set_current_user( $users[1] );
 		try {
 			self::assertSame( $expected[1], tiparna_qrwc_can_request_product( $product->get_id() ) );
+		} finally {
+			wp_set_current_user( 0 );
+		}
+	}
+
+	// Such as a plugin for wholesale prices, which stores no role with the account.
+	public function test_a_role_that_a_plugin_gives_the_visitor_for_this_page_counts(): void {
+		update_option( 'tiparna_qrwc_requests_customers', 'roles' );
+		update_option( 'tiparna_qrwc_requests_roles', array( 'acme_wholesale' ) );
+		$product = $this->create_product( 5 );
+		wp_set_current_user( $this->create_user( 'grace', 'customer' ) );
+
+		try {
+			self::assertFalse( tiparna_qrwc_can_request_product( $product ) );
+			wp_get_current_user()->roles[] = 'acme_wholesale';
+			self::assertTrue( tiparna_qrwc_can_request_product( $product ) );
 		} finally {
 			wp_set_current_user( 0 );
 		}
@@ -186,8 +203,22 @@ final class RequestRulesTest extends TestCase {
 		$external = new \WC_Product_External();
 		$external->set_regular_price( '20' );
 		$this->products[] = $external->save();
+		$subscription     = $this->create_product( 5 )->get_id();
+		$type             = new class() extends \WC_Product_Simple {
+			public function get_type(): string {
+				return 'subscription';
+			}
+		};
+		$subscribe        = static fn ( string $found, string $name, string $post_type, int $id ): string => $id === $subscription ? $type::class : $found;
+		add_filter( 'woocommerce_product_class', $subscribe, 10, 4 );
+		wp_cache_flush(); // WooCommerce keeps the product as it was saved.
 
-		self::assertSame( array( false, false, false ), \array_map( 'tiparna_qrwc_can_request_product', array( $unpriced, $external, 0 ) ) );
+		try {
+			self::assertSame( array( 'subscription', true ), array( wc_get_product( $subscription )->get_type(), wc_get_product( $subscription )->is_purchasable() ) );
+			self::assertSame( array( false, false, false, false ), \array_map( 'tiparna_qrwc_can_request_product', array( $unpriced, $external, $subscription, 0 ) ) );
+		} finally {
+			remove_filter( 'woocommerce_product_class', $subscribe );
+		}
 	}
 
 	public function test_another_plugin_has_the_last_word_while_requests_are_on(): void {

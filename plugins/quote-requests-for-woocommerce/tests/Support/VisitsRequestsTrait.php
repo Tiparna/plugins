@@ -4,7 +4,6 @@ namespace Tiparna\QuoteRequests\Tests\Support;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
-use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Requests\RequestForm;
 use Tiparna\QuoteRequests\Requests\RequestList;
 
@@ -18,20 +17,16 @@ trait VisitsRequestsTrait {
 
 	protected int $page_id = 0;
 
+	protected array $pages = array();
+
 	#[Before]
 	protected function open_page(): void {
 		foreach ( self::OPTIONS as $option ) {
 			delete_option( $option );
 		}
 
-		$this->page_id = (int) wp_insert_post(
-			array(
-				'post_type'    => 'page',
-				'post_title'   => 'Your quote request',
-				'post_content' => '<!-- wp:tiparna-quote-requests/request /-->',
-				'post_status'  => 'publish',
-			)
-		);
+		$this->forget_the_limits();
+		$this->page_id = $this->create_page();
 		update_option( 'tiparna_qrwc_request_page', $this->page_id );
 		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
 		$this->go_to( $this->page_id );
@@ -39,10 +34,33 @@ trait VisitsRequestsTrait {
 
 	#[After]
 	protected function close_page(): void {
-		wp_delete_post( $this->page_id, true );
-		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna%'" );
-		wp_cache_flush();
+		foreach ( $this->pages as $page ) {
+			wp_delete_post( $page, true );
+		}
+
+		$this->pages = array();
+		$this->forget_the_limits();
 		$this->go_to( 0 );
+	}
+
+	protected function create_page(): int {
+		$page = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_title'   => 'Your quote request',
+				'post_content' => '<!-- wp:tiparna-quote-requests/request /-->',
+				'post_status'  => 'publish',
+			)
+		);
+		self::assertIsInt( $page );
+		$this->pages[] = $page;
+
+		return $page;
+	}
+
+	protected function forget_the_limits(): void {
+		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna\\_qrwc\\_%'" );
+		wp_cache_flush();
 	}
 
 	protected function go_to( int $page_id ): void {
@@ -84,15 +102,8 @@ trait VisitsRequestsTrait {
 		return $this->send( $sent, $user_id, $method, RequestForm::class );
 	}
 
+	// The quotes the row's own requests became.
 	protected function get_quotes(): array {
-		$quotes = wc_get_orders(
-			array(
-				'type'   => OrderType::NAME,
-				'status' => 'wc-' . OrderType::STATUS_REQUEST,
-				'limit'  => -1,
-			)
-		);
-		\array_push( $this->orders, ...\array_map( static fn ( \Tiparna_QRWC_Quote $quote ): int => $quote->get_id(), $quotes ) );
-		return $quotes;
+		return \array_values( \array_filter( \array_map( 'tiparna_qrwc_get_quote', \array_unique( $this->orders ) ) ) );
 	}
 }

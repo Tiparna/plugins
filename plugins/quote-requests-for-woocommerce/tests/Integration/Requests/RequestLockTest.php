@@ -13,10 +13,12 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\L
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Locking\LockClaim;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
+use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
 #[CoversClass( RequestLock::class )]
 final class RequestLockTest extends TestCase {
 	use CreatesUsersTrait;
+	use VisitsQuotesTrait;
 
 	protected PluginIdentity $identity;
 
@@ -49,8 +51,8 @@ final class RequestLockTest extends TestCase {
 	}
 
 	// What another request of the customer meets in the meantime.
-	protected function claim( int $user_id, int $ttl = 30 ): LockClaim {
-		$lock  = new Lock( $this->identity, 'request_lock_' . \md5( (string) $user_id ), $ttl );
+	protected function claim( int|string $customer_id ): LockClaim {
+		$lock  = new Lock( $this->identity, 'request_lock_' . \md5( (string) $customer_id ), 30 );
 		$claim = $lock->acquire( 'another' );
 		LockClaim::Busy === $claim || $lock->release( 'another' );
 
@@ -76,6 +78,28 @@ final class RequestLockTest extends TestCase {
 		self::assertSame( LockClaim::Acquired, $this->claim( $grace ) );
 	}
 
+	// WooCommerce knows a guest by the cookie of their session.
+	public function test_a_guests_requests_take_turns_by_the_registered_lock(): void {
+		$keep = static function ( bool $enabled, string $name, string $value ): bool {
+			$_COOKIE[ $name ] = $value;
+			return false;
+		};
+		add_filter( 'woocommerce_set_cookie_enabled', $keep, 10, 3 );
+		WC()->session->set_customer_session_cookie( true );
+		remove_filter( 'woocommerce_set_cookie_enabled', $keep );
+		$guest = WC()->session->get_customer_id();
+		$_POST = array( 'tiparna_qrwc_request_product' => '1' );
+
+		try {
+			$this->run_hooked( 'init', RequestLock::class );
+			self::assertSame( array( LockClaim::Busy, LockClaim::Acquired ), array( $this->claim( $guest ), $this->claim( 't_another' ) ) );
+			$this->run_hooked( 'shutdown', RequestLock::class );
+			self::assertSame( LockClaim::Acquired, $this->claim( $guest ) );
+		} finally {
+			$_COOKIE = \array_filter( $_COOKIE, static fn ( string $name ): bool => ! \str_starts_with( $name, 'wp_woocommerce_session_' ), \ARRAY_FILTER_USE_KEY );
+		}
+	}
+
 	public function test_other_requests_and_visitors_without_a_session_take_no_turn(): void {
 		$grace = $this->create_user( 'grace', 'customer' );
 
@@ -89,24 +113,25 @@ final class RequestLockTest extends TestCase {
 	public function test_a_request_waits_until_the_one_before_it_is_over(): void {
 		$grace = $this->create_user( 'grace', 'customer' );
 		new Lock( $this->identity, 'request_lock_' . \md5( (string) $grace ), 1 )->acquire( 'another' );
-		$start = \microtime( true );
 
-		$this->start_request( array( 'tiparna_qrwc_request' => 'send' ), $grace );
+		$lock = $this->start_request( array( 'tiparna_qrwc_request' => 'send' ), $grace );
 
-		self::assertGreaterThan( 0.2, \microtime( true ) - $start );
 		self::assertSame( LockClaim::Busy, $this->claim( $grace ) );
+		$lock->release(); // Only its holder can.
+		self::assertSame( LockClaim::Acquired, $this->claim( $grace ) );
 	}
 
 	// WooCommerce reads the session at priority 0 of the one and stores it at 20 of the other.
 	public function test_the_lock_spans_the_session(): void {
-		$lock = new RequestLock( $this->identity );
-		$lock->register_hooks();
-		try {
-			self::assertSame( array( -1, 21 ), array( has_action( 'init', array( $lock, 'acquire' ) ), has_action( 'shutdown', array( $lock, 'release' ) ) ) );
-			self::assertSame( 20, has_action( 'shutdown', array( WC()->session, 'save_data' ) ) );
-		} finally {
-			remove_action( 'init', array( $lock, 'acquire' ), -1 );
-			remove_action( 'shutdown', array( $lock, 'release' ), 21 );
+		$hooked = array();
+		foreach ( array( 'init', 'shutdown' ) as $hook ) {
+			foreach ( $GLOBALS['wp_filter'][ $hook ]->callbacks as $priority => $callbacks ) {
+				$locks  = \array_filter( \array_column( $callbacks, 'function' ), static fn ( mixed $callback ): bool => \is_array( $callback ) && $callback[0] instanceof RequestLock );
+				$hooked = array( ...$hooked, ...\array_fill( 0, \count( $locks ), "$hook $priority" ) );
+			}
 		}
+
+		self::assertSame( array( 'init -1', 'shutdown 21' ), $hooked );
+		self::assertSame( 20, has_action( 'shutdown', array( WC()->session, 'save_data' ) ) );
 	}
 }

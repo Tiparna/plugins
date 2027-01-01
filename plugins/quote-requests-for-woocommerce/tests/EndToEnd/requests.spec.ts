@@ -6,6 +6,7 @@ import { expectAccessible, QUOTE, visit } from './visitor';
 type Product = { id: number; url: string };
 type Shop = {
 	customer: number;
+	pages: number[];
 	page: string;
 	newerForm: string;
 	table: Product;
@@ -23,13 +24,14 @@ const getCart = async ( page: Page ): Promise< string[] > => {
 	return cart.items.map( ( item ) => `${ item.quantity } × ${ item.name }` );
 };
 
-const countRequests = ( email: string ): number =>
-	Number(
+// The products and the message of each request from an address, as the shop stores them.
+const getRequests = ( email: string ): string[][] =>
+	JSON.parse(
 		cli(
 			'eval',
-			`echo count( wc_get_orders( array( 'type' => 'tiparna_shop_quote', 'status' => 'all', 'billing_email' => '${ email }', 'return' => 'ids', 'limit' => -1 ) ) );`
+			`echo wp_json_encode( array_map( static fn ( WC_Order $quote ): array => array( ...array_values( array_map( static fn ( WC_Order_Item $item ): string => $item->get_quantity() . ' × ' . $item->get_name(), $quote->get_items() ) ), $quote->get_customer_note() ), wc_get_orders( array( 'type' => 'tiparna_shop_quote', 'status' => 'all', 'billing_email' => '${ email }', 'limit' => -1 ) ) ), JSON_UNESCAPED_UNICODE );`
 		)
-	);
+	) as string[][];
 
 test.describe( 'Requests', () => {
 	let restoreOptions: () => void;
@@ -39,12 +41,17 @@ test.describe( 'Requests', () => {
 		restoreOptions = keepOptions( {
 			woocommerce_coming_soon: 'no',
 			tiparna_qrwc_requests_enabled: 'yes',
+			tiparna_qrwc_requests_customers: 'all',
+			tiparna_qrwc_requests_products: 'all',
+			tiparna_qrwc_requests_ask_shipping_address: 'no',
 			tiparna_qrwc_request_page: '',
 		} );
 		shop = JSON.parse(
 			cli(
 				'eval',
-				`do_action( 'woocommerce_update_options_tiparna-quote-requests_requests' );
+				`global $wpdb;
+				$last = (int) $wpdb->get_var( "SELECT MAX( ID ) FROM $wpdb->posts" );
+				do_action( 'woocommerce_update_options_tiparna-quote-requests_requests' );
 				$table = new WC_Product_Simple();
 				$table->set_props( array( 'name' => 'E2E table', 'regular_price' => '100', 'manage_stock' => true, 'stock_quantity' => 5 ) );
 				$table->save();
@@ -65,6 +72,7 @@ test.describe( 'Requests', () => {
 				$customer->save();
 				echo wp_json_encode( array(
 					'customer' => $customer->get_id(),
+					'pages' => array_values( array_filter( array( $form, (int) get_option( 'tiparna_qrwc_request_page' ) ), static fn ( int $id ): bool => $id > $last ) ),
 					'page' => get_permalink( (int) get_option( 'tiparna_qrwc_request_page' ) ),
 					'newerForm' => get_permalink( $form ),
 					'table' => array( 'id' => $table->get_id(), 'url' => $table->get_permalink() ),
@@ -93,8 +101,8 @@ test.describe( 'Requests', () => {
 			foreach ( array( ${ shop.table.id }, ${ shop.shirt.id } ) as $id ) {
 				wc_get_product( $id )->delete( true );
 			}
-			foreach ( array( '${ shop.page }', '${ shop.newerForm }' ) as $url ) {
-				wp_delete_post( url_to_postid( $url ), true );
+			foreach ( array( ${ shop.pages.join() } ) as $id ) {
+				wp_delete_post( $id, true );
 			}`
 		);
 		cli( 'user', 'delete', String( shop.customer ), '--yes' );
@@ -165,7 +173,9 @@ test.describe( 'Requests', () => {
 			page.getByText( 'We have received your request' )
 		).toBeVisible();
 		await expect( request ).toContainText( 'E2E table' );
-		expect( countRequests( 'qrwc-e2e-visitor@example.org' ) ).toBe( 1 );
+		expect( getRequests( 'qrwc-e2e-visitor@example.org' ) ).toEqual( [
+			[ '3 × E2E table', 'For six people.' ],
+		] );
 		expect( await getCart( page ) ).toEqual( [ '1 × E2E table' ] );
 		await page.goto( shop.page );
 		await expect( request ).toContainText(
@@ -211,7 +221,9 @@ test.describe( 'Requests', () => {
 		await expect( page.locator( '.woocommerce' ).last() ).toContainText(
 			'Request'
 		);
-		expect( countRequests( 'qrwc-e2e-requester@example.org' ) ).toBe( 1 );
+		expect( getRequests( 'qrwc-e2e-requester@example.org' ) ).toEqual( [
+			[ '1 × E2E table', '' ],
+		] );
 		await page.context().close();
 	} );
 

@@ -23,7 +23,7 @@ final class MigrationsTest extends TestCase {
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'woocommerce_queue_flush_rewrite_rules', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_request_page', ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'woocommerce_queue_flush_rewrite_rules', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
 
 	// The options the copy of v1's settings writes, beside the uninstall consent.
 	protected const array COPIED = array(
@@ -152,6 +152,8 @@ final class MigrationsTest extends TestCase {
 
 	// Every other shop gets that page when it starts to take requests.
 	public function test_a_v1_shop_that_takes_requests_gets_the_page_for_them(): void {
+		self::assertSame( '0', $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM {$GLOBALS['wpdb']->posts} WHERE post_type = 'page' AND post_content LIKE '%wp:tiparna-quote-requests/request /%'" ), 'WooCommerce would take over the page that is there, and this row deletes it.' );
+
 		foreach ( array( 'no', 'yes' ) as $takes_requests ) {
 			delete_option( 'tiparna_qrwc_request_page' );
 			update_option( 'tiparna_qrwc_requests_enabled', $takes_requests );

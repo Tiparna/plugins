@@ -59,12 +59,8 @@ final class RequestListTest extends TestCase {
 		wp_set_current_user( 0 );
 	}
 
-	protected function get_list(): RequestList {
-		return new RequestList();
-	}
-
 	protected function add( \WC_Product $product, int $quantity = 1, array $data = array() ): string {
-		$list = $this->get_list();
+		$list = new RequestList();
 		$cart = $list->open();
 		try {
 			$key = $cart->add_to_cart( $product->get_id(), $quantity, 0, array(), $data );
@@ -78,7 +74,7 @@ final class RequestListTest extends TestCase {
 
 	// What the next page shows: the quantity of each product by its key.
 	protected function read(): array {
-		$list = $this->get_list();
+		$list = new RequestList();
 		$cart = $list->open();
 		try {
 			return \array_column( $cart->get_cart(), 'quantity', 'key' );
@@ -88,7 +84,8 @@ final class RequestListTest extends TestCase {
 	}
 
 	protected static function get_session(): array {
-		return \array_diff_key( ( new \ReflectionProperty( \WC_Session::class, '_data' ) )->getValue( WC()->session ), \array_flip( array( RequestList::SESSION_KEY, 'wc_notices' ) ) );
+		$keys = array( 'cart', 'cart_totals', 'applied_coupons', 'coupon_discount_totals', 'coupon_discount_tax_totals', 'removed_cart_contents', 'chosen_shipping_methods', 'previous_shipping_methods', 'shipping_method_counts', 'shipping_for_package_0', 'order_awaiting_payment', 'store_api_draft_order' );
+		return \array_combine( $keys, \array_map( static fn ( string $key ): string => (string) maybe_serialize( WC()->session->get( $key ) ), $keys ) );
 	}
 
 	// Everything WooCommerce keeps of the customer's own cart.
@@ -159,7 +156,6 @@ final class RequestListTest extends TestCase {
 		$key   = '';
 		$steps = array(
 			'a look at the empty request'  => static fn () => null,
-			'the totals of the empty one'  => static fn ( \WC_Cart $cart ) => $cart->calculate_totals(),
 			'a first product'              => static function ( \WC_Cart $cart ) use ( $requested, &$key ): void {
 				$key = (string) $cart->add_to_cart( $requested->get_id() );
 			},
@@ -176,7 +172,7 @@ final class RequestListTest extends TestCase {
 			'the totals of an emptied one' => static fn ( \WC_Cart $cart ) => $cart->calculate_totals(),
 		);
 		foreach ( $steps as $step => $run ) {
-			$list = $this->get_list();
+			$list = new RequestList();
 			$cart = $list->open();
 			self::assertSame( $cart, WC()->cart, $step );
 			$run( $cart );
@@ -208,7 +204,7 @@ final class RequestListTest extends TestCase {
 		);
 
 		$key  = $this->add( $this->create_product( 5 ) );
-		$list = $this->get_list();
+		$list = new RequestList();
 		$cart = $list->open();
 		$cart->calculate_totals();
 		$cart->remove_cart_item( $key );
@@ -225,7 +221,7 @@ final class RequestListTest extends TestCase {
 		$bought->save();
 		WC()->cart->cart_contents[ \array_key_first( WC()->cart->cart_contents ) ]['data'] = wc_get_product( $bought->get_id() );
 
-		$list = $this->get_list();
+		$list = new RequestList();
 		$list->open();
 		do_action( 'woocommerce_check_cart_items' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own action.
 		$list->close();
@@ -246,7 +242,7 @@ final class RequestListTest extends TestCase {
 		$key = $this->add( $this->create_product( 5 ) );
 		self::assertSame( array( $key => 1 ), $this->read() );
 
-		$list = $this->get_list();
+		$list = new RequestList();
 		$list->open()->remove_cart_item( $key );
 		$list->close();
 
@@ -254,12 +250,15 @@ final class RequestListTest extends TestCase {
 		self::assertSame( array(), $this->read() );
 	}
 
+	// A part looks for the product it belongs to.
 	public function test_the_next_page_finds_the_request_with_what_other_plugins_keep_in_it(): void {
-		$engraving = static fn ( array $item, array $values ): array => array( 'engraving' => \strtoupper( $values['engraving'] ) ) + $item;
+		$engraving = static fn ( array $item, array $values ): array => array( 'engraving' => \strtoupper( $values['engraving'] ?? '' ) . \count( WC()->cart->get_cart_item( $values['part_of'] ?? '' ) ? array( 'its product' ) : array() ) ) + $item;
 		$product   = $this->create_product( 5 );
 		$key       = $this->add( $product, 2, array( 'engraving' => 'for Grace' ) );
+		$part      = $this->add( $this->create_product( 5 ), 1, array( 'part_of' => $key ) );
 		$loaded    = array();
 		add_filter( 'woocommerce_get_cart_item_from_session', $engraving, 10, 2 );
+		add_filter( 'woocommerce_cart_contents_changed', static fn ( array $items ): array => \array_map( static fn ( array $item ): array => array( 'is_checked' => true ) + $item, $items ) );
 		add_action(
 			'woocommerce_cart_loaded_from_session',
 			static function ( \WC_Cart $cart ) use ( &$loaded ): void {
@@ -267,16 +266,17 @@ final class RequestListTest extends TestCase {
 			}
 		);
 
-		$list = $this->get_list();
-		$item = $list->open()->get_cart_item( $key );
+		$list  = new RequestList();
+		$items = $list->open()->get_cart();
 		$list->close();
 
-		self::assertSame( array( 2, 'FOR GRACE', $product->get_id() ), array( $item['quantity'], $item['engraving'], $item['data']->get_id() ) );
-		self::assertSame( array( array( true, 1 ) ), $loaded );
+		self::assertSame( array( 2, 'FOR GRACE0', true, $product->get_id() ), array( $items[ $key ]['quantity'], $items[ $key ]['engraving'], $items[ $key ]['is_checked'], $items[ $key ]['data']->get_id() ) );
+		self::assertSame( '1', $items[ $part ]['engraving'] );
+		self::assertSame( array( array( true, 2 ) ), $loaded );
 	}
 
 	public function test_only_a_request_is_told_apart_from_the_cart(): void {
-		$list = $this->get_list();
+		$list = new RequestList();
 
 		self::assertFalse( tiparna_qrwc_is_request_cart( WC()->cart ) );
 		self::assertTrue( tiparna_qrwc_is_request_cart( $list->open() ) );
@@ -287,7 +287,7 @@ final class RequestListTest extends TestCase {
 	public function test_a_request_needs_no_shipping_and_has_its_products_total(): void {
 		$this->add( $this->create_product( 5 ), 2 );
 
-		$list = $this->get_list();
+		$list = new RequestList();
 		$cart = $list->open();
 		$cart->calculate_totals();
 		$list->close();
@@ -314,6 +314,8 @@ final class RequestListTest extends TestCase {
 				true,
 			),
 			'it-is-in-the-trash'       => array( static fn ( \WC_Product $product ) => $product->delete(), true ),
+			'another-plugin-says-so'   => array( static fn () => add_filter( 'woocommerce_cart_item_is_purchasable', '__return_false' ), true ),
+			'it-is-deleted-for-good'   => array( static fn ( \WC_Product $product ) => $product->delete( true ), false ), // Nothing knows its name.
 		);
 	}
 

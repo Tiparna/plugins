@@ -6,13 +6,16 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Requests\RequestList;
 use Tiparna\QuoteRequests\Requests\RequestPage;
 use Tiparna\QuoteRequests\Requests\RequestView;
+use Tiparna\QuoteRequests\Tests\Support\CreatesTaxRatesTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsRequestsTrait;
 
 #[CoversClass( RequestPage::class )]
 #[CoversClass( RequestView::class )]
 final class RequestPageTest extends TestCase {
+	use CreatesTaxRatesTrait;
 	use VisitsRequestsTrait;
 
 	protected const array OPTIONS = array(
@@ -21,6 +24,11 @@ final class RequestPageTest extends TestCase {
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
 		'tiparna_qrwc_price_disclaimer',
+		'tiparna_qrwc_requests_ask_shipping_address',
+		'woocommerce_calc_taxes',
+		'woocommerce_prices_include_tax',
+		'woocommerce_tax_display_cart',
+		'woocommerce_tax_total_display',
 	);
 
 	public function test_the_page_shows_what_the_visitor_put_on_their_request(): void {
@@ -36,10 +44,58 @@ final class RequestPageTest extends TestCase {
 		$rows = $page->querySelectorAll( '.tiparna-quote-requests__products tbody tr' );
 		self::assertCount( 1, $rows );
 		self::assertSame( array( 'Engine "B" 2', '$999.00', '$1,998.00' ), \array_map( static fn ( string $column ): string => self::text( $rows[0]->querySelector( ".product-$column" ) ), array( 'name', 'price', 'subtotal' ) ) );
-		self::assertSame( array( '2', '1', '5' ), \array_map( static fn ( string $name ): ?string => $rows[0]->querySelector( '.product-quantity input' )?->getAttribute( $name ), array( 'value', 'min', 'max' ) ) );
+		self::assertSame( array( '2', '0', '5' ), \array_map( static fn ( string $name ): ?string => $rows[0]->querySelector( '.product-quantity input' )?->getAttribute( $name ), array( 'value', 'min', 'max' ) ) );
 		self::assertSame( 'Remove “Engine "B" 2” from your quote request', $rows[0]->querySelector( '.product-remove button' )?->getAttribute( 'aria-label' ) );
 		self::assertSame( 'Total $1,998.00', self::text( $page->querySelector( '.tiparna-quote-requests__totals' ) ) );
 		self::assertSame( $own, WC()->cart->get_cart_contents_count() );
+	}
+
+	// WooCommerce hides a field whose smallest and largest number are the same.
+	public function test_the_quantity_of_a_last_piece_shows(): void {
+		$this->add( $this->create_product( 1 ) );
+
+		self::assertSame( 'number', $this->open_request()->querySelector( '.product-quantity input' )?->getAttribute( 'type' ) );
+	}
+
+	// The page takes no turn among the customer's requests, so what it stores could undo what another tab adds meanwhile.
+	public function test_a_look_at_the_page_stores_nothing(): void {
+		$this->add( $this->create_product( 5 ), 2 );
+		$before = WC()->session->get( RequestList::SESSION_KEY );
+
+		$this->open_request();
+
+		self::assertSame( $before, WC()->session->get( RequestList::SESSION_KEY ) );
+	}
+
+	public static function tax_displays(): array {
+		return array(
+			'without-taxes'      => array( 'excl', 'itemized', 'Packing $10.00 VAT $401.60 Total $2,409.60' ),
+			'without-in-one-row' => array( 'excl', 'single', 'Packing $10.00 Tax $401.60 Total $2,409.60' ),
+			'with-taxes'         => array( 'incl', 'itemized', 'Packing $12.00 Total $2,409.60 (includes $401.60 VAT)' ),
+		);
+	}
+
+	// As the shop's cart shows them.
+	#[DataProvider( 'tax_displays' )]
+	public function test_the_amounts_show_taxes_as_the_shops_cart_does( string $cart, string $total, string $expected ): void {
+		update_option( 'woocommerce_calc_taxes', 'yes' );
+		update_option( 'woocommerce_tax_display_cart', $cart );
+		update_option( 'woocommerce_tax_total_display', $total );
+		$this->create_tax_rate( '20' );
+		add_action( 'woocommerce_cart_calculate_fees', static fn ( \WC_Cart $cart ) => $cart->add_fee( 'Packing', 10, true ) );
+		$this->add( $this->create_product( 5 ), 2 );
+
+		self::assertSame( $expected, self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
+	}
+
+	// WooCommerce's button for browsers without scripts would send the form to the checkout, which leads on to the cart.
+	public function test_a_country_changes_without_a_script_and_without_the_checkout(): void {
+		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
+		$this->add( $this->create_product( 5 ) );
+
+		$button = $this->open_request()->querySelector( 'noscript button' );
+
+		self::assertSame( array( 'tiparna_qrwc_request', 'update', true ), array( $button?->getAttribute( 'name' ), $button?->getAttribute( 'value' ), $button?->hasAttribute( 'formnovalidate' ) ) );
 	}
 
 	public function test_an_empty_request_leads_to_the_shop_and_asks_for_nothing(): void {
@@ -52,21 +108,24 @@ final class RequestPageTest extends TestCase {
 	// A cache in front of the site would keep it with the page and show it to the next visitor.
 	public function test_no_other_page_shows_a_request(): void {
 		$this->add( $this->create_product( 5 ) );
-		$this->go_to( 0 );
+		$this->go_to( $this->create_page() );
 
 		self::assertSame( '', self::text( $this->open_request() ) );
 	}
 
 	public function test_a_part_of_another_product_shows_without_fields_and_a_hidden_one_not_at_all(): void {
-		$this->add( $this->create_product( 5 ), 1, array( 'part_of' => 'bundle' ) );
 		$this->add( $this->create_product( 5 ), 1, array( 'part_of' => 'nothing to see' ) );
+		$part = $this->create_product( 5 );
+		$part->set_name( 'Wheel' );
+		$part->save();
+		$this->add( $part, 1, array( 'part_of' => 'bundle' ) );
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
 		add_filter( 'woocommerce_cart_item_visible', static fn ( bool $is_visible, array $item ): bool => 'bundle' === $item['part_of'], 10, 2 );
 
 		$rows = $this->open_request()->querySelectorAll( '.tiparna-quote-requests__products tbody tr' );
 
 		self::assertCount( 1, $rows );
-		self::assertSame( '× 1', self::text( $rows[0]->querySelector( '.product-quantity' ) ) );
+		self::assertSame( array( 'Wheel', '× 1' ), array( self::text( $rows[0]->querySelector( '.product-name' ) ), self::text( $rows[0]->querySelector( '.product-quantity' ) ) ) );
 		self::assertNull( $rows[0]->querySelector( 'input, button' ) );
 	}
 
@@ -144,7 +203,7 @@ final class RequestPageTest extends TestCase {
 
 	#[RunInSeparateProcess]
 	public function test_other_pages_stay_in_caches(): void {
-		$this->go_to( 0 );
+		$this->go_to( $this->create_page() );
 		$this->run_hooked( 'template_redirect', RequestPage::class );
 		self::assertFalse( \defined( 'DONOTCACHEPAGE' ) );
 	}
@@ -152,6 +211,7 @@ final class RequestPageTest extends TestCase {
 	public function test_saving_the_settings_makes_one_page_and_brings_it_back(): void {
 		wp_delete_post( $this->page_id, true );
 		delete_option( 'tiparna_qrwc_request_page' );
+		self::assertSame( '0', $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM {$GLOBALS['wpdb']->posts} WHERE post_type = 'page' AND post_content LIKE '%wp:tiparna-quote-requests/request /%'" ), 'WooCommerce would take over the page that is there, and this row deletes it.' );
 
 		update_option( 'tiparna_qrwc_requests_enabled', 'no' );
 		$this->save_settings();
@@ -160,6 +220,7 @@ final class RequestPageTest extends TestCase {
 		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
 		$this->save_settings();
 		$this->page_id = (int) get_option( 'tiparna_qrwc_request_page' );
+		$this->pages[] = $this->page_id;
 		$page          = get_post( $this->page_id );
 		self::assertSame( array( 'page', 'publish', 'Your quote request', 'your-quote-request', '<!-- wp:tiparna-quote-requests/request /-->' ), array( $page?->post_type, $page?->post_status, $page?->post_title, $page?->post_name, $page?->post_content ) );
 
@@ -172,10 +233,10 @@ final class RequestPageTest extends TestCase {
 
 		wp_delete_post( $this->page_id, true );
 		$this->save_settings();
-		$next = (int) get_option( 'tiparna_qrwc_request_page' );
+		$next          = (int) get_option( 'tiparna_qrwc_request_page' );
+		$this->pages[] = $next;
 		self::assertNotSame( $this->page_id, $next );
 		self::assertSame( 'publish', get_post_status( $next ) );
-		$this->page_id = $next;
 	}
 
 	protected function save_settings(): void {

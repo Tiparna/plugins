@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Quotes\Answering;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
+use Tiparna\QuoteRequests\Tests\Support\LosesTransactionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 
@@ -15,6 +16,7 @@ use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 final class AnsweringTest extends TestCase {
 	use CreatesOffersTrait;
 	use InterruptsHooksTrait;
+	use LosesTransactionsTrait;
 	use RecordsMessagesTrait;
 	use RunsRequestsTrait;
 
@@ -180,6 +182,39 @@ final class AnsweringTest extends TestCase {
 		self::assertSame( array(), \array_filter( \array_diff( $this->orders, $before ), 'wc_get_order' ) );
 
 		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
+	}
+
+	#[DataProvider( 'storages' )]
+	public function test_an_order_saved_at_the_same_moment_does_not_undo_an_answer( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote = $this->create_offer();
+
+		$order = self::interrupt( 'quote_requests_for_woocommerce/order_from_quote/before_save', self::save_another_order_meanwhile( ... ), static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		wp_cache_flush();
+		self::assertSame( self::get_amounts( $quote ), self::get_amounts( wc_get_order( $order->get_id() ) ) );
+		self::assertSame( $order->get_id(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order()?->get_id() );
+	}
+
+	// The quote would otherwise stand as accepted and name an order that does not exist.
+	#[DataProvider( 'storages' )]
+	public function test_an_answer_the_database_takes_back_is_not_stored_at_all( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$quote  = $this->create_offer();
+		$before = $this->orders;
+		$notes  = \count( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ) );
+
+		$result = self::interrupt( 'woocommerce_new_order_item', self::end_a_deadlock(), static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
+
+		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
+		self::assertSame( array( 'error' ), \array_values( $this->logged ) );
+		self::assertSame( array( 'quote-waiting', null ), array( tiparna_qrwc_get_quote( $quote->get_id() )?->get_status(), tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order() ) );
+		self::assertCount( $notes, wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ) );
+		self::assertSame( 0, self::count_items( ...\array_diff( $this->orders, $before ) ) );
+
+		self::assertInstanceOf( \WC_Order::class, tiparna_qrwc_accept_quote( $quote->get_id() ) );
+		self::assertSame( '1', $GLOBALS['wpdb']->get_var( 'SELECT @@autocommit' ) );
 	}
 
 	// No job has marked the quote as expired.

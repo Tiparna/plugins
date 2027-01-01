@@ -165,14 +165,21 @@ final class QuoteEmailsTest extends TestCase {
 		$quote->set_created_via( 'checkout' ); // The customer sees the page of a request they sent themselves.
 		$quote->set_billing_first_name( "O'Brien" );
 		$quote->set_customer_note( "Please don't call <early> or &#60;9 today." );
+		$part = new \WC_Order_Item_Product();
+		$part->set_name( 'Gasket' );
+		$quote->add_item( $part );
+		$hide = static fn ( bool $is_visible, \WC_Order_Item $item ): bool => $is_visible && 'Gasket' !== $item->get_name(); // As a plugin for bundles hides a part.
+		add_filter( 'woocommerce_order_item_visible', $hide, 10, 2 );
 
 		try {
 			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
 		} finally {
+			remove_filter( 'woocommerce_order_item_visible', $hide );
 			self::get_email( 'tiparna_qrwc_new_request' )->email_type               = 'html';
 			self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = 'html';
 		}
 
+		self::assertStringContainsString( $quote->get_view_order_url(), \html_entity_decode( \array_column( $this->emails, 'message', 'id' )['tiparna_qrwc_customer_request_received'] ?? '' ) );
 		$messages = \array_map( static fn ( string $message ): string => \html_entity_decode( 'html' === $format ? wp_strip_all_tags( $message ) : $message, \ENT_QUOTES ), \array_column( $this->emails, 'message', 'id' ) );
 		$headers  = \array_column( $this->emails, 'headers', 'id' );
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
@@ -185,13 +192,14 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertStringContainsString( 'Engine', $received );
 		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
 		self::assertMatchesRegularExpression( '/Please don.t call/u', $messages['tiparna_qrwc_new_request'] );
-		self::assertDoesNotMatchRegularExpression( "/O'Brien|Please don't call|Main Street/", $received ); // Anybody can have this email sent to any address.
+		self::assertDoesNotMatchRegularExpression( '/Brien|Hopper|call|Navy Yard|Main Street|Arlington|555/', $received ); // Anybody can have this email sent to any address.
+		self::assertStringNotContainsString( 'Gasket', $received );
 	}
 
 	// A visitor can enter anybody's address, and send as many requests as they like.
 	public function test_an_address_gets_one_confirmation_in_ten_minutes_and_staff_every_request(): void {
 		$sent = array();
-		foreach ( array( 'grace@example.com', 'GRACE@example.com', 'ada@example.com' ) as $address ) {
+		foreach ( array( 'grace@example.com', 'GRACE+shop@example.com', 'ada@example.com' ) as $address ) {
 			$quote = $this->create_offer( 0, 'quote-request' );
 			$quote->set_created_via( 'checkout' );
 			$quote->set_billing_email( $address );

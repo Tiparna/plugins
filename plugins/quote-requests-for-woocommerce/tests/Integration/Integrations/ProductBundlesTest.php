@@ -67,7 +67,7 @@ final class ProductBundlesTest extends TestCase {
 	}
 
 	#[RunInSeparateProcess]
-	public function test_the_parts_come_and_go_with_their_product_on_a_request(): void {
+	public function test_a_request_tells_a_part_by_the_product_it_belongs_to(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
 		new ProductBundles()->register_hooks();
 

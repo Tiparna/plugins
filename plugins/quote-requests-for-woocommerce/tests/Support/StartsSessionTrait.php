@@ -14,6 +14,7 @@ trait StartsSessionTrait {
 	#[Before]
 	protected function start_session(): void {
 		// WooCommerce builds these once per request, with hooks of their own, so where a row needed them first, its end would switch those hooks off for the rest of the process.
+		WC()->mailer();
 		WC()->payment_gateways();
 		\WC_Admin_Settings::get_settings_pages();
 
@@ -23,10 +24,11 @@ trait StartsSessionTrait {
 
 		add_filter( 'woocommerce_set_cookie_enabled', '__return_false' );
 		$this->customer = WC()->customer;
-		WC()->customer  = new \WC_Customer( 0, true );
+		WC()->session->set( 'customer', null ); // Another test class can have left an address.
+		WC()->customer = new \WC_Customer( 0, true );
 		self::assertSame( array(), WC()->cart->get_cart() );
 
-		new \ReflectionProperty( \WC_Checkout::class, 'logged_in_customer' )->setValue( WC()->checkout(), null ); // It keeps the first account whose details it filled in.
+		new \ReflectionProperty( \WC_Checkout::class, 'instance' )->setValue( null, null ); // It keeps the first account whose details it filled in.
 	}
 
 	#[After]

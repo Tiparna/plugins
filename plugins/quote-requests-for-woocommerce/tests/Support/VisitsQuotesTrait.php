@@ -49,7 +49,11 @@ trait VisitsQuotesTrait {
 		self::assertNotNull( $form );
 		$fields = array();
 		foreach ( $form->querySelectorAll( 'input, textarea' ) as $field ) {
-			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) $field->getAttribute( 'value' );
+			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) ( $field->hasAttribute( 'value' ) ? $field->getAttribute( 'value' ) : $field->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		}
+
+		foreach ( $form->querySelectorAll( 'select' ) as $field ) {
+			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) ( $field->querySelector( 'option[selected]' ) ?? $field->querySelector( 'option' ) )?->getAttribute( 'value' );
 		}
 
 		return $fields;

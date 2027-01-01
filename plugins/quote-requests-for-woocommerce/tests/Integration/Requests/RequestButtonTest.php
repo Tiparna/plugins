@@ -169,33 +169,59 @@ final class RequestButtonTest extends TestCase {
 			'no-page'                => array( static fn () => update_option( 'tiparna_qrwc_request_page', '' ), $cannot ),
 			'page-in-the-trash'      => array( static fn () => wp_trash_post( (int) get_option( 'tiparna_qrwc_request_page' ) ), $cannot ),
 			'deleted-product'        => array( static fn ( \WC_Product $product ) => $product->delete( true ), $cannot ),
-			'more-than-there-is'     => array( static fn ( \WC_Product $product ) => wc_update_product_stock( $product, 1 ), null ),
+			'out-of-stock'           => array( static fn ( \WC_Product $product ) => wc_update_product_stock( $product, 0 ), $cannot ),
+			'more-than-there-is'     => array( static fn ( \WC_Product $product ) => wc_update_product_stock( $product, 1 ), 'There is not enough of “Machine” in stock for your request (1 available).' ),
 			'another-plugin-says-no' => array( static fn () => add_filter( 'woocommerce_add_to_cart_validation', '__return_false' ), '' ),
 		);
 	}
 
 	// A cached page can show the button after it has gone. The product must not end up in the cart then, though the form of a product with options names it.
 	#[DataProvider( 'refusals' )]
-	public function test_what_cannot_be_requested_ends_up_nowhere( \Closure $change, ?string $message ): void {
+	public function test_what_cannot_be_requested_ends_up_nowhere( \Closure $change, string $message ): void {
 		$product = $this->create_product( 5 );
+		$id      = (string) $product->get_id();
 		$change( $product );
 
 		$this->press(
 			array(
 				'quantity'                     => '2',
-				'add-to-cart'                  => (string) $product->get_id(),
-				'tiparna_qrwc_request_product' => (string) $product->get_id(),
+				'add-to-cart'                  => $id,
+				'tiparna_qrwc_request_product' => $id,
 			)
 		);
 
 		self::assertSame( array( array(), array() ), array( self::get_requested(), WC()->cart->get_cart() ) );
 		self::assertSame( array(), self::get_notices( 'success' ) );
-		if ( '' === $message ) {
-			self::assertSame( array(), $this->get_errors() ); // That plugin gives its own reason.
-		} else {
-			self::assertCount( 1, $this->get_errors() );
-			null !== $message && self::assertSame( $message, $this->get_errors()[0] );
+		self::assertSame( '' === $message ? array() : array( $message ), \array_map( 'html_entity_decode', $this->get_errors() ) ); // That plugin gives its own reason.
+	}
+
+	// WooCommerce speaks of the cart here and leads to it, which does not hold the product.
+	public function test_a_press_too_many_is_refused_without_a_word_of_the_cart(): void {
+		$single = $this->create_product( 5 );
+		$single->set_sold_individually( true );
+		$single->save();
+		$messages = array();
+		foreach ( array( $single, $this->create_product( 1 ) ) as $product ) {
+			$this->press( array( 'tiparna_qrwc_request_product' => (string) $product->get_id() ) );
+			$this->press( array( 'tiparna_qrwc_request_product' => (string) $product->get_id() ) );
+			\array_push( $messages, ...self::get_notices( 'error' ) );
 		}
+
+		self::assertSame( array( 'You can only request one of &ldquo;Machine&rdquo;.', 'There is not enough of &ldquo;Machine&rdquo; in stock for your request (1 available).' ), $messages );
+		self::assertSame( array( 1, 1 ), \array_column( self::get_requested(), 3 ) );
+	}
+
+	public function test_an_account_requests_what_guests_cannot(): void {
+		update_option( 'tiparna_qrwc_requests_customers', 'logged_in' );
+		$user    = $this->create_user( 'grace', 'customer' );
+		$product = $this->create_product( 5 );
+
+		$this->press( array( 'tiparna_qrwc_request_product' => (string) $product->get_id() ), $user );
+		$list = new RequestList(); // The next page asks again.
+		$list->open();
+		$list->close();
+
+		self::assertSame( array( array( $product->get_id(), 0, array(), 1 ) ), self::get_requested() );
 	}
 
 	public static function nonsense(): array {
@@ -308,12 +334,17 @@ final class RequestButtonTest extends TestCase {
 	}
 
 	public static function hidden(): array {
-		$off = static fn () => update_option( 'tiparna_qrwc_requests_enabled', 'no' );
+		$off    = static fn () => update_option( 'tiparna_qrwc_requests_enabled', 'no' );
+		$others = static fn () => update_option( 'tiparna_qrwc_requests_customers', 'logged_in' );
 		return array(
 			'form-while-requests-are-off'     => array( 'form', $off ),
 			'new-form-while-requests-are-off' => array( 'new-form', $off ),
 			'list-while-requests-are-off'     => array( 'list', $off ),
 			'form-without-a-page'             => array( 'form', static fn () => update_option( 'tiparna_qrwc_request_page', '' ) ),
+			'form-for-other-customers'        => array( 'form', $others ),
+			'new-form-for-other-customers'    => array( 'new-form', $others ),
+			'list-for-other-customers'        => array( 'list', $others ),
+			'new-form-product-out-of-stock'   => array( 'new-form', static fn ( \WC_Product $product ) => wc_update_product_stock( $product, 0 ) ),
 			'list-product-out-of-stock'       => array( 'list', static fn ( \WC_Product $product ) => wc_update_product_stock( $product, 0 ) ),
 			'list-product-with-choices'       => array( 'list', static fn () => add_filter( 'woocommerce_product_supports', static fn ( bool $supports, string $feature ): bool => 'ajax_add_to_cart' !== $feature && $supports, 10, 2 ) ),
 		);
@@ -329,7 +360,7 @@ final class RequestButtonTest extends TestCase {
 		$page = $this->show( $place, $product );
 
 		self::assertCount( 0, $page->querySelectorAll( self::BUTTON ) );
-		self::assertGreaterThan( 0, $page->querySelectorAll( 'button, a' )->length );
+		self::assertNotSame( '', self::text( $page->querySelector( 'body' ) ) );
 	}
 
 	// Ten products in a list mean ten buttons, which a screen reader lists without the products around them.
