@@ -6,6 +6,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Requests\RequestList;
 use Tiparna\QuoteRequests\Requests\RequestPage;
 use Tiparna\QuoteRequests\Requests\RequestView;
@@ -199,6 +200,17 @@ final class RequestPageTest extends TestCase {
 		$this->run_hooked( 'template_redirect', RequestPage::class );
 		self::assertTrue( \defined( 'DONOTCACHEPAGE' ) && \DONOTCACHEPAGE );
 		self::assertSame( 10, has_filter( 'wp_robots', 'wp_robots_sensitive_page' ) );
+	}
+
+	// Plugins for shops in several languages answer this filter with the page in the visitor's language.
+	public function test_a_translation_of_the_page_shows_the_request_too(): void {
+		$this->add( $this->create_product( 5 ) );
+		$translation = $this->create_page();
+		add_filter( 'wpml_object_id', fn ( int $page, string $type ): int => array( $this->page_id, 'page' ) === array( $page, $type ) ? $translation : $page, 10, 2 );
+		$this->go_to( $translation );
+
+		self::assertSame( 'Machine', self::text( $this->open_request()->querySelector( '.product-name a' ) ) );
+		self::assertSame( get_permalink( $translation ), Options::get_request_page_url() );
 	}
 
 	#[RunInSeparateProcess]

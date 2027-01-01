@@ -195,7 +195,7 @@ final class Options {
 	}
 
 	/**
-	 * Returns the id of the published page on which customers send their request, or 0 where the shop has none.
+	 * Returns the id of the published page on which customers send their request, in the visitor's language where the shop has translated it, or 0 where the shop has none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -204,6 +204,7 @@ final class Options {
 	 */
 	public static function get_request_page(): int {
 		$page = \filter_var( get_option( 'tiparna_qrwc_request_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+		$page = \filter_var( apply_filters( 'wpml_object_id', $page, 'page', true ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, which Polylang answers too, for the page in the visitor's language.
 		return 0 !== $page && 'publish' === get_post_status( $page ) ? $page : 0;
 	}
 
