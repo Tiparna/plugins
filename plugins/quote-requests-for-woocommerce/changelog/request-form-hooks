@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Other plugins change the fields of a request through quote_requests_for_woocommerce/request_form/fields, print above its button on quote_requests_for_woocommerce/request_form/before_submit, keep it from being sent on quote_requests_for_woocommerce/request_form/errors, change the quote before it is stored on quote_requests_for_woocommerce/quote/before_request, and hear of it on quote_requests_for_woocommerce/quote/requested.

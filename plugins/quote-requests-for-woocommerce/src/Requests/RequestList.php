@@ -125,16 +125,7 @@ final class RequestList {
 				continue;
 			}
 
-			/**
-			 * Filters whether an item of a request is only a part of another one, such as a product in a bundle, so that it is neither asked whether it can be requested nor changed or taken out by itself.
-			 *
-			 * @since   2.0.0
-			 * @version 2.0.0
-			 *
-			 * @param   bool         $is_part Whether it is a part.
-			 * @param   array<mixed> $values  The item as WooCommerce's cart holds it.
-			 */
-			$can = (bool) apply_filters( 'quote_requests_for_woocommerce/request/is_part', false, $values ) || RequestRules::can_request_product( $product, get_current_user_id() );
+			$can = RequestCart::is_part( $values ) || RequestRules::can_request_product( $product, get_current_user_id() );
 			if ( ! $can || ! (bool) apply_filters( 'woocommerce_cart_item_is_purchasable', $product->is_purchasable(), $key, $values, $product ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
 				wc_add_notice( Options::get_removed_message( $product->get_name() ), 'notice' );
 			} elseif ( isset( $values['data_hash'] ) && wc_get_cart_item_data_hash( $product ) !== $values['data_hash'] ) { // Bundles store none for their parts.

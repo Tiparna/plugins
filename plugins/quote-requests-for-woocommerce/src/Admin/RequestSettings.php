@@ -243,6 +243,23 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 				'css'               => 'min-width: 400px;',
 				'skip_initial_save' => true,
 			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_requests_ask_shipping_address',
+					'title' => __( 'Shipping address', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Ask customers for their shipping address', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			array(
+				'type'              => 'textarea',
+				'id'                => 'tiparna_qrwc_price_disclaimer',
+				'title'             => __( 'Text below the prices', 'quote-requests-for-woocommerce' ),
+				'desc'              => __( 'Customers read it on the page for requests. Leave it empty to show none.', 'quote-requests-for-woocommerce' ),
+				'default'           => Options::get_default_price_disclaimer(),
+				'css'               => 'min-width: 400px; height: 75px;',
+				'skip_initial_save' => true, // An update of WooCommerce would keep the text in the language of the moment.
+			),
 			array(
 				'type'              => 'textarea',
 				'id'                => 'tiparna_qrwc_removed_from_list_message',

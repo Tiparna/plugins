@@ -284,6 +284,7 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 				'introduction'       => $this->get_introduction( $quote ),
 				'button'             => $this->get_button( $quote ),
 				'show_items'         => $this->shows_items,
+				'show_entries'       => QuoteEmails::REQUEST_RECEIVED !== $this->id, // Anybody can have it sent to any address.
 				'show_amounts'       => $this->shows_items && ( ! $this->customer_email || $quote->has_offer() ), // Until staff send an offer, its amounts are theirs.
 				'email_heading'      => $this->get_heading(),
 				'additional_content' => $this->get_additional_content(),

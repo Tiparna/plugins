@@ -18,6 +18,8 @@ Not every product has a fixed price. Prices can change too often to keep up with
 
 Customers see their quotes in their account, or without an account through a link, and accept or decline them there. The order takes over the quote's amounts as they stand, so a price or tax rate that changed since does not change them, and the customer pays it like any other order. Staff can accept a quote for a customer who calls.
 
+Customers can request a quote on your website, once you switch that on. A button beside WooCommerce's own puts a product on their request with the options they chose, and leaves their cart as it is. On a page of its own they change quantities, write a message and send the request, with or without an account. You choose who can request a quote and for which products, for the whole shop or for a single product.
+
 Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
 
 Customers get an email when their quote is ready, with the quote as a PDF, a reminder before it ends, and another when it has expired. Your notes for them go out by email too, while they can see the quote. The shop gets one when a customer accepts or declines a quote. Each email has its own settings among WooCommerce's emails.
@@ -46,6 +48,7 @@ This plugin requires WooCommerce 11.4 or newer to run. If you're running a lower
 
 If the minimum required version of WooCommerce is present, you will find a `Quotes` tab in the WooCommerce `Settings` page, which the plugin's `Settings` link on the `Plugins` page opens. There you will be able to:
 
+1. Let customers request quotes on the website, under `Requests`, and choose who can request one for which products. The plugin then creates the page on which they send their request.
 1. Set for how many days a quote is valid, and what customers read about it.
 1. Choose the page on which customers without an account see their quotes. The plugin creates one with the `Quote` block.
 1. Choose whether customers must give a reason when they decline a quote.
@@ -58,6 +61,14 @@ If the minimum required version of WooCommerce is present, you will find a `Quot
 = Does it work with WooCommerce's order tables? =
 
 Yes. The quotes' list and editor and the button on an order work whether WooCommerce stores orders in its order tables or as posts, with or without the compatibility sync between the two.
+
+= Which products can customers request a quote for? =
+
+Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, as long as they have a price and are in stock. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
+
+= Can customers request a quote and buy other products at the same time? =
+
+Yes. What they want a quote for is kept apart from their cart, and neither changes the other.
 
 = Who can see and answer a quote? =
 

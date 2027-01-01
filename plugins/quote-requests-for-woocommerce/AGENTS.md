@@ -13,7 +13,7 @@ uninstall.php                the framework's uninstall engine over Plugin::FOOTP
 src/                         the plugin's classes, each named for its concept, in a folder per area
 ├── Plugin.php               SLUG, PREFIX (tiparna_qrwc), COMPONENTS, FOOTPRINT, the identity, the logger, the scheduler, the migration runner and the kernel
 ├── Options.php              the settings by the type each reads as, with their defaults in stored form and their limits, and the typed readers
-├── Migrations.php           get_steps() over the protected steps, append-only: v1's settings, the defaults, v1's order type, its name in Internal Comments' settings, v1's product fields, then the page for quotes
+├── Migrations.php           get_steps() over the protected steps, append-only: v1's settings, the defaults, v1's order type, its name in Internal Comments' settings, v1's product fields, the page for quotes, then the one for requests where v1 took any
 ├── Settings.php             the tiparna-quote-requests tab of WooCommerce's settings, the groups of fields of its first section, and the plugin row's links
 ├── Quotes/                  what a quote is, who may see and answer it, and what an answer does
 │   ├── OrderType.php        the tiparna_shop_quote order type, the quotes' statuses with their labels, the read of a quote once the plugin has booted, WooCommerce's clean-up of trashed quotes and drafts, and the stock a quote's items never move
@@ -26,8 +26,13 @@ src/                         the plugin's classes, each named for its concept, i
 ├── Requests/                the requests customers make on the website
 │   ├── RequestButton.php    the button that puts a product on a request, beside WooCommerce's own in product forms and lists, and what its press does
 │   ├── RequestCart.php      the requested products as a WooCommerce cart beside the customer's own, which stays as it is
-│   ├── RequestList.php      keeps them in the session and puts them in the place of the customer's cart while something works on them
-│   └── RequestRules.php     who can request a quote for which product, by the shop's settings, the product's own and a filter with the last word
+│   ├── RequestForm.php      the fields a customer fills in, and what each press on the page does: change a quantity, take a product out, or send the request
+│   ├── RequestList.php      keeps the products in the session and puts them in the place of the customer's cart while something works on them
+│   ├── RequestLock.php      lets the presses of one customer happen one after the other
+│   ├── RequestPage.php      makes the page for requests, keeps it out of caches, and hands its blocks what the customer has on their request
+│   ├── RequestRules.php     who can request a quote for which product, by the shop's settings, the product's own and a filter with the last word
+│   ├── RequestSending.php   makes a quote of a request in one transaction, and tells of it
+│   └── RequestView.php      what the page shows of a request, for the blocks that print it
 ├── Admin/                   the staff's screens
 │   ├── AdminScreens.php     makes WooCommerce's list and editor of orders speak of quotes, on the quotes' screens alone, lets the list know their statuses, and loads the screens' style
 │   ├── ListTable.php        the quotes list's end date column and preview, without the actions that set an order's status, on either storage
@@ -40,9 +45,10 @@ src/                         the plugin's classes, each named for its concept, i
 │   └── RequestSettings.php  the fields that say who can request a quote for what, and what customers read: the settings' Requests section and the tab in a product's editor
 ├── Customer/                the customers' pages and answers
 │   ├── AccountPages.php     the account's list of quotes and the page of one
-│   ├── QuotePage.php        registers the blocks and v1's shortcode, and hands the blocks the quote a request asks for, on the shop's page for quotes and in the account
+│   ├── Blocks.php           registers the blocks of both pages, gives an empty one its parts, and escapes the shortcodes in what they print
+│   ├── QuotePage.php        registers v1's shortcode, and hands the blocks the quote a request asks for, on the shop's page for quotes and in the account
 │   ├── QuoteView.php        which quote a visitor opened and how far they may go with it, for the blocks that print it
-│   ├── QuotePreview.php     the sample quote the blocks show in the editor
+│   ├── QuotePreview.php     the sample quote and request the blocks show in the editor
 │   ├── CustomerAnswers.php  takes the answers the customers' forms send
 │   └── LinkSending.php      the button that sends a quote's link to the address on the quote, for a visitor who knows its number and email address
 ├── Emails/                  the emails about quotes, among WooCommerce's
@@ -60,12 +66,12 @@ models/Tiparna_QRWC_Quote.php   the global quote class on the classmap: an order
 includes/                    more @api functions and constants, grouped by topic, loaded in name order, _-prefixed files skipped
 ├── answers.php              accepts, rejects and cancels a quote
 ├── quotes.php               the quotes API: reads a quote, and creates one from nothing or from an order
-├── requests.php             whether a customer can request a quote for a product
+├── requests.php             whether a customer can request a quote for a product, and whether a cart is a request
 └── metadata.php             the slug, name and version getters, the plugin's surface for a peer plugin
-blocks/src/                  the Quote block and the blocks inside it, each with its block.json and render.php, built into blocks/build/ (untracked); only Quote has a script, as WordPress registers the others in the editor itself
+blocks/src/                  the Quote and Quote Request blocks and the blocks inside them, each with its block.json and render.php, built into blocks/build/ (untracked); only those two have scripts, as WordPress registers the others in the editor itself
 templates/quotes.php         the account's list of quotes
 templates/quote-requests-for-woocommerce/   what a theme can replace: email.php and email-plain.php, which all emails share, and pdf.php
-assets/src/                  the SCSS of the quotes' screens and of the fields about requests, built into assets/build/ (untracked); the release ships blocks/src/ and assets/src/, as wordpress.org asks of compiled code
+assets/src/                  the SCSS of the quotes' screens and of the fields about requests, and the script and style of the button that requests a quote, built into assets/build/ (untracked); the release ships blocks/src/ and assets/src/, as wordpress.org asks of compiled code
 changelog/                   the pending entries changelog:write turns into CHANGELOG.md and readme.txt's changelog
 ```
 
@@ -120,6 +126,7 @@ Each runs the PHP its file's `phpVersion` names, with WooCommerce from `vendor/`
 9. **Safeguards.** The plugin has none, so it has no `Safeguards.php`. A first one follows the template's safeguard recipe, which adds the file and says what it may call, and relaxes only after `quote_requests_for_woocommerce/boot/succeeded`.
 10. **Migrations.** The steps are append-only: a step converges from any partial state, verifies its writes and throws when one fails, apart from the seeding step, whose defaults every reader falls back to. A step names each stored name it touches, such as an option or meta key or a scheduled hook, and each default as a literal and reads stored rows directly, never through `Options` or a constant another class declares, so a later rename leaves what it does as it shipped; the seeding step alone reads `Options::get_defaults()`.
 11. **WordPress floor.** The plugin calls only APIs its `Requires at least` has, PHP's and JavaScript's alike: PHPStan's wp-compat reads the floor from that header, and CI runs the end-to-end suite on the floor's WordPress, which supplies the `@wordpress/*` scripts at runtime.
+12. **Requests.** What a customer wants a quote for lies in their session as a `RequestCart`, beside their own cart. Code works on it between `RequestList::open()` and `close()`, the second in a `finally`, because the request stands in the place of `WC()->cart` in between, and only the page for requests shows it, since any other can come from a cache. Whether a product can be requested is `RequestRules::can_request_product()`'s to say, for the button, each time the request is read and the sending alike. A POST that changes or sends a request names one of the two buttons `RequestLock` looks for, so that presses at the same moment wait for each other. Whatever a stranger can have stored or sent has a limit in `WC_Rate_Limiter`: a request from one connection, and an email for its address, by `QuoteEmails::send_to_visitor()`.
 
 ## Contract
 

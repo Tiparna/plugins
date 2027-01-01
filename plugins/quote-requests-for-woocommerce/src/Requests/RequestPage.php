@@ -1,0 +1,270 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Requests;
+
+use Tiparna\QuoteRequests\Options;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\QuoteRequests\Settings;
+
+\defined( 'ABSPATH' ) || exit;
+
+/**
+ * Shows customers what they have put on their request, with the form that sends it, in blocks on the one page the shop's settings name.
+ *
+ * A page that shows it unasked could come out of a cache with somebody else's request.
+ *
+ * @since   2.0.0
+ * @version 2.0.0
+ *
+ * @phpstan-import-type Item from RequestCart
+ * @phpstan-import-type Row from RequestView
+ */
+final class RequestPage implements ComponentInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The name of the block that shows a request.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string BLOCK = 'tiparna-quote-requests/request';
+
+	// endregion
+
+	// region MAGIC METHODS
+
+	/**
+	 * Constructor.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   RequestList $requests Keeps what the customer requests.
+	 * @param   RequestForm $form     The form that sends it.
+	 */
+	public function __construct( protected RequestList $requests, protected RequestForm $form ) {}
+
+	// endregion
+
+	// region INHERITED METHODS
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function register_hooks(): void {
+		add_filter( 'render_block_context', array( $this, 'add_view' ), 10, 2 );
+		add_action( 'template_redirect', array( $this, 'send_headers' ), 9 ); // Before the form is taken, which can end the request.
+		add_action( 'woocommerce_update_options_' . Settings::TAB . '_requests', array( $this, 'create_page' ) );
+	}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns whether the visitor opened the page for requests.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	public static function is_shown(): bool {
+		$page = Options::get_request_page();
+		return 0 !== $page && is_page( $page );
+	}
+
+	// endregion
+
+	// region HOOKS
+
+	/**
+	 * Hands the customer's request to the blocks inside.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, mixed> $context The block's context.
+	 * @param   array<string, mixed> $block   The parsed block about to render.
+	 *
+	 * @return  array<string, mixed>
+	 */
+	public function add_view( array $context, array $block ): array {
+		if ( self::BLOCK !== $block['blockName'] || ! self::is_shown() || \is_null( WC()->session ) ) {
+			return $context;
+		}
+
+		$cart = $this->requests->open();
+		try {
+			$cart->calculate_totals();
+			$rows = array();
+			foreach ( $cart->get_products() as $key => $item ) {
+				$is_part = RequestCart::is_part( $item );
+				if ( ! $is_part || (bool) apply_filters( 'woocommerce_cart_item_visible', true, $item, $key ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+					$rows[] = $this->make_row( $cart, $key, $item, $is_part );
+				}
+			}
+
+			$context['tiparna-quote-requests/request'] = new RequestView( $rows, $this->get_totals( $cart ), $cart->get_hash(), $this->form->get_fields() );
+		} finally {
+			$this->requests->close();
+		}
+
+		return $context;
+	}
+
+	/**
+	 * Keeps the page out of caches and search engines.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function send_headers(): void {
+		if ( self::is_shown() ) {
+			\WC_Cache_Helper::set_nocache_constants();
+			wc_nocache_headers();
+			add_filter( 'wp_robots', 'wp_robots_sensitive_page' );
+		}
+	}
+
+	/**
+	 * Makes the page where the shop takes requests and has none, or brings it back from the trash.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function create_page(): void {
+		if ( ! Options::get_bool( 'tiparna_qrwc_requests_enabled' ) ) {
+			return;
+		}
+
+		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
+		wc_switch_to_site_locale();
+		wc_create_page( _x( 'your-quote-request', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_request_page', __( 'Your quote request', 'quote-requests-for-woocommerce' ), '<!-- wp:' . self::BLOCK . ' /-->' );
+		wc_restore_locale();
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns what the page shows of a requested product, through the filters by which other plugins change a row of WooCommerce's cart.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   RequestCart          $cart    The request's products.
+	 * @param   string               $key     The product's key among them.
+	 * @param   array<string, mixed> $item    The product as the cart holds it.
+	 * @param   bool                 $is_part Whether it is only a part of another one, such as a product in a bundle.
+	 *
+	 * @phpstan-param Item           $item
+	 *
+	 * @return  Row
+	 */
+	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part ): array {
+		$product = $item['data'];
+		$title   = wp_strip_all_tags( $product->get_name() );
+		$url     = self::filter( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ); // @phpstan-ignore arguments.count (A variation takes the choices of its item.)
+		$name    = '' === $url ? esc_html( $title ) : \sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( $title ) );
+		$input   = $is_part ? '&times;&nbsp;' . esc_html( (string) $item['quantity'] ) : woocommerce_quantity_input(
+			array(
+				'input_name'   => "cart[$key][qty]", // As in WooCommerce's cart, because plugins for bundles print the field of a part themselves.
+				'input_value'  => $item['quantity'],
+				'min_value'    => 1,
+				'max_value'    => $product->is_sold_individually() ? 1 : $product->get_max_purchase_quantity(),
+				'product_name' => $title,
+			),
+			$product,
+			false
+		);
+
+		$amount = apply_filters( 'woocommerce_cart_item_quantity', $input, $key, $item ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+		return array(
+			'key'      => $key,
+			'class'    => self::filter( 'woocommerce_cart_item_class', 'cart_item', $item, $key ),
+			'image'    => self::filter( 'woocommerce_cart_item_thumbnail', $product->get_image(), $item, $key ),
+			'name'     => self::filter( 'woocommerce_cart_item_name', $name, $item, $key ) . wc_get_formatted_cart_item_data( $item ),
+			'title'    => $title,
+			'price'    => self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ),
+			'quantity' => \is_string( $amount ) ? $amount : $input,
+			'subtotal' => self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ),
+			'is_part'  => $is_part,
+		);
+	}
+
+	/**
+	 * Returns what a filter of WooCommerce's cart makes of a text about one of its products.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string               $hook The filter.
+	 * @param   string               $text The text.
+	 * @param   array<string, mixed> $item The product as the cart holds it.
+	 * @param   string               $key  The product's key.
+	 *
+	 * @phpstan-param non-empty-string $hook
+	 *
+	 * @return  string
+	 */
+	protected static function filter( string $hook, string $text, array $item, string $key ): string {
+		$filtered = apply_filters( $hook, $text, $item, $key ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- WooCommerce's own filters.
+		return \is_string( $filtered ) ? $filtered : $text;
+	}
+
+	/**
+	 * Returns the amounts below the products: the fees and, where the shop shows prices without them, the taxes, then the total.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   RequestCart $cart The request's products.
+	 *
+	 * @return  list<array{label: string, value: string}>
+	 */
+	protected function get_totals( RequestCart $cart ): array {
+		if ( $cart->is_empty() ) {
+			return array();
+		}
+
+		$with_tax = $cart->display_prices_including_tax();
+		$totals   = array();
+		foreach ( $cart->get_fees() as $fee ) {
+			$totals[] = array(
+				'label' => (string) $fee->name, // @phpstan-ignore property.nonObject, cast.string (WooCommerce documents no type for its fees.)
+				'value' => wc_price( $with_tax ? $fee->total + $fee->tax : $fee->total ), // @phpstan-ignore property.nonObject, property.nonObject, property.nonObject, binaryOp.invalid, argument.type (WooCommerce documents no type for its fees.)
+			);
+		}
+
+		foreach ( $with_tax ? array() : $cart->get_tax_totals() as $tax ) {
+			$totals[] = array(
+				'label' => (string) $tax->label, // @phpstan-ignore property.nonObject, cast.string (WooCommerce documents no type for its taxes.)
+				'value' => (string) $tax->formatted_amount, // @phpstan-ignore property.nonObject, cast.string (WooCommerce documents no type for its taxes.)
+			);
+		}
+
+		\ob_start();
+		wc_cart_totals_order_total_html(); // It reads the cart whose place the request has.
+		$totals[] = array(
+			'label' => __( 'Total', 'quote-requests-for-woocommerce' ),
+			'value' => (string) \ob_get_clean(),
+		);
+
+		return $totals;
+	}
+
+	// endregion
+}

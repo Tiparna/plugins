@@ -39,13 +39,8 @@ final class QuotePage implements ComponentInterface {
 	 *
 	 * @var     array{blockName: string, attrs: array<string, mixed>, innerBlocks: array<never>, innerHTML: string, innerContent: array<never>}
 	 */
-	public const array DEFAULT_BLOCK = array(
-		'blockName'    => self::BLOCK,
-		'attrs'        => array(),
-		'innerBlocks'  => array(),
-		'innerHTML'    => '',
-		'innerContent' => array(),
-	);
+	public const array DEFAULT_BLOCK = array( 'blockName' => self::BLOCK ) + Blocks::EMPTY_BLOCK;
+
 
 	// endregion
 
@@ -73,10 +68,7 @@ final class QuotePage implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		add_action( 'init', array( $this, 'register_blocks' ) );
-		add_filter( 'render_block_data', array( $this, 'add_default_blocks' ) );
 		add_filter( 'render_block_context', array( $this, 'add_view' ), 10, 2 );
-		add_filter( 'render_block', array( $this, 'escape_block' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'send_headers' ) );
 		add_shortcode( 'dws_qrwc_quote_tracking', static fn (): string => render_block( self::DEFAULT_BLOCK ) ); // The page of a shop that comes from v1 holds this one.
 	}
@@ -84,38 +76,6 @@ final class QuotePage implements ComponentInterface {
 	// endregion
 
 	// region HOOKS
-
-	/**
-	 * Registers the plugin's blocks from the build manifest, which holds all their metadata in one file.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  void
-	 */
-	public function register_blocks(): void {
-		wp_register_block_types_from_metadata_collection( plugin_dir_path( TIPARNA_QRWC_FILE ) . 'blocks/build', plugin_dir_path( TIPARNA_QRWC_FILE ) . 'blocks/build/blocks-manifest.php' );
-	}
-
-	/**
-	 * Gives a quote without blocks of its own the ones the editor starts it with.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   array<string, mixed> $block The parsed block about to render.
-	 *
-	 * @return  array<string, mixed>
-	 */
-	public function add_default_blocks( array $block ): array {
-		if ( self::BLOCK === $block['blockName'] && array() === $block['innerBlocks'] ) {
-			$names                 = \array_column( \WP_Block_Type_Registry::get_instance()->get_registered( self::BLOCK )->example['innerBlocks'] ?? array(), 'name' ); // @phpstan-ignore argument.type (The block's own metadata lists its blocks.)
-			$block['innerBlocks']  = \array_map( static fn ( mixed $name ): array => array( 'blockName' => $name ) + self::DEFAULT_BLOCK, $names );
-			$block['innerContent'] = \array_fill( 0, \count( $names ), null );
-		}
-
-		return $block;
-	}
 
 	/**
 	 * Hands the quote that a link, the form or the account's address names to the blocks inside, as far as the visitor may see it.
@@ -166,21 +126,6 @@ final class QuotePage implements ComponentInterface {
 	}
 
 	/**
-	 * Escapes the shortcodes in what a block inside a quote printed.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string                        $content The printed block.
-	 * @param   array{blockName: string|null} $block   The parsed block.
-	 *
-	 * @return  string
-	 */
-	public function escape_block( string $content, array $block ): string {
-		return \str_starts_with( $block['blockName'] ?? '', self::BLOCK . '-' ) ? self::escape_shortcodes( $content ) : $content;
-	}
-
-	/**
 	 * Keeps the page, and any other whose address carries a quote's key, out of caches, search engines and the addresses that browsers hand on.
 	 *
 	 * @since   2.0.0
@@ -202,27 +147,6 @@ final class QuotePage implements ComponentInterface {
 	// endregion
 
 	// region METHODS
-
-	/**
-	 * Returns HTML in which no registered shortcode runs.
-	 *
-	 * WordPress runs the shortcodes of a page once its blocks have printed, also in what a customer or a visitor sent. What follows a name does not matter, because WordPress changes dashes and digits in between. Other brackets stay, because browsers read no entities in the scripts that other plugins add to WooCommerce's forms.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @global  array<string, callable> $shortcode_tags The registered shortcodes, by name.
-	 *
-	 * @param   string $html The HTML.
-	 *
-	 * @return  string
-	 */
-	public static function escape_shortcodes( string $html ): string {
-		global $shortcode_tags;
-
-		$names = \implode( '|', \array_map( static fn ( int|string $name ): string => \preg_quote( (string) $name, '~' ), \array_keys( $shortcode_tags ) ) );
-		return (string) \preg_replace( "~\\[(?=/?(?:$names))~", '&#091;', $html );
-	}
 
 	/**
 	 * Returns the id of the quote with a number, which is the number itself unless another plugin gives quotes numbers of their own.
@@ -275,7 +199,7 @@ final class QuotePage implements ComponentInterface {
 			$message .= $this->links->render_form( $quote, $number, $email );
 		}
 
-		return self::escape_shortcodes( $message );
+		return Blocks::escape_shortcodes( $message );
 	}
 
 	// endregion

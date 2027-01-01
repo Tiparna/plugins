@@ -28,7 +28,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	 *
 	 * @var     string
 	 */
-	protected const string TAB = 'tiparna-quote-requests';
+	public const string TAB = 'tiparna-quote-requests';
 
 	// endregion
 

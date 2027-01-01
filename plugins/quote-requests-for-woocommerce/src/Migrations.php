@@ -41,6 +41,7 @@ final class Migrations {
 			self::rename_v1_order_type_in_internal_comments( ... ),
 			self::rename_v1_product_fields( ... ),
 			self::create_quote_page( ... ),
+			self::create_request_page( ... ),
 		);
 	}
 
@@ -233,6 +234,25 @@ final class Migrations {
 		wc_restore_locale();
 
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
+	}
+
+	/**
+	 * Creates the page on which customers review and send their request, where the shop takes requests and has none. Every other shop gets it once it switches them on.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	protected static function create_request_page(): void {
+		if ( 'yes' !== get_option( 'tiparna_qrwc_requests_enabled' ) ) {
+			return;
+		}
+
+		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
+		wc_switch_to_site_locale();
+		wc_create_page( _x( 'your-quote-request', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_request_page', __( 'Your quote request', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/request /-->' );
+		wc_restore_locale();
 	}
 
 	// endregion

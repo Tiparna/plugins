@@ -28,7 +28,7 @@ final class RequestButton implements ComponentInterface {
 	 *
 	 * @var     string
 	 */
-	protected const string BUTTON = 'tiparna_qrwc_request_product';
+	public const string BUTTON = 'tiparna_qrwc_request_product';
 
 	/**
 	 * The id of the empty form at the end of the page, to which the buttons belong that have no form of their own.

@@ -1,5 +1,8 @@
 import './request-button.scss';
 
+// One after the other, because a visitor's first product starts the session that holds the next one.
+let queue: Promise< void > = Promise.resolve();
+
 const showMessages = ( button: HTMLButtonElement, html: string ): void => {
 	const messages = document.createElement( 'div' );
 	messages.className = 'tiparna-qrwc-request__messages';
@@ -13,7 +16,6 @@ const send = async (
 ): Promise< void > => {
 	const body = new FormData( form ?? undefined );
 	body.set( button.name, button.value );
-	button.ariaBusy = 'true';
 
 	try {
 		const response = await fetch( window.location.href, {
@@ -52,7 +54,8 @@ document.addEventListener( 'click', ( event ) => {
 	}
 
 	if ( form?.method !== 'post' ) {
-		void send( button, form );
+		button.ariaBusy = 'true';
+		queue = queue.then( () => send( button, form ) );
 		return;
 	}
 

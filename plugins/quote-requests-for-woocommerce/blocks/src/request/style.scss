@@ -1,0 +1,71 @@
+.tiparna-quote-requests {
+	&__login {
+		margin-block-end: 1.5em;
+
+		summary {
+			cursor: pointer;
+		}
+	}
+
+	// The script takes over each changed quantity by itself, and the editor shows the page as it is with the script.
+	&__request--live &__update,
+	.editor-styles-wrapper &__update {
+		display: none;
+	}
+
+	&__request[aria-busy="true"] &__products {
+		opacity: 0.5;
+	}
+
+	// The fields stay in the page while the script takes out the last product.
+	&__request:not(:has(&__products)) &__fields {
+		display: none;
+	}
+
+	&__products {
+		margin-block: 1em;
+	}
+
+	&__products .product-thumbnail img {
+		height: auto;
+		width: 4em;
+	}
+
+	&__remove {
+		background: none;
+		border: 0;
+		color: inherit;
+		cursor: pointer;
+		font-size: 1.5em;
+		line-height: 1;
+		min-height: 1.75em;
+		min-width: 1.75em;
+		padding: 0;
+	}
+
+	&__totals {
+		margin-block: 1em;
+
+		div {
+			display: flex;
+			gap: 1em;
+			justify-content: flex-end;
+		}
+
+		dd {
+			margin: 0;
+		}
+	}
+
+	&__disclaimer {
+		font-size: 0.875em;
+		text-align: end;
+	}
+
+	&__fields::after,
+	&__fields > div::after {
+		clear: both;
+		content: "";
+		display: block;
+	}
+}

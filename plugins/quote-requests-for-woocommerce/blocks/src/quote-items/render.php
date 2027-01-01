@@ -62,6 +62,12 @@ $tiparna_qrwc_quote = $tiparna_qrwc_view->quote;
 	<?php else : ?>
 		<ul class="tiparna-quote-requests__items">
 			<?php foreach ( $tiparna_qrwc_quote->get_items() as $tiparna_qrwc_item ) : ?>
+				<?php
+				/** This filter is documented in woocommerce/templates/order/order-details-item.php */
+				if ( true !== apply_filters( 'woocommerce_order_item_visible', true, $tiparna_qrwc_item ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+					continue;
+				}
+				?>
 				<li><?php echo esc_html( $tiparna_qrwc_item->get_name() ); ?> <strong class="product-quantity">&times;&nbsp;<?php echo esc_html( (string) $tiparna_qrwc_item->get_quantity() ); ?></strong></li>
 			<?php endforeach; ?>
 		</ul>

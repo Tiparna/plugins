@@ -13,6 +13,7 @@
  * @var     string                             $introduction       What the email says before the items, as HTML.
  * @var     array{url: string, label: string}  $button             The button's address, which can be empty, and label.
  * @var     bool                               $show_items         Whether the email shows the items and addresses.
+ * @var     bool                               $show_entries       Whether it repeats what the customer entered: their name, note and addresses.
  * @var     bool                               $show_amounts       Whether it shows the amounts and conditions too, which the customer reads only once there is an offer.
  * @var     string                             $email_heading      The heading.
  * @var     string                             $additional_content The text the shop adds to the email.
@@ -28,7 +29,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 
 ?>
 <div class="email-introduction">
-	<?php if ( ! $sent_to_admin && '' !== $quote->get_billing_first_name() ) : ?>
+	<?php if ( ! $sent_to_admin && $show_entries && '' !== $quote->get_billing_first_name() ) : ?>
 		<?php /* translators: %s: The customer's first name. */ ?>
 		<p><?php echo esc_html( sprintf( __( 'Hi %s,', 'quote-requests-for-woocommerce' ), $quote->get_billing_first_name() ) ); ?></p>
 	<?php endif; ?>
@@ -48,10 +49,16 @@ if ( $show_amounts ) {
 	<h2 class="email-order-detail-heading"><?php esc_html_e( 'Quote details', 'quote-requests-for-woocommerce' ); ?></h2>
 	<ul>
 		<?php foreach ( $quote->get_items() as $tiparna_qrwc_item ) : ?>
+			<?php
+			/** This filter is documented in woocommerce/templates/order/order-details-item.php */
+			if ( true !== apply_filters( 'woocommerce_order_item_visible', true, $tiparna_qrwc_item ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+				continue;
+			}
+			?>
 			<li><?php echo esc_html( $tiparna_qrwc_item->get_name() ); ?> &times;&nbsp;<?php echo esc_html( (string) $tiparna_qrwc_item->get_quantity() ); ?></li>
 		<?php endforeach; ?>
 	</ul>
-	<?php if ( '' !== $quote->get_customer_note() ) : ?>
+	<?php if ( $show_entries && '' !== $quote->get_customer_note() ) : ?>
 		<h2><?php esc_html_e( 'Your note', 'quote-requests-for-woocommerce' ); ?></h2>
 		<p><?php echo nl2br( esc_html( $quote->get_customer_note() ), false ); ?></p>
 	<?php endif; ?>
@@ -65,7 +72,7 @@ if ( $show_amounts && '' !== $quote->get_conditions() ) {
 	<?php
 }
 
-if ( $show_items ) {
+if ( $show_items && $show_entries ) {
 	WC()->mailer()->email_addresses( $quote, $sent_to_admin, $plain_text );
 }
 

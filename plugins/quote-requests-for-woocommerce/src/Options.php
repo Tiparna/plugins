@@ -40,11 +40,12 @@ final class Options {
 	 */
 	public const array SETTINGS = array(
 		'bool'   => array(
-			'tiparna_qrwc_requests_enabled'          => array( 'default' => 'no' ),
-			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
+			'tiparna_qrwc_requests_enabled'              => array( 'default' => 'no' ),
+			'tiparna_qrwc_requests_ask_shipping_address' => array( 'default' => 'no' ),
+			'tiparna_qrwc_linked_orders_link_quotes'     => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
-			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
-			self::DELETE_DATA                        => array( 'default' => 'no' ),
+			'tiparna_qrwc_require_decline_reason'        => array( 'default' => 'no' ),
+			self::DELETE_DATA                            => array( 'default' => 'no' ),
 		),
 		'int'    => array(
 			'tiparna_qrwc_validity_days' => array(
@@ -194,6 +195,19 @@ final class Options {
 	}
 
 	/**
+	 * Returns the id of the published page on which customers send their request, or 0 where the shop has none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  int
+	 */
+	public static function get_request_page(): int {
+		$page = \filter_var( get_option( 'tiparna_qrwc_request_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+		return 0 !== $page && 'publish' === get_post_status( $page ) ? $page : 0;
+	}
+
+	/**
 	 * Returns the address of the page on which customers send their request, or an empty string where the shop shows none, since nothing can be requested without it.
 	 *
 	 * @since   2.0.0
@@ -202,8 +216,8 @@ final class Options {
 	 * @return  string
 	 */
 	public static function get_request_page_url(): string {
-		$page = \filter_var( get_option( 'tiparna_qrwc_request_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
-		return 0 !== $page && 'publish' === get_post_status( $page ) ? (string) get_permalink( $page ) : '';
+		$page = self::get_request_page();
+		return 0 === $page ? '' : (string) get_permalink( $page );
 	}
 
 	/**
@@ -268,6 +282,31 @@ final class Options {
 	 */
 	public static function get_default_end_date_message(): string {
 		return __( 'This quote is valid until {expiration_date}.', 'quote-requests-for-woocommerce' );
+	}
+
+	/**
+	 * Returns what customers read below the prices of their request, or an empty string where the shop shows nothing there.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_price_disclaimer(): string {
+		$text = get_option( 'tiparna_qrwc_price_disclaimer' );
+		return \is_string( $text ) ? $text : self::get_default_price_disclaimer();
+	}
+
+	/**
+	 * Returns that text as it reads until the shop writes its own, in the site's language.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_default_price_disclaimer(): string {
+		return __( 'These prices can still change. You get the final ones with our quote.', 'quote-requests-for-woocommerce' );
 	}
 
 	/**

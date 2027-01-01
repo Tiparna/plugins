@@ -9,6 +9,8 @@ namespace Tiparna\QuoteRequests\Requests;
  *
  * @since   2.0.0
  * @version 2.0.0
+ *
+ * @phpstan-type Item array{key: string, data: \WC_Product, quantity: int, ...}
  */
 final class RequestCart extends \WC_Cart {
 	// region MAGIC METHODS
@@ -59,6 +61,59 @@ final class RequestCart extends \WC_Cart {
 	#[\Override]
 	public function needs_shipping(): bool {
 		return false;
+	}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns the products by their key.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<string, array<string, mixed>>
+	 *
+	 * @phpstan-return array<string, Item>
+	 */
+	public function get_products(): array {
+		return $this->get_cart(); // @phpstan-ignore return.type (WooCommerce documents no type for what a cart holds.)
+	}
+
+	/**
+	 * Returns whether a product of a cart is only a part of another one, such as a product in a bundle, so that it is neither asked whether it can be requested nor taken out by itself.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<mixed> $item The product as WooCommerce's cart holds it.
+	 *
+	 * @return  bool
+	 */
+	public static function is_part( array $item ): bool {
+		/**
+		 * Filters whether a requested product is only a part of another one, such as a product in a bundle.
+		 *
+		 * @since   2.0.0
+		 * @version 2.0.0
+		 *
+		 * @param   bool         $is_part Whether it is a part.
+		 * @param   array<mixed> $item    The product as WooCommerce's cart holds it.
+		 */
+		return (bool) apply_filters( 'quote_requests_for_woocommerce/request/is_part', false, $item );
+	}
+
+	/**
+	 * Returns a fingerprint of the products, their quantities and the total, by which a request that changed since the customer saw it is told from one that did not.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public function get_hash(): string {
+		return \md5( (string) wp_json_encode( array( \array_column( $this->get_products(), 'quantity', 'key' ), $this->get_total( 'edit' ), get_woocommerce_currency() ) ) );
 	}
 
 	// endregion
