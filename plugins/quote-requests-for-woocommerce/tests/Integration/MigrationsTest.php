@@ -29,6 +29,7 @@ final class MigrationsTest extends TestCase {
 	protected const array COPIED = array(
 		'tiparna_qrwc_requests_enabled',
 		'tiparna_qrwc_requests_customers',
+		'tiparna_qrwc_requests_roles',
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_requests_terms_product_cat',
 		'tiparna_qrwc_requests_terms_product_tag',
@@ -101,6 +102,10 @@ final class MigrationsTest extends TestCase {
 		self::assertSame(
 			array(
 				'tiparna_qrwc_delete_data'               => 'no',
+				'tiparna_qrwc_requests_enabled'          => 'no',
+				'tiparna_qrwc_requests_customers'        => 'all',
+				'tiparna_qrwc_requests_roles'            => array(),
+				'tiparna_qrwc_requests_products'         => 'all',
 				'tiparna_qrwc_validity_days'             => '14',
 				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
 				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',

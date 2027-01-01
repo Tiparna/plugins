@@ -121,6 +121,7 @@ final class QuoteEmailsTest extends TestCase {
 			$answer( $quote->get_id() );
 
 			$message = $this->emails[0]['message'] ?? '';
+			self::assertStringContainsString( "Reply-to: Grace Hopper <grace@example.com>\r\n", $this->emails[0]['headers'] ?? '', $storage );
 			self::assertSame( array( array( $id, get_option( 'admin_email' ) ) ), $this->take_emails(), $storage );
 			$order = tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order();
 			self::assertStringContainsString( 'order' === $text ? "#{$order?->get_order_number()}" : $text, $message, $storage );
@@ -129,7 +130,7 @@ final class QuoteEmailsTest extends TestCase {
 		}
 	}
 
-	public function test_staff_read_of_the_customer_where_a_request_has_no_name(): void {
+	public function test_staff_read_of_the_customer_and_answer_them_where_a_request_has_no_name(): void {
 		$quote = $this->create_offer( 0, 'quote-request' );
 		$quote->set_billing_first_name( '' );
 		$quote->set_billing_last_name( '' );
@@ -138,6 +139,7 @@ final class QuoteEmailsTest extends TestCase {
 		tiparna_qrwc_cancel_quote( $quote->get_id() );
 
 		self::assertStringContainsString( 'The customer cancelled this request.', $this->emails[0]['message'] ?? '' );
+		self::assertStringContainsString( "Reply-to: grace@example.com <grace@example.com>\r\n", $this->emails[0]['headers'] ?? '' );
 	}
 
 	public static function formats(): array {
@@ -165,7 +167,10 @@ final class QuoteEmailsTest extends TestCase {
 		}
 
 		$messages = \array_map( static fn ( string $message ): string => \html_entity_decode( 'html' === $format ? wp_strip_all_tags( $message ) : $message, \ENT_QUOTES ), \array_column( $this->emails, 'message', 'id' ) );
+		$headers  = \array_column( $this->emails, 'headers', 'id' );
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
+		self::assertStringContainsString( "Reply-to: O'Brien Hopper <grace@example.com>\r\n", $headers['tiparna_qrwc_new_request'] );
+		self::assertStringNotContainsString( self::CUSTOMER, $headers['tiparna_qrwc_customer_request_received'] ); // The customer's answer goes to the shop.
 		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		self::assertSame( 'plain' === $format, \str_contains( $messages['tiparna_qrwc_new_request'], "==========\n" ) ); // The line WooCommerce draws below the items of a plain text email.

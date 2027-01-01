@@ -16,7 +16,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -58,14 +58,14 @@ final class SettingsTest extends TestCase {
 	}
 
 	public function test_each_setting_has_a_field_with_the_seeded_default_but_for_the_page_and_the_end_dates_text(): void {
-		$fields   = \array_filter( self::$tab->get_settings_for_section( '' ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
+		$fields   = \array_filter( \array_merge( ...\array_map( self::$tab->get_settings_for_section( ... ), \array_keys( self::$tab->get_sections() ) ) ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
 		$defaults = \array_column( $fields, 'default', 'id' );
 		$seeded   = Options::get_defaults();
 		\ksort( $defaults );
 		\ksort( $seeded );
 
 		self::assertSame( $seeded, \array_intersect_key( $defaults, $seeded ) );
-		self::assertSame( array( 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_tracking_page' ), \array_keys( \array_diff_key( $defaults, $seeded ) ) );
+		self::assertSame( array( 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_tracking_page' ), \array_keys( \array_diff_key( $defaults, $seeded ) ) );
 	}
 
 	public function test_the_customers_side_round_trips_through_woocommerces_save(): void {
@@ -99,6 +99,64 @@ final class SettingsTest extends TestCase {
 		$form = $this->render();
 		self::assertSame( array( 'https://example.org/logo.png', "Acme Ltd.\nIBAN DE00", 'letter' ), array( get_option( 'tiparna_qrwc_pdf_logo' ), get_option( 'tiparna_qrwc_pdf_footer' ), get_option( 'tiparna_qrwc_pdf_paper' ) ) );
 		self::assertSame( 'letter', $form->querySelector( '#tiparna_qrwc_pdf_paper option[selected]' )?->getAttribute( 'value' ) );
+	}
+
+	public function test_who_may_request_what_round_trips_through_woocommerces_save(): void {
+		$names  = array( 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag' );
+		$lamps  = wp_insert_term( 'Lamps & lights', 'product_cat' );
+		$chosen = (string) ( is_wp_error( $lamps ) ? 0 : $lamps['term_id'] );
+
+		try {
+			$this->save(
+				array(
+					'tiparna_qrwc_requests_enabled'   => '1',
+					'tiparna_qrwc_requests_customers' => 'roles',
+					'tiparna_qrwc_requests_roles'     => array( 'customer', 'subscriber' ),
+					'tiparna_qrwc_requests_products'  => 'groups',
+					'tiparna_qrwc_requests_terms_product_cat' => array( $chosen ), // Found while typing, so not among the choices the field was printed with.
+				),
+				'requests'
+			);
+
+			self::assertSame( array( 'yes', 'roles', array( 'customer', 'subscriber' ), 'groups', array( $chosen ), array() ), \array_map( 'get_option', $names ) );
+			$form = $this->render( 'requests' );
+			self::assertSame( array( 'Lamps & lights' ), \array_map( static fn ( \Dom\Element $option ): string => \trim( $option->textContent ), \iterator_to_array( $form->querySelectorAll( '#tiparna_qrwc_requests_terms_product_cat option[selected]' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+
+			$this->save(
+				array(
+					'tiparna_qrwc_requests_customers' => 'guests',
+					'tiparna_qrwc_requests_products'  => 'all',
+				),
+				'requests'
+			);
+			self::assertSame( array( 'no', 'guests', array(), 'all', array(), array() ), \array_map( 'get_option', $names ) );
+		} finally {
+			wp_delete_term( (int) $chosen, 'product_cat' );
+		}
+	}
+
+	public function test_each_group_of_products_has_a_list_but_not_their_attributes(): void {
+		register_taxonomy( 'acme_line', 'product', array( 'label' => 'Lines' ) );
+		register_taxonomy( 'pa_colour', 'product', array( 'label' => 'Colours' ) );
+		$GLOBALS['wc_product_attributes']['pa_colour'] = (object) array( 'attribute_name' => 'colour' );
+
+		try {
+			$lists = \array_filter( self::$tab->get_settings_for_section( 'requests' ), static fn ( array $field ): bool => \str_starts_with( $field['id'], 'tiparna_qrwc_requests_terms_' ) );
+		} finally {
+			unregister_taxonomy( 'acme_line' );
+			unregister_taxonomy( 'pa_colour' );
+			unset( $GLOBALS['wc_product_attributes']['pa_colour'] );
+		}
+
+		self::assertEqualsCanonicalizing(
+			array(
+				'tiparna_qrwc_requests_terms_product_cat' => 'Product categories',
+				'tiparna_qrwc_requests_terms_product_tag' => 'Product tags',
+				'tiparna_qrwc_requests_terms_product_brand' => 'Product brands',
+				'tiparna_qrwc_requests_terms_acme_line'   => 'Lines',
+			),
+			\array_column( $lists, 'title', 'id' )
+		);
 	}
 
 	// The text follows the site's language until the shop writes its own.
@@ -195,21 +253,21 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array(), apply_filters( 'plugin_row_meta', array(), 'another-plugin/another-plugin.php', array(), 'all' ) );
 	}
 
-	protected function render(): \Dom\HTMLDocument {
+	protected function render( string $section = '' ): \Dom\HTMLDocument {
 		\ob_start();
-		\WC_Admin_Settings::output_fields( self::$tab->get_settings_for_section( '' ) );
+		\WC_Admin_Settings::output_fields( self::$tab->get_settings_for_section( $section ) );
 
 		return \Dom\HTMLDocument::createFromString( '<!DOCTYPE html><html><body>' . \ob_get_clean() . '</body></html>', \LIBXML_NOERROR );
 	}
 
 	// WooCommerce's form always posts its save button, so a save that changes nothing still runs.
-	protected function save( array $posted ): void {
+	protected function save( array $posted, string $section = '' ): void {
 		$posted += array(
 			'tiparna_qrwc_end_date_message' => '',
 			'tiparna_qrwc_pdf_footer'       => '',
 			'save'                          => 'Save changes',
 		);
-		\WC_Admin_Settings::save_fields( self::$tab->get_settings_for_section( '' ), $posted );
+		\WC_Admin_Settings::save_fields( self::$tab->get_settings_for_section( $section ), $posted );
 		wp_cache_flush();
 	}
 
