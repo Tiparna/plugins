@@ -1,6 +1,6 @@
 <?php declare( strict_types=1 );
 /**
- * Defines the functions through which another plugin learns what customers can request a quote for, and tells a request from a cart.
+ * Defines the functions through which another plugin asks whether a customer can request a product, and tells a request from a cart.
  *
  * @since   2.0.0
  * @version 2.0.0

@@ -7,13 +7,43 @@ use Tiparna\QuoteRequests\Options;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Says which products the customers can request a quote for, and which customers.
+ * Decides which customers can request a quote for which products.
  *
  * @since   2.0.0
  * @version 2.0.0
  */
 final class RequestRules {
 	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The meta key in which a product says 'yes' or 'no' to whether it can be requested, where it does not follow the shop's settings.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_REQUESTABLE = '_tiparna_qrwc_requestable';
+
+	/**
+	 * The meta key that holds who can request a product, as the shop's setting names them, where the product does not follow it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_CUSTOMERS = '_tiparna_qrwc_request_customers';
+
+	/**
+	 * The meta key that holds the user roles that can request a product, where it names roles of its own.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_ROLES = '_tiparna_qrwc_request_roles';
 
 	/**
 	 * The types of products that can be requested.
@@ -63,7 +93,7 @@ final class RequestRules {
 		/**
 		 * Filters whether a customer can request a quote for a product, while the shop takes requests.
 		 *
-		 * It runs for each button, each time the customer's request is read and before it is stored. WooCommerce still refuses a product that cannot be bought.
+		 * It runs for each button and each time the customer's request is read, which is also how it is sent. WooCommerce still refuses a product that cannot be bought.
 		 *
 		 * @since   2.0.0
 		 * @version 2.0.0
@@ -104,7 +134,7 @@ final class RequestRules {
 	 * @return  bool
 	 */
 	protected static function is_requestable( \WC_Product $product ): bool {
-		$exception = $product->get_meta( '_tiparna_qrwc_requestable' );
+		$exception = $product->get_meta( self::META_REQUESTABLE );
 		if ( \in_array( $exception, array( 'yes', 'no' ), true ) || 'all' === Options::get_choice( 'tiparna_qrwc_requests_products' ) ) {
 			return 'no' !== $exception;
 		}
@@ -134,9 +164,9 @@ final class RequestRules {
 	 * @return  bool
 	 */
 	protected static function is_customer( \WC_Product $product, int $user_id ): bool {
-		$exception = $product->get_meta( '_tiparna_qrwc_request_customers' );
-		$is_own    = \in_array( $exception, Options::SETTINGS['choice']['tiparna_qrwc_requests_customers']['values'], true );
-		switch ( $is_own ? $exception : Options::get_choice( 'tiparna_qrwc_requests_customers' ) ) {
+		$exception     = $product->get_meta( self::META_CUSTOMERS );
+		$has_exception = Options::is_choice( 'tiparna_qrwc_requests_customers', $exception );
+		switch ( $has_exception ? $exception : Options::get_choice( 'tiparna_qrwc_requests_customers' ) ) {
 			case 'all':
 				return true;
 			case 'guests':
@@ -145,7 +175,7 @@ final class RequestRules {
 				return 0 !== $user_id;
 		}
 
-		$roles = $is_own ? \array_filter( (array) $product->get_meta( '_tiparna_qrwc_request_roles' ), 'is_string' ) : Options::get_list( 'tiparna_qrwc_requests_roles' );
+		$roles = $has_exception ? \array_filter( (array) $product->get_meta( self::META_ROLES ), 'is_string' ) : Options::get_list( 'tiparna_qrwc_requests_roles' );
 		$user  = get_current_user_id() === $user_id ? wp_get_current_user() : get_userdata( $user_id ); // By id, WordPress reads the user afresh, without the roles a plugin adds to the current one at run time.
 		return $user instanceof \WP_User && array() !== \array_intersect( $user->roles, $roles );
 	}

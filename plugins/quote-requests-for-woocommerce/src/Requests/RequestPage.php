@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Requests;
 
+use Tiparna\QuoteRequests\Admin\RequestSettings;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Settings;
@@ -45,7 +46,10 @@ final class RequestPage implements ComponentInterface {
 	 * @param   RequestList $requests Keeps what the customer requests.
 	 * @param   RequestForm $form     The form that sends it.
 	 */
-	public function __construct( protected RequestList $requests, protected RequestForm $form ) {}
+	public function __construct(
+		protected RequestList $requests,
+		protected RequestForm $form
+	) {}
 
 	// endregion
 
@@ -61,7 +65,7 @@ final class RequestPage implements ComponentInterface {
 	public function register_hooks(): void {
 		add_filter( 'render_block_context', array( $this, 'add_view' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'send_headers' ), 9 ); // Before the form is taken, which can end the request.
-		add_action( 'woocommerce_update_options_' . Settings::TAB . '_requests', array( $this, 'create_page' ) );
+		add_action( 'woocommerce_update_options_' . Settings::TAB . '_' . RequestSettings::SECTION, array( $this, 'create_page' ) );
 	}
 
 	// endregion
@@ -112,7 +116,12 @@ final class RequestPage implements ComponentInterface {
 				}
 			}
 
-			$context['tiparna-quote-requests/request'] = new RequestView( $rows, $this->get_totals( $cart ), $cart->get_hash(), $this->form->get_fields() );
+			$context['tiparna-quote-requests/request'] = new RequestView(
+				rows: $rows,
+				totals: $this->get_totals( $cart ),
+				hash: $cart->get_hash(),
+				fields: $this->form->get_fields()
+			);
 		} finally {
 			$this->requests->close();
 		}
@@ -130,7 +139,6 @@ final class RequestPage implements ComponentInterface {
 	 */
 	public function send_headers(): void {
 		if ( self::is_shown() ) {
-			\WC_Cache_Helper::set_nocache_constants();
 			wc_nocache_headers();
 			add_filter( 'wp_robots', 'wp_robots_sensitive_page' );
 		}
@@ -191,7 +199,7 @@ final class RequestPage implements ComponentInterface {
 			false
 		);
 
-		$amount = apply_filters( 'woocommerce_cart_item_quantity', $input, $key, $item ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+		$amount = apply_filters( 'woocommerce_cart_item_quantity', $input, $key, $item ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, which takes the key before the item, unlike those below.
 		return array(
 			'key'      => $key,
 			'class'    => self::filter( 'woocommerce_cart_item_class', 'cart_item', $item, $key ),
@@ -245,7 +253,7 @@ final class RequestPage implements ComponentInterface {
 		foreach ( $cart->get_fees() as $fee ) {
 			$totals[] = array(
 				'label' => (string) $fee->name, // @phpstan-ignore property.nonObject, cast.string (WooCommerce documents no type for its fees.)
-				'value' => wc_price( $with_tax ? $fee->total + $fee->tax : $fee->total ), // @phpstan-ignore property.nonObject, property.nonObject, property.nonObject, binaryOp.invalid, argument.type (WooCommerce documents no type for its fees.)
+				'value' => self::capture( 'wc_cart_totals_fee_html', $fee ),
 			);
 		}
 
@@ -253,7 +261,7 @@ final class RequestPage implements ComponentInterface {
 		if ( ! $with_tax && ! $is_itemized && wc_tax_enabled() ) {
 			$totals[] = array(
 				'label' => WC()->countries->tax_or_vat(),
-				'value' => wc_price( $cart->get_taxes_total() ),
+				'value' => self::capture( 'wc_cart_totals_taxes_total_html' ),
 			);
 		}
 
@@ -264,14 +272,29 @@ final class RequestPage implements ComponentInterface {
 			);
 		}
 
-		\ob_start();
-		wc_cart_totals_order_total_html(); // It reads the cart whose place the request has.
 		$totals[] = array(
 			'label' => __( 'Total', 'quote-requests-for-woocommerce' ),
-			'value' => (string) \ob_get_clean(),
+			'value' => self::capture( 'wc_cart_totals_order_total_html' ),
 		);
 
 		return $totals;
+	}
+
+	/**
+	 * Returns the HTML that a function of WooCommerce prints about the cart, whose place the request has.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   callable $printer      The function.
+	 * @param   mixed    ...$arguments What the function takes.
+	 *
+	 * @return  string
+	 */
+	protected static function capture( callable $printer, mixed ...$arguments ): string {
+		\ob_start();
+		$printer( ...$arguments );
+		return (string) \ob_get_clean();
 	}
 
 	// endregion

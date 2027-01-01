@@ -31,6 +31,16 @@ final class Options {
 	public const string DELETE_DATA = 'tiparna_qrwc_delete_data';
 
 	/**
+	 * The meta key that holds a product's own text for the button that requests it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_BUTTON_TEXT = '_tiparna_qrwc_request_button_text';
+
+	/**
 	 * Each setting's option by the type it reads as, with its default in the form the option stores it, the limits of a number and the values of a choice.
 	 *
 	 * @since   2.0.0
@@ -133,9 +143,25 @@ final class Options {
 	 * @return  string
 	 */
 	public static function get_choice( string $name ): string {
-		$setting = self::SETTINGS['choice'][ $name ];
-		$value   = get_option( $name );
-		return \in_array( $value, $setting['values'], true ) ? $value : $setting['default'];
+		$value = get_option( $name );
+		return self::is_choice( $name, $value ) ? $value : self::SETTINGS['choice'][ $name ]['default'];
+	}
+
+	/**
+	 * Returns whether a stored value is one that a setting can choose, such as a product's exception from it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['choice']> $name  The setting's option.
+	 * @param   mixed                            $value The stored value.
+	 *
+	 * @phpstan-assert-if-true string $value
+	 *
+	 * @return  bool
+	 */
+	public static function is_choice( string $name, mixed $value ): bool {
+		return \in_array( $value, self::SETTINGS['choice'][ $name ]['values'], true );
 	}
 
 	/**
@@ -232,7 +258,7 @@ final class Options {
 	 * @return  string
 	 */
 	public static function get_request_button_text( ?\WC_Product $product = null ): string {
-		return self::find_text( $product?->get_meta( '_tiparna_qrwc_request_button_text' ), get_option( 'tiparna_qrwc_request_button_text' ) ) ?? self::get_default_request_button_text();
+		return self::find_text( $product?->get_meta( self::META_BUTTON_TEXT ), get_option( 'tiparna_qrwc_request_button_text' ) ) ?? self::get_default_request_button_text();
 	}
 
 	/**

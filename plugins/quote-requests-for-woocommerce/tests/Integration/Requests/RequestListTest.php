@@ -59,19 +59,6 @@ final class RequestListTest extends TestCase {
 		wp_set_current_user( 0 );
 	}
 
-	protected function add( \WC_Product $product, int $quantity = 1, array $data = array() ): string {
-		$list = new RequestList();
-		$cart = $list->open();
-		try {
-			$key = $cart->add_to_cart( $product->get_id(), $quantity, 0, array(), $data );
-		} finally {
-			$list->close();
-		}
-
-		self::assertIsString( $key );
-		return $key;
-	}
-
 	// What the next page shows: the quantity of each product by its key.
 	protected function read(): array {
 		$list = new RequestList();
@@ -116,7 +103,7 @@ final class RequestListTest extends TestCase {
 
 		$this->read();
 		self::assertSame( 0, $started );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		self::assertSame( 1, $started );
 		$this->read();
 		self::assertSame( 1, $started );
@@ -203,7 +190,7 @@ final class RequestListTest extends TestCase {
 			}
 		);
 
-		$key  = $this->add( $this->create_product( 5 ) );
+		$key  = $this->add_to_request( $this->create_product( 5 ) );
 		$list = new RequestList();
 		$cart = $list->open();
 		$cart->calculate_totals();
@@ -216,7 +203,7 @@ final class RequestListTest extends TestCase {
 	public function test_what_is_wrong_with_the_customers_own_cart_is_not_said_about_the_request(): void {
 		$bought = $this->create_product( 5 );
 		WC()->cart->add_to_cart( $bought->get_id(), 5 );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		$bought->set_stock_quantity( 1 );
 		$bought->save();
 		WC()->cart->cart_contents[ \array_key_first( WC()->cart->cart_contents ) ]['data'] = wc_get_product( $bought->get_id() );
@@ -230,7 +217,7 @@ final class RequestListTest extends TestCase {
 	}
 
 	public function test_a_request_opened_before_anything_read_the_cart_does_not_take_the_carts_products(): void {
-		$key = $this->add( $this->create_product( 5 ) );
+		$key = $this->add_to_request( $this->create_product( 5 ) );
 		WC()->cart->add_to_cart( $this->create_product( 5 )->get_id(), 2 );
 		unset( $GLOBALS['wp_actions']['woocommerce_load_cart_from_session'] ); // As early in a page load.
 
@@ -239,7 +226,7 @@ final class RequestListTest extends TestCase {
 	}
 
 	public function test_an_empty_request_leaves_nothing_in_the_session(): void {
-		$key = $this->add( $this->create_product( 5 ) );
+		$key = $this->add_to_request( $this->create_product( 5 ) );
 		self::assertSame( array( $key => 1 ), $this->read() );
 
 		$list = new RequestList();
@@ -252,12 +239,19 @@ final class RequestListTest extends TestCase {
 
 	// A part looks for the product it belongs to.
 	public function test_the_next_page_finds_the_request_with_what_other_plugins_keep_in_it(): void {
-		$engraving = static fn ( array $item, array $values ): array => array( 'engraving' => \strtoupper( $values['engraving'] ?? '' ) . \count( WC()->cart->get_cart_item( $values['part_of'] ?? '' ) ? array( 'its product' ) : array() ) ) + $item;
-		$product   = $this->create_product( 5 );
-		$key       = $this->add( $product, 2, array( 'engraving' => 'for Grace' ) );
-		$part      = $this->add( $this->create_product( 5 ), 1, array( 'part_of' => $key ) );
-		$loaded    = array();
-		add_filter( 'woocommerce_get_cart_item_from_session', $engraving, 10, 2 );
+		$product = $this->create_product( 5 );
+		$key     = $this->add_to_request( $product, 2, array( 'engraving' => 'for Grace' ) );
+		$part    = $this->add_to_request( $this->create_product( 5 ), 1, array( 'part_of' => $key ) );
+		$loaded  = array();
+		add_filter(
+			'woocommerce_get_cart_item_from_session',
+			static fn ( array $item, array $values ): array => array(
+				'engraving'       => \strtoupper( $values['engraving'] ?? '' ),
+				'has_its_product' => array() !== WC()->cart->get_cart_item( $values['part_of'] ?? '' ),
+			) + $item,
+			10,
+			2
+		);
 		add_filter( 'woocommerce_cart_contents_changed', static fn ( array $items ): array => \array_map( static fn ( array $item ): array => array( 'is_checked' => true ) + $item, $items ) );
 		add_action(
 			'woocommerce_cart_loaded_from_session',
@@ -270,12 +264,12 @@ final class RequestListTest extends TestCase {
 		$items = $list->open()->get_cart();
 		$list->close();
 
-		self::assertSame( array( 2, 'FOR GRACE0', true, $product->get_id() ), array( $items[ $key ]['quantity'], $items[ $key ]['engraving'], $items[ $key ]['is_checked'], $items[ $key ]['data']->get_id() ) );
-		self::assertSame( '1', $items[ $part ]['engraving'] );
+		self::assertSame( array( 2, 'FOR GRACE', true, $product->get_id() ), array( $items[ $key ]['quantity'], $items[ $key ]['engraving'], $items[ $key ]['is_checked'], $items[ $key ]['data']->get_id() ) );
+		self::assertSame( array( false, true ), array( $items[ $key ]['has_its_product'], $items[ $part ]['has_its_product'] ) );
 		self::assertSame( array( array( true, 2 ) ), $loaded );
 	}
 
-	public function test_only_a_request_is_told_apart_from_the_cart(): void {
+	public function test_only_a_request_counts_as_a_request_cart(): void {
 		$list = new RequestList();
 
 		self::assertFalse( tiparna_qrwc_is_request_cart( WC()->cart ) );
@@ -285,7 +279,7 @@ final class RequestListTest extends TestCase {
 	}
 
 	public function test_a_request_needs_no_shipping_and_has_its_products_total(): void {
-		$this->add( $this->create_product( 5 ), 2 );
+		$this->add_to_request( $this->create_product( 5 ), 2 );
 
 		$list = new RequestList();
 		$cart = $list->open();
@@ -297,60 +291,68 @@ final class RequestListTest extends TestCase {
 
 	public static function changes(): array {
 		return array(
-			'requests-are-off'         => array( static fn () => update_option( 'tiparna_qrwc_requests_enabled', 'no' ), true ),
-			'only-for-who-logs-in'     => array( static fn () => update_option( 'tiparna_qrwc_requests_customers', 'logged_in' ), true ),
+			'requests-are-off'         => array( static fn () => update_option( 'tiparna_qrwc_requests_enabled', 'no' ) ),
+			'only-for-who-logs-in'     => array( static fn () => update_option( 'tiparna_qrwc_requests_customers', 'logged_in' ) ),
 			'the-product-is-left-out'  => array(
 				static function ( \WC_Product $product ): void {
 					$product->update_meta_data( '_tiparna_qrwc_requestable', 'no' );
 					$product->save();
 				},
-				true,
 			),
 			'it-has-no-price-any-more' => array(
 				static function ( \WC_Product $product ): void {
 					$product->set_regular_price( '' );
 					$product->save();
 				},
-				true,
 			),
-			'it-is-in-the-trash'       => array( static fn ( \WC_Product $product ) => $product->delete(), true ),
-			'another-plugin-says-so'   => array( static fn () => add_filter( 'woocommerce_cart_item_is_purchasable', '__return_false' ), true ),
-			'it-is-deleted-for-good'   => array( static fn ( \WC_Product $product ) => $product->delete( true ), false ), // Nothing knows its name.
+			'it-is-in-the-trash'       => array( static fn ( \WC_Product $product ) => $product->delete() ),
+			'another-plugin-says-so'   => array( static fn () => add_filter( 'woocommerce_cart_item_is_purchasable', '__return_false' ) ),
+			'it-is-deleted-for-good'   => array( static fn ( \WC_Product $product ) => $product->delete( true ), 'A product has been removed from your quote request because it no longer exists.' ),
 		);
 	}
 
 	#[DataProvider( 'changes' )]
-	public function test_what_can_no_longer_be_requested_leaves_the_request_with_the_shops_message( \Closure $change, bool $is_told ): void {
+	public function test_what_can_no_longer_be_requested_leaves_the_request_with_the_shops_message( \Closure $change, string $message = 'No more Machine.' ): void {
 		update_option( 'tiparna_qrwc_removed_from_list_message', 'No more {product_name}.' );
 		$product = $this->create_product( 5 );
-		$this->add( $product );
+		$this->add_to_request( $product );
 
 		$change( $product );
 
 		self::assertSame( array(), $this->read() );
-		self::assertSame( $is_told ? array( 'No more Machine.' ) : array(), \array_column( wc_get_notices( 'notice' ), 'notice' ) );
+		self::assertSame( array( $message ), \array_column( wc_get_notices( 'notice' ), 'notice' ) );
 
-		// It is told once.
 		wc_clear_notices();
 		$this->read();
 		self::assertSame( array(), wc_get_notices() );
 	}
 
 	public function test_the_rest_of_the_request_stays(): void {
+		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['acme_part'] ), 10, 2 );
+		$first = $this->add_to_request( $this->create_product( 5 ) );
+		$gone  = $this->create_product( 5 );
+		$this->add_to_request( $gone, 1, array( 'acme_part' => true ) );
 		$refused = $this->create_product( 5 );
-		$this->add( $refused );
-		$key = $this->add( $this->create_product( 5 ), 3 );
+		$this->add_to_request( $refused );
+		$last = $this->add_to_request( $this->create_product( 5 ), 3 );
+		$gone->delete( true );
 		$refused->update_meta_data( '_tiparna_qrwc_requestable', 'no' );
 		$refused->save();
-		update_option( 'tiparna_qrwc_removed_from_list_message', '' ); // A product never leaves without a word.
+		update_option( 'tiparna_qrwc_removed_from_list_message', '' );
 
-		self::assertSame( array( $key => 3 ), $this->read() );
-		self::assertSame( array( 'Machine has been removed from your quote request because a quote for it can no longer be requested. Please contact us if you need assistance.' ), \array_column( wc_get_notices( 'notice' ), 'notice' ) );
+		self::assertSame( array( $first => 1, $last => 3 ), $this->read() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
+		self::assertSame(
+			array(
+				'A product has been removed from your quote request because it no longer exists.',
+				'Machine has been removed from your quote request because a quote for it can no longer be requested. Please contact us if you need assistance.',
+			),
+			\array_column( wc_get_notices( 'notice' ), 'notice' )
+		);
 	}
 
 	public function test_a_product_that_has_changed_since_has_to_be_added_again(): void {
 		$product = $this->create_product( 5 );
-		$this->add( $product );
+		$this->add_to_request( $product );
 		add_filter( 'woocommerce_cart_item_data_to_validate', static fn ( array $data ): array => array( 'type' => 'variable' ) + $data ); // As after the shop gave the product another type.
 
 		self::assertSame( array(), $this->read() );
@@ -360,7 +362,7 @@ final class RequestListTest extends TestCase {
 	}
 
 	// As WooCommerce Product Bundles and WooCommerce Composite Products keep the parts of a product beside it.
-	public function test_a_part_of_another_product_is_not_asked_itself(): void {
+	public function test_the_rules_do_not_ask_a_part_of_another_product(): void {
 		$part = $this->create_product( 5 );
 		$part->update_meta_data( '_tiparna_qrwc_requestable', 'no' );
 		$part->set_regular_price( '' );
@@ -369,7 +371,7 @@ final class RequestListTest extends TestCase {
 		add_filter( 'woocommerce_cart_item_is_purchasable', static fn ( bool $can, string $key, array $item ): bool => $can || isset( $item['acme_part_of'] ), 10, 3 );
 		add_filter( 'woocommerce_is_purchasable', '__return_true' );
 		add_filter( 'woocommerce_add_cart_item', static fn ( array $item ): array => \array_diff_key( $item, array( 'data_hash' => null ) ) ); // Those plugins store none for a part.
-		$key = $this->add( $part, 1, array( 'acme_part_of' => 'x' ) );
+		$key = $this->add_to_request( $part, 1, array( 'acme_part_of' => 'x' ) );
 		remove_filter( 'woocommerce_is_purchasable', '__return_true' );
 
 		self::assertSame( array( $key => 1 ), $this->read() );

@@ -193,7 +193,12 @@ final class QuotePreview implements ComponentInterface {
 			'value' => '<strong>' . $quote->get_formatted_order_total() . '</strong>',
 		);
 
-		$context['tiparna-quote-requests/request'] = new RequestView( $rows, array( $total ), '', $this->form->get_fields() );
+		$context['tiparna-quote-requests/request'] = new RequestView(
+			rows: $rows,
+			totals: array( $total ),
+			hash: '',
+			fields: $this->form->get_fields()
+		);
 		return $context;
 	}
 

@@ -2,26 +2,21 @@
 
 namespace Tiparna\QuoteRequests\Tests\Integration\Customer;
 
-use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Customer\LinkSending;
+use Tiparna\QuoteRequests\Tests\Support\ClearsRateLimitsTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
 #[CoversClass( LinkSending::class )]
 final class LinkSendingTest extends TestCase {
+	use ClearsRateLimitsTrait;
 	use CreatesOffersTrait;
 	use RecordsEmailsTrait;
 	use VisitsQuotesTrait;
-
-	#[After]
-	protected function forget_the_limits(): void {
-		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna%'" );
-		wp_cache_flush();
-	}
 
 	public static function quotes(): array {
 		return array(
@@ -34,7 +29,7 @@ final class LinkSendingTest extends TestCase {
 	public function test_a_visitor_by_number_has_the_link_sent_to_the_address_on_the_quote_once_in_ten_minutes( string $status, string $origin, string $email ): void {
 		foreach ( self::storages() as $storage => list( $hpos, $sync ) ) {
 			$this->delete_orders_and_restore_storage();
-			$this->forget_the_limits();
+			$this->clear_rate_limits();
 			$this->use_storage( $hpos, $sync );
 			$quote = $this->create_offer( 0, $status );
 			$quote->set_created_via( $origin );

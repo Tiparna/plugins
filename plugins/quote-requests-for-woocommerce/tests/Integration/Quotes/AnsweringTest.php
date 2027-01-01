@@ -189,7 +189,7 @@ final class AnsweringTest extends TestCase {
 		$this->use_storage( $hpos, $sync );
 		$quote = $this->create_offer();
 
-		$order = self::interrupt( 'quote_requests_for_woocommerce/order_from_quote/before_save', self::save_another_order_meanwhile( ... ), static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
+		$order = self::interrupt( 'quote_requests_for_woocommerce/order_from_quote/before_save', self::write_an_orders_row_meanwhile(), static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
 
 		self::assertInstanceOf( \WC_Order::class, $order );
 		wp_cache_flush();
@@ -205,7 +205,7 @@ final class AnsweringTest extends TestCase {
 		$before = $this->orders;
 		$notes  = \count( wc_get_order_notes( array( 'order_id' => $quote->get_id() ) ) );
 
-		$result = self::interrupt( 'woocommerce_new_order_item', self::end_a_deadlock(), static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
+		$result = self::interrupt( 'woocommerce_new_order_item', self::roll_back_once(), static fn (): \WC_Order|\WP_Error => tiparna_qrwc_accept_quote( $quote->get_id() ) );
 
 		self::assertSame( 'tiparna_qrwc_answer_not_stored', $this->get_error_code( $result ) );
 		self::assertSame( array( 'error' ), \array_values( $this->logged ) );

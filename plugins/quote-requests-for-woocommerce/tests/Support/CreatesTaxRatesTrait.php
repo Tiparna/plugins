@@ -7,8 +7,8 @@ use PHPUnit\Framework\Attributes\After;
 trait CreatesTaxRatesTrait {
 	protected array $tax_rates = array();
 
-	protected function create_tax_rate( string $percent, string $country = '' ): void {
-		$this->tax_rates[] = \WC_Tax::_insert_tax_rate(
+	protected function create_tax_rate( string $percent, string $country = '', string $postcode = '' ): void {
+		$rate = \WC_Tax::_insert_tax_rate(
 			array(
 				'tax_rate_country'  => $country,
 				'tax_rate'          => $percent,
@@ -16,6 +16,8 @@ trait CreatesTaxRatesTrait {
 				'tax_rate_shipping' => 1,
 			)
 		);
+		'' === $postcode || \WC_Tax::_update_tax_rate_postcodes( $rate, $postcode );
+		$this->tax_rates[] = $rate;
 	}
 
 	#[After]

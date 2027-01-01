@@ -7,7 +7,7 @@ use Tiparna\QuoteRequests\Options;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Keeps the products a customer wants a quote for in WooCommerce's session, and puts them in the place of the customer's own cart while something works on them.
+ * Keeps the requested products in WooCommerce's session, and puts them in the place of the customer's own cart while something works on them.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -26,7 +26,19 @@ final class RequestList {
 	public const string SESSION_KEY = 'tiparna_qrwc_request';
 
 	/**
-	 * What the customer's own cart does on WooCommerce's hooks and must not do for a request, by hook, method and priority. WooCommerce would otherwise drop the coupons of that cart which do not fit the requested products.
+	 * The session's key for the address of the quote that the customer's last request became, with the fingerprint of its products, until they request something else. The address keeps the quote's key as it was then, so sending again never tells the key of a quote whose email address the shop has changed since.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string SENT_KEY = 'tiparna_qrwc_sent_request';
+
+	/**
+	 * The hooks that the customer's own cart leaves while the request stands in its place, each with the cart's method and the priority.
+	 *
+	 * WooCommerce would otherwise drop the coupons of that cart which do not fit the requested products.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -77,7 +89,7 @@ final class RequestList {
 	}
 
 	/**
-	 * Stores the request where its products or quantities have changed, and puts the customer's own cart back. A page that only shows the request stores nothing, since another tab can have added a product meanwhile.
+	 * Stores the request where its products or quantities have changed, and puts the customer's own cart back. Where nothing has changed it stores nothing, since another tab can have added a product meanwhile.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -93,6 +105,7 @@ final class RequestList {
 		$stored = (array) WC()->session->get( self::SESSION_KEY, array() );
 		if ( \array_column( $items, 'quantity', 'key' ) !== \array_column( $stored, 'quantity', 'key' ) ) {
 			WC()->session->set( self::SESSION_KEY, array() === $items ? null : $items );
+			WC()->session->set( self::SENT_KEY, null );
 		}
 
 		if ( array() !== $items && WC()->session instanceof \WC_Session_Handler && ! WC()->session->has_session() ) {
@@ -126,6 +139,7 @@ final class RequestList {
 		foreach ( \array_filter( (array) WC()->session->get( self::SESSION_KEY, array() ), 'is_array' ) as $key => $values ) {
 			$product = wc_get_product( 0 === $values['variation_id'] ? $values['product_id'] : $values['variation_id'] );
 			if ( ! $product instanceof \WC_Product ) {
+				wc_add_notice( __( 'A product has been removed from your quote request because it no longer exists.', 'quote-requests-for-woocommerce' ), 'notice' );
 				continue;
 			}
 

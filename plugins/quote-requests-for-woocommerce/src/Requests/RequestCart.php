@@ -30,7 +30,9 @@ final class RequestCart extends \WC_Cart {
 	// region MAGIC METHODS
 
 	/**
-	 * Constructor, which leaves out WooCommerce's hooks, since they would store this cart as the customer's own.
+	 * Constructor.
+	 *
+	 * It leaves out WooCommerce's own, whose hooks would store this cart as the customer's.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -90,6 +92,19 @@ final class RequestCart extends \WC_Cart {
 		return false;
 	}
 
+	/**
+	 * Returns no package. With one, a pickup chosen for the customer's own cart would tax the request where the shop is.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<mixed>
+	 */
+	#[\Override]
+	public function get_shipping_packages(): array {
+		return array();
+	}
+
 	// endregion
 
 	// region METHODS
@@ -122,13 +137,21 @@ final class RequestCart extends \WC_Cart {
 	 * @return  void
 	 */
 	public function ship_to( string $country, string $state, string $postcode, string $city ): void {
-		$this->customer = clone WC()->customer;
+		$own_customer   = WC()->customer;
+		$this->customer = clone $own_customer;
 		$this->customer->set_shipping_location( $country, $state, $postcode, $city );
-		$this->calculate_totals();
+		WC()->customer = $this->customer; // Plugins that exempt a customer go by this one, as does WooCommerce for the tax on a discount.
+		try {
+			$this->calculate_totals();
+		} finally {
+			WC()->customer = $own_customer;
+		}
 	}
 
 	/**
-	 * Returns whether a product of a cart is only a part of another one, such as a product in a bundle, so that it is neither asked whether it can be requested nor taken out by itself.
+	 * Returns whether a product of a cart is only a part of another one, such as a product in a bundle.
+	 *
+	 * The rules for requests do not ask a part itself, and a customer cannot take it out alone.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -151,7 +174,7 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
-	 * Returns a fingerprint of the products, their quantities and the total, by which a request that changed since the customer saw it is told from one that did not.
+	 * Returns a fingerprint of the products, their quantities, the total and the currency, by which the plugin notices that a request has changed since the customer saw it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

@@ -127,7 +127,7 @@ final class RequestButtonTest extends TestCase {
 
 		self::assertSame( array( array( $product->get_id(), 0, array(), 2 ) ), self::get_requested() );
 		self::assertSame( array(), WC()->cart->get_cart() );
-		self::assertSame( array( '&ldquo;Machine&rdquo; is on your quote request, which is not sent yet. Add more products, or <a class="tiparna-qrwc-request__link" href="' . get_permalink( $this->page_id ) . '">review and send it</a>.' ), self::get_notices( 'success' ) );
+		self::assertSame( array( '&ldquo;Machine&rdquo; is on your quote request, which is not sent yet. Add more products, or <a class="tiparna-quote-requests-button__link" href="' . get_permalink( $this->page_id ) . '">review and send it</a>.' ), self::get_notices( 'success' ) );
 
 		// WooCommerce's own button works as before.
 		if ( '' === $leads_to_cart . $theme_leads_to ) {
@@ -159,6 +159,13 @@ final class RequestButtonTest extends TestCase {
 		$this->press( array( 'attribute_size' => 'L', 'variation_id' => (string) $variation ) + $fields ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One choice.
 		self::assertSame( array( array( $product->get_id(), $variation, array( 'attribute_size' => 'L' ), 1 ) ), self::get_requested() );
 		self::assertSame( array( array(), array() ), array( $this->get_errors(), WC()->cart->get_cart() ) );
+
+		// It sells out while the page is open, and the other size does not.
+		$large = wc_get_product( $variation );
+		$large->set_stock_status( 'outofstock' );
+		$large->save();
+		$this->press( array( 'attribute_size' => 'L', 'variation_id' => (string) $variation ) + $fields ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One choice.
+		self::assertSame( array( 'There is not enough of “' . $large->get_name() . '” in stock for your request (0 available).' ), \array_map( 'html_entity_decode', $this->get_errors() ) );
 	}
 
 	public static function refusals(): array {
@@ -181,6 +188,7 @@ final class RequestButtonTest extends TestCase {
 		$product = $this->create_product( 5 );
 		$id      = (string) $product->get_id();
 		$change( $product );
+		wp_cache_flush(); // WooCommerce keeps the product for as long as a page takes, and the press is the next one.
 
 		$this->press(
 			array(
@@ -224,7 +232,7 @@ final class RequestButtonTest extends TestCase {
 		self::assertSame( array( array( $product->get_id(), 0, array(), 1 ) ), self::get_requested() );
 	}
 
-	public static function nonsense(): array {
+	public static function invalid_products(): array {
 		return array(
 			'nothing'         => array( '' ),
 			'text'            => array( 'table' ),
@@ -234,7 +242,7 @@ final class RequestButtonTest extends TestCase {
 		);
 	}
 
-	#[DataProvider( 'nonsense' )]
+	#[DataProvider( 'invalid_products' )]
 	public function test_a_press_that_names_no_product_is_refused( string|array $value ): void {
 		if ( 'grouped' === $value ) {
 			$grouped = new \WC_Product_Grouped();
@@ -300,7 +308,7 @@ final class RequestButtonTest extends TestCase {
 		}
 	}
 
-	// Bundles and composites bring the older form along into the newer block.
+	// Bundles and composites bring the classic form along into the block.
 	#[DataProvider( 'older_types' )]
 	public function test_the_older_form_inside_the_new_block_shows_one_button_of_its_own( string $type ): void {
 		$product = $this->create_product( 5 );
@@ -379,6 +387,10 @@ final class RequestButtonTest extends TestCase {
 		);
 	}
 
+	public function test_the_button_in_the_new_form_has_the_classes_of_a_wordpress_button(): void {
+		self::assertTrue( $this->show( 'new-form', $this->create_product( 5 ) )->querySelector( self::BUTTON )?->matches( '.wp-block-button > .wp-block-button__link' ) );
+	}
+
 	// WooCommerce's scripts put a product into the cart at a press on any button of their classes.
 	#[DataProvider( 'lists' )]
 	public function test_a_button_in_a_list_looks_like_the_one_for_the_cart_and_does_not_act_like_it( string $place, string $cart_button ): void {
@@ -392,7 +404,7 @@ final class RequestButtonTest extends TestCase {
 		self::assertSame( array(), \preg_grep( '/add_to_cart|product_type|interactive/', $classes ) );
 		self::assertSame( (string) $theirs?->getAttribute( 'style' ), (string) $own?->getAttribute( 'style' ) );
 		self::assertSame( 'new-list' === $place, $own?->closest( '.align-center.has-small-font-size[style="margin-bottom:1rem"]' ) instanceof \Dom\Element );
-		self::assertSame( array(), \preg_grep( '/^data-/', $own?->closest( '.tiparna-qrwc-request' )?->getAttributeNames() ?? array( 'data-none' ) ) );
+		self::assertSame( array(), \preg_grep( '/^data-/', $own?->closest( '.tiparna-quote-requests-button' )?->getAttributeNames() ?? array( 'data-none' ) ) );
 	}
 
 	public static function texts(): array {

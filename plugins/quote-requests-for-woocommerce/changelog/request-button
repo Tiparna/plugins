@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Customers put a product on their quote request with a button beside WooCommerce's own, on a product's page and in lists of products, also for variations, bundles and composites with the choices made there and without a change to their cart; the button's text is the shop's or the product's own, no product shows it until the shop has a page for requests, and tiparna_qrwc_is_request_cart() tells other plugins a request's products from a cart.
+Customers put a product on their quote request with a button beside WooCommerce's own, on a product's page, for variations, bundles and composites with the choices made there, and in lists for products that WooCommerce adds to the cart from there, without a change to their cart; the button's text is the shop's or the product's own, no product shows it until the shop has a page for requests, and tiparna_qrwc_is_request_cart() tells other plugins a request's products from a cart.

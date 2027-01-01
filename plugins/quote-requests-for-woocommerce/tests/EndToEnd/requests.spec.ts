@@ -8,7 +8,7 @@ type Shop = {
 	customer: number;
 	pages: number[];
 	page: string;
-	newerForm: string;
+	blockForm: string;
 	table: Product;
 	shirt: Product;
 };
@@ -66,7 +66,7 @@ test.describe( 'Requests', () => {
 				$large = new WC_Product_Variation();
 				$large->set_props( array( 'parent_id' => $shirt->get_id(), 'attributes' => array( 'size' => 'Large' ), 'regular_price' => '20' ) );
 				$large->save();
-				$form = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E newer form', 'post_content' => '<!-- wp:woocommerce/single-product {"productId":' . $table->get_id() . '} --><div class="wp-block-woocommerce-single-product"><!-- wp:woocommerce/add-to-cart-with-options /--></div><!-- /wp:woocommerce/single-product -->' ) );
+				$form = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E block form', 'post_content' => '<!-- wp:woocommerce/single-product {"productId":' . $table->get_id() . '} --><div class="wp-block-woocommerce-single-product"><!-- wp:woocommerce/add-to-cart-with-options /--></div><!-- /wp:woocommerce/single-product -->' ) );
 				$customer = new WC_Customer();
 				$customer->set_props( array( 'username' => 'qrwc-e2e-requester', 'password' => 'password', 'email' => 'qrwc-e2e-requester@example.org', 'billing_first_name' => 'Ada', 'billing_last_name' => 'Lovelace' ) );
 				$customer->save();
@@ -74,7 +74,7 @@ test.describe( 'Requests', () => {
 					'customer' => $customer->get_id(),
 					'pages' => array_values( array_filter( array( $form, (int) get_option( 'tiparna_qrwc_request_page' ) ), static fn ( int $id ): bool => $id > $last ) ),
 					'page' => get_permalink( (int) get_option( 'tiparna_qrwc_request_page' ) ),
-					'newerForm' => get_permalink( $form ),
+					'blockForm' => get_permalink( $form ),
 					'table' => array( 'id' => $table->get_id(), 'url' => $table->get_permalink() ),
 					'shirt' => array( 'id' => $shirt->get_id(), 'url' => $shirt->get_permalink() ),
 				) );`
@@ -82,18 +82,36 @@ test.describe( 'Requests', () => {
 		) as Shop;
 	} );
 
-	// All rows come from one address, which can send one request in ten seconds.
+	const requestTable = async ( page: Page ): Promise< void > => {
+		await page.goto( shop.table.url );
+		await page
+			.getByRole( 'button', { name: REQUEST_BUTTON, exact: true } )
+			.click();
+		await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
+		await page.goto( shop.page );
+	};
+
+	const enterContact = async (
+		page: Page,
+		email: string
+	): Promise< void > => {
+		await page.getByLabel( 'First name' ).fill( 'Grace' );
+		await page.getByLabel( 'Last name' ).fill( 'Hopper' );
+		await page.getByLabel( 'Email address' ).fill( email );
+	};
+
+	// All rows share the table, and come from one address, which can send one request in ten seconds.
 	test.beforeEach( () => {
 		cli(
 			'eval',
-			`global $wpdb; $wpdb->query( "DELETE FROM {$wpdb->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna\\_qrwc\\_%'" );`
+			`global $wpdb; $wpdb->query( "DELETE FROM {$wpdb->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna\\_qrwc\\_%'" ); wc_update_product_stock( ${ shop.table.id }, 5 );`
 		);
 	} );
 
 	test.afterAll( () => {
 		cli(
 			'eval',
-			`foreach ( array( 'qrwc-e2e-visitor@example.org', 'qrwc-e2e-requester@example.org' ) as $email ) {
+			`foreach ( array( 'qrwc-e2e-visitor@example.org', 'qrwc-e2e-hurried@example.org', 'qrwc-e2e-requester@example.org' ) as $email ) {
 				foreach ( wc_get_orders( array( 'type' => 'tiparna_shop_quote', 'status' => 'all', 'billing_email' => $email, 'limit' => -1 ) ) as $quote ) {
 					$quote->delete( true );
 				}
@@ -161,11 +179,7 @@ test.describe( 'Requests', () => {
 		);
 		await expectAccessible( page );
 
-		await page.getByLabel( 'First name' ).fill( 'Grace' );
-		await page.getByLabel( 'Last name' ).fill( 'Hopper' );
-		await page
-			.getByLabel( 'Email address' )
-			.fill( 'qrwc-e2e-visitor@example.org' );
+		await enterContact( page, 'qrwc-e2e-visitor@example.org' );
 		await page.getByRole( 'button', { name: 'Send request' } ).dblclick();
 
 		await expect( page ).toHaveURL( /your-quote\/.*quote_key=/ );
@@ -184,18 +198,171 @@ test.describe( 'Requests', () => {
 		await page.context().close();
 	} );
 
+	// Some themes put buttons around a quantity, and plugins for bundles print quantities nobody can change.
+	test( 'a quantity changed while the shop still answers stays, and no change goes round in circles', async ( {
+		browser,
+		baseURL,
+	} ) => {
+		const page = await visit( browser, baseURL );
+		const request = page.locator( QUOTE );
+		const quantity = page.getByLabel( 'E2E table quantity' );
+		const more = page.getByRole( 'button', { name: 'One more' } );
+		const part =
+			'<tr><td><input type="number" name="cart[part][qty]" value="2" disabled></td></tr>';
+		let sent = 0;
+		let answer = (): void => {};
+		const held = new Promise< void >( ( resolve ) => {
+			answer = resolve;
+		} );
+
+		await requestTable( page );
+		await request
+			.locator( 'tbody' )
+			.evaluate(
+				( body, html ) => body.insertAdjacentHTML( 'beforeend', html ),
+				part
+			);
+		await quantity.evaluate( ( field: HTMLInputElement ) => {
+			const button = document.createElement( 'button' );
+			button.type = 'button';
+			button.textContent = 'One more';
+			button.addEventListener( 'click', () => {
+				field.stepUp();
+				field.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			} );
+			field.after( button );
+		} );
+		await page.route( shop.page, async ( route ) => {
+			sent++;
+			const { html } = ( await ( await route.fetch() ).json() ) as {
+				html: string;
+			};
+			await held;
+			await route.fulfill( {
+				json: { html: html.replace( '</tbody>', `${ part }</tbody>` ) },
+			} );
+		} );
+
+		await more.click();
+		await quantity.fill( '4' );
+		answer();
+		await expect( request ).toContainText( '$400.00' );
+		await more.click();
+		await expect( request ).toContainText( '$500.00' );
+
+		await expect( quantity ).toHaveValue( '5' );
+		expect( sent ).toBeLessThan( 5 ); // The browser can tell of the typed number once more as the keyboard leaves the field.
+		await page.context().close();
+	} );
+
+	test( 'a request pressed during a change waits for it, and stays unsent while the shop has something to say', async ( {
+		browser,
+		baseURL,
+	} ) => {
+		const page = await visit( browser, baseURL );
+		const request = page.locator( QUOTE );
+		const quantity = page.getByLabel( 'E2E table quantity' );
+		const send = page.getByRole( 'button', { name: 'Send request' } );
+		let notice =
+			'<p role="alert">Not that many.</p><p role="status">The chair has left.</p>';
+		let isSent = false;
+		let answer = (): void => {};
+		let held = new Promise< void >( ( resolve ) => {
+			answer = resolve;
+		} );
+
+		await requestTable( page );
+		await enterContact( page, 'qrwc-e2e-hurried@example.org' );
+		await page.route( shop.page, async ( route ) => {
+			if ( route.request().isNavigationRequest() ) {
+				isSent ||= route.request().method() === 'POST';
+				await route.continue();
+				return;
+			}
+
+			const { html } = ( await ( await route.fetch() ).json() ) as {
+				html: string;
+			};
+			const added = notice;
+			notice = '';
+			await held;
+			await route.fulfill( {
+				json: {
+					html: html.replace(
+						'data-region="notices">',
+						`data-region="notices">${ added }`
+					),
+				},
+			} );
+		} );
+
+		// The shop tells only once, in the answer to the first change, that it has taken a product out. What it refused there is of no use any more.
+		await page.setViewportSize( { width: 390, height: 500 } );
+		await quantity.fill( '2' );
+		await quantity.blur();
+		await quantity.fill( '3' );
+		await send.click();
+		answer();
+		await expect( request ).toContainText( '$300.00' );
+		await expect(
+			page.getByText( 'The chair has left.' )
+		).toBeInViewport();
+		await expect( page.getByText( 'Not that many.' ) ).toHaveCount( 0 );
+
+		// Somebody else buys meanwhile.
+		cli( 'eval', `wc_update_product_stock( ${ shop.table.id }, 3 );` );
+		held = new Promise< void >( ( resolve ) => {
+			answer = resolve;
+		} );
+		await quantity.fill( '4' );
+		await send.click();
+		answer();
+		await expect(
+			page.getByText( 'we do not have enough "E2E table"' )
+		).toBeVisible();
+		await expect( quantity ).toHaveValue( '3' );
+		expect( isSent ).toBe( false );
+
+		held = new Promise< void >( ( resolve ) => {
+			answer = resolve;
+		} );
+		await quantity.fill( '2' );
+		await send.click();
+		answer();
+		await expect( page ).toHaveURL( /your-quote\/.*quote_key=/ );
+		await expect( request ).toContainText( 'E2E table × 2' );
+		await page.context().close();
+	} );
+
+	test( 'a request that a change leaves empty is not sent', async ( {
+		browser,
+		baseURL,
+	} ) => {
+		const page = await visit( browser, baseURL );
+		await requestTable( page );
+		await enterContact( page, 'qrwc-e2e-hurried@example.org' );
+		let isSent = false;
+		page.on( 'request', ( sent ) => {
+			isSent ||= sent.isNavigationRequest() && sent.method() === 'POST';
+		} );
+
+		await page.getByLabel( 'E2E table quantity' ).fill( '0' );
+		await page.getByRole( 'button', { name: 'Send request' } ).click();
+
+		await expect( page.locator( QUOTE ) ).toContainText(
+			'There are no products on your quote request.'
+		);
+		expect( isSent ).toBe( false );
+		await page.context().close();
+	} );
+
 	test( 'an account logs in on the page, keeps its products and finds the request among its quotes', async ( {
 		browser,
 		baseURL,
 	} ) => {
 		const page = await visit( browser, baseURL );
 
-		await page.goto( shop.table.url );
-		await page
-			.getByRole( 'button', { name: REQUEST_BUTTON, exact: true } )
-			.click();
-		await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
-		await page.goto( shop.page );
+		await requestTable( page );
 		await page.getByText( 'Do you have an account? Log in' ).click();
 		await page
 			.getByLabel( 'Username or email' )
@@ -228,13 +395,13 @@ test.describe( 'Requests', () => {
 	} );
 
 	// The script of that form takes each of its buttons for the cart's.
-	test( "the button in WooCommerce's newer form leaves the cart empty", async ( {
+	test( "the button in WooCommerce's block for adding to the cart leaves the cart empty", async ( {
 		browser,
 		baseURL,
 	} ) => {
 		const page = await visit( browser, baseURL );
 
-		await page.goto( shop.newerForm );
+		await page.goto( shop.blockForm );
 		await page
 			.getByRole( 'spinbutton', { name: 'quantity' } )
 			.first()

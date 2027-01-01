@@ -12,12 +12,14 @@ use Tiparna\QuoteRequests\Requests\RequestPage;
 use Tiparna\QuoteRequests\Requests\RequestView;
 use Tiparna\QuoteRequests\Tests\Support\CreatesTaxRatesTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsRequestsTrait;
+use Tiparna\QuoteRequests\Tests\Support\WorksInGermanTrait;
 
 #[CoversClass( RequestPage::class )]
 #[CoversClass( RequestView::class )]
 final class RequestPageTest extends TestCase {
 	use CreatesTaxRatesTrait;
 	use VisitsRequestsTrait;
+	use WorksInGermanTrait;
 
 	protected const array OPTIONS = array(
 		'tiparna_qrwc_requests_enabled',
@@ -38,7 +40,7 @@ final class RequestPageTest extends TestCase {
 		$product = $this->create_product( 5 );
 		$product->set_name( 'Engine "B" <i>2</i>' );
 		$product->save();
-		$this->add( $product, 2 );
+		$this->add_to_request( $product, 2 );
 
 		$page = $this->open_request();
 
@@ -52,15 +54,19 @@ final class RequestPageTest extends TestCase {
 	}
 
 	// WooCommerce hides a field whose smallest and largest number are the same.
-	public function test_the_quantity_of_a_last_piece_shows(): void {
-		$this->add( $this->create_product( 1 ) );
+	public function test_the_quantity_shows_for_a_last_piece_and_not_for_what_is_sold_one_by_one(): void {
+		$this->add_to_request( $this->create_product( 1 ) );
+		$single = $this->create_product( 5 );
+		$single->set_sold_individually( true );
+		$single->save();
+		$this->add_to_request( $single );
 
-		self::assertSame( 'number', $this->open_request()->querySelector( '.product-quantity input' )?->getAttribute( 'type' ) );
+		self::assertSame( array( 'number', 'hidden' ), \array_map( static fn ( \Dom\Element $field ): ?string => $field->getAttribute( 'type' ), \iterator_to_array( $this->open_request()->querySelectorAll( '.product-quantity input' ) ) ) );
 	}
 
 	// The page takes no turn among the customer's requests, so what it stores could undo what another tab adds meanwhile.
 	public function test_a_look_at_the_page_stores_nothing(): void {
-		$this->add( $this->create_product( 5 ), 2 );
+		$this->add_to_request( $this->create_product( 5 ), 2 );
 		$before = WC()->session->get( RequestList::SESSION_KEY );
 
 		$this->open_request();
@@ -71,12 +77,11 @@ final class RequestPageTest extends TestCase {
 	public static function tax_displays(): array {
 		return array(
 			'without-taxes'      => array( 'excl', 'itemized', 'Packing $10.00 VAT $401.60 Total $2,409.60' ),
-			'without-in-one-row' => array( 'excl', 'single', 'Packing $10.00 Tax $401.60 Total $2,409.60' ),
+			'without-in-one-row' => array( 'excl', 'single', 'Packing $10.00 (boxes) Tax $401.60 (estimated) Total $2,409.60' ),
 			'with-taxes'         => array( 'incl', 'itemized', 'Packing $12.00 Total $2,409.60 (includes $401.60 VAT)' ),
 		);
 	}
 
-	// As the shop's cart shows them.
 	#[DataProvider( 'tax_displays' )]
 	public function test_the_amounts_show_taxes_as_the_shops_cart_does( string $cart, string $total, string $expected ): void {
 		update_option( 'woocommerce_calc_taxes', 'yes' );
@@ -84,7 +89,9 @@ final class RequestPageTest extends TestCase {
 		update_option( 'woocommerce_tax_total_display', $total );
 		$this->create_tax_rate( '20' );
 		add_action( 'woocommerce_cart_calculate_fees', static fn ( \WC_Cart $cart ) => $cart->add_fee( 'Packing', 10, true ) );
-		$this->add( $this->create_product( 5 ), 2 );
+		'single' === $total && add_filter( 'woocommerce_cart_totals_fee_html', static fn ( string $html ): string => "$html (boxes)" );
+		'single' === $total && add_filter( 'woocommerce_cart_totals_taxes_total_html', static fn ( string $html ): string => "$html (estimated)" );
+		$this->add_to_request( $this->create_product( 5 ), 2 );
 
 		self::assertSame( $expected, self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
 	}
@@ -92,7 +99,7 @@ final class RequestPageTest extends TestCase {
 	// WooCommerce's button for browsers without scripts would send the form to the checkout, which leads on to the cart.
 	public function test_a_country_changes_without_a_script_and_without_the_checkout(): void {
 		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 
 		$button = $this->open_request()->querySelector( 'noscript button' );
 
@@ -108,18 +115,20 @@ final class RequestPageTest extends TestCase {
 
 	// A cache in front of the site would keep it with the page and show it to the next visitor.
 	public function test_no_other_page_shows_a_request(): void {
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		$this->go_to( $this->create_page() );
+		self::assertSame( '', self::text( $this->open_request() ) );
 
+		delete_option( 'tiparna_qrwc_request_page' );
 		self::assertSame( '', self::text( $this->open_request() ) );
 	}
 
 	public function test_a_part_of_another_product_shows_without_fields_and_a_hidden_one_not_at_all(): void {
-		$this->add( $this->create_product( 5 ), 1, array( 'part_of' => 'nothing to see' ) );
+		$this->add_to_request( $this->create_product( 5 ), 1, array( 'part_of' => 'nothing to see' ) );
 		$part = $this->create_product( 5 );
 		$part->set_name( 'Wheel' );
 		$part->save();
-		$this->add( $part, 1, array( 'part_of' => 'bundle' ) );
+		$this->add_to_request( $part, 1, array( 'part_of' => 'bundle' ) );
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
 		add_filter( 'woocommerce_cart_item_visible', static fn ( bool $is_visible, array $item ): bool => 'bundle' === $item['part_of'], 10, 2 );
 
@@ -131,7 +140,7 @@ final class RequestPageTest extends TestCase {
 	}
 
 	public function test_other_plugins_change_a_row_as_in_the_cart(): void {
-		$this->add( $this->create_product( 5 ), 1, array( 'engraving' => 'For Ada' ) );
+		$this->add_to_request( $this->create_product( 5 ), 1, array( 'engraving' => 'For Ada' ) );
 		foreach ( array( 'class', 'permalink', 'thumbnail', 'price', 'subtotal' ) as $column ) {
 			add_filter( "woocommerce_cart_item_$column", static fn ( string $value, array $item ): string => "$column-{$item['engraving']}", 10, 2 );
 		}
@@ -159,7 +168,7 @@ final class RequestPageTest extends TestCase {
 	#[DataProvider( 'disclaimers' )]
 	public function test_the_text_below_the_prices_is_the_shops( ?string $stored, ?string $expected ): void {
 		\is_null( $stored ) || update_option( 'tiparna_qrwc_price_disclaimer', $stored );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 
 		$text = $this->open_request()->querySelector( '.tiparna-quote-requests__disclaimer' );
 
@@ -170,7 +179,7 @@ final class RequestPageTest extends TestCase {
 	// WordPress runs the shortcodes of a page after its blocks have printed.
 	public function test_what_a_visitor_types_runs_no_shortcode(): void {
 		add_shortcode( 'acme_secret', static fn (): string => 'the secret' );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		$form = array(
 			'billing_first_name' => '[acme_secret]',
 			'billing_email'      => '',
@@ -187,7 +196,7 @@ final class RequestPageTest extends TestCase {
 	}
 
 	public function test_a_guest_can_log_in_from_the_page_and_an_account_is_not_asked_to(): void {
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		self::assertSame( get_permalink( $this->page_id ), $this->open_request()->querySelector( 'details input[name="redirect"]' )?->getAttribute( 'value' ) );
 
 		$user = $this->create_user( 'grace', 'customer' );
@@ -204,9 +213,21 @@ final class RequestPageTest extends TestCase {
 
 	// Plugins for shops in several languages answer this filter with the page in the visitor's language.
 	public function test_a_translation_of_the_page_shows_the_request_too(): void {
-		$this->add( $this->create_product( 5 ) );
+		$translations = array();
+		add_filter(
+			'wpml_object_id',
+			static function ( int $page, string $type, bool $keeps_original ) use ( &$translations ): ?int {
+				return $translations[ "$type $page" ] ?? ( $keeps_original ? $page : null );
+			},
+			10,
+			3
+		);
+		self::assertSame( get_permalink( $this->page_id ), Options::get_request_page_url() );
+
+		$this->add_to_request( $this->create_product( 5 ) );
 		$translation = $this->create_page();
-		add_filter( 'wpml_object_id', fn ( int $page, string $type ): int => array( $this->page_id, 'page' ) === array( $page, $type ) ? $translation : $page, 10, 2 );
+
+		$translations[ "page $this->page_id" ] = $translation;
 		$this->go_to( $translation );
 
 		self::assertSame( 'Machine', self::text( $this->open_request()->querySelector( '.product-name a' ) ) );
@@ -249,6 +270,15 @@ final class RequestPageTest extends TestCase {
 		$this->pages[] = $next;
 		self::assertNotSame( $this->page_id, $next );
 		self::assertSame( 'publish', get_post_status( $next ) );
+	}
+
+	public function test_the_page_is_made_in_the_sites_language(): void {
+		wp_delete_post( $this->page_id, true );
+		$this->work_in_german( $this->save_settings( ... ) );
+
+		$page          = (int) get_option( 'tiparna_qrwc_request_page' );
+		$this->pages[] = $page;
+		self::assertSame( 'Your quote request in en_US', get_post_field( 'post_title', $page ) );
 	}
 
 	protected function save_settings(): void {

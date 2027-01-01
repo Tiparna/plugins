@@ -31,14 +31,14 @@ final class RequestLock implements ComponentInterface {
 	protected const int TTL = 30;
 
 	/**
-	 * The seconds a request waits for the one before it.
+	 * The seconds a request waits at most for the one before it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @var     int
 	 */
-	protected const int PATIENCE = 10;
+	protected const int MAX_WAIT = 10;
 
 	/**
 	 * The token that names this request as the lock's holder.
@@ -114,7 +114,7 @@ final class RequestLock implements ComponentInterface {
 
 		$lock        = new Lock( $this->identity, 'request_lock_' . \md5( $customer ), self::TTL );
 		$this->owner = wp_generate_uuid4();
-		$deadline    = \time() + self::PATIENCE;
+		$deadline    = \time() + self::MAX_WAIT;
 		while ( LockClaim::Busy === $lock->acquire( $this->owner ) ) {
 			if ( \time() >= $deadline ) {
 				wp_die(

@@ -8,6 +8,10 @@
 		}
 	}
 
+	&__update {
+		margin-block-end: 1em;
+	}
+
 	// The script takes over each changed quantity by itself, and the editor
 	// shows the page as it is with the script.
 	&__request--live &__update,

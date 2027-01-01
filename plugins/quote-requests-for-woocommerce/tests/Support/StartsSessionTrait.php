@@ -4,8 +4,9 @@ namespace Tiparna\QuoteRequests\Tests\Support;
 
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
+use Tiparna\QuoteRequests\Requests\RequestList;
 
-// Gives each row a visitor with an empty cart. It is the one WooCommerce made for this process, because another would share the session with it, and each would store itself over the other.
+// Gives each row a visitor with an empty cart. It reuses WooCommerce's cart, because two carts that share a session overwrite what the other stored.
 trait StartsSessionTrait {
 	protected array $hooks = array();
 
@@ -13,14 +14,13 @@ trait StartsSessionTrait {
 
 	#[Before]
 	protected function start_session(): void {
-		// WooCommerce builds these once per request, with hooks of their own, so where a row needed them first, its end would switch those hooks off for the rest of the process.
+		// These are built once per process and hook themselves, so they have to exist before the hooks are kept, or the end of the row would take theirs away for good.
+		rest_get_server(); // WooCommerce hooks its Store API's payment with it.
 		WC()->mailer();
 		WC()->payment_gateways();
 		\WC_Admin_Settings::get_settings_pages();
 
-		foreach ( $GLOBALS['wp_filter'] as $name => $hook ) {
-			$this->hooks[ $name ] = clone $hook;
-		}
+		$this->hooks = \array_map( static fn ( \WP_Hook $hook ): \WP_Hook => clone $hook, $GLOBALS['wp_filter'] );
 
 		add_filter( 'woocommerce_set_cookie_enabled', '__return_false' );
 		$this->customer = WC()->customer;
@@ -38,5 +38,17 @@ trait StartsSessionTrait {
 		WC()->session->destroy_session();
 		WC()->customer        = $this->customer;
 		$GLOBALS['wp_filter'] = $this->hooks; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As the row found it.
+	}
+
+	protected function add_to_request( \WC_Product $product, int $quantity = 1, array $data = array() ): string {
+		$list = new RequestList();
+		try {
+			$key = $list->open()->add_to_cart( $product->get_id(), $quantity, 0, array(), $data );
+		} finally {
+			$list->close();
+		}
+
+		self::assertIsString( $key );
+		return $key;
 	}
 }

@@ -37,7 +37,7 @@ final class RequestFormTest extends TestCase {
 	public function test_a_request_becomes_a_quote_and_its_customer_is_led_there( bool $has_account ): void {
 		$user = $has_account ? $this->create_user( 'grace', 'customer' ) : 0;
 		wp_set_current_user( $user );
-		$key = $this->add( $this->create_product( 5 ), 2 );
+		$key = $this->add_to_request( $this->create_product( 5 ), 2 );
 		WC()->cart->add_to_cart( $this->create_product( 5 )->get_id() );
 		$own = WC()->cart->get_cart_contents();
 		$this->take_emails();
@@ -58,7 +58,7 @@ final class RequestFormTest extends TestCase {
 	// A browser shows the answer to the second press of a double click alone.
 	public function test_sending_the_same_request_twice_makes_one_quote_and_leads_to_it_both_times(): void {
 		$product = $this->create_product( 5 );
-		$this->add( $product );
+		$this->add_to_request( $product );
 		$form = $this->get_form( 'send' );
 
 		$first  = $this->send_form( $form );
@@ -75,21 +75,27 @@ final class RequestFormTest extends TestCase {
 		self::assertSame( $first, $this->send_form( $form ) );
 		self::assertNotSame( $first, $quote->get_view_order_url() );
 
-		$this->add( $product, 2 );
+		// Another tab, which shows an older request.
+		self::assertNull( $this->send_form( array( 'request_hash' => 'another' ) + $form ) );
+
+		// The same once more, which the shop takes out of its offer before the customer sends it.
+		$this->add_to_request( $product );
 		$other = $this->get_form( 'send' );
-		$this->send_form( $this->get_form( 'remove-' . \array_key_first( self::get_requested() ) ) );
+		$product->update_meta_data( '_tiparna_qrwc_requestable', 'no' );
+		$product->save();
 		self::assertNull( $this->send_form( $other ) );
+		self::assertSame( array(), self::get_requested() );
 	}
 
 	public function test_a_quantity_changes_and_a_product_leaves(): void {
-		$engine = $this->add( $this->create_product( 5 ) );
-		$wheel  = $this->add( $this->create_product( 5 ) );
+		$engine = $this->add_to_request( $this->create_product( 5 ) );
+		$wheel  = $this->add_to_request( $this->create_product( 5 ) );
 
 		self::assertNull( $this->send_form( array( "cart[$engine][qty]" => '3' ) + $this->get_form( 'update' ) ) );
 		self::assertSame( array( 3, 1 ), \array_values( self::get_requested() ) );
+		self::assertNull( $this->send_form( array( "cart[$engine][qty]" => '', "cart[$wheel][qty]" => '2' ) + $this->get_form( 'update' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
+		self::assertSame( array( 3, 2 ), \array_values( self::get_requested() ) );
 		self::assertNull( $this->send_form( $this->get_form( "remove-$wheel" ) ) );
-		self::assertSame( array( $engine => 3 ), self::get_requested() );
-		self::assertNull( $this->send_form( array( "cart[$engine][qty]" => '' ) + $this->get_form( 'update' ) ) );
 		self::assertSame( array( $engine => 3 ), self::get_requested() );
 		self::assertNull( $this->send_form( array( "cart[$engine][qty]" => '0' ) + $this->get_form( 'update' ) ) );
 		self::assertSame( array(), self::get_requested() );
@@ -98,36 +104,92 @@ final class RequestFormTest extends TestCase {
 
 	public static function refused_quantities(): array {
 		return array(
-			'more-than-in-stock'   => array( '6', false, false, 1 ),
-			'sold-individually'    => array( '2', true, false, 1 ),
-			'refused-by-a-plugin'  => array( '2', false, true, 0 ),
-			'more-digits-than-int' => array( '99999999999999999999', false, false, 1 ),
+			'more-than-in-stock'   => array( '6', false, 'Sorry, we do not have enough "Machine" in stock to fulfill your order (5 available). We apologize for any inconvenience caused.' ),
+			'sold-individually'    => array( '2', true, 'You can only request one of &ldquo;Machine&rdquo;.' ),
+			'more-digits-than-int' => array( '99999999999999999999', false, 'Sorry, we do not have enough "Machine" in stock to fulfill your order (5 available). We apologize for any inconvenience caused.' ),
 		);
 	}
 
 	#[DataProvider( 'refused_quantities' )]
-	public function test_a_quantity_the_shop_does_not_allow_leaves_the_product_as_it_was( string $quantity, bool $is_sold_individually, bool $is_refused, int $errors ): void {
+	public function test_a_quantity_the_shop_does_not_allow_leaves_the_product_as_it_was( string $quantity, bool $is_sold_individually, string $message ): void {
 		$product = $this->create_product( 5 );
 		$product->set_sold_individually( $is_sold_individually );
 		$product->save();
-		$key = $this->add( $product );
-		$is_refused && add_filter( 'woocommerce_update_cart_validation', '__return_false' );
+		$key = $this->add_to_request( $product );
 
 		// What the customer saw before fits again, and yet the request must not go out with it.
 		foreach ( array( 'update', 'send' ) as $button ) {
 			self::assertNull( $this->send_form( array( "cart[$key][qty]" => $quantity ) + $this->get_form( $button ) ) );
 			self::assertSame( array( $key => 1 ), self::get_requested() );
-			self::assertCount( 'send' === $button ? $errors + 1 : $errors, $this->get_errors() );
+			self::assertSame( $message, $this->get_errors()[0] ?? null );
+			self::assertCount( 'send' === $button ? 2 : 1, $this->get_errors() );
 			self::assertSame( array(), $this->get_quotes() );
 		}
+	}
+
+	public function test_each_quantity_a_plugin_refuses_has_one_reason(): void {
+		$reasons = array(
+			'Engine' => 'Engines come in threes.',
+			'Wheel'  => 'The quantity of &ldquo;Wheel&rdquo; could not be changed.',
+		);
+		$form    = array();
+		$keys    = array();
+		foreach ( $reasons as $name => $reason ) {
+			$product = $this->create_product( 5 );
+			$product->set_name( $name );
+			$product->save();
+			$keys[ $name ] = $this->add_to_request( $product );
+
+			$form[ $name ] = array( "cart[$keys[$name]][qty]" => '2' );
+		}
+
+		add_filter(
+			'woocommerce_update_cart_validation',
+			static function ( bool $is_fine, string $key ) use ( $keys, $reasons ): bool {
+				$keys['Engine'] === $key && wc_add_notice( $reasons['Engine'], 'error' );
+				return false;
+			},
+			10,
+			2
+		);
+
+		$this->send_form( $form['Engine'] + $form['Wheel'] + $this->get_form( 'update' ) );
+		self::assertSame( \array_values( $reasons ), $this->get_errors() );
+		self::assertSame( array( 1, 1 ), \array_values( self::get_requested() ) );
+
+		// What the customer saw before fits again, and yet the request must not go out with it.
+		foreach ( $reasons as $name => $reason ) {
+			self::assertNull( $this->send_form( $form[ $name ] + $this->get_form( 'send' ) ) );
+			self::assertSame( $reason, $this->get_errors()[0] );
+			self::assertCount( 2, $this->get_errors() );
+			self::assertSame( array(), $this->get_quotes() );
+		}
+	}
+
+	// A plugin can sell by the half. Its whole numbers are decimals for PHP as well, and WooCommerce takes a product out at a whole zero alone.
+	public function test_a_plugin_changes_what_is_entered_as_it_does_in_the_cart(): void {
+		$key    = $this->add_to_request( $this->create_product( 50 ) );
+		$single = $this->create_product( 5 );
+		$single->set_sold_individually( true );
+		$single->save();
+		$other = $this->add_to_request( $single );
+		add_filter( 'woocommerce_stock_amount_cart_item', static fn ( int $quantity, string $item ): float => $key === $item ? $quantity * 0.5 : 1.0, 10, 2 );
+
+		$form = array( "cart[$other][qty]" => '1' );
+		$this->send_form( array( "cart[$key][qty]" => '3' ) + $form + $this->get_form( 'update' ) );
+
+		// The other product keeps its whole one: as a change, 1.0 would be refused.
+		self::assertSame( array( array( $key => 1.5, $other => 1 ), array() ), array( self::get_requested(), $this->get_errors() ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
+		$this->send_form( array( "cart[$key][qty]" => '0' ) + $form + $this->get_form( 'update' ) );
+		self::assertSame( array( $other => 1 ), self::get_requested() );
 	}
 
 	// A request can lie there for days while others buy.
 	public function test_a_quantity_goes_down_while_more_than_one_product_is_short(): void {
 		$engine = $this->create_product( 5 );
 		$wheel  = $this->create_product( 5 );
-		$first  = $this->add( $engine, 4 );
-		$second = $this->add( $wheel, 4 );
+		$first  = $this->add_to_request( $engine, 4 );
+		$second = $this->add_to_request( $wheel, 4 );
 		wc_update_product_stock( $engine, 2 );
 		wc_update_product_stock( $wheel, 1 );
 
@@ -139,7 +201,7 @@ final class RequestFormTest extends TestCase {
 
 	// The plugins for bundles say which quantities of a part go with the product it belongs to.
 	public function test_a_part_of_another_product_changes_as_its_plugin_allows_and_stays_with_that_product(): void {
-		$key = $this->add( $this->create_product( 5 ), 1, array( 'part_of' => 'bundle' ) );
+		$key = $this->add_to_request( $this->create_product( 5 ), 1, array( 'part_of' => 'bundle' ) );
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
 		add_filter( 'woocommerce_update_cart_validation', static fn ( bool $is_fine, string $key, array $item, int $quantity ): bool => $quantity < 4, 10, 4 );
 		$form = $this->get_form( 'update' );
@@ -155,9 +217,10 @@ final class RequestFormTest extends TestCase {
 
 	// The plugins for bundles take the parts out with the product.
 	public function test_a_product_leaves_with_its_parts_whatever_was_entered_for_them(): void {
-		$key  = $this->add( $this->create_product( 5 ) );
-		$part = $this->add( $this->create_product( 5 ), 1, array( 'part_of' => $key ) );
-		$form = array( "cart[$part][qty]" => '2' ) + $this->get_form( "remove-$key" );
+		$key   = $this->add_to_request( $this->create_product( 5 ) );
+		$part  = $this->add_to_request( $this->create_product( 5 ), 1, array( 'part_of' => $key ) );
+		$other = $this->add_to_request( $this->create_product( 5 ) );
+		$form  = array( "cart[$part][qty]" => '2', "cart[$other][qty]" => '3' ) + $this->get_form( "remove-$key" ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
 		add_action(
 			'woocommerce_cart_item_removed',
 			static function ( string $removed, \WC_Cart $cart ) use ( $key, $part ): void {
@@ -168,10 +231,10 @@ final class RequestFormTest extends TestCase {
 		);
 
 		self::assertNull( $this->send_form( $form ) );
-		self::assertSame( array(), self::get_requested() );
+		self::assertSame( array( $other => 3 ), self::get_requested() );
 	}
 
-	public static function strangers(): array {
+	public static function invalid_submissions(): array {
 		return array(
 			'without-a-nonce'      => array( array( '_wpnonce' => '' ), 'POST', true ),
 			'removal-by-another'   => array( array( '_wpnonce' => 'abcdef1234' ), 'POST', true, 'remove-' ),
@@ -183,24 +246,25 @@ final class RequestFormTest extends TestCase {
 		);
 	}
 
-	#[DataProvider( 'strangers' )]
+	#[DataProvider( 'invalid_submissions' )]
 	public function test_only_the_pages_own_form_changes_or_sends( array $change, string $method, bool $is_on_page, string $button = 'send' ): void {
-		$key  = $this->add( $this->create_product( 5 ) );
+		$key  = $this->add_to_request( $this->create_product( 5 ) );
 		$form = $change + $this->get_form( 'send' === $button ? $button : $button . $key );
 		$is_on_page || $this->go_to( $this->create_page() );
 
 		self::assertNull( $this->send_form( $form, 0, $method ) );
+		self::assertSame( isset( $change['_wpnonce'] ) ? array( 'Nothing was changed or sent because the page was open for too long. Please try again.' ) : array(), $this->get_errors() );
 		self::assertSame( array(), $this->get_quotes() );
 		self::assertSame( array( $key => 1 ), self::get_requested() );
 	}
 
 	// WordPress binds a nonce to an account alone, so every guest would have the same one.
-	public function test_the_form_of_one_guest_is_none_of_another(): void {
+	public function test_a_guests_form_works_in_no_other_session(): void {
 		$product = $this->create_product( 5 );
-		$this->add( $product );
+		$this->add_to_request( $product );
 		$form = $this->get_form( 'send' );
 		WC()->session->destroy_session(); // WooCommerce then takes the visitor for another one.
-		$this->add( $product );
+		$this->add_to_request( $product );
 
 		self::assertNull( $this->send_form( $form ) );
 		self::assertSame( array(), $this->get_quotes() );
@@ -209,23 +273,24 @@ final class RequestFormTest extends TestCase {
 
 	public static function incomplete_forms(): array {
 		return array(
-			'no-name'           => array( array( 'billing_last_name' => ' ' ), 'billing_last_name', 'Last name is a required field.' ),
-			'no-address'        => array( array( 'billing_email' => '' ), 'billing_email', 'Email address is a required field.' ),
-			'no-email-address'  => array( array( 'billing_email' => 'grace@example' ), 'billing_email', 'Email address is not valid. Please check it.' ),
-			'no-phone-number'   => array( array( 'billing_phone' => 'call me' ), 'billing_phone', 'Phone is not valid. Please check it.' ),
+			'missing-name'      => array( array( 'billing_last_name' => ' ' ), 'billing_last_name', 'Last name is a required field.' ),
+			'missing-email'     => array( array( 'billing_email' => '' ), 'billing_email', 'Email address is a required field.' ),
+			'invalid-email'     => array( array( 'billing_email' => 'grace@example' ), 'billing_email', 'Email address is not valid. Please check it.' ),
+			'invalid-phone'     => array( array( 'billing_phone' => 'call me' ), 'billing_phone', 'Phone is not valid. Please check it.' ),
 			'long-name'         => array( array( 'billing_first_name' => \str_repeat( 'é', 101 ) ), 'billing_first_name', 'First name can have at most 100 characters.' ),
 			'long-message'      => array( array( 'order_comments' => \str_repeat( 'a', 5001 ) ), 'order_comments', 'Your message can have at most 5000 characters.' ),
 			'list-for-an-email' => array( array( 'billing_email' => array( 'grace@example.com' ) ), 'billing_email', 'Email address is a required field.' ),
-			'no-country'        => array( array( 'shipping_country' => 'XX' ), 'shipping_country', 'Shipping address: Country / Region is not valid. Please check it.' ),
-			'no-postcode'       => array( array( 'shipping_postcode' => '1' ), 'shipping_postcode', 'Shipping address: ZIP Code is not valid. Please check it.' ),
-			'no-state'          => array( array( 'shipping_state' => 'Nowhere' ), 'shipping_state', 'Shipping address: State is not valid. Please check it.' ),
+			'invalid-country'   => array( array( 'shipping_country' => 'XX' ), 'shipping_country', 'Shipping address: Country / Region is not valid. Please check it.' ),
+			'invalid-postcode'  => array( array( 'shipping_postcode' => '1' ), 'shipping_postcode', 'Shipping address: ZIP Code is not valid. Please check it.' ),
+			'missing-postcode'  => array( array( 'shipping_country' => 'GB', 'shipping_state' => '', 'shipping_postcode' => '' ), 'shipping_postcode', 'Shipping address: Postcode is a required field.' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address, whose country calls it so.
+			'invalid-state'     => array( array( 'shipping_state' => 'Nowhere' ), 'shipping_state', 'Shipping address: State is not valid. Please check it.' ),
 		);
 	}
 
 	#[DataProvider( 'incomplete_forms' )]
-	public function test_a_form_that_is_not_right_is_not_sent_and_says_where( array $change, string $field, string $message ): void {
+	public function test_an_invalid_field_keeps_the_request_from_being_sent_and_is_marked( array $change, string $field, string $message ): void {
 		\str_starts_with( $field, 'shipping_' ) && update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		$key      = $this->add( $this->create_product( 5 ) );
+		$key      = $this->add_to_request( $this->create_product( 5 ) );
 		$shipping = \str_starts_with( $field, 'shipping_' ) ? array(
 			'shipping_first_name' => 'Howard',
 			'shipping_last_name'  => 'Aiken',
@@ -249,6 +314,12 @@ final class RequestFormTest extends TestCase {
 		'order_comments' !== $field && self::assertSame( 'Kept "as" typed', self::text( $page->getElementById( 'order_comments' ) ) );
 	}
 
+	public function test_a_field_takes_as_many_characters_as_it_says(): void {
+		$this->add_to_request( $this->create_product( 5 ) );
+
+		self::assertNotNull( $this->send_form( array( 'billing_first_name' => \str_repeat( 'é', 100 ) ) + $this->get_form( 'send' ) ) );
+	}
+
 	public static function changes(): array {
 		$changed = 'Your request is not sent yet, because its products or prices have changed since you saw them. Please check them and send it again.';
 		return array(
@@ -264,8 +335,8 @@ final class RequestFormTest extends TestCase {
 	#[DataProvider( 'changes' )]
 	public function test_a_request_that_is_no_longer_what_the_customer_saw_is_not_sent( string $change, string $message ): void {
 		$product = $this->create_product( 5 );
-		$key     = $this->add( $product, 3 );
-		$other   = $this->add( $this->create_product( 5 ) );
+		$key     = $this->add_to_request( $product, 3 );
+		$other   = $this->add_to_request( $this->create_product( 5 ) );
 		$form    = $this->get_form( 'send' );
 		match ( $change ) {
 			'price'      => $product->set_regular_price( '1100' ),
@@ -285,9 +356,34 @@ final class RequestFormTest extends TestCase {
 		\in_array( $change, array( 'stock', 'plugin' ), true ) || self::assertNotNull( $this->send_form( $this->get_form( 'send' ) ) );
 	}
 
+	// Some themes show what is in stock themselves and keep WooCommerce's message back.
+	public function test_a_product_that_ran_short_keeps_the_request_from_being_sent_without_a_message_too(): void {
+		$product = $this->create_product( 5 );
+		$this->add_to_request( $product, 4 );
+		$form = $this->get_form( 'send' );
+		wc_update_product_stock( $product, 2 );
+		add_filter( 'woocommerce_add_error', '__return_empty_string' );
+
+		self::assertNull( $this->send_form( $form ) );
+		self::assertSame( array( array(), array() ), array( $this->get_errors(), $this->get_quotes() ) );
+	}
+
 	public function test_a_shop_adds_a_field_and_a_check_of_its_own(): void {
 		$seen = array();
-		add_filter( 'quote_requests_for_woocommerce/request_form/fields', static fn ( array $fields ): array => $fields + array( 'acme_deadline' => array( 'label' => 'Needed by', 'default' => '2027-01-15' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One field.
+		add_filter(
+			'quote_requests_for_woocommerce/request_form/fields',
+			static fn ( array $fields ): array => $fields + array(
+				'acme_deadline' => array(
+					'label'   => 'Needed by',
+					'default' => '2027-01-15',
+				),
+				'acme_branch'   => array(
+					'label'    => 'Branch',
+					'required' => true,
+					'hidden'   => true,
+				),
+			)
+		);
 		add_action( 'quote_requests_for_woocommerce/request_form/errors', static fn ( \WP_Error $errors, array $values ) => '2027-02-01' === $values['acme_deadline'] ? null : $errors->add( 'acme', 'Please tell us <b>when</b>.<script>' ), 10, 2 );
 		add_action(
 			'quote_requests_for_woocommerce/quote/before_request',
@@ -297,7 +393,7 @@ final class RequestFormTest extends TestCase {
 			10,
 			2
 		);
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		$form = $this->get_form( 'send' );
 		self::assertSame( '2027-01-15', $form['acme_deadline'] ?? null );
 
@@ -308,8 +404,8 @@ final class RequestFormTest extends TestCase {
 	}
 
 	// Whether a shop asks for them is a setting of WooCommerce's checkout.
-	public function test_the_form_asks_for_what_the_shops_checkout_asks_for(): void {
-		$this->add( $this->create_product( 5 ) );
+	public function test_the_phone_and_company_fields_follow_the_checkouts_settings(): void {
+		$this->add_to_request( $this->create_product( 5 ) );
 		update_option( 'woocommerce_checkout_phone_field', 'hidden' );
 		update_option( 'woocommerce_checkout_company_field', 'required' );
 
@@ -327,7 +423,7 @@ final class RequestFormTest extends TestCase {
 		$customer->set_billing_phone( '555-0100' );
 		$customer->save();
 		wp_set_current_user( $user );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 
 		$page = $this->open_request( $user );
 

@@ -9,6 +9,7 @@ use Tiparna\QuoteRequests\Requests\RequestList;
 
 // A shop that takes requests from everyone for everything, and a visitor on its page for them.
 trait VisitsRequestsTrait {
+	use ClearsRateLimitsTrait;
 	use CreatesOffersTrait;
 	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
@@ -25,7 +26,7 @@ trait VisitsRequestsTrait {
 			delete_option( $option );
 		}
 
-		$this->forget_the_limits();
+		$this->clear_rate_limits();
 		$this->page_id = $this->create_page();
 		update_option( 'tiparna_qrwc_request_page', $this->page_id );
 		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
@@ -39,7 +40,6 @@ trait VisitsRequestsTrait {
 		}
 
 		$this->pages = array();
-		$this->forget_the_limits();
 		$this->go_to( 0 );
 	}
 
@@ -58,25 +58,8 @@ trait VisitsRequestsTrait {
 		return $page;
 	}
 
-	protected function forget_the_limits(): void {
-		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna\\_qrwc\\_%'" );
-		wp_cache_flush();
-	}
-
 	protected function go_to( int $page_id ): void {
 		$GLOBALS['wp_query'] = 0 === $page_id ? new \WP_Query() : new \WP_Query( array( 'page_id' => $page_id ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The page a visitor opens.
-	}
-
-	protected function add( \WC_Product $product, int $quantity = 1, array $data = array() ): string {
-		$list = new RequestList();
-		try {
-			$key = $list->open()->add_to_cart( $product->get_id(), $quantity, 0, array(), $data );
-		} finally {
-			$list->close();
-		}
-
-		self::assertIsString( $key );
-		return $key;
 	}
 
 	// The requested quantities by key, as the next page finds them.

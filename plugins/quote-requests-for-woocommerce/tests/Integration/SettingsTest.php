@@ -57,7 +57,7 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( 'General settings', 'PDF settings', 'Integrations settings', 'Plugin settings' ), \array_map( static fn ( \Dom\Element $heading ): string => \trim( $heading->textContent ), \iterator_to_array( $this->render()->querySelectorAll( 'h2' ) ) ) ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
-	public function test_each_setting_has_a_field_with_the_seeded_default_but_for_the_pages_and_the_end_dates_text(): void {
+	public function test_each_seeded_option_has_a_field_with_its_default(): void {
 		$fields   = \array_filter( \array_merge( ...\array_map( self::$tab->get_settings_for_section( ... ), \array_keys( self::$tab->get_sections() ) ) ), static fn ( array $field ): bool => ! \in_array( $field['type'], array( 'title', 'sectionend' ), true ) );
 		$defaults = \array_column( $fields, 'default', 'id' );
 		$seeded   = Options::get_defaults();

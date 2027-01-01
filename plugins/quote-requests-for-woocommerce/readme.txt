@@ -64,7 +64,7 @@ Yes. The quotes' list and editor and the button on an order work whether WooComm
 
 = Which products can customers request a quote for? =
 
-Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, as long as they have a price and are in stock. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
+Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, as long as they have a price and WooCommerce would let customers buy them, which includes products on backorder. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
 
 = Can customers request a quote and buy other products at the same time? =
 

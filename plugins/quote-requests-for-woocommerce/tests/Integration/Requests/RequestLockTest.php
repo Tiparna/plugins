@@ -85,7 +85,7 @@ final class RequestLockTest extends TestCase {
 			return false;
 		};
 		add_filter( 'woocommerce_set_cookie_enabled', $keep, 10, 3 );
-		WC()->session->set_customer_session_cookie( true );
+		( clone WC()->session )->set_customer_session_cookie( true ); // The session itself remembers its cookie.
 		remove_filter( 'woocommerce_set_cookie_enabled', $keep );
 		$guest = WC()->session->get_customer_id();
 		$_POST = array( 'tiparna_qrwc_request_product' => '1' );
@@ -100,7 +100,7 @@ final class RequestLockTest extends TestCase {
 		}
 	}
 
-	public function test_other_requests_and_visitors_without_a_session_take_no_turn(): void {
+	public function test_other_posts_and_visitors_without_a_session_take_no_lock(): void {
 		$grace = $this->create_user( 'grace', 'customer' );
 
 		$this->start_request( array( 'add-to-cart' => '1' ), $grace );
@@ -117,7 +117,7 @@ final class RequestLockTest extends TestCase {
 		$lock = $this->start_request( array( 'tiparna_qrwc_request' => 'send' ), $grace );
 
 		self::assertSame( LockClaim::Busy, $this->claim( $grace ) );
-		$lock->release(); // Only its holder can.
+		$lock->release();
 		self::assertSame( LockClaim::Acquired, $this->claim( $grace ) );
 	}
 

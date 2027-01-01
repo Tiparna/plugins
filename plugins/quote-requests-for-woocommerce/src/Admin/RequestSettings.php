@@ -100,7 +100,7 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 					'fields' => array(
 						array(
 							'type'    => 'select',
-							'id'      => '_tiparna_qrwc_requestable',
+							'id'      => RequestRules::META_REQUESTABLE,
 							'title'   => __( 'Can be requested', 'quote-requests-for-woocommerce' ),
 							'options' => $follow + array(
 								'yes' => __( 'Yes', 'quote-requests-for-woocommerce' ),
@@ -109,18 +109,18 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 						),
 						array(
 							'type'    => 'select',
-							'id'      => '_tiparna_qrwc_request_customers',
+							'id'      => RequestRules::META_CUSTOMERS,
 							'title'   => __( 'Who can request a quote', 'quote-requests-for-woocommerce' ),
 							'options' => $follow + self::get_customer_choices(),
 						),
 						array(
 							'type' => 'multiselect',
-							'id'   => '_tiparna_qrwc_request_roles',
+							'id'   => RequestRules::META_ROLES,
 							'css'  => 'width: 50%;',
 						) + self::get_roles_field(),
 						array(
 							'type'        => 'text',
-							'id'          => '_tiparna_qrwc_request_button_text',
+							'id'          => Options::META_BUTTON_TEXT,
 							'title'       => __( 'Text of the button', 'quote-requests-for-woocommerce' ),
 							'placeholder' => Options::get_request_button_text(),
 						),
@@ -143,35 +143,6 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 	 * @return  list<Field>
 	 */
 	public static function get_settings_fields(): array {
-		$taxonomies = RequestRules::get_product_groups();
-		$groups     = array();
-		foreach ( \array_intersect_key( $taxonomies, array( 'product_cat' => null ) ) + $taxonomies as $taxonomy ) { // Most shops choose by category.
-			$choices = array();
-			foreach ( Options::get_request_terms( $taxonomy->name ) as $id ) {
-				$term = get_term( $id, $taxonomy->name );
-				if ( $term instanceof \WP_Term ) {
-					$choices[ $id ] = $term->name;
-				}
-			}
-
-			$groups[] = array(
-				'type'              => 'multiselect',
-				'id'                => "tiparna_qrwc_requests_terms_$taxonomy->name",
-				'title'             => $taxonomy->label,
-				'class'             => 'product_cat' === $taxonomy->name ? 'wc-category-search' : 'wc-taxonomy-term-search', // WooCommerce's search for categories names the ones above each, too.
-				'css'               => 'width: 400px;',
-				'default'           => array(),
-				'options'           => $choices, // The search finds the others.
-				'custom_attributes' => array(
-					'data-taxonomy'             => $taxonomy->name,
-					'data-return_id'            => 'id',
-					'data-minimum_input_length' => 1,
-					'data-placeholder'          => __( 'Type to search', 'quote-requests-for-woocommerce' ),
-				),
-				'skip_initial_save' => true, // An update of WooCommerce would keep the migrations from copying v1's choice.
-			);
-		}
-
 		return array(
 			array(
 				'type'  => 'title',
@@ -214,7 +185,7 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 					),
 				)
 			),
-			...$groups,
+			...self::get_product_group_fields(),
 			array(
 				'type' => 'sectionend',
 				'id'   => 'tiparna_qrwc_requests',
@@ -298,6 +269,47 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 	// endregion
 
 	// region HELPERS
+
+	/**
+	 * Returns a searchable list for each kind of product groups, by which the shop chooses the products that can be requested.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  list<Field>
+	 */
+	protected static function get_product_group_fields(): array {
+		$taxonomies = RequestRules::get_product_groups();
+		$groups     = array();
+		foreach ( \array_intersect_key( $taxonomies, array( 'product_cat' => null ) ) + $taxonomies as $taxonomy ) { // Most shops choose by category.
+			$choices = array();
+			foreach ( Options::get_request_terms( $taxonomy->name ) as $id ) {
+				$term = get_term( $id, $taxonomy->name );
+				if ( $term instanceof \WP_Term ) {
+					$choices[ $id ] = $term->name;
+				}
+			}
+
+			$groups[] = array(
+				'type'              => 'multiselect',
+				'id'                => "tiparna_qrwc_requests_terms_$taxonomy->name",
+				'title'             => $taxonomy->label,
+				'class'             => 'product_cat' === $taxonomy->name ? 'wc-category-search' : 'wc-taxonomy-term-search', // WooCommerce's search for categories names the ones above each, too.
+				'css'               => 'width: 400px;',
+				'default'           => array(),
+				'options'           => $choices,
+				'custom_attributes' => array(
+					'data-taxonomy'             => $taxonomy->name,
+					'data-return_id'            => 'id',
+					'data-minimum_input_length' => 1,
+					'data-placeholder'          => __( 'Type to search', 'quote-requests-for-woocommerce' ),
+				),
+				'skip_initial_save' => true, // An update of WooCommerce would keep the migrations from copying v1's choice.
+			);
+		}
+
+		return $groups;
+	}
 
 	/**
 	 * Returns the groups of customers that can request a quote, as the shop and each product offer them.

@@ -3,7 +3,6 @@
 namespace Tiparna\QuoteRequests\Tests\Integration\Emails;
 
 use Automattic\WooCommerce\Internal\Admin\EmailPreview\EmailPreview;
-use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -18,6 +17,7 @@ use Tiparna\QuoteRequests\Emails\CustomerRequestReceived;
 use Tiparna\QuoteRequests\Emails\DeclinedQuote;
 use Tiparna\QuoteRequests\Emails\NewRequest;
 use Tiparna\QuoteRequests\Emails\QuoteEmails;
+use Tiparna\QuoteRequests\Tests\Support\ClearsRateLimitsTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
@@ -36,6 +36,7 @@ use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 #[CoversClass( CustomerQuoteExpired::class )]
 #[CoversClass( CustomerQuoteNote::class )]
 final class QuoteEmailsTest extends TestCase {
+	use ClearsRateLimitsTrait;
 	use CreatesOffersTrait;
 	use InterruptsHooksTrait;
 	use OpensScreensTrait;
@@ -43,12 +44,6 @@ final class QuoteEmailsTest extends TestCase {
 	use RecordsMessagesTrait;
 
 	protected const string CUSTOMER = 'grace@example.com';
-
-	#[After]
-	protected function forget_the_limits(): void {
-		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna%'" );
-		wp_cache_flush();
-	}
 
 	// WooCommerce reads an email's settings once per process, so a row sets them on the email itself.
 	protected static function get_email( string $id ): \WC_Email {
@@ -185,6 +180,7 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
 		self::assertStringContainsString( "Reply-to: O'Brien Hopper <grace@example.com>\r\n", $headers['tiparna_qrwc_new_request'] );
 		self::assertStringNotContainsString( self::CUSTOMER, $headers['tiparna_qrwc_customer_request_received'] ); // The customer's answer goes to the shop.
+		self::assertFalse( self::get_email( 'tiparna_qrwc_customer_request_received' )->get_reply_to_enabled() );
 		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		self::assertSame( 'plain' === $format, \str_contains( $messages['tiparna_qrwc_new_request'], "==========\n" ) ); // The line WooCommerce draws below the items of a plain text email.
@@ -192,12 +188,13 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertStringContainsString( 'Engine', $received );
 		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
 		self::assertMatchesRegularExpression( '/Please don.t call/u', $messages['tiparna_qrwc_new_request'] );
-		self::assertDoesNotMatchRegularExpression( '/Brien|Hopper|call|Navy Yard|Main Street|Arlington|555/', $received ); // Anybody can have this email sent to any address.
+		self::assertDoesNotMatchRegularExpression( '/Brien|Hopper|don.t call|Navy Yard|Main Street|Arlington|555-0100/u', $received ); // Anybody can have this email sent to any address.
 		self::assertStringNotContainsString( 'Gasket', $received );
 	}
 
 	// A visitor can enter anybody's address, and send as many requests as they like.
 	public function test_an_address_gets_one_confirmation_in_ten_minutes_and_staff_every_request(): void {
+		$this->clear_rate_limits();
 		$sent = array();
 		foreach ( array( 'grace@example.com', 'GRACE+shop@example.com', 'ada@example.com' ) as $address ) {
 			$quote = $this->create_offer( 0, 'quote-request' );

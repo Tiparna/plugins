@@ -16,7 +16,7 @@ final class Transaction {
 	// region MAGIC METHODS
 
 	/**
-	 * Constructor. The class is only a namespace for its static methods.
+	 * Constructor.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -28,7 +28,7 @@ final class Transaction {
 	// region METHODS
 
 	/**
-	 * Starts to store. Until end(), nothing stays by itself, also where the database has ended the transaction meanwhile.
+	 * Starts to store. Until end(), nothing is stored for good, also where the database ends the transaction itself and WooCommerce writes on.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -40,7 +40,7 @@ final class Transaction {
 	public static function start(): void {
 		global $wpdb;
 
-		// From 11.6.2 on, MariaDB also takes everything back where another request has just saved any order. Other servers read the second part as a comment.
+		// From 11.6.2 on, MariaDB also takes everything back where a row to write has changed meanwhile, such as the one WooCommerce writes with every order on a site without a persistent object cache. Other servers read the second part as a comment.
 		$wpdb->query( 'SET autocommit = 0 /*M!110602 , innodb_snapshot_isolation = OFF */' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- It changes the connection, no data.
 		wc_transaction_query( 'start', true );
 	}
@@ -63,10 +63,18 @@ final class Transaction {
 
 		// WooCommerce writes this row before all others of an order, also where orders have tables of their own.
 		if ( \is_null( $error ) && \is_null( $wpdb->get_var( $wpdb->prepare( 'SELECT ID FROM %i WHERE ID = %d', $wpdb->posts, $order->get_id() ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A cache would still hold what the database has taken back.
-			$error = new \RuntimeException( 'The database took it back because another request wrote at the same moment.' );
+			$error = new \RuntimeException( 'The order was no longer in the database at the end, as after a deadlock.' );
 		}
 
-		wc_transaction_query( \is_null( $error ) ? 'commit' : 'rollback', true );
+		if ( \is_null( $error ) ) {
+			wc_transaction_query( 'commit', true );
+			$error = '' === $wpdb->last_error ? null : new \RuntimeException( $wpdb->last_error );
+		}
+
+		if ( ! \is_null( $error ) ) {
+			wc_transaction_query( 'rollback', true );
+		}
+
 		$wpdb->query( 'SET autocommit = 1 /*M!110602 , innodb_snapshot_isolation = DEFAULT */' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- It changes the connection, no data.
 		if ( ! \is_null( $error ) ) {
 			wp_cache_flush(); // Any plugin's hooks can have cached what the rollback takes back.

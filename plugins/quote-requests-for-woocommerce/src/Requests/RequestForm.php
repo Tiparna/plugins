@@ -14,7 +14,10 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @since   2.0.0
  * @version 2.0.0
  *
+ * @phpstan-import-type Item from RequestCart
+ *
  * @phpstan-type Field array{label?: string, required?: bool, hidden?: bool, type?: string, validate?: array<string>, maxlength?: int, class?: array<string>, custom_attributes?: array<string, scalar>, default?: mixed, ...}
+ * @phpstan-type FilledField Field&array{default: string, ...}
  */
 final class RequestForm implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -56,24 +59,14 @@ final class RequestForm implements ComponentInterface {
 	);
 
 	/**
-	 * The session's key for the address of the quote that the customer's last request became, with the fingerprint of its products. The address holds the quote's key as it was then, which opens nothing once the shop has given the quote to somebody else.
+	 * The names of the fields that kept the request from being sent, as keys.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     string
+	 * @var     array<string, true>
 	 */
-	protected const string SESSION_KEY = 'tiparna_qrwc_sent_request';
-
-	/**
-	 * What is wrong with the fields of the request that was not sent, by field.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     array<string, string>
-	 */
-	protected array $problems = array();
+	protected array $invalid_fields = array();
 
 	// endregion
 
@@ -88,7 +81,10 @@ final class RequestForm implements ComponentInterface {
 	 * @param   RequestList    $requests Keeps what the customer requests.
 	 * @param   RequestSending $sending  Makes the quote of a request.
 	 */
-	public function __construct( protected RequestList $requests, protected RequestSending $sending ) {}
+	public function __construct(
+		protected RequestList $requests,
+		protected RequestSending $sending
+	) {}
 
 	// endregion
 
@@ -115,7 +111,7 @@ final class RequestForm implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  array<string, Field>
+	 * @return  array<string, FilledField>
 	 */
 	public function get_fields(): array {
 		$countries = WC()->countries;
@@ -149,7 +145,7 @@ final class RequestForm implements ComponentInterface {
 		$fields = apply_filters( 'quote_requests_for_woocommerce/request_form/fields', $fields ); // @phpstan-ignore parameter.phpDocType (WooCommerce documents no type for its fields.)
 		foreach ( $fields as $key => $field ) {
 			$fields[ $key ] = array( 'default' => $this->get_value( $key, $field ) ) + $field + array( 'maxlength' => 100 );
-			if ( isset( $this->problems[ $key ] ) ) {
+			if ( isset( $this->invalid_fields[ $key ] ) ) {
 				$fields[ $key ]['class'][] = 'woocommerce-invalid';
 
 				$fields[ $key ]['custom_attributes']['aria-invalid'] = 'true';
@@ -166,7 +162,7 @@ final class RequestForm implements ComponentInterface {
 	/**
 	 * Does what the customer pressed on the page's form and leads to the quote of a request that was sent. Otherwise the page shows what came of it, with everything that was typed.
 	 *
-	 * The page's script gets the products and messages alone, because some themes print the messages elsewhere.
+	 * The page's script gets the block alone, with its messages, because some themes print the messages of a page elsewhere.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -201,7 +197,7 @@ final class RequestForm implements ComponentInterface {
 	// region HELPERS
 
 	/**
-	 * Changes the products as the form says, and sends the request where the customer asked for it and nothing speaks against it.
+	 * Changes the products as the form says, and sends the request where the customer pressed Send and every check passes.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -217,9 +213,10 @@ final class RequestForm implements ComponentInterface {
 			$is_as_entered = $this->change_products( $cart, $action );
 			$cart->calculate_totals();
 			$is_sending = 'send' === $action && ! $cart->is_empty();
-			$values     = $this->get_values();
-			if ( $is_sending && $this->can_send( $cart, $values, $is_as_entered ) ) {
-				$quote = $this->sending->store( $cart, $values );
+			if ( $is_sending ) {
+				$fields = $this->get_fields();
+				$values = self::get_values( $fields );
+				$quote  = $this->can_send( $cart, $fields, $values, $is_as_entered ) ? $this->sending->store( $cart, $values ) : null;
 			}
 		} finally {
 			$this->requests->close();
@@ -227,14 +224,14 @@ final class RequestForm implements ComponentInterface {
 
 		if ( ! \is_null( $quote ) ) {
 			$url = $quote->get_view_order_url();
-			WC()->session->set( self::SESSION_KEY, array( $url, self::get_posted_hash() ) );
+			WC()->session->set( RequestList::SENT_KEY, array( $url, self::get_posted_hash() ) );
 			$this->sending->announce( $quote );
 
 			return $url;
 		}
 
-		// A second press finds the products gone, and the browser shows its answer alone.
-		list( $url, $hash ) = (array) WC()->session->get( self::SESSION_KEY ) + array( '', '' );
+		// The second press of a double click finds the products gone, and the browser shows its answer alone. It leads to the quote of the first where it sends the same products.
+		list( $url, $hash ) = (array) WC()->session->get( RequestList::SENT_KEY ) + array( '', '' );
 		return 'send' === $action && ! $is_sending && self::get_posted_hash() === $hash && \is_string( $url ) ? $url : null;
 	}
 
@@ -247,7 +244,7 @@ final class RequestForm implements ComponentInterface {
 	 * @param   RequestCart $cart   The request's products.
 	 * @param   string      $action What the customer asked for.
 	 *
-	 * @return  bool Whether the request holds every quantity the customer entered.
+	 * @return  bool Whether every change of a quantity was accepted.
 	 */
 	protected function change_products( RequestCart $cart, string $action ): bool {
 		$entered = \is_array( $_POST['cart'] ?? null ) ? wc_clean( wp_unslash( $_POST['cart'] ) ) : array(); // phpcs:ignore WordPress.Security -- wc_clean() goes through arrays, and take_request() has checked the nonce.
@@ -265,33 +262,63 @@ final class RequestForm implements ComponentInterface {
 
 			$row      = (array) ( $entered[ $key ] ?? array() );
 			$quantity = $row['qty'] ?? null;
-			$quantity = \is_numeric( $quantity ) ? \max( 0, wc_stock_amount( $quantity ) ) : $item['quantity']; // @phpstan-ignore argument.type (PHP makes the largest number of a text with more digits, and warns of a float.)
-			if ( $quantity === $item['quantity'] ) {
+			if ( ! \is_numeric( $quantity ) ) {
 				continue;
 			}
 
-			if ( ! (bool) apply_filters( 'woocommerce_update_cart_validation', true, $key, $item, $quantity ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
-				$result = false;
-				continue;
-			}
-
-			$cart->set_quantity( $key, $quantity, false ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
-			if ( $quantity < $item['quantity'] ) {
-				continue; // Less is always fine, also while another product is short.
-			}
-
-			$stock = $item['data']->is_sold_individually()
-				/* translators: %s: product name */
-				? new \WP_Error( 'sold-individually', \sprintf( __( 'You can only request one of &ldquo;%s&rdquo;.', 'quote-requests-for-woocommerce' ), $item['data']->get_name() ) )
-				: $cart->check_cart_item_stock();
-			if ( is_wp_error( $stock ) ) {
-				wc_add_notice( wp_kses_post( $stock->get_error_message() ), 'error' );
-				$cart->set_quantity( $key, $item['quantity'], false ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+			$quantity = apply_filters( 'woocommerce_stock_amount_cart_item', wc_stock_amount( $quantity ), $key ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter. @phpstan-ignore argument.type (PHP makes the largest number of a text with more digits, and warns of a float.)
+			$quantity = \is_numeric( $quantity ) ? \max( 0, $quantity + 0 ) : $item['quantity']; // A whole zero, also for 0.0, at which alone WooCommerce takes the product out.
+			if ( (float) $quantity !== (float) $item['quantity'] && ! $this->change_quantity( $cart, $key, $item, $quantity ) ) {
 				$result = false;
 			}
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Gives a product another quantity, or leaves it as it was and tells the customer why.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   RequestCart          $cart     The request's products.
+	 * @param   string               $key      The product's key among them.
+	 * @param   array<string, mixed> $item     The product as the cart holds it.
+	 * @param   int|float            $quantity The new quantity.
+	 *
+	 * @phpstan-param Item           $item
+	 *
+	 * @return  bool Whether the product has the new quantity.
+	 */
+	protected function change_quantity( RequestCart $cart, string $key, array $item, int|float $quantity ): bool {
+		$errors = wc_notice_count( 'error' );
+		if ( ! (bool) apply_filters( 'woocommerce_update_cart_validation', true, $key, $item, $quantity ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+			if ( wc_notice_count( 'error' ) === $errors ) { // The plugin that refuses it can have said why.
+				/* translators: %s: product name */
+				wc_add_notice( \sprintf( esc_html__( 'The quantity of &ldquo;%s&rdquo; could not be changed.', 'quote-requests-for-woocommerce' ), esc_html( $item['data']->get_name() ) ), 'error' );
+			}
+
+			return false;
+		}
+
+		$cart->set_quantity( $key, $quantity, false ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+		if ( $quantity < $item['quantity'] ) {
+			return true; // Less is always fine, also while another product is short.
+		}
+
+		$stock = $item['data']->is_sold_individually()
+			/* translators: %s: product name */
+			? new \WP_Error( 'sold-individually', \sprintf( __( 'You can only request one of &ldquo;%s&rdquo;.', 'quote-requests-for-woocommerce' ), $item['data']->get_name() ) )
+			: $cart->check_cart_item_stock();
+		if ( ! is_wp_error( $stock ) ) {
+			return true;
+		}
+
+		wc_add_notice( wp_kses_post( $stock->get_error_message() ), 'error' );
+		$cart->set_quantity( $key, $item['quantity'], false ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+
+		return false;
 	}
 
 	/**
@@ -301,51 +328,52 @@ final class RequestForm implements ComponentInterface {
 	 * @version 2.0.0
 	 *
 	 * @param   RequestCart           $cart          The request's products.
+	 * @param   array<string, Field>  $fields        The form's fields by name.
 	 * @param   array<string, string> $values        What the customer entered, by field.
-	 * @param   bool                  $is_as_entered Whether the request holds every quantity the customer entered.
+	 * @param   bool                  $is_as_entered Whether every change of a quantity was accepted.
 	 *
 	 * @return  bool
 	 */
-	protected function can_send( RequestCart $cart, array $values, bool $is_as_entered ): bool {
+	protected function can_send( RequestCart $cart, array $fields, array $values, bool $is_as_entered ): bool {
 		if ( ! $is_as_entered || self::get_posted_hash() !== $cart->get_hash() ) {
 			wc_add_notice( esc_html__( 'Your request is not sent yet, because its products or prices have changed since you saw them. Please check them and send it again.', 'quote-requests-for-woocommerce' ), 'error' );
 			return false;
 		}
 
-		$this->problems = array();
-		$errors         = new \WP_Error();
-		foreach ( $this->get_fields() as $key => $field ) {
+		$this->invalid_fields = array();
+		$errors               = new \WP_Error();
+		foreach ( $fields as $key => $field ) {
 			$label = $field['label'] ?? '';
 			/* translators: %s: The label of a field. */
 			$label   = \str_starts_with( $key, 'shipping_' ) ? \sprintf( __( 'Shipping address: %s', 'quote-requests-for-woocommerce' ), $label ) : $label;
 			$problem = $this->find_problem( $label, $field, $values[ $key ], $values['shipping_country'] ?? '' );
 			if ( '' !== $problem ) {
-				$this->problems[ $key ] = $problem;
+				$this->invalid_fields[ $key ] = true;
 				$errors->add( $key, $problem );
 			}
 		}
 
 		/**
-		 * Fires before a request is sent, to keep it from being sent, such as by a captcha.
+		 * Fires while a request is checked before it is sent, for further checks, such as a captcha.
 		 *
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   \WP_Error            $errors What speaks against it. The customer reads each message that is added, and the request stays unsent while there is one.
+		 * @param   \WP_Error            $errors What is wrong so far. The customer reads each message that is added, and the request stays unsent while there is one.
 		 * @param   array<string, string> $values What the customer entered, by field.
 		 */
 		do_action( 'quote_requests_for_woocommerce/request_form/errors', $errors, $values );
 		foreach ( $errors->get_error_codes() as $code ) {
 			foreach ( $errors->get_error_messages( $code ) as $message ) {
-				wc_add_notice( wp_kses_post( $message ), 'error', isset( $this->problems[ $code ] ) ? array( 'id' => $code ) : array() );
+				wc_add_notice( wp_kses_post( $message ), 'error', isset( $this->invalid_fields[ $code ] ) ? array( 'id' => $code ) : array() );
 			}
 		}
 
-		$count = wc_notice_count( 'error' );
-		$cart->check_cart_items();
+		$count    = wc_notice_count( 'error' );
+		$is_valid = (bool) $cart->check_cart_items(); // A theme can keep its messages back.
 		do_action( 'woocommerce_check_cart_items' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own action, on which other plugins check their products.
 
-		return ! $errors->has_errors() && wc_notice_count( 'error' ) === $count;
+		return $is_valid && ! $errors->has_errors() && wc_notice_count( 'error' ) === $count;
 	}
 
 	/**
@@ -361,7 +389,7 @@ final class RequestForm implements ComponentInterface {
 	}
 
 	/**
-	 * Returns what is wrong with what the customer entered in a field, or an empty string.
+	 * Returns what the customer has to correct in a field, or an empty string where it is right.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -403,14 +431,12 @@ final class RequestForm implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @param   array<string, FilledField> $fields The form's fields by name.
+	 *
 	 * @return  array<string, string>
 	 */
-	protected function get_values(): array {
-		$values = array();
-		foreach ( $this->get_fields() as $key => $field ) {
-			$values[ $key ] = $this->get_value( $key, $field );
-		}
-
+	protected static function get_values( array $fields ): array {
+		$values = \array_map( static fn ( array $field ): string => $field['default'], $fields );
 		if ( isset( $values['shipping_postcode'] ) ) {
 			$values['shipping_postcode'] = wc_format_postcode( $values['shipping_postcode'], $values['shipping_country'] ?? '' );
 		}

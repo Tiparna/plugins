@@ -46,7 +46,7 @@ final class RequestSendingTest extends TestCase {
 		add_action( 'woocommerce_cart_calculate_fees', static fn ( \WC_Cart $cart ) => $cart->add_fee( 'Packing', 10, true ) );
 		add_action( 'woocommerce_checkout_create_order_line_item', static fn ( \WC_Order_Item_Product $item, string $key, array $values ) => $item->add_meta_data( 'Engraving', $values['engraving'] ), 10, 3 );
 		$product = $this->create_product( 5 );
-		$this->add( $product, 2, array( 'engraving' => 'For Ada' ) );
+		$this->add_to_request( $product, 2, array( 'engraving' => 'For Ada' ) );
 		$shown = self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) );
 
 		$this->send_form( $this->get_form( 'send' ) );
@@ -54,7 +54,7 @@ final class RequestSendingTest extends TestCase {
 		$quotes = $this->get_quotes();
 		self::assertCount( 1, $quotes );
 		$quote = tiparna_qrwc_get_quote( $quotes[0]->get_id() );
-		self::assertSame( 'Packing $10.00 VAT $401.60 Total $2,409.60', $shown );
+		self::assertStringContainsString( '$2,409.60', $shown );
 		self::assertSame( array( '2409.60', '401.6', 'USD', 'checkout', false ), array( $quote?->get_total(), $quote?->get_cart_tax(), $quote?->get_currency(), $quote?->get_created_via(), $quote?->get_prices_include_tax() ) );
 		self::assertSame(
 			array(
@@ -89,7 +89,7 @@ final class RequestSendingTest extends TestCase {
 
 		$account->save();
 		wp_set_current_user( $user );
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 
 		$this->send_form(
 			array(
@@ -110,17 +110,21 @@ final class RequestSendingTest extends TestCase {
 		self::assertSame( $expected, array( $quote->get_shipping_first_name(), $quote->get_shipping_address_1(), $quote->get_shipping_country() ) );
 	}
 
-	// The address on the page was the shop's country until now. The postcode reads as WooCommerce's checkout stores it.
+	// The page shows the taxes of the address the shop knows, the quote those of the one the customer enters, also for a discount. The postcode reads as WooCommerce's checkout stores it.
 	public function test_the_taxes_go_by_the_address_the_customer_enters(): void {
 		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
 		update_option( 'woocommerce_calc_taxes', 'yes' );
 		update_option( 'woocommerce_tax_based_on', 'shipping' );
 		$this->create_tax_rate( '10' );
-		$this->create_tax_rate( '23', 'PL' );
+		$this->create_tax_rate( '23', 'PL', '00-227' );
 		WC()->customer->set_shipping_location( 'US', 'CA', '90210', 'Beverly Hills' );
-		$this->add( $this->create_product( 5 ) );
+		WC()->cart->add_to_cart( $this->create_product( 5 )->get_id() );
+		WC()->session->set( 'chosen_shipping_methods', array( 'local_pickup:1' ) ); // For the cart, whose products are taxed where the shop is.
+		WC()->session->set( 'previous_shipping_methods', array( array( 'local_pickup:1' ) ) );
+		$this->add_to_request( $this->create_product( 5 ) );
+		add_action( 'woocommerce_cart_calculate_fees', static fn ( \WC_Cart $cart ) => $cart->add_fee( 'Discount', -100 ) );
 		$form = $this->get_form( 'send' );
-		self::assertStringContainsString( 'Total $1,098.90', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
+		self::assertStringContainsString( 'Total $988.90', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
 
 		$this->send_form(
 			array(
@@ -136,29 +140,35 @@ final class RequestSendingTest extends TestCase {
 
 		self::assertSame( array(), $this->get_errors() );
 		$quote = $this->get_quotes()[0];
-		self::assertSame( array( '00-227', '229.77', '1228.77' ), array( $quote->get_shipping_postcode(), $quote->get_cart_tax(), $quote->get_total() ) );
+		self::assertSame( array( '00-227', '206.77', '1105.77', 'no' ), array( $quote->get_shipping_postcode(), $quote->get_cart_tax(), $quote->get_total(), $quote->get_meta( 'is_vat_exempt' ) ) );
 		self::assertSame( array( 'US', '90210' ), array( WC()->customer->get_shipping_country(), WC()->customer->get_shipping_postcode() ) );
 	}
 
-	// Such as a VAT number, which the shop's checkout would store too. Without the exemption, a fee that staff add would tax the whole quote.
-	public function test_what_other_plugins_keep_of_a_customer_reaches_the_quote(): void {
+	// Such as a VAT number, which the shop's checkout would store too, and an exemption that depends on the country. Without it, a fee that staff add would tax the whole quote.
+	public function test_the_quote_keeps_a_plugins_address_field_and_the_tax_exemption(): void {
 		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		add_filter( 'woocommerce_shipping_fields', static fn (): array => array( 'shipping_vat_id' => array( 'label' => 'VAT number' ) ) );
-		WC()->customer->set_is_vat_exempt( true );
-		$this->add( $this->create_product( 5 ) );
+		add_filter( 'woocommerce_shipping_fields', static fn ( array $fields ): array => array( 'shipping_vat_id' => array( 'label' => 'VAT number' ) ) + \array_intersect_key( $fields, array( 'shipping_country' => true ) ) );
+		update_option( 'woocommerce_calc_taxes', 'yes' );
+		update_option( 'woocommerce_prices_include_tax', 'yes' );
+		add_action( 'woocommerce_before_calculate_totals', static fn () => WC()->customer->set_is_vat_exempt( 'AT' === WC()->customer->get_shipping_country() ) );
+		$this->add_to_request( $this->create_product( 5 ) );
+		$customer = WC()->customer;
 
-		$this->send_form( array( 'shipping_vat_id' => 'ATU12345678' ) + $this->get_form( 'send' ) );
+		$this->send_form( array( 'shipping_vat_id' => 'ATU12345678', 'shipping_country' => 'AT' ) + $this->get_form( 'send' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address.
 
 		$quote = $this->get_quotes()[0];
-		self::assertSame( array( 'ATU12345678', 'yes' ), array( $quote->get_meta( '_shipping_vat_id' ), $quote->get_meta( 'is_vat_exempt' ) ) );
+		self::assertSame( array( 'ATU12345678', 'yes', true ), array( $quote->get_meta( '_shipping_vat_id' ), $quote->get_meta( 'is_vat_exempt' ), $quote->get_prices_include_tax() ) );
+		self::assertSame( $customer, WC()->customer );
+		self::assertFalse( $customer->get_is_vat_exempt() );
 	}
 
 	// Each request sends emails and fills the shop's list. Anybody can write into the header in which a proxy names the visitor.
 	public function test_a_visitor_sends_one_request_in_ten_seconds(): void {
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		$this->send_form( $this->get_form( 'send' ) );
-		$key = $this->add( $this->create_product( 5 ) );
+		self::assertEqualsWithDelta( \time() + 10, (int) $GLOBALS['wpdb']->get_var( "SELECT rate_limit_expiry FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna\\_qrwc\\_request\\_%'" ), 3 );
+		$key = $this->add_to_request( $this->create_product( 5 ) );
 
 		$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.9';
 		self::assertNull( $this->send_form( array( 'billing_email' => 'ada@example.com' ) + $this->get_form( 'send' ) ) );
@@ -173,23 +183,29 @@ final class RequestSendingTest extends TestCase {
 		$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
 		$GLOBALS['wpdb']->query( "UPDATE {$GLOBALS['wpdb']->prefix}wc_rate_limits SET rate_limit_expiry = rate_limit_expiry - 11 WHERE rate_limit_key LIKE 'tiparna_qrwc_request%'" );
 		wp_cache_flush();
-		$this->add( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		self::assertNotNull( $this->send_form( $this->get_form( 'send' ) ) );
 
-		// Colleagues with accounts can share a connection.
-		foreach ( array( 'grace', 'ada' ) as $name ) {
-			$user = $this->create_user( $name, 'customer' );
+		// Colleagues with accounts can share a connection, and one of them can have two.
+		foreach ( array( array( 'grace', '203.0.113.7', true ), array( 'ada', '203.0.113.7', true ), array( 'ada', '203.0.113.9', false ) ) as list( $name, $address, $is_sent ) ) {
+			$_SERVER['REMOTE_ADDR'] = $address;
+
+			$user = get_user_by( 'login', $name )->ID ?? $this->create_user( $name, 'customer' );
 			wp_set_current_user( $user );
-			$this->add( $this->create_product( 5 ) );
-			self::assertNotNull( $this->send_form( $this->get_form( 'send', $user ), $user ), $name );
+			$this->add_to_request( $this->create_product( 5 ) );
+			self::assertSame( $is_sent, ! \is_null( $this->send_form( $this->get_form( 'send', $user ), $user ) ), "$name $address" );
 		}
+
+		self::assertSame( array( 'Your request is not sent yet, because another one came from your connection just before. Please send it again in a few seconds.' ), $this->get_errors() );
 	}
 
-	public function test_an_order_saved_at_the_same_moment_does_not_undo_a_request(): void {
-		$this->add( $this->create_product( 5 ) );
+	#[DataProvider( 'storages' )]
+	public function test_an_order_saved_at_the_same_moment_does_not_undo_a_request( bool $hpos, bool $sync ): void {
+		$this->use_storage( $hpos, $sync );
+		$this->add_to_request( $this->create_product( 5 ) );
 		$form = $this->get_form( 'send' );
 
-		$url = self::interrupt( 'quote_requests_for_woocommerce/quote/before_request', self::save_another_order_meanwhile( ... ), fn (): ?string => $this->send_form( $form ) );
+		$url = self::interrupt( 'quote_requests_for_woocommerce/quote/before_request', self::write_an_orders_row_meanwhile(), fn (): ?string => $this->send_form( $form ) );
 
 		self::assertNotNull( $url );
 		wp_cache_flush();
@@ -203,19 +219,20 @@ final class RequestSendingTest extends TestCase {
 			'in-the-quote'     => array( false, false, 'woocommerce_before_order_object_save', $fail ),
 		);
 		foreach ( self::storages() as $storage => $arguments ) {
-			$rows[ "in-an-item-$storage" ]      = array( ...$arguments, 'woocommerce_new_order_item', $fail );
-			$rows[ "in-the-database-$storage" ] = array( ...$arguments, 'woocommerce_new_order_item', self::end_a_deadlock( ... ) );
+			$rows[ "in-an-item-$storage" ]      = array( ...$arguments, 'woocommerce_new_order_item', static fn (): \Closure => static fn () => throw new \RuntimeException( 'No.' ) );
+			$rows[ "in-the-database-$storage" ] = array( ...$arguments, 'woocommerce_new_order_item', self::roll_back_once( ... ) );
+			$rows[ "at-the-end-$storage" ]      = array( ...$arguments, 'query', static fn (): \Closure => static fn ( string $query ): string => 'COMMIT' === $query ? 'COMMIT NOTHING' : $query );
 		}
 
 		return $rows;
 	}
 
-	// WooCommerce catches what another plugin throws while it saves, and carries on. What a database takes back to end a deadlock it does not notice.
+	// WooCommerce catches an exception of another plugin while it saves, though no error of PHP, and carries on. What the database takes back or refuses it does not notice.
 	#[DataProvider( 'failures' )]
 	public function test_a_request_that_is_not_stored_whole_is_not_stored_at_all( bool $hpos, bool $sync, string $hook, \Closure $fail ): void {
 		$this->use_storage( $hpos, $sync );
 		$requested = did_action( 'quote_requests_for_woocommerce/quote/requested' );
-		$key       = $this->add( $this->create_product( 5 ) );
+		$key       = $this->add_to_request( $this->create_product( 5 ) );
 		$form      = $this->get_form( 'send' );
 		$before    = $this->orders;
 

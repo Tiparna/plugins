@@ -9,7 +9,7 @@ use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Makes a quote of what a customer requests, and tells the rest of the plugin of it.
+ * Stores a customer's request as a quote, and announces it.
  *
  * @since   2.0.0
  * @version 2.0.0
@@ -95,7 +95,7 @@ final readonly class RequestSending {
 	}
 
 	/**
-	 * Thanks the customer and tells of a request that is stored.
+	 * Thanks the customer and fires the action for a stored request.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -123,9 +123,9 @@ final readonly class RequestSending {
 	// region HELPERS
 
 	/**
-	 * Fills the quote with the customer, the products and the amounts they saw.
+	 * Fills the quote with the customer, the products and the amounts.
 	 *
-	 * WooCommerce's checkout turns the products of a cart into items, so what other plugins add to an item of an order stands on the quote too.
+	 * WooCommerce's checkout turns the products of a cart into items, so what other plugins add to an item of an order stands on the quote too. Its method for the whole cart would also take the coupons and shipping of the customer's own.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -157,10 +157,11 @@ final readonly class RequestSending {
 			\is_callable( $set ) ? $set( $value ) : $quote->update_meta_data( "_$key", $value );
 		}
 
-		$quote->add_meta_data( 'is_vat_exempt', $cart->get_customer()->get_is_vat_exempt() ? 'yes' : 'no' ); // WooCommerce goes by it when staff work out the totals again.
 		if ( isset( $values['shipping_country'] ) ) {
 			$cart->ship_to( $values['shipping_country'], $values['shipping_state'] ?? '', $values['shipping_postcode'] ?? '', $values['shipping_city'] ?? '' );
 		}
+
+		$quote->add_meta_data( 'is_vat_exempt', $cart->get_customer()->get_is_vat_exempt() ? 'yes' : 'no' ); // WooCommerce goes by it when staff work out the totals again.
 
 		$checkout = WC()->checkout();
 		$checkout->create_order_line_items( $quote, $cart );

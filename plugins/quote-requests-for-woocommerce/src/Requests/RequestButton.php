@@ -74,7 +74,7 @@ final class RequestButton implements ComponentInterface {
 		add_action( 'woocommerce_after_add_to_cart_button', array( $this, 'print_button' ) );
 		add_filter( 'render_block_woocommerce/add-to-cart-with-options', array( $this, 'add_button_to_block' ), 10, 3 );
 		add_filter( 'woocommerce_loop_add_to_cart_link', array( $this, 'add_button_to_link' ), 10, 2 );
-		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_script' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_footer', array( $this, 'print_form' ) );
 	}
 
@@ -125,7 +125,7 @@ final class RequestButton implements ComponentInterface {
 	public function get_added_message( string $message, array $products ): string {
 		return \sprintf(
 			/* translators: 1: product name, 2: the address of the page on which the request is sent */
-			__( '&ldquo;%1$s&rdquo; is on your quote request, which is not sent yet. Add more products, or <a class="tiparna-qrwc-request__link" href="%2$s">review and send it</a>.', 'quote-requests-for-woocommerce' ),
+			__( '&ldquo;%1$s&rdquo; is on your quote request, which is not sent yet. Add more products, or <a class="tiparna-quote-requests-button__link" href="%2$s">review and send it</a>.', 'quote-requests-for-woocommerce' ),
 			esc_html( wp_strip_all_tags( get_the_title( (int) \array_key_first( $products ) ) ) ),
 			esc_url( Options::get_request_page_url() )
 		);
@@ -155,11 +155,11 @@ final class RequestButton implements ComponentInterface {
 	 *
 	 * @param   string      $message WooCommerce's message.
 	 * @param   \WC_Product $product The product.
-	 * @param   int|float   $stock   How much there is.
+	 * @param   int|float   $stock   Optional. How much there is. Default is nothing.
 	 *
 	 * @return  string
 	 */
-	public function get_stock_message( string $message, \WC_Product $product, int|float $stock ): string {
+	public function get_stock_message( string $message, \WC_Product $product, int|float $stock = 0 ): string {
 		/* translators: 1: product name, 2: quantity in stock */
 		return \sprintf( __( 'There is not enough of &ldquo;%1$s&rdquo; in stock for your request (%2$s available).', 'quote-requests-for-woocommerce' ), esc_html( wp_strip_all_tags( $product->get_name() ) ), wc_format_stock_quantity_for_display( $stock, $product ) ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
 	}
@@ -177,7 +177,7 @@ final class RequestButton implements ComponentInterface {
 	public function print_button(): void {
 		global $product;
 
-		// WooCommerce's newer form runs this hook outside its type's action, and loads the page again for its own button too once it finds another one there.
+		// WooCommerce's block Add to Cart with Options runs this hook outside its type's action, and loads the page again for its own button too once it finds another one there.
 		if ( $product instanceof \WC_Product && doing_action( "woocommerce_{$product->get_type()}_add_to_cart" ) && self::can_show( $product ) ) {
 			$attributes = 'composite' === $product->get_type() ? array( 'class' => 'button composite_add_to_cart_button' ) : array(); // Composites copy the customer's choices into the form for a button of this class.
 			echo self::render_button( $product, $attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped there.
@@ -185,7 +185,9 @@ final class RequestButton implements ComponentInterface {
 	}
 
 	/**
-	 * Adds the button to WooCommerce's newer form, unless the form holds it already because the product brings the older one along.
+	 * Adds the button to WooCommerce's block Add to Cart with Options, unless it holds the button already because the product brings the classic form along.
+	 *
+	 * The button belongs to the plugin's own form at the end of the page, because the block puts the product into the cart whenever its form is sent.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -203,7 +205,11 @@ final class RequestButton implements ComponentInterface {
 			return $html;
 		}
 
-		return \substr_replace( $html, self::render_button( $product, array( 'form' => self::FORM ) ), $end, 0 );
+		$attributes = array(
+			'form'  => self::FORM,
+			'class' => 'wp-block-button__link',
+		);
+		return \substr_replace( $html, self::render_button( $product, $attributes, array( 'class' => 'wp-block-button' ) ), $end, 0 );
 	}
 
 	/**
@@ -246,14 +252,14 @@ final class RequestButton implements ComponentInterface {
 	}
 
 	/**
-	 * Loads the script that sends the buttons, on every page, since lists can come later without one.
+	 * Loads the script that sends the buttons and their style, on every page, since a list of products can come later without a new page.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @return  void
 	 */
-	public function enqueue_script(): void {
+	public function enqueue_assets(): void {
 		if ( ! self::can_request() ) {
 			return;
 		}
@@ -283,7 +289,7 @@ final class RequestButton implements ComponentInterface {
 	// region HELPERS
 
 	/**
-	 * Lets WooCommerce put the product of the sent form on the request in place of the cart, where it then leads the customer nowhere and says nothing of a cart.
+	 * Runs WooCommerce's handler for adding to the cart on the request, with messages about the request and without leading the customer to another page.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -297,6 +303,7 @@ final class RequestButton implements ComponentInterface {
 			'pre_option_woocommerce_cart_redirect_after_add' => '__return_empty_string',
 			'woocommerce_get_cart_page_id'     => '__return_zero', // Without the page, no message links to it.
 			'woocommerce_cart_product_cannot_add_another_message' => array( $this, 'get_only_one_message' ),
+			'woocommerce_cart_product_out_of_stock_message' => array( $this, 'get_stock_message' ),
 			'woocommerce_cart_product_not_enough_stock_message' => array( $this, 'get_stock_message' ),
 			'woocommerce_cart_product_not_enough_stock_already_in_cart_message' => array( $this, 'get_stock_message' ),
 		);
@@ -361,8 +368,8 @@ final class RequestButton implements ComponentInterface {
 			'class' => 'button',
 		);
 
-		$attributes['class'] .= ' tiparna-qrwc-request__button ' . wc_wp_theme_get_element_class_name( 'button' );
-		$box['class']         = 'tiparna-qrwc-request ' . ( $box['class'] ?? '' );
+		$attributes['class'] .= ' tiparna-quote-requests-button__button ' . wc_wp_theme_get_element_class_name( 'button' );
+		$box['class']         = 'tiparna-quote-requests-button ' . ( $box['class'] ?? '' );
 		return \sprintf( '<div %1$s><button %2$s>%3$s</button></div>', wc_implode_html_attributes( $box ), wc_implode_html_attributes( $attributes ), esc_html( Options::get_request_button_text( $product ) ) );
 	}
 

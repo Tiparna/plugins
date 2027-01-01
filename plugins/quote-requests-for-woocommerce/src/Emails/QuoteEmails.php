@@ -208,18 +208,17 @@ final class QuoteEmails implements ComponentInterface {
 	 * @param   \Tiparna_QRWC_Quote $quote   The quote, whose email address counts.
 	 * @param   string              $purpose What the email is for, which has a limit of its own.
 	 *
-	 * @return  bool
+	 * @return  void
 	 */
-	public function send_to_visitor( string $id, \Tiparna_QRWC_Quote $quote, string $purpose ): bool {
+	public function send_to_visitor( string $id, \Tiparna_QRWC_Quote $quote, string $purpose ): void {
 		$address = (string) \preg_replace( '/\+[^@]*(?=@)/', '', \strtolower( $quote->get_billing_email() ) ); // Many providers put what comes after the plus into the same mailbox.
 		$limit   = "tiparna_qrwc_{$purpose}_" . \md5( $address );
 		if ( \WC_Rate_Limiter::retried_too_soon( $limit ) ) {
-			return false;
+			return;
 		}
 
 		\WC_Rate_Limiter::set_rate_limit( $limit, 10 * \MINUTE_IN_SECONDS );
-
-		return $this->send( $id, $quote );
+		$this->send( $id, $quote );
 	}
 
 	/**

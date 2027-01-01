@@ -5,10 +5,10 @@ let queue: Promise< void > = Promise.resolve();
 
 const showMessages = ( button: HTMLButtonElement, html: string ): void => {
 	const messages = document.createElement( 'div' );
-	messages.className = 'tiparna-qrwc-request__messages';
+	messages.className = 'tiparna-quote-requests-button__messages';
 	messages.innerHTML = html;
 	button.parentElement
-		?.querySelector( '.tiparna-qrwc-request__messages' )
+		?.querySelector( '.tiparna-quote-requests-button__messages' )
 		?.remove();
 	button.after( messages );
 };
@@ -55,6 +55,7 @@ document.addEventListener( 'click', ( event ) => {
 	}
 
 	event.preventDefault();
+	// The form around the button holds the product's choices, while the button itself can belong to the plugin's empty form.
 	const form = button.closest( 'form' );
 	if ( button.ariaBusy || ( form && ! form.reportValidity() ) ) {
 		return;

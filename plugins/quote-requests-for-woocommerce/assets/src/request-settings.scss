@@ -1,5 +1,5 @@
-// A list belongs to one choice of the field before it and shows with that
-// choice alone. What was chosen in it stays stored.
+// What was chosen in a hidden list stays stored for when the shop comes back
+// to the choice that needs it.
 .form-table:not(:has(
 	[name="tiparna_qrwc_requests_customers"] [value="roles"]:checked
 )) tr:has([id="tiparna_qrwc_requests_roles"]),
