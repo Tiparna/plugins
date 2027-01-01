@@ -11,14 +11,21 @@ trait RecordsEmailsTrait {
 
 	#[Before]
 	protected function start_recording_emails(): void {
+		add_filter( 'pre_option_woocommerce_feature_email_improvements_enabled', array( $this, 'choose_design' ) );
 		add_filter( 'pre_wp_mail', array( $this, 'record_email' ), 10, 2 );
 		add_action( 'woocommerce_email_sent', array( $this, 'name_email' ), 10, 2 );
 	}
 
 	#[After]
 	protected function stop_recording_emails(): void {
+		remove_filter( 'pre_option_woocommerce_feature_email_improvements_enabled', array( $this, 'choose_design' ) );
 		remove_filter( 'pre_wp_mail', array( $this, 'record_email' ) );
 		remove_action( 'woocommerce_email_sent', array( $this, 'name_email' ) );
+	}
+
+	// WooCommerce turns its new design on with the first admin page of a new shop, which the random order of the tests moves.
+	public function choose_design(): string {
+		return 'yes';
 	}
 
 	public function record_email( mixed $sent, array $email ): bool {

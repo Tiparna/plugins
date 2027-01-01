@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Admin\QuoteSending;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
@@ -15,6 +16,7 @@ use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 #[CoversClass( QuoteSending::class )]
 final class QuoteSendingTest extends TestCase {
 	use CreatesOffersTrait;
+	use InterruptsHooksTrait;
 	use OpensScreensTrait;
 	use RecordsEmailsTrait;
 	use RecordsMessagesTrait;
@@ -50,6 +52,14 @@ final class QuoteSendingTest extends TestCase {
 		self::assertSame( array( 'The quote was not sent. Please check the email address on it and the site&#039;s email settings.' ), $this->get_messages() );
 	}
 
+	public function test_staff_learn_that_a_broken_template_kept_a_quote_from_going_out(): void {
+		$button = $this->get_button( $this->create_offer() );
+
+		self::interrupt( 'woocommerce_email_header', static fn () => throw new \TypeError( 'A broken theme.' ), fn (): string => $this->follow( $button ) );
+
+		self::assertSame( array( 'The quote was not sent. Please check the email address on it and the site&#039;s email settings.' ), $this->get_messages() );
+	}
+
 	public function test_staff_learn_that_the_customer_answered_while_the_editor_was_open(): void {
 		$quote  = $this->create_offer();
 		$button = $this->get_button( $quote );
@@ -71,12 +81,15 @@ final class QuoteSendingTest extends TestCase {
 		}
 
 		$quote = $this->create_offer();
+		$other = $this->create_offer();
 		$this->leave_screen(); // It puts back the hooks from before the screen, without the filter below.
-		add_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_ready', '__return_false' );
+		$allow = static fn ( bool $enabled, \WC_Order $order ): bool => $enabled && $quote->get_id() !== $order->get_id();
+		add_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_ready', $allow, 10, 2 );
 		try {
 			self::assertNull( $this->get_button( $quote ) );
+			self::assertNotNull( $this->get_button( $other ) );
 		} finally {
-			remove_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_ready', '__return_false' );
+			remove_filter( 'woocommerce_email_enabled_tiparna_qrwc_customer_quote_ready', $allow );
 		}
 	}
 
