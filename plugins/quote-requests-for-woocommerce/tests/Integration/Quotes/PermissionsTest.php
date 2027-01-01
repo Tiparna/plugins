@@ -44,6 +44,7 @@ final class PermissionsTest extends TestCase {
 		wp_set_current_user( $customer_id );
 
 		foreach ( self::storages() as $storage => $arguments ) {
+			$this->delete_orders_and_restore_storage();
 			$this->use_storage( ...$arguments );
 			$order = $this->create_order( array( 'customer_id' => $customer_id ) );
 			$order->set_billing_email( 'grace@example.com' );

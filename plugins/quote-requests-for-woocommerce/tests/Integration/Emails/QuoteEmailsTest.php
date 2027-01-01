@@ -112,6 +112,7 @@ final class QuoteEmailsTest extends TestCase {
 	#[DataProvider( 'answers' )]
 	public function test_staff_get_one_email_about_a_customers_answer( string $status, \Closure $answer, string $id, string $text ): void {
 		foreach ( self::storages() as $storage => list( $hpos, $sync ) ) {
+			$this->delete_orders_and_restore_storage();
 			$this->use_storage( $hpos, $sync );
 			$quote = $this->create_offer( 0, $status );
 			$this->take_emails();
@@ -123,8 +124,20 @@ final class QuoteEmailsTest extends TestCase {
 			self::assertSame( array( array( $id, get_option( 'admin_email' ) ) ), $this->take_emails(), $storage );
 			$order = tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order();
 			self::assertStringContainsString( 'order' === $text ? "#{$order?->get_order_number()}" : $text, $message, $storage );
+			self::assertStringContainsString( ( $order ?? $quote )->get_edit_order_url(), \html_entity_decode( $message ), $storage );
 			self::assertStringContainsString( '333.33', $message, $storage );
 		}
+	}
+
+	public function test_staff_read_of_the_customer_where_a_request_has_no_name(): void {
+		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote->set_billing_first_name( '' );
+		$quote->set_billing_last_name( '' );
+		$quote->save();
+
+		tiparna_qrwc_cancel_quote( $quote->get_id() );
+
+		self::assertStringContainsString( 'The customer cancelled this request.', $this->emails[0]['message'] ?? '' );
 	}
 
 	public static function formats(): array {
@@ -155,6 +168,7 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
 		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
+		self::assertSame( 'plain' === $format, \str_contains( $messages['tiparna_qrwc_new_request'], "==========\n" ) ); // The line WooCommerce draws below the items of a plain text email.
 		$received = $messages['tiparna_qrwc_customer_request_received'];
 		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call <early> or <9 today." ) as $text ) {
 			self::assertStringContainsString( $text, $received );
@@ -301,6 +315,15 @@ final class QuoteEmailsTest extends TestCase {
 
 		$order->add_order_note( 'Which colour?', 1 );
 		self::assertSame( array( array( 'customer_note', self::CUSTOMER ) ), $this->take_emails() );
+
+		$email          = WC()->mailer()->get_emails()['WC_Email_Customer_Note'];
+		$email->enabled = 'no';
+		try {
+			$order->add_order_note( 'Which colour?', 1 );
+		} finally {
+			$email->enabled = 'yes';
+		}
+		self::assertSame( array(), $this->take_emails() );
 	}
 
 	// The customer cannot open a quote that staff have not sent yet.
@@ -336,7 +359,18 @@ final class QuoteEmailsTest extends TestCase {
 			self::assertSame( $email->id, sanitize_title( $key ) );
 			\ob_start();
 			$email->admin_options();
-			self::assertSame( $email->is_customer_email() ? 0 : 1, \substr_count( (string) \ob_get_clean(), "name=\"woocommerce_{$email->id}_recipient\"" ), $key );
+			$page   = (string) \ob_get_clean();
+			$fields = array( 'enabled', 'subject', 'recipient', 'attach_pdf', 'days_before' );
+			$own    = match ( $key ) {
+				'tiparna_qrwc_customer_quote_ready'    => array( 'attach_pdf' ),
+				'tiparna_qrwc_customer_quote_reminder' => array( 'days_before' ),
+				default                                => $email->is_customer_email() ? array() : array( 'recipient' ),
+			};
+			self::assertSame(
+				array( 'enabled', 'subject', ...$own ),
+				\array_values( \array_filter( $fields, static fn ( string $field ): bool => \str_contains( $page, "name=\"woocommerce_{$email->id}_$field\"" ) ) ),
+				$key
+			);
 
 			$preview->set_email_type( $email::class );
 			$text = self::text( self::parse( $preview->render() )->body );

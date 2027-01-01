@@ -7,7 +7,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Quotes\Answering;
 use Tiparna\QuoteRequests\Quotes\EndDates;
-use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Infrastructure\Scheduling\ScheduledHook;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
@@ -177,18 +176,27 @@ final class EndDatesTest extends TestCase {
 		self::assertSame( $expected, $other['last'], $other['output'] );
 	}
 
+	// Action Scheduler asks for lost jobs once a day, whatever the plugin itself looked at within the hour.
 	public function test_the_job_is_scheduled(): void {
-		$scheduler = tiparna_qrwc_plugin()->scheduler;
-		$scheduler->unschedule_hook( self::JOB );
 		delete_transient( EndDates::ENSURED );
 
-		foreach ( $GLOBALS['wp_filter']['wp_loaded']->callbacks as $callbacks ) {
-			foreach ( $callbacks as $callback ) {
-				\is_array( $callback['function'] ) && $callback['function'][0] instanceof EndDates && $callback['function']();
-			}
-		}
+		foreach ( array( 'wp_loaded', 'action_scheduler_ensure_recurring_actions' ) as $hook ) {
+			tiparna_qrwc_plugin()->scheduler->unschedule_hook( self::JOB );
 
-		self::assertTrue( $scheduler->is_scheduled( new ScheduledHook( self::JOB ) ) );
+			foreach ( $GLOBALS['wp_filter'][ $hook ]->callbacks as $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					\is_array( $callback['function'] ) && $callback['function'][0] instanceof EndDates && \call_user_func( $callback['function'] );
+				}
+			}
+
+			$jobs = as_get_scheduled_actions(
+				array(
+					'hook'   => self::JOB,
+					'status' => \ActionScheduler_Store::STATUS_PENDING,
+				)
+			);
+			self::assertSame( array( \HOUR_IN_SECONDS ), \array_map( static fn ( \ActionScheduler_Action $job ): mixed => $job->get_schedule()->get_recurrence(), \array_values( $jobs ) ), $hook );
+		}
 	}
 
 	// Runs between the job's search for quotes and its look at each of them.

@@ -33,6 +33,7 @@ final class LinkSendingTest extends TestCase {
 	#[DataProvider( 'quotes' )]
 	public function test_a_visitor_by_number_has_the_link_sent_to_the_address_on_the_quote_once_in_ten_minutes( string $status, string $origin, string $email ): void {
 		foreach ( self::storages() as $storage => list( $hpos, $sync ) ) {
+			$this->delete_orders_and_restore_storage();
 			$this->use_storage( $hpos, $sync );
 			$quote = $this->create_offer( 0, $status );
 			$quote->set_created_via( $origin );
