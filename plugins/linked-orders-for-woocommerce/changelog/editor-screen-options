@@ -1,0 +1,4 @@
+Significance: patch
+Type: fixed
+
+The screen options of an order's editor no longer offer the orders list's Depth column where WooCommerce keeps orders in its own tables, since a click on it there brought back every column hidden in the list.
