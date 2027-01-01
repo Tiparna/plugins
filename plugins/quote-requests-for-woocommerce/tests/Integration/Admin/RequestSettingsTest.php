@@ -53,25 +53,28 @@ final class RequestSettingsTest extends TestCase {
 
 	public function test_a_products_exceptions_round_trip_through_its_editor(): void {
 		$fields  = array(
-			'_tiparna_qrwc_requestable'       => 'yes',
-			'_tiparna_qrwc_request_customers' => 'roles',
-			'_tiparna_qrwc_request_roles'     => array( 'customer' ),
+			'_tiparna_qrwc_requestable'         => 'yes',
+			'_tiparna_qrwc_request_customers'   => 'roles',
+			'_tiparna_qrwc_request_roles'       => array( 'customer' ),
+			'_tiparna_qrwc_request_button_text' => 'Ask for "bulk" prices',
 		);
 		$product = $this->submit( $this->create_product( 5 ), $fields );
 
 		self::assertSame( $fields, \array_combine( \array_keys( $fields ), \array_map( $product->get_meta( ... ), \array_keys( $fields ) ) ) );
 		$chosen = \array_map( static fn ( \Dom\Element $option ): ?string => $option->getAttribute( 'value' ), \iterator_to_array( $this->render( $product )->querySelectorAll( '#' . self::TAB . '_product_data option[selected]' ) ) );
 		self::assertSame( array( 'yes', 'roles', 'customer' ), $chosen );
+		self::assertSame( 'Ask for "bulk" prices', $this->render( $product )->getElementById( '_tiparna_qrwc_request_button_text' )?->getAttribute( 'value' ) );
 
 		$product = $this->submit(
 			$product,
 			array(
-				'_tiparna_qrwc_requestable'       => 'maybe',
-				'_tiparna_qrwc_request_customers' => '',
-				'_tiparna_qrwc_request_roles'     => '',
+				'_tiparna_qrwc_requestable'         => 'maybe',
+				'_tiparna_qrwc_request_customers'   => '',
+				'_tiparna_qrwc_request_roles'       => '',
+				'_tiparna_qrwc_request_button_text' => '',
 			)
 		);
-		self::assertSame( array( 'yes', '', array() ), \array_map( $product->get_meta( ... ), \array_keys( $fields ) ) );
+		self::assertSame( array( 'yes', '', array(), '' ), \array_map( $product->get_meta( ... ), \array_keys( $fields ) ) );
 	}
 
 	public function test_the_tab_stays_away_while_requests_are_off_and_leaves_the_exceptions_alone(): void {

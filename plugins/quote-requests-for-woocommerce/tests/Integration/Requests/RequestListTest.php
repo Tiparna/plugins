@@ -104,6 +104,27 @@ final class RequestListTest extends TestCase {
 		);
 	}
 
+	// WooCommerce starts a visitor's session with something in the cart, and without one the next page would find no request.
+	public function test_the_first_product_starts_a_visitors_session(): void {
+		$started = 0;
+		add_filter(
+			'woocommerce_set_cookie_enabled',
+			static function ( bool $enabled, string $name ) use ( &$started ): bool {
+				$started += (int) \str_starts_with( $name, 'wp_woocommerce_session_' );
+				return $enabled;
+			},
+			10,
+			2
+		);
+
+		$this->read();
+		self::assertSame( 0, $started );
+		$this->add( $this->create_product( 5 ) );
+		self::assertSame( 1, $started );
+		$this->read();
+		self::assertSame( 1, $started );
+	}
+
 	public function test_the_customers_own_cart_stays_as_it_is_whatever_happens_to_the_request(): void {
 		$bought    = $this->create_product( 5 );
 		$requested = $this->create_product( 5 );
@@ -319,6 +340,7 @@ final class RequestListTest extends TestCase {
 		$key = $this->add( $this->create_product( 5 ), 3 );
 		$refused->update_meta_data( '_tiparna_qrwc_requestable', 'no' );
 		$refused->save();
+		update_option( 'tiparna_qrwc_removed_from_list_message', '' ); // A product never leaves without a word.
 
 		self::assertSame( array( $key => 3 ), $this->read() );
 		self::assertSame( array( 'Machine has been removed from your quote request because a quote for it can no longer be requested. Please contact us if you need assistance.' ), \array_column( wc_get_notices( 'notice' ), 'notice' ) );

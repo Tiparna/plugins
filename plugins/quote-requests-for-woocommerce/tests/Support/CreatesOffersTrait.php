@@ -178,7 +178,8 @@ trait CreatesOffersTrait {
 	#[After]
 	protected function delete_products(): void {
 		foreach ( $this->products as $id ) {
-			wc_get_product( $id )?->delete( true );
+			$product = wc_get_product( $id ); // A product takes its variations with it, and a row can delete its own.
+			false !== $product && $product->delete( true );
 		}
 
 		$this->products = array();

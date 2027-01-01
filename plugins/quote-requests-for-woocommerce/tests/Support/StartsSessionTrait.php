@@ -13,6 +13,10 @@ trait StartsSessionTrait {
 
 	#[Before]
 	protected function start_session(): void {
+		// WooCommerce builds these once per request, with hooks of their own, so where a row needed them first, its end would switch those hooks off for the rest of the process.
+		WC()->payment_gateways();
+		\WC_Admin_Settings::get_settings_pages();
+
 		foreach ( $GLOBALS['wp_filter'] as $name => $hook ) {
 			$this->hooks[ $name ] = clone $hook;
 		}
