@@ -32,6 +32,61 @@ final class QuotePreview implements ComponentInterface {
 
 	// endregion
 
+	// region METHODS
+
+	/**
+	 * Returns a quote that nothing saves, for the previews of the blocks and of the emails.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $status Optional. The quote's status. Default is one that waits for its customer.
+	 *
+	 * @return  \Tiparna_QRWC_Quote
+	 */
+	public static function create_sample( string $status = OrderType::STATUS_WAITING ): \Tiparna_QRWC_Quote {
+		$quote = new \Tiparna_QRWC_Quote();
+		$quote->set_props(
+			array(
+				'status'        => $status,
+				'date_created'  => \time(),
+				'customer_note' => __( 'Please call before the delivery.', 'quote-requests-for-woocommerce' ),
+				'total'         => '250',
+			)
+		);
+		$quote->set_address(
+			array(
+				'first_name' => 'Jane',
+				'last_name'  => 'Doe',
+				'address_1'  => '1 Main Street',
+				'city'       => 'Springfield',
+				'email'      => 'jane@example.com',
+				'phone'      => '555-0100',
+			),
+			'billing'
+		);
+		$quote->set_conditions( __( 'Half in advance, the rest on delivery.', 'quote-requests-for-woocommerce' ) );
+		$quote->set_date_expiring( new \DateTimeImmutable( '+14 days' ) );
+
+		foreach ( array( '100', '150' ) as $i => $total ) {
+			$item = new \WC_Order_Item_Product();
+			$item->set_props(
+				array(
+					/* translators: %d: A number, which tells the sample's products apart. */
+					'name'     => \sprintf( __( 'Product %d', 'quote-requests-for-woocommerce' ), $i + 1 ),
+					'quantity' => 1,
+					'subtotal' => $total,
+					'total'    => $total,
+				)
+			);
+			$quote->add_item( $item );
+		}
+
+		return $quote;
+	}
+
+	// endregion
+
 	// region HOOKS
 
 	/**
@@ -99,59 +154,6 @@ final class QuotePreview implements ComponentInterface {
 			)
 		);
 		return $context;
-	}
-
-	// endregion
-
-	// region HELPERS
-
-	/**
-	 * Returns a quote that waits for its customer, which nothing saves.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  \Tiparna_QRWC_Quote
-	 */
-	protected static function create_sample(): \Tiparna_QRWC_Quote {
-		$quote = new \Tiparna_QRWC_Quote();
-		$quote->set_props(
-			array(
-				'status'        => OrderType::STATUS_WAITING,
-				'date_created'  => \time(),
-				'customer_note' => __( 'Please call before the delivery.', 'quote-requests-for-woocommerce' ),
-				'total'         => '250',
-			)
-		);
-		$quote->set_address(
-			array(
-				'first_name' => 'Jane',
-				'last_name'  => 'Doe',
-				'address_1'  => '1 Main Street',
-				'city'       => 'Springfield',
-				'email'      => 'jane@example.com',
-				'phone'      => '555-0100',
-			),
-			'billing'
-		);
-		$quote->set_conditions( __( 'Half in advance, the rest on delivery.', 'quote-requests-for-woocommerce' ) );
-		$quote->set_date_expiring( new \DateTimeImmutable( '+14 days' ) );
-
-		foreach ( array( '100', '150' ) as $i => $total ) {
-			$item = new \WC_Order_Item_Product();
-			$item->set_props(
-				array(
-					/* translators: %d: A number, which tells the sample's products apart. */
-					'name'     => \sprintf( __( 'Product %d', 'quote-requests-for-woocommerce' ), $i + 1 ),
-					'quantity' => 1,
-					'subtotal' => $total,
-					'total'    => $total,
-				)
-			);
-			$quote->add_item( $item );
-		}
-
-		return $quote;
 	}
 
 	// endregion

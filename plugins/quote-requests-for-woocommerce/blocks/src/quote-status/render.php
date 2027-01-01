@@ -12,7 +12,6 @@
 
 use Tiparna\QuoteRequests\Customer\QuoteView;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\Quotes\OrderType;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,14 +21,7 @@ if ( ! $tiparna_qrwc_view instanceof QuoteView || null === $tiparna_qrwc_view->q
 }
 
 $tiparna_qrwc_quote = $tiparna_qrwc_view->quote;
-$tiparna_qrwc_date  = OrderType::STATUS_WAITING === $tiparna_qrwc_quote->get_customer_status() ? $tiparna_qrwc_quote->get_date( 'expiring' ) : null;
-$tiparna_qrwc_text  = null === $tiparna_qrwc_date ? '' : strtr(
-	Options::get_end_date_message(),
-	array(
-		'{expiration_date}' => wc_format_datetime( $tiparna_qrwc_date ),
-		'{expiration_time}' => wc_format_datetime( $tiparna_qrwc_date, wc_time_format() ),
-	)
-);
+$tiparna_qrwc_text  = Options::get_end_date_message( $tiparna_qrwc_quote );
 
 ?>
 <div <?php echo get_block_wrapper_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>

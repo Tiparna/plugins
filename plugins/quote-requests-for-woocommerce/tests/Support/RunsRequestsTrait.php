@@ -25,6 +25,6 @@ trait RunsRequestsTrait {
 		}
 
 		$arguments = \implode( '', \array_map( static fn ( string $flag ): string => ' ' . \escapeshellarg( $flag ), $flags ) );
-		return 'wp --path=' . \escapeshellarg( ABSPATH ) . "$arguments eval " . \escapeshellarg( $php );
+		return 'wp --path=' . \escapeshellarg( ABSPATH ) . "$arguments eval " . \escapeshellarg( "add_filter( 'pre_wp_mail', '__return_true' ); $php" ); // The container has no mail server.
 	}
 }

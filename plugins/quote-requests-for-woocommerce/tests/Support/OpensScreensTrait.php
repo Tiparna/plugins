@@ -40,6 +40,7 @@ trait OpensScreensTrait {
 
 	protected function open_screen( string $screen, string $type, string $action = '' ): string {
 		$this->leave_screen();
+		WC()->mailer(); // WooCommerce's emails hook themselves in once, so where a screen needed them first, its end would switch them off for the rest of the process.
 		$this->hooks        = \array_map( static fn ( \WP_Hook $hook ): array => $hook->callbacks, $GLOBALS['wp_filter'] );
 		$GLOBALS['typenow'] = $type;
 

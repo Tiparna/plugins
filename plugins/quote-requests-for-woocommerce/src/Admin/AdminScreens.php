@@ -59,6 +59,7 @@ final class AdminScreens implements ComponentInterface {
 		add_action( 'current_screen', array( $this, 'open_quote' ) );
 		add_action( 'current_screen', array( $this, 'set_up_screen' ) );
 		add_action( 'woocommerce_admin_order_item_headers', array( $this, 'set_up_items' ) );
+		add_filter( 'woocommerce_order_note_class', array( $this, 'set_up_note' ), 10, 2 );
 		add_filter( 'woocommerce_order_updated_messages', array( $this, 'add_updated_messages' ) );
 		add_filter( 'post_updated_messages', array( $this, 'add_updated_messages' ) );
 		add_filter( 'bulk_post_updated_messages', array( $this, 'add_bulk_updated_messages' ), 11 ); // After WooCommerce, which adds the orders' messages at the default priority.
@@ -143,6 +144,27 @@ final class AdminScreens implements ComponentInterface {
 	}
 
 	/**
+	 * Words a quote's notes for a quote also where an AJAX request, which has no screen, prints them.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @phpstan-param object{order_id: int}&\stdClass $note
+	 *
+	 * @param   array<string> $classes The classes of the note's element.
+	 * @param   \stdClass     $note    The note WooCommerce prints.
+	 *
+	 * @return  array<string>
+	 */
+	public function set_up_note( array $classes, \stdClass $note ): array {
+		if ( ! \is_null( OrderType::get_quote( $note->order_id ) ) ) {
+			add_filter( 'gettext_woocommerce', array( $this, 'replace_text' ), 10, 2 );
+		}
+
+		return $classes;
+	}
+
+	/**
 	 * Adds the quotes' statuses to WooCommerce's.
 	 *
 	 * @since   2.0.0
@@ -184,8 +206,11 @@ final class AdminScreens implements ComponentInterface {
 			'Custom fields can be used to add extra metadata to an order that you can %1$suse in your theme%2$s.' => __( 'Custom fields can be used to add extra metadata to a quote that you can %1$suse in your theme%2$s.', 'quote-requests-for-woocommerce' ),
 			/* translators: %s: The name of the user who edits the quote. */
 			'%s is currently editing this order. Do you want to take over?' => __( '%s is currently editing this quote. Do you want to take over?', 'quote-requests-for-woocommerce' ),
-			'Order note added.' => __( 'Quote note added.', 'quote-requests-for-woocommerce' ),
-			'Order note added and emailed to the customer.' => __( 'Quote note added and emailed to the customer.', 'quote-requests-for-woocommerce' ),
+			'Send note to customer →' => __( 'Add note for the customer', 'quote-requests-for-woocommerce' ), // No email goes out while the customer cannot see the quote.
+			'Sent to customer' => __( 'For the customer', 'quote-requests-for-woocommerce' ),
+			'Are you sure you wish to delete this note? This action cannot be undone. Caution: This only removes the note from your records — it does not recall the email already sent to the customer.' => __( 'Are you sure you wish to delete this note? This action cannot be undone, and it does not recall an email that went out with the note.', 'quote-requests-for-woocommerce' ),
+			'Preview or edit %s' => '', // The link to the settings of the email on an order's note.
+			'Order note added.', 'Order note added and emailed to the customer.' => __( 'Quote note added.', 'quote-requests-for-woocommerce' ),
 			"You may need to manually restore the item's stock." => '', // No quote takes anything from the stock.
 			'Could not load order notes.' => __( 'Could not load quote notes.', 'quote-requests-for-woocommerce' ),
 			'Amounts are before tax, and percentages apply to the order items after discounts.' => __( 'Amounts are before tax, and percentages apply to the quote items after discounts.', 'quote-requests-for-woocommerce' ),

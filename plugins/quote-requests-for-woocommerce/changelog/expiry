@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+A quote expires by itself once its end date has passed, and its customer gets a reminder before that, three days by default, and an email once it has expired.

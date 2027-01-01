@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+Staff send a quote again with a button in its editor, and a customer without an account who knows its number and email address has its link sent to that address.

@@ -142,6 +142,45 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 				'type' => 'sectionend',
 				'id'   => 'tiparna_qrwc_general',
 			),
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_qrwc_pdf',
+				'title' => __( 'PDF settings', 'quote-requests-for-woocommerce' ),
+			),
+			Options::prepare_field(
+				array(
+					'type'        => 'url',
+					'id'          => 'tiparna_qrwc_pdf_logo',
+					'title'       => __( 'Logo', 'quote-requests-for-woocommerce' ),
+					'desc'        => __( 'The address of a PNG, JPEG, GIF or WebP image in the media library. Leave it empty to use the logo of WooCommerce\'s emails.', 'quote-requests-for-woocommerce' ),
+					'css'         => 'min-width: 400px;',
+					'placeholder' => 'https://',
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'textarea',
+					'id'    => 'tiparna_qrwc_pdf_footer',
+					'title' => __( 'Footer', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Printed at the bottom of each page, such as the company\'s details.', 'quote-requests-for-woocommerce' ),
+					'css'   => 'min-width: 400px; height: 75px;',
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'    => 'select',
+					'id'      => 'tiparna_qrwc_pdf_paper',
+					'title'   => __( 'Paper size', 'quote-requests-for-woocommerce' ),
+					'options' => array(
+						'a4'     => __( 'A4', 'quote-requests-for-woocommerce' ),
+						'letter' => __( 'Letter', 'quote-requests-for-woocommerce' ),
+					),
+				)
+			),
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_qrwc_pdf',
+			),
 			...$linked_orders,
 			array(
 				'type'  => 'title',

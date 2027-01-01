@@ -27,7 +27,7 @@ final class AdminScreensTest extends TestCase {
 
 	#[After]
 	protected function clear_request(): void {
-		unset( $_GET['page'], $_GET['action'], $_GET['id'], $_REQUEST['bulk_action'], $_REQUEST['changed'], $GLOBALS['post_type'] );
+		unset( $_GET['page'], $_GET['action'], $_GET['id'], $_REQUEST['bulk_action'], $_REQUEST['changed'], $_REQUEST['security'], $GLOBALS['post_type'] );
 		$GLOBALS['pagenow'] = 'index.php';
 		wp_dequeue_style( self::STYLE );
 		wp_deregister_style( self::STYLE );
@@ -69,7 +69,6 @@ final class AdminScreensTest extends TestCase {
 			'take-over'        => array( '%s is currently editing this order. Do you want to take over?', 'src/Internal/Admin/Orders/EditLock.php' ),
 			'erase-data'       => array( 'This action cannot be reversed. Are you sure you wish to erase personal data from the selected orders?', 'includes/admin/class-wc-admin-assets.php' ),
 			'note-added'       => array( 'Order note added.', 'includes/admin/class-wc-admin-assets.php' ),
-			'note-sent'        => array( 'Order note added and emailed to the customer.', 'includes/admin/class-wc-admin-assets.php' ),
 			'notes-missing'    => array( 'Could not load order notes.', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
 			'fee'              => array( 'Amounts are before tax, and percentages apply to the order items after discounts.', 'includes/admin/class-wc-admin-assets.php' ),
 			'count-trashed'    => array( '%s order moved to the Trash.', 'src/Internal/Admin/Orders/ListTable.php' ),
@@ -101,14 +100,56 @@ final class AdminScreensTest extends TestCase {
 		self::assertSame( \substr_count( $text, '%' ), \substr_count( $get(), '%' ) );
 	}
 
-	// No quote takes anything from the stock, so nothing is to be put back.
-	public function test_a_product_removed_from_a_quote_brings_no_advice_on_stock(): void {
-		$text = "You may need to manually restore the item's stock.";
-		self::assertStringContainsString( "__( \"$text\", 'woocommerce' )", (string) \file_get_contents( WC()->plugin_path() . '/includes/admin/class-wc-admin-assets.php' ) );
+	// No quote takes anything from the stock, and a note on one that staff have not sent yet goes out in no email.
+	public static function untrue_texts(): array {
+		return array(
+			'stock'          => array( "You may need to manually restore the item's stock.", '', 'includes/admin/class-wc-admin-assets.php' ),
+			'note-button'    => array( 'Send note to customer →', 'Add note for the customer', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
+			'email-settings' => array( 'Preview or edit %s', '', 'includes/admin/meta-boxes/class-wc-meta-box-order-notes.php' ),
+			'note-sent'      => array( 'Order note added and emailed to the customer.', 'Quote note added.', 'includes/admin/class-wc-admin-assets.php' ),
+			'note-label'     => array( 'Sent to customer', 'For the customer', 'includes/admin/meta-boxes/views/html-order-notes.php' ),
+			'note-deleted'   => array( 'Are you sure you wish to delete this note? This action cannot be undone. Caution: This only removes the note from your records — it does not recall the email already sent to the customer.', 'Are you sure you wish to delete this note? This action cannot be undone, and it does not recall an email that went out with the note.', 'includes/admin/class-wc-admin-assets.php' ),
+		);
+	}
+
+	#[DataProvider( 'untrue_texts' )]
+	public function test_a_quotes_editor_does_not_say_what_holds_for_orders_alone( string $text, string $expected, string $file ): void {
+		self::assertMatchesRegularExpression( "/_[_e]\(\s*(['\"])" . \preg_quote( $text, '/' ) . "\\1, 'woocommerce'/", (string) \file_get_contents( WC()->plugin_path() . "/$file" ) );
 
 		$this->open_editor( $this->create_quote() );
 
-		self::assertSame( '', apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ) );
+		self::assertSame( $expected, apply_filters( 'gettext_woocommerce', $text, $text, 'woocommerce' ) );
+	}
+
+	public static function notes_to_customers(): array {
+		return array(
+			'quote' => array( 'create_quote', 'For the customer' ),
+			'order' => array( 'create_order', 'Sent to customer' ),
+		);
+	}
+
+	// WooCommerce's editor loads the notes again in an AJAX request, which has no screen, once one was added.
+	#[DataProvider( 'notes_to_customers' )]
+	public function test_a_note_to_a_customer_does_not_count_as_sent_on_a_quote( string $create, string $label ): void {
+		$this->open_screen( 'dashboard', '' );
+		$order = $this->$create();
+		$order->add_order_note( 'Which colour?', 1 );
+		$_POST['order_id']    = (string) $order->get_id();
+		$_REQUEST['security'] = wp_create_nonce( 'get-order-notes' );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', static fn (): \Closure => static fn (): never => throw new \LogicException( 'Done.' ) );
+
+		\ob_start();
+		try {
+			do_action( 'wp_ajax_woocommerce_get_order_notes' );
+		} catch ( \LogicException ) {
+			$html = \json_decode( (string) \ob_get_contents(), true )['data']['html'] ?? '';
+		} finally {
+			\ob_end_clean();
+		}
+
+		self::assertStringContainsString( 'Which colour?', $html ?? '' );
+		self::assertStringContainsString( ">$label<", $html ?? '' );
 	}
 
 	#[DataProvider( 'storages' )]

@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests;
 
+use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Settings\Forms;
 
 \defined( 'ABSPATH' ) || exit;
@@ -14,7 +15,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Settings\Forms;
  *
  * @phpstan-import-type Field from Forms
  *
- * @phpstan-type Name key-of<self::SETTINGS['bool']>|key-of<self::SETTINGS['int']>
+ * @phpstan-type Name key-of<self::SETTINGS['bool']>|key-of<self::SETTINGS['int']>|key-of<self::SETTINGS['choice']>|key-of<self::SETTINGS['text']>
  */
 final class Options {
 	// region FIELDS AND CONSTANTS
@@ -30,26 +31,36 @@ final class Options {
 	public const string DELETE_DATA = 'tiparna_qrwc_delete_data';
 
 	/**
-	 * Each setting's option by the type it reads as, with its default in the form the option stores it and the limits of a number.
+	 * Each setting's option by the type it reads as, with its default in the form the option stores it, the limits of a number and the values of a choice.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, int: array<string, array{default: numeric-string, min: int, max: int}>}
+	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, int: array<string, array{default: numeric-string, min: int, max: int}>, choice: array<string, array{default: string, values: list<string>}>, text: array<string, array{default: string}>}
 	 */
 	public const array SETTINGS = array(
-		'bool' => array(
+		'bool'   => array(
 			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
 			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
 			self::DELETE_DATA                        => array( 'default' => 'no' ),
 		),
-		'int'  => array(
+		'int'    => array(
 			'tiparna_qrwc_validity_days' => array(
 				'default' => '14',
 				'min'     => 0,
 				'max'     => 365,
 			),
+		),
+		'choice' => array(
+			'tiparna_qrwc_pdf_paper' => array(
+				'default' => 'a4',
+				'values'  => array( 'a4', 'letter' ),
+			),
+		),
+		'text'   => array(
+			'tiparna_qrwc_pdf_logo'   => array( 'default' => '' ),
+			'tiparna_qrwc_pdf_footer' => array( 'default' => '' ),
 		),
 	);
 
@@ -99,6 +110,37 @@ final class Options {
 	}
 
 	/**
+	 * Returns the value a setting chose, or its default where its option holds none of its values.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['choice']> $name The setting's option.
+	 *
+	 * @return  string
+	 */
+	public static function get_choice( string $name ): string {
+		$setting = self::SETTINGS['choice'][ $name ];
+		$value   = get_option( $name );
+		return \in_array( $value, $setting['values'], true ) ? $value : $setting['default'];
+	}
+
+	/**
+	 * Returns a setting's text, or its default where its option holds none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['text']> $name The setting's option.
+	 *
+	 * @return  string
+	 */
+	public static function get_text( string $name ): string {
+		$value = get_option( $name );
+		return \is_string( $value ) ? $value : self::SETTINGS['text'][ $name ]['default'];
+	}
+
+	/**
 	 * Returns the id of the page on which customers without an account see their quotes, or 0 where the shop has none.
 	 *
 	 * @since   2.0.0
@@ -111,20 +153,33 @@ final class Options {
 	}
 
 	/**
-	 * Returns the text that tells a customer until when a quote is valid, or an empty string where the shop shows none.
+	 * Returns what tells a customer until when they can accept a quote, or an empty string where they no longer can, there is no end date or the shop shows no such text.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @param   \Tiparna_QRWC_Quote $quote The quote.
+	 *
 	 * @return  string
 	 */
-	public static function get_end_date_message(): string {
+	public static function get_end_date_message( \Tiparna_QRWC_Quote $quote ): string {
+		$date = OrderType::STATUS_WAITING === $quote->get_customer_status() ? $quote->get_date( 'expiring' ) : null;
+		if ( \is_null( $date ) ) {
+			return '';
+		}
+
 		$message = get_option( 'tiparna_qrwc_end_date_message' );
-		return \is_string( $message ) ? $message : self::get_default_end_date_message();
+		return \strtr(
+			\is_string( $message ) ? $message : self::get_default_end_date_message(),
+			array(
+				'{expiration_date}' => wc_format_datetime( $date ),
+				'{expiration_time}' => wc_format_datetime( $date, wc_time_format() ),
+			)
+		);
 	}
 
 	/**
-	 * Returns that text as it reads until the shop writes its own, in the site's language, which is why the list above does not hold it.
+	 * Returns that text, before its dates are filled in, as it reads until the shop writes its own, in the site's language, which is why the list above does not hold it.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

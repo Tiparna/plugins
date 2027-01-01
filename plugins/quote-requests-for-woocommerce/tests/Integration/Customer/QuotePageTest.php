@@ -316,7 +316,7 @@ final class QuotePageTest extends TestCase {
 		$quote = $this->create_offer();
 		$quote->add_order_note( 'We found the part.', 1 );
 
-		self::assertSame( array( 'status', 'items', 'conditions', 'answer', 'messages', 'addresses' ), self::get_blocks( $this->visit_with_key( $quote ) ) );
+		self::assertSame( array( 'status', 'items', 'conditions', 'answer', 'pdf', 'messages', 'addresses' ), self::get_blocks( $this->visit_with_key( $quote ) ) );
 		self::assertSame( array( 'lookup' ), self::get_blocks( $this->visit() ) );
 	}
 
