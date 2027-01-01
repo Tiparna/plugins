@@ -32,7 +32,7 @@ The request that activates the plugin does not boot it, because WordPress includ
 - `models/Tiparna_QRWC_Quote.php` holds the global quote class on Composer's classmap, which WooCommerce builds for every order of the plugin's type.
 - `includes/` extends `functions.php` with the `@api` functions, grouped by topic: those that return and create quotes (`quotes.php`), those that answer one (`answers.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`).
 - `blocks/src/` holds the blocks of a customer's quote, which `npm run build` builds into `blocks/build/`, each `render.php` beside its `block.json`; `QuotePage` registers them from `blocks/build/blocks-manifest.php`. `templates/quotes.php` holds the account's list of quotes.
-- `assets/src/` holds the SCSS of the quotes' screens, which `npm run build` compiles into `assets/build/`; the framework's `Assets` reads the `*.asset.php` file wp-scripts writes beside each build.
+- `assets/src/` holds the SCSS of the quotes' screens and the script and style of the button that requests a quote, which `npm run build` compiles into `assets/build/`; the framework's `Assets` reads the `*.asset.php` file wp-scripts writes beside each build.
 
 ## Screens
 

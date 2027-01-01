@@ -1,0 +1,19 @@
+.tiparna-qrwc-request {
+	clear: both;
+	display: flow-root;
+	grid-column: 1 / -1;
+	margin-block-start: 0.75em;
+
+	&__button[aria-busy="true"] {
+		cursor: progress;
+		opacity: 0.6;
+	}
+
+	&__messages {
+		margin-block-start: 0.75em;
+	}
+
+	&__link {
+		text-decoration: underline;
+	}
+}

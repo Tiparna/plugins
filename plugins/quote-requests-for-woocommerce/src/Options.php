@@ -194,6 +194,45 @@ final class Options {
 	}
 
 	/**
+	 * Returns the address of the page on which customers send their request, or an empty string where the shop shows none, since nothing can be requested without it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_request_page_url(): string {
+		$page = \filter_var( get_option( 'tiparna_qrwc_request_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+		return 0 !== $page && 'publish' === get_post_status( $page ) ? (string) get_permalink( $page ) : '';
+	}
+
+	/**
+	 * Returns the text of the button that puts a product on the customer's request: the product's own, or else the shop's.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product|null $product Optional. The product. Default is none, for the shop's text.
+	 *
+	 * @return  string
+	 */
+	public static function get_request_button_text( ?\WC_Product $product = null ): string {
+		return self::find_text( $product?->get_meta( '_tiparna_qrwc_request_button_text' ), get_option( 'tiparna_qrwc_request_button_text' ) ) ?? self::get_default_request_button_text();
+	}
+
+	/**
+	 * Returns that text as it reads until the shop writes its own, in the site's language.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_default_request_button_text(): string {
+		return __( 'Request a quote', 'quote-requests-for-woocommerce' );
+	}
+
+	/**
 	 * Returns what tells a customer until when they can accept a quote, or an empty string where they no longer can, there is no end date or the shop shows no such text.
 	 *
 	 * @since   2.0.0
@@ -242,8 +281,7 @@ final class Options {
 	 * @return  string
 	 */
 	public static function get_removed_message( string $product_name ): string {
-		$message = get_option( 'tiparna_qrwc_removed_from_list_message' );
-		return \str_replace( '{product_name}', $product_name, \is_string( $message ) ? $message : self::get_default_removed_message() );
+		return \str_replace( '{product_name}', $product_name, self::find_text( get_option( 'tiparna_qrwc_removed_from_list_message' ) ) ?? self::get_default_removed_message() );
 	}
 
 	/**
@@ -291,6 +329,24 @@ final class Options {
 			'default'           => self::get_defaults()[ $field['id'] ],
 			'skip_initial_save' => true, // An update of WooCommerce can come before the migrations, and its defaults would then keep them from copying v1's settings.
 		) + $field;
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns the first of several stored values that is a text and not blank, or null where none is, for what a customer must be able to read.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   mixed ...$values The stored values.
+	 *
+	 * @return  string|null
+	 */
+	protected static function find_text( mixed ...$values ): ?string {
+		return \array_find( $values, static fn ( mixed $value ): bool => \is_string( $value ) && '' !== \trim( $value ) );
 	}
 
 	// endregion

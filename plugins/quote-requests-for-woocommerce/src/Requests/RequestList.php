@@ -91,6 +91,9 @@ final class RequestList {
 
 		$items = ( new \WC_Cart_Session( WC()->cart ) )->get_cart_for_session();
 		WC()->session->set( self::SESSION_KEY, array() === $items ? null : $items );
+		if ( array() !== $items && WC()->session instanceof \WC_Session_Handler && ! WC()->session->has_session() ) {
+			WC()->session->set_customer_session_cookie( true ); // WooCommerce does this for a visitor only once something is in the cart.
+		}
 
 		WC()->cart = $this->own_cart;
 		foreach ( self::CART_HOOKS as list( $hook, $method, $priority ) ) {

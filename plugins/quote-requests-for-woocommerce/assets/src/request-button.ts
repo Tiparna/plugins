@@ -1,0 +1,66 @@
+import './request-button.scss';
+
+const showMessages = ( button: HTMLButtonElement, html: string ): void => {
+	const messages = document.createElement( 'div' );
+	messages.className = 'tiparna-qrwc-request__messages';
+	messages.innerHTML = html;
+	button.parentElement?.replaceChildren( button, messages );
+};
+
+const send = async (
+	button: HTMLButtonElement,
+	form: HTMLFormElement | null
+): Promise< void > => {
+	const body = new FormData( form ?? undefined );
+	body.set( button.name, button.value );
+	button.ariaBusy = 'true';
+
+	try {
+		const response = await fetch( window.location.href, {
+			method: 'POST',
+			headers: { Accept: 'application/json' },
+			body,
+		} );
+		const answer = ( await response.json() ) as { notices: string };
+		showMessages( button, answer.notices );
+	} catch {
+		const failed = document.createElement( 'p' );
+		failed.role = 'alert';
+		failed.textContent = button.form?.dataset.failed ?? '';
+		showMessages( button, failed.outerHTML );
+	} finally {
+		button.ariaBusy = null;
+	}
+};
+
+// Lists can come later without a new page, so the document listens for all buttons.
+document.addEventListener( 'click', ( event ) => {
+	const button =
+		event.target instanceof Element
+			? event.target.closest< HTMLButtonElement >(
+					'button[name="tiparna_qrwc_request_product"]'
+				)
+			: null;
+	if ( ! button || event.defaultPrevented ) {
+		return;
+	}
+
+	event.preventDefault();
+	const form = button.closest( 'form' );
+	if ( button.ariaBusy || ( form && ! form.reportValidity() ) ) {
+		return;
+	}
+
+	if ( form?.method !== 'post' ) {
+		void send( button, form );
+		return;
+	}
+
+	// The scripts of some themes wait for the form's submit event and put its product into the cart. This call fires none.
+	const field = document.createElement( 'input' );
+	field.type = 'hidden';
+	field.name = button.name;
+	field.value = button.value;
+	form.append( field );
+	HTMLFormElement.prototype.submit.call( form );
+} );

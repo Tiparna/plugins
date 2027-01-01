@@ -54,18 +54,18 @@
 
 		"build": "npm run build:blocks && npm run build:assets",
 		"build:blocks": "wp-scripts build --webpack-src-dir=blocks/src --output-path=blocks/build --blocks-manifest",
-		"build:assets": "wp-scripts build quotes-screens=./assets/src/quotes-screens.scss request-settings=./assets/src/request-settings.scss --output-path=assets/build",
+		"build:assets": "wp-scripts build quotes-screens=./assets/src/quotes-screens.scss request-settings=./assets/src/request-settings.scss request-button=./assets/src/request-button.ts --output-path=assets/build",
 		"start": "npm run start:blocks & blocks=$!; npm run start:assets & assets=$!; wait $blocks; status=$?; wait $assets && exit $status",
 		"start:blocks": "wp-scripts start --webpack-src-dir=blocks/src --output-path=blocks/build --blocks-manifest",
-		"start:assets": "wp-scripts start quotes-screens=./assets/src/quotes-screens.scss request-settings=./assets/src/request-settings.scss --output-path=assets/build",
+		"start:assets": "wp-scripts start quotes-screens=./assets/src/quotes-screens.scss request-settings=./assets/src/request-settings.scss request-button=./assets/src/request-button.ts --output-path=assets/build",
 
 		"format": "npm run format:scripts && npm run format:styles",
-		"format:scripts": "wp-scripts format blocks/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
+		"format:scripts": "wp-scripts format assets/src blocks/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
 		"format:styles": "npm run lint:styles -- --fix",
 		"format:all": "( composer format:php || [ $? -eq 1 ] ) && ( composer format:php:tests || [ $? -eq 1 ] ) && npm run format",
 
 		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
-		"lint:scripts": "wp-scripts lint-js blocks/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
+		"lint:scripts": "wp-scripts lint-js assets/src blocks/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
 		"lint:styles": "wp-scripts lint-style 'assets/src/**/*.scss'",
 		"lint:types": "tsc",
 		"lint:all": "composer lint:php && npm run lint",

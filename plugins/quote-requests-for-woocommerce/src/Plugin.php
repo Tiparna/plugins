@@ -76,6 +76,7 @@ final class Plugin {
 		Customer\AccountPages::class,
 		Customer\CustomerAnswers::class,
 		Customer\LinkSending::class,
+		Requests\RequestButton::class,
 		Orders\OrderPayment::class,
 		Integrations\LinkedOrders::class,
 		Integrations\SequentialOrderNumbersPro::class,

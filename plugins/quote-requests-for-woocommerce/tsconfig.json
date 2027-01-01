@@ -1,4 +1,4 @@
 {
 	"extends": "@tiparna/configs/node/tsconfig.base.json",
-	"include": ["blocks/src/**/*", "tests/EndToEnd/**/*"]
+	"include": ["assets/src/**/*", "blocks/src/**/*", "tests/EndToEnd/**/*"]
 }

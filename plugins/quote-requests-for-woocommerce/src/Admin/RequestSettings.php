@@ -118,6 +118,12 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 							'id'   => '_tiparna_qrwc_request_roles',
 							'css'  => 'width: 50%;',
 						) + self::get_roles_field(),
+						array(
+							'type'        => 'text',
+							'id'          => '_tiparna_qrwc_request_button_text',
+							'title'       => __( 'Text of the button', 'quote-requests-for-woocommerce' ),
+							'placeholder' => Options::get_request_button_text(),
+						),
 					),
 				),
 			),
@@ -212,6 +218,43 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 			array(
 				'type' => 'sectionend',
 				'id'   => 'tiparna_qrwc_requests',
+			),
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_qrwc_request_display',
+				'title' => __( 'What customers see', 'quote-requests-for-woocommerce' ),
+			),
+			array(
+				'type'              => 'single_select_page',
+				'id'                => 'tiparna_qrwc_request_page',
+				'title'             => __( 'Page for requests', 'quote-requests-for-woocommerce' ),
+				'desc'              => __( 'Customers review and send their request here. The page needs the Quote Request block. Without a published page, no product shows a button.', 'quote-requests-for-woocommerce' ),
+				'default'           => '',
+				'class'             => 'wc-enhanced-select-nostd',
+				'css'               => 'min-width: 300px;',
+				'skip_initial_save' => true,
+			),
+			array(
+				'type'              => 'text',
+				'id'                => 'tiparna_qrwc_request_button_text',
+				'title'             => __( 'Text of the button', 'quote-requests-for-woocommerce' ),
+				'desc'              => __( 'It puts a product on the customer\'s request. A product can have a text of its own.', 'quote-requests-for-woocommerce' ),
+				'placeholder'       => Options::get_default_request_button_text(),
+				'css'               => 'min-width: 400px;',
+				'skip_initial_save' => true,
+			),
+			array(
+				'type'              => 'textarea',
+				'id'                => 'tiparna_qrwc_removed_from_list_message',
+				'title'             => __( 'Text on a removed product', 'quote-requests-for-woocommerce' ),
+				'desc'              => __( 'Customers read it when a product has left their request because they can no longer request it. {product_name} stands for its name.', 'quote-requests-for-woocommerce' ),
+				'placeholder'       => Options::get_default_removed_message(),
+				'css'               => 'min-width: 400px; height: 75px;',
+				'skip_initial_save' => true,
+			),
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_qrwc_request_display',
 			),
 		);
 	}

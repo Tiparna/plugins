@@ -24,6 +24,7 @@ src/                         the plugin's classes, each named for its concept, i
 │   ├── PersonalData.php     quotes in WordPress's tools for exporting and erasing personal data
 │   └── QuoteDeletion.php    deletes the quotes on uninstall, by SQL, only where the constant asks for it
 ├── Requests/                the requests customers make on the website
+│   ├── RequestButton.php    the button that puts a product on a request, beside WooCommerce's own in product forms and lists, and what its press does
 │   ├── RequestCart.php      the requested products as a WooCommerce cart beside the customer's own, which stays as it is
 │   ├── RequestList.php      keeps them in the session and puts them in the place of the customer's cart while something works on them
 │   └── RequestRules.php     who can request a quote for which product, by the shop's settings, the product's own and a filter with the last word
@@ -36,7 +37,7 @@ src/                         the plugin's classes, each named for its concept, i
 │   ├── QuoteCreation.php    the button in an order's editor that creates a quote for its customer
 │   ├── QuoteAcceptance.php  the button in a quote's editor that accepts it for the customer
 │   ├── QuoteSending.php     the button in a quote's editor that sends it to the customer again
-│   └── RequestSettings.php  the fields that say who can request a quote for what: the settings' Requests section and the tab in a product's editor
+│   └── RequestSettings.php  the fields that say who can request a quote for what, and what customers read: the settings' Requests section and the tab in a product's editor
 ├── Customer/                the customers' pages and answers
 │   ├── AccountPages.php     the account's list of quotes and the page of one
 │   ├── QuotePage.php        registers the blocks and v1's shortcode, and hands the blocks the quote a request asks for, on the shop's page for quotes and in the account
