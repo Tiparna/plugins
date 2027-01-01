@@ -184,7 +184,7 @@ final class RequestPage implements ComponentInterface {
 	 */
 	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part ): array {
 		$product = $item['data'];
-		$title   = wp_strip_all_tags( $product->get_name() );
+		$title   = wp_strip_all_tags( $cart->get_item_product_name( $item ) );
 		$url     = self::filter( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ); // @phpstan-ignore arguments.count (A variation takes the choices of its item.)
 		$name    = '' === $url ? esc_html( $title ) : \sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( $title ) );
 		$input   = $is_part ? '&times;&nbsp;' . esc_html( (string) $item['quantity'] ) : woocommerce_quantity_input(
@@ -204,7 +204,7 @@ final class RequestPage implements ComponentInterface {
 			'key'      => $key,
 			'class'    => self::filter( 'woocommerce_cart_item_class', 'cart_item', $item, $key ),
 			'image'    => self::filter( 'woocommerce_cart_item_thumbnail', $product->get_image(), $item, $key ),
-			'name'     => self::filter( 'woocommerce_cart_item_name', $name, $item, $key ) . wc_get_formatted_cart_item_data( $item ),
+			'name'     => self::filter( 'woocommerce_cart_item_name', $name, $item, $key ) . wc_get_formatted_cart_item_data( $item, false, $title ),
 			'title'    => $title,
 			'price'    => self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ),
 			'quantity' => \is_string( $amount ) ? $amount : $input,

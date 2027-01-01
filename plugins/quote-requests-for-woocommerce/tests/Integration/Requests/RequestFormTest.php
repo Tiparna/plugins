@@ -396,12 +396,13 @@ final class RequestFormTest extends TestCase {
 		);
 		$this->add_to_request( $this->create_product( 5 ) );
 		$form = $this->get_form( 'send' );
-		self::assertSame( array( '2027-01-15', '1' ), array( $form['acme_deadline'] ?? null, $form['acme_invoice'] ?? null ) );
+		self::assertSame( array( '2027-01-15', null ), array( $form['acme_deadline'] ?? null, $form['acme_invoice'] ?? null ) );
 
-		self::assertNull( $this->send_form( array( 'acme_deadline' => '' ) + \array_diff_key( $form, array( 'acme_invoice' => '' ) ) ) ); // A browser leaves out a box that is not ticked.
+		self::assertNull( $this->send_form( array( 'acme_deadline' => '' ) + $form ) );
 		self::assertSame( array( 'Please tell us <b>when</b>.' ), \array_column( wc_get_notices( 'error' ), 'notice' ) );
-		$_POST = array( 'acme_deadline' => '' ) + $form;
-		self::assertSame( '', $this->get_form( 'send' )['acme_deadline'] );
+		$_POST = array( 'acme_deadline' => '', 'acme_invoice' => '1' ) + $form; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One form.
+		$form  = $this->get_form( 'send' );
+		self::assertSame( array( '', '1' ), array( $form['acme_deadline'], $form['acme_invoice'] ?? null ) );
 		self::assertNotNull( $this->send_form( array( 'acme_deadline' => '2027-02-01' ) + $form ) );
 		self::assertSame( array( 0, '2027-02-01', '1', false ), $seen );
 	}

@@ -131,7 +131,7 @@ final readonly class RequestSending {
 	/**
 	 * Fills the quote with the customer, the products and the amounts.
 	 *
-	 * WooCommerce's checkout turns the products of a cart into items, so what other plugins add to an item of an order stands on the quote too. Its method for the whole cart would also take the coupons and shipping of the customer's own.
+	 * WooCommerce's checkout turns the products of a cart into items, so what other plugins add to an item of an order stands on the quote too. Its method for the whole cart would also take the shipping of the customer's own.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

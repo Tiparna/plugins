@@ -136,6 +136,31 @@ trait CreatesOffersTrait {
 		return $product;
 	}
 
+	// A variation for each size, or with an empty one for any.
+	protected function create_variable_product( array $sizes = array( 'S', 'L' ) ): \WC_Product_Variable {
+		$attribute = new \WC_Product_Attribute();
+		$attribute->set_name( 'Size' );
+		$attribute->set_options( array( 'S', 'L' ) );
+		$attribute->set_visible( true );
+		$attribute->set_variation( true );
+		$product = new \WC_Product_Variable();
+		$product->set_name( 'Shirt' );
+		$product->set_attributes( array( $attribute ) );
+		$this->products[] = $product->save();
+		foreach ( $sizes as $size ) {
+			$variation = new \WC_Product_Variation();
+			$variation->set_parent_id( $product->get_id() );
+			$variation->set_attributes( array( 'size' => $size ) );
+			$variation->set_regular_price( '20' );
+			$this->products[] = $variation->save();
+		}
+
+		\WC_Product_Variable::sync( $product->get_id() );
+		$product = wc_get_product( $product->get_id() );
+		self::assertInstanceOf( \WC_Product_Variable::class, $product );
+		return $product;
+	}
+
 	// Every amount, name and note of an order's items, without the ids that differ from one order to the next.
 	protected static function get_amounts( \WC_Order $order ): array {
 		$items = array();

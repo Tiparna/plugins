@@ -48,7 +48,7 @@ trait VisitsQuotesTrait {
 	protected function get_fields( ?\Dom\Element $form ): array {
 		self::assertNotNull( $form );
 		$fields = array();
-		foreach ( $form->querySelectorAll( 'input, textarea' ) as $field ) {
+		foreach ( $form->querySelectorAll( 'input:not([type="checkbox"]:not([checked])), textarea' ) as $field ) { // A browser leaves out a box that is not ticked.
 			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) ( $field->hasAttribute( 'value' ) ? $field->getAttribute( 'value' ) : $field->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 		}
 

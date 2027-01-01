@@ -122,7 +122,7 @@ final class RequestSendingTest extends TestCase {
 		foreach ( $shown as $text ) {
 			self::assertStringContainsString( $billing[0], $text );
 			self::assertSame( $is_shown, \str_contains( $text, 'Shipping address' ) );
-			self::assertStringContainsString( $is_shown ? $shipping[0] : $billing[0], $text );
+			$is_shown && self::assertStringContainsString( $shipping[0], $text );
 		}
 	}
 
@@ -319,10 +319,20 @@ final class RequestSendingTest extends TestCase {
 
 	public static function failures(): array {
 		$fail = static fn (): \Closure => static fn () => throw new \TypeError( 'No.' );
+		// The next save would store the tax, and forget that there was an error.
+		$once = static function (): \Closure {
+			$has_failed = false;
+			return static function ( \WC_Order_Item $item ) use ( &$has_failed ): void {
+				if ( $item instanceof \WC_Order_Item_Tax && ! $has_failed ) {
+					$has_failed = true;
+					throw new \RuntimeException( 'No.' );
+				}
+			};
+		};
 		$rows = array(
 			'before-the-quote' => array( false, false, 'quote_requests_for_woocommerce/quote/before_request', $fail ),
 			'in-the-quote'     => array( false, false, 'woocommerce_before_order_object_save', $fail ),
-			'in-a-tax'         => array( false, false, 'woocommerce_before_order_item_object_save', static fn (): \Closure => static fn ( \WC_Order_Item $item ) => $item instanceof \WC_Order_Item_Tax ? throw new \RuntimeException( 'No.' ) : null ),
+			'in-a-tax'         => array( false, false, 'woocommerce_before_order_item_object_save', $once ),
 			'with-its-total'   => array( false, false, 'woocommerce_before_order_object_save', static fn (): \Closure => static fn ( \WC_Order $quote ) => 0 < (float) $quote->get_total() ? throw new \RuntimeException( 'No.' ) : null ),
 		);
 		foreach ( self::storages() as $storage => $arguments ) {

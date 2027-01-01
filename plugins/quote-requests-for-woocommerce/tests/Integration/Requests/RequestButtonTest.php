@@ -61,30 +61,6 @@ final class RequestButtonTest extends TestCase {
 		unset( $GLOBALS['product'] );
 	}
 
-	protected function create_variable_product(): \WC_Product_Variable {
-		$attribute = new \WC_Product_Attribute();
-		$attribute->set_name( 'Size' );
-		$attribute->set_options( array( 'S', 'L' ) );
-		$attribute->set_visible( true );
-		$attribute->set_variation( true );
-		$product = new \WC_Product_Variable();
-		$product->set_name( 'Shirt' );
-		$product->set_attributes( array( $attribute ) );
-		$this->products[] = $product->save();
-		foreach ( array( 'S', 'L' ) as $size ) {
-			$variation = new \WC_Product_Variation();
-			$variation->set_parent_id( $product->get_id() );
-			$variation->set_attributes( array( 'size' => $size ) );
-			$variation->set_regular_price( '20' );
-			$this->products[] = $variation->save();
-		}
-
-		\WC_Product_Variable::sync( $product->get_id() );
-		$product = wc_get_product( $product->get_id() );
-		self::assertInstanceOf( \WC_Product_Variable::class, $product );
-		return $product;
-	}
-
 	// The fields of a product's form with our button, as they reach the server. WooCommerce then looks at the same request for a product to put into the cart.
 	protected function press( array $fields, int $user_id = 0 ): void {
 		wp_set_current_user( $user_id );

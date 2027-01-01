@@ -115,6 +115,18 @@ final class OrderTypeTest extends TestCase {
 		self::assertSame( '50% deposit <span class="count">(2)</span>', \sprintf( translate_nooped_plural( $status['label_count'], 2 ), 2 ) );
 	}
 
+	// WooCommerce goes by the shipping method, which a request does not have yet.
+	public function test_only_a_quote_shows_its_shipping_address_before_it_has_a_shipping_method(): void {
+		$quote = new \Tiparna_QRWC_Quote();
+		$order = new \WC_Order();
+		self::assertFalse( $quote->needs_shipping_address() );
+
+		$quote->set_shipping_address_1( '2 Side Street' );
+		$order->set_shipping_address_1( '2 Side Street' );
+
+		self::assertSame( array( true, false ), array( $quote->needs_shipping_address(), $order->needs_shipping_address() ) );
+	}
+
 	public function test_only_a_quote_is_returned_as_one(): void {
 		self::assertNull( tiparna_qrwc_get_quote( $this->create_order() ) );
 		self::assertNull( tiparna_qrwc_get_quote( \PHP_INT_MAX ) );
