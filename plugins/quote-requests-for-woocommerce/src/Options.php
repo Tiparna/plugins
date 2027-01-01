@@ -15,7 +15,7 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Settings\Forms;
  *
  * @phpstan-import-type Field from Forms
  *
- * @phpstan-type Name key-of<self::SETTINGS['bool']>|key-of<self::SETTINGS['int']>|key-of<self::SETTINGS['choice']>|key-of<self::SETTINGS['text']>
+ * @phpstan-type Name key-of<self::SETTINGS['bool']>|key-of<self::SETTINGS['int']>|key-of<self::SETTINGS['choice']>|key-of<self::SETTINGS['text']>|key-of<self::SETTINGS['list']>
  */
 final class Options {
 	// region FIELDS AND CONSTANTS
@@ -36,10 +36,11 @@ final class Options {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, int: array<string, array{default: numeric-string, min: int, max: int}>, choice: array<string, array{default: string, values: list<string>}>, text: array<string, array{default: string}>}
+	 * @var     array{bool: array<string, array{default: 'yes'|'no'}>, int: array<string, array{default: numeric-string, min: int, max: int}>, choice: array<string, array{default: string, values: list<string>}>, text: array<string, array{default: string}>, list: array<string, array{default: list<string>}>}
 	 */
 	public const array SETTINGS = array(
 		'bool'   => array(
+			'tiparna_qrwc_requests_enabled'          => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
 			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
@@ -53,7 +54,15 @@ final class Options {
 			),
 		),
 		'choice' => array(
-			'tiparna_qrwc_pdf_paper' => array(
+			'tiparna_qrwc_requests_customers' => array(
+				'default' => 'all',
+				'values'  => array( 'all', 'guests', 'logged_in', 'roles' ),
+			),
+			'tiparna_qrwc_requests_products'  => array(
+				'default' => 'all',
+				'values'  => array( 'all', 'groups' ),
+			),
+			'tiparna_qrwc_pdf_paper'          => array(
 				'default' => 'a4',
 				'values'  => array( 'a4', 'letter' ),
 			),
@@ -61,6 +70,9 @@ final class Options {
 		'text'   => array(
 			'tiparna_qrwc_pdf_logo'   => array( 'default' => '' ),
 			'tiparna_qrwc_pdf_footer' => array( 'default' => '' ),
+		),
+		'list'   => array(
+			'tiparna_qrwc_requests_roles' => array( 'default' => array() ),
 		),
 	);
 
@@ -141,6 +153,35 @@ final class Options {
 	}
 
 	/**
+	 * Returns a setting's strings in their stored order, or its default where its option holds no list.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   key-of<self::SETTINGS['list']> $name The setting's option.
+	 *
+	 * @return  list<string>
+	 */
+	public static function get_list( string $name ): array {
+		$value = get_option( $name );
+		return \is_array( $value ) ? \array_values( \array_filter( $value, 'is_string' ) ) : self::SETTINGS['list'][ $name ]['default'];
+	}
+
+	/**
+	 * Returns the ids of the terms of one kind whose products can be requested.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $taxonomy The taxonomy.
+	 *
+	 * @return  list<int>
+	 */
+	public static function get_request_terms( string $taxonomy ): array {
+		return \array_values( wp_parse_id_list( (array) get_option( "tiparna_qrwc_requests_terms_$taxonomy", array() ) ) );
+	}
+
+	/**
 	 * Returns the id of the page on which customers without an account see their quotes, or 0 where the shop has none.
 	 *
 	 * @since   2.0.0
@@ -196,10 +237,10 @@ final class Options {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  array<Name, string>
+	 * @return  array<Name, string|list<string>>
 	 */
 	public static function get_defaults(): array {
-		return \array_map( static fn ( array $setting ): string => $setting['default'], \array_merge( ...\array_values( self::SETTINGS ) ) );
+		return \array_map( static fn ( array $setting ): string|array => $setting['default'], \array_merge( ...\array_values( self::SETTINGS ) ) );
 	}
 
 	/**

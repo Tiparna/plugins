@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests;
 
+use Tiparna\QuoteRequests\Admin\RequestSettings;
 use Tiparna\QuoteRequests\Integrations\LinkedOrders;
 use Tiparna\QuoteRequests\Quotes\QuoteDeletion;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
@@ -57,7 +58,10 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	public function get_settings_tab( string $tab_id ): array {
 		return array(
 			'label'    => _x( 'Quotes', 'settings', 'quote-requests-for-woocommerce' ),
-			'sections' => array( '' => __( 'General', 'quote-requests-for-woocommerce' ) ),
+			'sections' => array(
+				''                       => __( 'General', 'quote-requests-for-woocommerce' ),
+				RequestSettings::SECTION => __( 'Requests', 'quote-requests-for-woocommerce' ),
+			),
 		);
 	}
 
@@ -69,6 +73,10 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 	 */
 	#[\Override]
 	public function get_section_fields( string $tab_id, string $section_id ): array {
+		if ( RequestSettings::SECTION === $section_id ) {
+			return RequestSettings::get_settings_fields();
+		}
+
 		$linked_orders = LinkedOrders::should_load() ? array(
 			array(
 				'type'  => 'title',

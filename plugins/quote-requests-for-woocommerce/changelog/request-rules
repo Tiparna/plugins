@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+Who can request a quote on the website is everyone, only logged-in customers, only visitors who are not, or only certain user roles, and for which products is all or those in chosen categories, tags, brands or any other group of products another plugin adds, where a category counts with its subcategories; each product can make an exception, and tiparna_qrwc_can_request_product() and quote_requests_for_woocommerce/request/can_request_product give other plugins the answer and the last word.

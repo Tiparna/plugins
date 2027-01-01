@@ -1,0 +1,18 @@
+// A list belongs to one choice of the field before it and shows with that
+// choice alone. What was chosen in it stays stored.
+.form-table:not(:has(
+	[name="tiparna_qrwc_requests_customers"] [value="roles"]:checked
+)) tr:has([id="tiparna_qrwc_requests_roles"]),
+.form-table:not(:has(
+	[name="tiparna_qrwc_requests_products"] [value="groups"]:checked
+)) tr:has([id^="tiparna_qrwc_requests_terms_"]),
+.options_group:not(:has(
+	[name="_tiparna_qrwc_request_customers"] [value="roles"]:checked
+)) ._tiparna_qrwc_request_roles_field {
+	display: none;
+}
+
+// WooCommerce's search fields take a fixed width, which a phone does not have.
+tr:has([id^="tiparna_qrwc_requests_"]) .select2-container {
+	max-width: 100%;
+}

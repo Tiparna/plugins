@@ -1,0 +1,277 @@
+<?php declare( strict_types=1 );
+
+namespace Tiparna\QuoteRequests\Admin;
+
+use Tiparna\QuoteRequests\Options;
+use Tiparna\QuoteRequests\Plugin;
+use Tiparna\QuoteRequests\Requests\RequestRules;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Asset\Assets;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Settings\Forms;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\ProductData\ProductDataTab;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\ProductData\ProductDataTabDefinitionInterface;
+
+\defined( 'ABSPATH' ) || exit;
+
+/**
+ * Holds the fields in which the shop says who can request a quote for what: a section of the plugin's settings, and a tab of each product for its exceptions.
+ *
+ * @since   2.0.0
+ * @version 2.0.0
+ *
+ * @phpstan-import-type Field from Forms
+ */
+final class RequestSettings implements ComponentInterface, ProductDataTabDefinitionInterface {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The id of the section in the plugin's tab of WooCommerce's settings.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string SECTION = 'requests';
+
+	/**
+	 * The id of the tab in a product's editor.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	protected const string TAB = 'tiparna_qrwc_requests';
+
+	// endregion
+
+	// region MAGIC METHODS
+
+	/**
+	 * Constructor.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   PluginIdentity $identity The plugin's identity, which the product's tab takes.
+	 * @param   Assets         $assets   The registrar of the plugin's built scripts and styles.
+	 */
+	public function __construct(
+		protected PluginIdentity $identity,
+		protected Assets $assets
+	) {}
+
+	// endregion
+
+	// region INHERITED METHODS
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function register_hooks(): void {
+		new ProductDataTab( $this->identity, self::TAB, $this )->register_hooks();
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_style' ) );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function get_product_data_tab( string $tab_id, \WC_Product $product ): ?array {
+		if ( ! Options::get_bool( 'tiparna_qrwc_requests_enabled' ) ) {
+			return null;
+		}
+
+		$follow = array( '' => __( 'As in the shop\'s settings', 'quote-requests-for-woocommerce' ) );
+		return array(
+			'label'  => __( 'Quote requests', 'quote-requests-for-woocommerce' ),
+			'class'  => array( 'hide_if_grouped', 'hide_if_external' ),
+			'groups' => array(
+				array(
+					'fields' => array(
+						array(
+							'type'    => 'select',
+							'id'      => '_tiparna_qrwc_requestable',
+							'title'   => __( 'Can be requested', 'quote-requests-for-woocommerce' ),
+							'options' => $follow + array(
+								'yes' => __( 'Yes', 'quote-requests-for-woocommerce' ),
+								'no'  => __( 'No', 'quote-requests-for-woocommerce' ),
+							),
+						),
+						array(
+							'type'    => 'select',
+							'id'      => '_tiparna_qrwc_request_customers',
+							'title'   => __( 'Who can request a quote', 'quote-requests-for-woocommerce' ),
+							'options' => $follow + self::get_customer_choices(),
+						),
+						array(
+							'type' => 'multiselect',
+							'id'   => '_tiparna_qrwc_request_roles',
+							'css'  => 'width: 50%;',
+						) + self::get_roles_field(),
+					),
+				),
+			),
+		);
+	}
+
+	// endregion
+
+	// region METHODS
+
+	/**
+	 * Returns the fields of the section in the plugin's settings.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  list<Field>
+	 */
+	public static function get_settings_fields(): array {
+		$taxonomies = RequestRules::get_product_groups();
+		$groups     = array();
+		foreach ( \array_intersect_key( $taxonomies, array( 'product_cat' => null ) ) + $taxonomies as $taxonomy ) { // Most shops choose by category.
+			$choices = array();
+			foreach ( Options::get_request_terms( $taxonomy->name ) as $id ) {
+				$term = get_term( $id, $taxonomy->name );
+				if ( $term instanceof \WP_Term ) {
+					$choices[ $id ] = $term->name;
+				}
+			}
+
+			$groups[] = array(
+				'type'              => 'multiselect',
+				'id'                => "tiparna_qrwc_requests_terms_$taxonomy->name",
+				'title'             => $taxonomy->label,
+				'class'             => 'product_cat' === $taxonomy->name ? 'wc-category-search' : 'wc-taxonomy-term-search', // WooCommerce's search for categories names the ones above each, too.
+				'css'               => 'width: 400px;',
+				'default'           => array(),
+				'options'           => $choices, // The search finds the others.
+				'custom_attributes' => array(
+					'data-taxonomy'             => $taxonomy->name,
+					'data-return_id'            => 'id',
+					'data-minimum_input_length' => 1,
+					'data-placeholder'          => __( 'Type to search', 'quote-requests-for-woocommerce' ),
+				),
+				'skip_initial_save' => true, // An update of WooCommerce would keep the migrations from copying v1's choice.
+			);
+		}
+
+		return array(
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_qrwc_requests',
+				'title' => __( 'Requests on the website', 'quote-requests-for-woocommerce' ),
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_requests_enabled',
+					'title' => __( 'Enable requests', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Let customers choose products on the website and request a quote for them', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'    => 'select',
+					'id'      => 'tiparna_qrwc_requests_customers',
+					'title'   => __( 'Who can request a quote', 'quote-requests-for-woocommerce' ),
+					'desc'    => __( 'Exceptions for a single product are set in its own settings.', 'quote-requests-for-woocommerce' ),
+					'options' => self::get_customer_choices(),
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type' => 'multiselect',
+					'id'   => 'tiparna_qrwc_requests_roles',
+					'css'  => 'width: 400px;',
+				) + self::get_roles_field()
+			),
+			Options::prepare_field(
+				array(
+					'type'    => 'select',
+					'id'      => 'tiparna_qrwc_requests_products',
+					'title'   => __( 'Products', 'quote-requests-for-woocommerce' ),
+					'desc'    => __( 'With certain groups, a product in any of them can be requested, and a category counts with its subcategories. While no group is chosen, no product can be.', 'quote-requests-for-woocommerce' ),
+					'options' => array(
+						'all'    => __( 'All products', 'quote-requests-for-woocommerce' ),
+						'groups' => __( 'Only products in certain groups', 'quote-requests-for-woocommerce' ),
+					),
+				)
+			),
+			...$groups,
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_qrwc_requests',
+			),
+		);
+	}
+
+	// endregion
+
+	// region HOOKS
+
+	/**
+	 * Loads the style that shows a list of roles or groups only beside the choice that needs it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function enqueue_style(): void {
+		if ( \in_array( get_current_screen()?->id, array( 'product', 'woocommerce_page_wc-settings' ), true ) ) {
+			$this->assets->register_style( Plugin::SLUG . '-request-settings', 'assets/build/request-settings.css' );
+			wp_enqueue_style( Plugin::SLUG . '-request-settings' );
+		}
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Returns the groups of customers that can request a quote, as the shop and each product offer them.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<string, string>
+	 */
+	protected static function get_customer_choices(): array {
+		return array(
+			'all'       => __( 'Everyone', 'quote-requests-for-woocommerce' ),
+			'logged_in' => __( 'Only logged-in customers', 'quote-requests-for-woocommerce' ),
+			'guests'    => __( 'Only visitors who are not logged in', 'quote-requests-for-woocommerce' ),
+			'roles'     => __( 'Only certain user roles', 'quote-requests-for-woocommerce' ),
+		);
+	}
+
+	/**
+	 * Returns what the shop's and a product's list of roles have in common.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array{title: string, desc: string, class: string, options: array<int|string, string>}
+	 */
+	protected static function get_roles_field(): array {
+		return array(
+			'title'   => __( 'User roles', 'quote-requests-for-woocommerce' ),
+			'desc'    => __( 'While no role is chosen, nobody can request a quote.', 'quote-requests-for-woocommerce' ),
+			'class'   => 'wc-enhanced-select',
+			'options' => \array_map( 'translate_user_role', wp_roles()->get_names() ),
+		);
+	}
+
+	// endregion
+}

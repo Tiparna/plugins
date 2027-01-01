@@ -70,6 +70,7 @@ final class Plugin {
 		Admin\QuoteCreation::class,
 		Admin\QuoteAcceptance::class,
 		Admin\QuoteSending::class,
+		Admin\RequestSettings::class,
 		Customer\QuotePage::class,
 		Customer\QuotePreview::class,
 		Customer\AccountPages::class,
@@ -109,7 +110,7 @@ final class Plugin {
 			'quote_requests_for_woocommerce_invalidation_suffix_key',
 			'_quote_requests_for_woocommerce_admin_notices',
 		),
-		'meta'             => array( 'post' => array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_button_text' ) ), // By name, since quotes can store meta under the prefix and stay.
+		'meta'             => array( 'post' => array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_roles', '_tiparna_qrwc_request_button_text' ) ), // By name, since quotes can store meta under the prefix and stay.
 		'meta_prefixes'    => array( 'post' => array( '_dws-qrwc_' ) ),
 		'user_meta_global' => array( '_quote_requests_for_woocommerce_admin_notices' ),
 		'scheduled_hooks'  => array( Quotes\EndDates::HOOK ),
