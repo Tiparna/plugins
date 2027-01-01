@@ -70,7 +70,7 @@ final readonly class RequestSending {
 			 */
 			do_action( 'quote_requests_for_woocommerce/quote/before_request', $quote, $values );
 
-			// By the quote's own addresses, as where staff work them out again. Each step saves the quote. WooCommerce catches what is thrown meanwhile, and the next save forgets it.
+			// Each of the two saves the quote, and a save clears the error of the one before.
 			$quote->calculate_taxes();
 			$error = $quote->get_last_save_error();
 			if ( \is_null( $error ) ) {

@@ -55,6 +55,7 @@ final class RequestFormTest extends TestCase {
 		self::assertCount( 1, wc_get_notices( 'success' ) );
 		self::assertSame( array(), self::get_requested(), $key );
 		self::assertSame( $own, WC()->cart->get_cart_contents() );
+		self::assertNull( $this->visit_with_key( $quote, $user )->querySelector( '.woocommerce-column--shipping-address' ) ); // Nobody has asked for an address, so none is missing.
 	}
 
 	// A browser shows the answer to the second press of a double click alone.
@@ -384,25 +385,25 @@ final class RequestFormTest extends TestCase {
 				),
 			)
 		);
-		add_action( 'quote_requests_for_woocommerce/request_form/errors', static fn ( \WP_Error $errors, array $values ) => '' !== $values['acme_deadline'] ? null : $errors->add( 'acme', 'Please tell us <b>when</b>.<script>' ), 10, 2 );
+		add_action( 'quote_requests_for_woocommerce/request_form/errors', static fn ( \WP_Error $errors, array $values ) => array( '', '' ) !== array( $values['acme_deadline'], $values['acme_invoice'] ) ? null : $errors->add( 'acme', 'Please tell us <b>when</b>.<script>' ), 10, 2 );
 		add_action(
 			'quote_requests_for_woocommerce/quote/before_request',
 			static function ( \Tiparna_QRWC_Quote $quote, array $values ) use ( &$seen ): void {
-				$seen = array( $quote->get_id(), $values['acme_deadline'], $values['acme_invoice'] );
+				$seen = array( $quote->get_id(), $values['acme_deadline'], $values['acme_invoice'], isset( $values['payment_method'] ) );
 			},
 			10,
 			2
 		);
 		$this->add_to_request( $this->create_product( 5 ) );
 		$form = $this->get_form( 'send' );
-		self::assertSame( '2027-01-15', $form['acme_deadline'] ?? null );
+		self::assertSame( array( '2027-01-15', '1' ), array( $form['acme_deadline'] ?? null, $form['acme_invoice'] ?? null ) );
 
-		self::assertNull( $this->send_form( array( 'acme_deadline' => '' ) + $form ) );
+		self::assertNull( $this->send_form( array( 'acme_deadline' => '' ) + \array_diff_key( $form, array( 'acme_invoice' => '' ) ) ) ); // A browser leaves out a box that is not ticked.
 		self::assertSame( array( 'Please tell us <b>when</b>.' ), \array_column( wc_get_notices( 'error' ), 'notice' ) );
 		$_POST = array( 'acme_deadline' => '' ) + $form;
 		self::assertSame( '', $this->get_form( 'send' )['acme_deadline'] );
-		self::assertNotNull( $this->send_form( array( 'acme_deadline' => '2027-02-01', 'acme_invoice' => '1' ) + $form ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One form.
-		self::assertSame( array( 0, '2027-02-01', '1' ), $seen );
+		self::assertNotNull( $this->send_form( array( 'acme_deadline' => '2027-02-01' ) + $form ) );
+		self::assertSame( array( 0, '2027-02-01', '1', false ), $seen );
 	}
 
 	// What a shop asks for is a setting of WooCommerce's checkout, or up to a plugin that changes its fields.

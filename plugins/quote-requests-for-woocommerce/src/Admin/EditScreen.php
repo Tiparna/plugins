@@ -111,7 +111,7 @@ final class EditScreen implements ComponentInterface {
 		if ( $order instanceof \Tiparna_QRWC_Quote ) {
 			$this->printed_quote = $order;
 			add_filter( 'wc_order_statuses', array( $this, 'limit_statuses' ), 999 );
-			add_filter( 'woocommerce_enable_order_notes_field', '__return_true' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+			add_filter( 'woocommerce_enable_order_notes_field', '__return_true', \PHP_INT_MAX ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
 		}
 	}
 

@@ -51,6 +51,7 @@ final class QuotePdfTest extends TestCase {
 		return array(
 			'by-courier'             => array( 'flat_rate', 'shipping', true ),
 			'not-settled'            => array( null, 'shipping', true ),
+			'kept-back-by-the-shop'  => array( null, 'shipping', false, true ),
 			'picked-up'              => array( 'local_pickup', 'shipping', false ),
 			'to-the-billing-address' => array( 'flat_rate', 'billing_only', false ),
 		);
@@ -58,12 +59,17 @@ final class QuotePdfTest extends TestCase {
 
 	// As on the quote's page and in the emails.
 	#[DataProvider( 'deliveries' )]
-	public function test_the_pdf_names_the_shipping_address_where_it_counts( ?string $method, string $destination, bool $is_named ): void {
+	public function test_the_pdf_names_the_shipping_address_where_it_counts( ?string $method, string $destination, bool $is_named, bool $is_kept_back = false ): void {
 		update_option( 'woocommerce_ship_to_destination', $destination );
 		$quote = $this->create_offer();
 		\is_null( $method ) ? $quote->remove_order_items( 'shipping' ) : \current( $quote->get_shipping_methods() )->set_method_id( $method );
+		$is_kept_back && add_filter( 'woocommerce_order_needs_shipping_address', '__return_false' );
 
-		list( $html, $pdf ) = $this->make( $quote );
+		try {
+			list( $html, $pdf ) = $this->make( $quote );
+		} finally {
+			remove_filter( 'woocommerce_order_needs_shipping_address', '__return_false' );
+		}
 
 		self::assertNotNull( $pdf );
 		self::assertStringContainsString( '1 Main Street', $html );

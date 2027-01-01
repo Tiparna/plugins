@@ -65,6 +65,19 @@ final class RequestCart extends \WC_Cart {
 		return array();
 	}
 
+	/**
+	 * Returns false, because WooCommerce would empty the packages it has worked out for the customer's own cart before it looks at these.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	#[\Override]
+	public function show_shipping(): bool {
+		return false;
+	}
+
 	// endregion
 
 	// region METHODS

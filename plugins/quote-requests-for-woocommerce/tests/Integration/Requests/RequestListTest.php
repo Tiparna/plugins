@@ -61,7 +61,7 @@ final class RequestListTest extends TestCase {
 
 	protected function create_zone(): \WC_Shipping_Zone {
 		$zone = new \WC_Shipping_Zone();
-		$zone->set_zone_name( 'Everywhere' );
+		$zone->set_zone_name( 'United States' );
 		$zone->add_location( 'US', 'country' );
 		$zone->save();
 		$this->zones[] = $zone;
@@ -93,6 +93,7 @@ final class RequestListTest extends TestCase {
 			'totals'   => $cart->get_totals(),
 			'coupons'  => $cart->get_applied_coupons(),
 			'shipping' => \array_map( static fn ( \WC_Shipping_Rate $rate ): string => $rate->get_id(), $cart->get_shipping_methods() ),
+			'choices'  => \array_map( static fn ( array $package ): array => \array_keys( $package['rates'] ), WC()->shipping()->get_packages() ),
 			'session'  => self::get_session(),
 			'saved'    => \array_column( get_user_meta( get_current_user_id(), '_woocommerce_persistent_cart_' . get_current_blog_id(), true )['cart'], 'quantity', 'key' ),
 		);
@@ -125,8 +126,7 @@ final class RequestListTest extends TestCase {
 		$zone      = $this->create_zone();
 		$courier   = $zone->add_shipping_method( 'flat_rate' );
 		$pickup    = $zone->add_shipping_method( 'local_pickup' );
-		\WC_Cache_Helper::get_transient_version( 'shipping', true );
-		$coupon = new \WC_Coupon();
+		$coupon    = new \WC_Coupon();
 		$coupon->set_code( 'spring' );
 		$coupon->set_amount( 10 );
 		$coupon->set_product_ids( array( $bought->get_id() ) );
@@ -144,7 +144,7 @@ final class RequestListTest extends TestCase {
 		WC()->session->set( 'store_api_draft_order', 77 );
 		WC()->session->set( 'order_awaiting_payment', 78 );
 		$before = self::get_own_cart();
-		self::assertSame( array( array( 'spring' ), array( "local_pickup:$pickup" ) ), array( $before['coupons'], $before['shipping'] ), "The cart does not hold what this row is about, such as $courier." );
+		self::assertSame( array( array( 'spring' ), array( "local_pickup:$pickup" ), array( array( "flat_rate:$courier", "local_pickup:$pickup" ) ) ), array( $before['coupons'], $before['shipping'], $before['choices'] ) );
 
 		$key   = '';
 		$steps = array(
@@ -287,7 +287,6 @@ final class RequestListTest extends TestCase {
 	// The shop names them in its quote.
 	public function test_a_request_has_the_total_of_its_products_without_shipping_costs(): void {
 		$this->create_zone()->add_shipping_method( 'flat_rate' );
-		\WC_Cache_Helper::get_transient_version( 'shipping', true );
 		add_filter(
 			'woocommerce_package_rates',
 			static function ( array $rates ): array {

@@ -104,7 +104,8 @@ final class RequestCheckout extends \WC_Checkout {
 	 * @return  array<string, string>
 	 */
 	public function get_checked_values( \WP_Error $errors ): array {
-		$values = \array_map( static fn ( mixed $value ): string => \is_scalar( $value ) ? (string) $value : '', \array_intersect_key( $this->get_posted_data(), $this->get_fields() ) );
+		$entered = \array_intersect_key( $this->get_posted_data(), $this->get_fields() );
+		$values  = \array_map( static fn ( mixed $value ): string => \is_scalar( $value ) ? (string) $value : '', $entered );
 		$this->validate_posted_data( $values, $errors );
 
 		return $values; // @phpstan-ignore return.type (WooCommerce documents no type for what it checks, and keeps it as text.)

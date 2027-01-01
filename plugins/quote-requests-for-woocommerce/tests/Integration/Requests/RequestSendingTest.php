@@ -114,11 +114,15 @@ final class RequestSendingTest extends TestCase {
 		self::assertSame( $shipping, array( $quote->get_shipping_address_1(), $quote->get_shipping_address_2() ) );
 
 		// The quote's page and both emails show where it goes, although nobody has chosen a shipping method yet.
-		$shown = array( self::text( $this->visit_with_key( $quote, $user )->body ), ...$this->read_emails() );
+		$is_shown = 'billing' === $destination && '' !== $shipping[0];
+		$page     = $this->visit_with_key( $quote, $user );
+		self::assertSame( $is_shown, \str_contains( self::text( $page->querySelector( '.woocommerce-column--shipping-address' ) ), $shipping[0] ?: 'Shipping' ) );
+		$shown = array( self::text( $page->body ), ...$this->read_emails() );
 		self::assertCount( 3, $shown );
 		foreach ( $shown as $text ) {
 			self::assertStringContainsString( $billing[0], $text );
-			self::assertStringContainsString( $shipping[0], $text );
+			self::assertSame( $is_shown, \str_contains( $text, 'Shipping address' ) );
+			self::assertStringContainsString( $is_shown ? $shipping[0] : $billing[0], $text );
 		}
 	}
 
@@ -222,6 +226,7 @@ final class RequestSendingTest extends TestCase {
 		$form = $this->get_form( 'send' );
 		self::assertStringContainsString( 'Total $943.95', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
 
+		$taxed = did_action( 'woocommerce_order_before_calculate_taxes' );
 		$this->send_form(
 			array(
 				'billing_first_name' => 'Maria',
@@ -235,6 +240,7 @@ final class RequestSendingTest extends TestCase {
 		);
 
 		self::assertSame( array(), $this->get_errors() );
+		self::assertSame( $taxed + 1, did_action( 'woocommerce_order_before_calculate_taxes' ) ); // A second time saves the quote once more, and nothing checks that save.
 		$quote = $this->get_quotes()[0];
 		self::assertSame( array( '229.77', '-23', '206.77' ), array( \current( $quote->get_items() )->get_total_tax(), \current( $quote->get_fees() )->get_total_tax(), (string) \current( $quote->get_taxes() )->get_tax_total() ) );
 		self::assertSame( array( '00-227', '206.77', '1105.77', 'no' ), array( $quote->get_shipping_postcode(), $quote->get_cart_tax(), $quote->get_total(), $quote->get_meta( 'is_vat_exempt' ) ) );
@@ -316,7 +322,7 @@ final class RequestSendingTest extends TestCase {
 		$rows = array(
 			'before-the-quote' => array( false, false, 'quote_requests_for_woocommerce/quote/before_request', $fail ),
 			'in-the-quote'     => array( false, false, 'woocommerce_before_order_object_save', $fail ),
-			'in-a-tax'         => array( false, false, 'woocommerce_new_order_item', static fn (): \Closure => static fn ( int $item ) => \WC_Order_Factory::get_order_item( $item ) instanceof \WC_Order_Item_Tax ? throw new \RuntimeException( 'No.' ) : null ),
+			'in-a-tax'         => array( false, false, 'woocommerce_before_order_item_object_save', static fn (): \Closure => static fn ( \WC_Order_Item $item ) => $item instanceof \WC_Order_Item_Tax ? throw new \RuntimeException( 'No.' ) : null ),
 			'with-its-total'   => array( false, false, 'woocommerce_before_order_object_save', static fn (): \Closure => static fn ( \WC_Order $quote ) => 0 < (float) $quote->get_total() ? throw new \RuntimeException( 'No.' ) : null ),
 		);
 		foreach ( self::storages() as $storage => $arguments ) {
