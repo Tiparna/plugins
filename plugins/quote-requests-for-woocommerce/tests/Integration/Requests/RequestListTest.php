@@ -344,6 +344,7 @@ final class RequestListTest extends TestCase {
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => $is_part || isset( $item['acme_part_of'] ), 10, 2 );
 		add_filter( 'woocommerce_cart_item_is_purchasable', static fn ( bool $can, string $key, array $item ): bool => $can || isset( $item['acme_part_of'] ), 10, 3 );
 		add_filter( 'woocommerce_is_purchasable', '__return_true' );
+		add_filter( 'woocommerce_add_cart_item', static fn ( array $item ): array => \array_diff_key( $item, array( 'data_hash' => null ) ) ); // Those plugins store none for a part.
 		$key = $this->add( $part, 1, array( 'acme_part_of' => 'x' ) );
 		remove_filter( 'woocommerce_is_purchasable', '__return_true' );
 

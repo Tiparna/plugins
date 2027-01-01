@@ -232,6 +232,33 @@ final class Options {
 	}
 
 	/**
+	 * Returns what tells a customer that a product has left their request, since they can no longer request it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $product_name The product's name.
+	 *
+	 * @return  string
+	 */
+	public static function get_removed_message( string $product_name ): string {
+		$message = get_option( 'tiparna_qrwc_removed_from_list_message' );
+		return \str_replace( '{product_name}', $product_name, \is_string( $message ) ? $message : self::get_default_removed_message() );
+	}
+
+	/**
+	 * Returns that text, before the name is filled in, as it reads until the shop writes its own, in the site's language.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_default_removed_message(): string {
+		return __( '{product_name} has been removed from your quote request because a quote for it can no longer be requested. Please contact us if you need assistance.', 'quote-requests-for-woocommerce' );
+	}
+
+	/**
 	 * Returns each setting's default in the form its option stores it, by option.
 	 *
 	 * @since   2.0.0

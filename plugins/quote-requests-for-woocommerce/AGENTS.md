@@ -24,6 +24,8 @@ src/                         the plugin's classes, each named for its concept, i
 │   ├── PersonalData.php     quotes in WordPress's tools for exporting and erasing personal data
 │   └── QuoteDeletion.php    deletes the quotes on uninstall, by SQL, only where the constant asks for it
 ├── Requests/                the requests customers make on the website
+│   ├── RequestCart.php      the requested products as a WooCommerce cart beside the customer's own, which stays as it is
+│   ├── RequestList.php      keeps them in the session and puts them in the place of the customer's cart while something works on them
 │   └── RequestRules.php     who can request a quote for which product, by the shop's settings, the product's own and a filter with the last word
 ├── Admin/                   the staff's screens
 │   ├── AdminScreens.php     makes WooCommerce's list and editor of orders speak of quotes, on the quotes' screens alone, lets the list know their statuses, and loads the screens' style
