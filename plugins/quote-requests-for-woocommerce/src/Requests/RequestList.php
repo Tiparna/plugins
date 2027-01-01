@@ -77,7 +77,7 @@ final class RequestList {
 	}
 
 	/**
-	 * Stores the request and puts the customer's own cart back.
+	 * Stores the request where its products or quantities have changed, and puts the customer's own cart back. A page that only shows the request stores nothing, since another tab can have added a product meanwhile.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -89,8 +89,12 @@ final class RequestList {
 			return;
 		}
 
-		$items = ( new \WC_Cart_Session( WC()->cart ) )->get_cart_for_session();
-		WC()->session->set( self::SESSION_KEY, array() === $items ? null : $items );
+		$items  = (array) WC()->cart->get_cart_for_session();
+		$stored = (array) WC()->session->get( self::SESSION_KEY, array() );
+		if ( \array_column( $items, 'quantity', 'key' ) !== \array_column( $stored, 'quantity', 'key' ) ) {
+			WC()->session->set( self::SESSION_KEY, array() === $items ? null : $items );
+		}
+
 		if ( array() !== $items && WC()->session instanceof \WC_Session_Handler && ! WC()->session->has_session() ) {
 			WC()->session->set_customer_session_cookie( true ); // WooCommerce does this for a visitor only once something is in the cart.
 		}

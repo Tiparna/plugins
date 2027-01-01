@@ -7,7 +7,10 @@ const showMessages = ( button: HTMLButtonElement, html: string ): void => {
 	const messages = document.createElement( 'div' );
 	messages.className = 'tiparna-qrwc-request__messages';
 	messages.innerHTML = html;
-	button.parentElement?.replaceChildren( button, messages );
+	button.parentElement
+		?.querySelector( '.tiparna-qrwc-request__messages' )
+		?.remove();
+	button.after( messages );
 };
 
 const send = async (
@@ -23,6 +26,10 @@ const send = async (
 			headers: { Accept: 'application/json' },
 			body,
 		} );
+		if ( ! response.ok ) {
+			throw new Error( response.statusText );
+		}
+
 		const answer = ( await response.json() ) as { notices: string };
 		showMessages( button, answer.notices );
 	} catch {
@@ -66,4 +73,5 @@ document.addEventListener( 'click', ( event ) => {
 	field.value = button.value;
 	form.append( field );
 	HTMLFormElement.prototype.submit.call( form );
+	field.remove(); // A browser can bring the page back as it was, and the button for the cart would send the field too.
 } );

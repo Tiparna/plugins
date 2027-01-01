@@ -183,7 +183,7 @@ final class RequestPage implements ComponentInterface {
 			array(
 				'input_name'   => "cart[$key][qty]", // As in WooCommerce's cart, because plugins for bundles print the field of a part themselves.
 				'input_value'  => $item['quantity'],
-				'min_value'    => 1,
+				'min_value'    => $product->is_sold_individually() ? 1 : 0, // None takes the product out.
 				'max_value'    => $product->is_sold_individually() ? 1 : $product->get_max_purchase_quantity(),
 				'product_name' => $title,
 			),
@@ -200,7 +200,7 @@ final class RequestPage implements ComponentInterface {
 			'title'    => $title,
 			'price'    => self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ),
 			'quantity' => \is_string( $amount ) ? $amount : $input,
-			'subtotal' => self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ),
+			'subtotal' => self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ), // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
 			'is_part'  => $is_part,
 		);
 	}
@@ -249,7 +249,15 @@ final class RequestPage implements ComponentInterface {
 			);
 		}
 
-		foreach ( $with_tax ? array() : $cart->get_tax_totals() as $tax ) {
+		$is_itemized = 'itemized' === get_option( 'woocommerce_tax_total_display' );
+		if ( ! $with_tax && ! $is_itemized && wc_tax_enabled() ) {
+			$totals[] = array(
+				'label' => WC()->countries->tax_or_vat(),
+				'value' => wc_price( $cart->get_taxes_total() ),
+			);
+		}
+
+		foreach ( $with_tax || ! $is_itemized ? array() : $cart->get_tax_totals() as $tax ) {
 			$totals[] = array(
 				'label' => (string) $tax->label, // @phpstan-ignore property.nonObject, cast.string (WooCommerce documents no type for its taxes.)
 				'value' => (string) $tax->formatted_amount, // @phpstan-ignore property.nonObject, cast.string (WooCommerce documents no type for its taxes.)

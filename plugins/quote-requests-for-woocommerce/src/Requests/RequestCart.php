@@ -10,9 +10,23 @@ namespace Tiparna\QuoteRequests\Requests;
  * @since   2.0.0
  * @version 2.0.0
  *
- * @phpstan-type Item array{key: string, data: \WC_Product, quantity: int, ...}
+ * @phpstan-type Item array{key: string, data: \WC_Product, quantity: int|float, ...}
  */
 final class RequestCart extends \WC_Cart {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The customer with the shipping address entered for this request, or null where the session's customer counts.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     \WC_Customer|null
+	 */
+	protected ?\WC_Customer $customer = null;
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -51,6 +65,19 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
+	 * Returns the customer whose address and exemption the taxes follow.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  \WC_Customer
+	 */
+	#[\Override]
+	public function get_customer(): \WC_Customer {
+		return $this->customer ?? WC()->customer;
+	}
+
+	/**
 	 * Returns that nothing is shipped yet, since the shop names the shipping costs in its quote and the chosen shipping method belongs to the customer's own cart.
 	 *
 	 * @since   2.0.0
@@ -79,6 +106,25 @@ final class RequestCart extends \WC_Cart {
 	 */
 	public function get_products(): array {
 		return $this->get_cart(); // @phpstan-ignore return.type (WooCommerce documents no type for what a cart holds.)
+	}
+
+	/**
+	 * Works out the totals with the taxes of a shipping address, which stays out of the session, since the customer's own cart goes by the one there.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string $country  The country's code.
+	 * @param   string $state    The state's code or name.
+	 * @param   string $postcode The postcode.
+	 * @param   string $city     The city.
+	 *
+	 * @return  void
+	 */
+	public function ship_to( string $country, string $state, string $postcode, string $city ): void {
+		$this->customer = clone WC()->customer;
+		$this->customer->set_shipping_location( $country, $state, $postcode, $city );
+		$this->calculate_totals();
 	}
 
 	/**

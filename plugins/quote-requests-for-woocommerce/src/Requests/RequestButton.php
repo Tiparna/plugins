@@ -132,6 +132,39 @@ final class RequestButton implements ComponentInterface {
 	}
 
 	/**
+	 * Returns what tells the customer that a product can only be requested once, in place of WooCommerce's message on the cart.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $message WooCommerce's message.
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  string
+	 */
+	public function get_only_one_message( string $message, \WC_Product $product ): string {
+		/* translators: %s: product name */
+		return \sprintf( __( 'You can only request one of &ldquo;%s&rdquo;.', 'quote-requests-for-woocommerce' ), esc_html( wp_strip_all_tags( $product->get_name() ) ) );
+	}
+
+	/**
+	 * Returns what tells the customer that there is less in stock than they want, in place of WooCommerce's message on the cart.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $message WooCommerce's message.
+	 * @param   \WC_Product $product The product.
+	 * @param   int|float   $stock   How much there is.
+	 *
+	 * @return  string
+	 */
+	public function get_stock_message( string $message, \WC_Product $product, int|float $stock ): string {
+		/* translators: 1: product name, 2: quantity in stock */
+		return \sprintf( __( 'There is not enough of &ldquo;%1$s&rdquo; in stock for your request (%2$s available).', 'quote-requests-for-woocommerce' ), esc_html( wp_strip_all_tags( $product->get_name() ) ), wc_format_stock_quantity_for_display( $stock, $product ) ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+	}
+
+	/**
 	 * Prints the button in the form of the product that the page shows.
 	 *
 	 * @since   2.0.0
@@ -185,7 +218,7 @@ final class RequestButton implements ComponentInterface {
 	 * @return  string
 	 */
 	public function add_button_to_link( string $html, mixed $product ): string {
-		if ( ! $product instanceof \WC_Product || ! $product->supports( 'ajax_add_to_cart' ) || ! $product->is_in_stock() || ! self::can_show( $product ) ) {
+		if ( ! $product instanceof \WC_Product || ! $product->supports( 'ajax_add_to_cart' ) || ! self::can_show( $product ) ) {
 			return $html;
 		}
 
@@ -250,7 +283,7 @@ final class RequestButton implements ComponentInterface {
 	// region HELPERS
 
 	/**
-	 * Lets WooCommerce put the product of the sent form on the request in place of the cart, where it then leads the customer nowhere.
+	 * Lets WooCommerce put the product of the sent form on the request in place of the cart, where it then leads the customer nowhere and says nothing of a cart.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -262,9 +295,13 @@ final class RequestButton implements ComponentInterface {
 			'wc_add_to_cart_message_html'      => array( $this, 'get_added_message' ),
 			'woocommerce_add_to_cart_redirect' => '__return_empty_string',
 			'pre_option_woocommerce_cart_redirect_after_add' => '__return_empty_string',
+			'woocommerce_get_cart_page_id'     => '__return_zero', // Without the page, no message links to it.
+			'woocommerce_cart_product_cannot_add_another_message' => array( $this, 'get_only_one_message' ),
+			'woocommerce_cart_product_not_enough_stock_message' => array( $this, 'get_stock_message' ),
+			'woocommerce_cart_product_not_enough_stock_already_in_cart_message' => array( $this, 'get_stock_message' ),
 		);
 		foreach ( $filters as $hook => $callback ) {
-			add_filter( $hook, $callback, \PHP_INT_MAX, 2 );
+			add_filter( $hook, $callback, \PHP_INT_MAX, 3 );
 		}
 
 		$this->requests->open();
@@ -301,7 +338,7 @@ final class RequestButton implements ComponentInterface {
 	 * @return  bool
 	 */
 	protected static function can_show( \WC_Product $product ): bool {
-		return self::can_request() && RequestRules::can_request_product( $product, get_current_user_id() );
+		return self::can_request() && $product->is_in_stock() && RequestRules::can_request_product( $product, get_current_user_id() );
 	}
 
 	/**

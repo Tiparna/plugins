@@ -32,7 +32,7 @@ The request that activates the plugin does not boot it, because WordPress includ
 - `models/Tiparna_QRWC_Quote.php` holds the global quote class on Composer's classmap, which WooCommerce builds for every order of the plugin's type.
 - `includes/` extends `functions.php` with the `@api` functions, grouped by topic: those that return and create quotes (`quotes.php`), those that answer one (`answers.php`), those that tell what can be requested and a request from a cart (`requests.php`) and the slug, name and version getters a peer plugin reads (`metadata.php`).
 - `blocks/src/` holds the blocks of a customer's quote and request, which `npm run build` builds into `blocks/build/`, each `render.php` beside its `block.json`; `Customer\Blocks` registers them from `blocks/build/blocks-manifest.php`. `templates/quotes.php` holds the account's list of quotes.
-- `assets/src/` holds the SCSS of the quotes' screens and the script and style of the button that requests a quote, which `npm run build` compiles into `assets/build/`; the framework's `Assets` reads the `*.asset.php` file wp-scripts writes beside each build.
+- `assets/src/` holds the SCSS of the quotes' screens and of the fields about requests, and the script and style of the button that requests a quote, which `npm run build` compiles into `assets/build/`; the framework's `Assets` reads the `*.asset.php` file wp-scripts writes beside each build.
 
 ## Screens
 
@@ -51,7 +51,7 @@ Staff work with quotes on WooCommerce's own list and editor of orders, which Woo
 A customer sees a quote from the moment it goes out. A request or a cancelled quote shows only where the customer asked for it, and without amounts, since staff can still be working on them.
 
 - `AccountPages` adds two endpoints to WooCommerce's account, `quotes` and `view-quote`, whose addresses stand among WooCommerce's own settings.
-- The `tiparna-quote-requests/quote` block shows the quote whose link was opened, or a form that looks one up, in the blocks inside it: `quote-status`, `quote-items`, `quote-conditions`, `quote-answer`, `quote-pdf`, `quote-messages`, `quote-addresses` and `quote-lookup`. A shop moves, removes and styles them in the editor. A `Quote` without blocks, such as the one the last migration step gives a shop without such a page, and v1's `[dws_qrwc_quote_tracking]` shortcode show all of them, in the order `blocks/src/quote/block.json` lists in its example. The page, and any other whose address carries a quote's key, is kept out of caches and search engines.
+- The `tiparna-quote-requests/quote` block shows the quote whose link was opened, or a form that looks one up, in the blocks inside it: `quote-status`, `quote-items`, `quote-conditions`, `quote-answer`, `quote-pdf`, `quote-messages`, `quote-addresses` and `quote-lookup`. A shop moves, removes and styles them in the editor. A `Quote` without blocks, such as the one a migration step gives a shop without such a page, and v1's `[dws_qrwc_quote_tracking]` shortcode show all of them, in the order `blocks/src/quote/block.json` lists in its example. The page, and any other whose address carries a quote's key, is kept out of caches and search engines.
 - `AccountPages` shows one quote with the `Quote` block as the shop arranged it on its page for quotes, or with all the blocks where that page is not published, has a password or holds no such block. A `Quote` that only a synced pattern on the page holds does not count. The look-up form shows only outside of the account.
 - `QuotePage::add_view()` finds the quote once per `Quote` block, asks `Permissions::get_access()` and hands the blocks inside a `QuoteView` as block context. It holds the quote only for a visitor who may see its offer, and says whether they are its customer, which each block asks before it prints personal data, an answer or a way to pay. A block outside of a `Quote` prints nothing, wherever a shop puts it.
 - WordPress runs the shortcodes of a page after its blocks have printed, so `Blocks` escapes the shortcodes in what the blocks of a quote and of a request print, which holds text from customers and visitors. A shortcode the shop puts among them runs, on the page and in the account.
@@ -74,14 +74,14 @@ A customer sees a quote from the moment it goes out. A request or a cancelled qu
 
 ## Requests
 
-Where the shop switches them on, customers request a quote on the website: a button puts a product on their request, and the page for requests, `RequestPage`, shows what is on it and sends it. Each step is a web form that works without a script, and the scripts send the same forms in the background. WooCommerce and the plugins that extend its product form, such as with bundles, so handle a requested product as they do one for the cart.
+Where the shop switches them on, customers request a quote on the website: a button puts a product on their request, and the page for requests, `RequestPage`, shows what is on it and sends it. Each step is a web form that works without a script, but for the one in WooCommerce's newer product form, which needs scripts itself, and the scripts send the same forms in the background. WooCommerce and the plugins that extend its product form, such as with bundles, so handle a requested product as they do one for the cart.
 
 - `RequestCart` holds the products and is a WooCommerce cart without WooCommerce's hooks. `RequestList` keeps them in the session under a key of their own. `open()` puts them in the place of `WC()->cart`, because WooCommerce and other plugins read that one, and `close()` puts the customer's own cart back, which keeps its products, coupons, chosen shipping method and started checkout.
 - `RequestButton` prints the button beside WooCommerce's own, in both of its product forms and in lists of products, and runs WooCommerce's handler for adding to the cart on the open request. It asks for no nonce, as WooCommerce's cart does not: a nonce on a cached page no longer holds, and nothing reaches the shop yet.
-- `RequestPage` makes the page when the shop switches requests on, and again where it was deleted for good. It hands the blocks inside `tiparna-quote-requests/request` a `RequestView` as block context, and prints the rows through the filters of WooCommerce's cart. The page is kept out of caches and search engines, and the block prints nothing on any other.
+- `RequestPage` makes the page when the shop saves its settings with requests switched on and has none, also where it was deleted for good. It hands the blocks inside `tiparna-quote-requests/request` a `RequestView` as block context, and prints the rows through the filters of WooCommerce's cart. The page is kept out of caches and search engines, and the block prints nothing on any other.
 - `RequestForm` takes what the customer does there. The quantity fields have the names of WooCommerce's cart, `cart[key][qty]`, since plugins for bundles print those of their parts themselves. The parts of a product stay as long as it does, and change as far as its plugin allows.
-- `RequestSending` stores the quote with WooCommerce's own methods for the checkout, which also store what other plugins add to an item, as a request by `checkout`. The quote and its items are stored in one transaction or not at all.
-- `RequestLock` lets the presses of one customer happen one after the other, from before WooCommerce reads the session until after it stores it. Two products added at the same moment both stay, and a second press on `Send request` leads to the quote the first one made.
+- `RequestSending` stores the quote with WooCommerce's own methods for the checkout, which also store what other plugins add to an item, as a request by `checkout`. The taxes follow the shipping address the customer enters, which stays out of the session, since their own cart goes by the one there. `Quotes\Transaction` stores the quote with its items or nothing, as it does for the order of an accepted quote.
+- `RequestLock` lets the presses of one customer happen one after the other, from before WooCommerce reads the session until after it stores it. A visitor whose first product starts the session takes no turn. Two products added at the same moment both stay, and a second press on `Send request` leads to the quote the first one made.
 
 Where the server checks what a request may do:
 
@@ -93,7 +93,7 @@ Where the server checks what a request may do:
 | The nonce of the visitor's session | | | as a change arrives | yes |
 | The products and prices are those the customer saw | | | | yes |
 | The fields, and what `quote_requests_for_woocommerce/request_form/errors` adds | | | | yes |
-| No other request came from the same connection in ten seconds | | | | yes |
+| No other request came from the same account, or from a guest's connection, in ten seconds | | | | yes |
 
 A visitor can enter anybody's email address. The confirmation therefore goes to an address once in ten minutes, and repeats neither the name nor the message nor the addresses that were typed in.
 

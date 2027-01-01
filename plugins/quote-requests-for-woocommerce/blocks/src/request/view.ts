@@ -6,10 +6,39 @@ const start = ( root: HTMLElement, form: HTMLFormElement ): void => {
 	let pending = 0;
 	let queue: Promise< boolean > = Promise.resolve( true );
 
-	// Keeps what was typed while the answer was on its way, and the keyboard where it was.
+	// Keeps the fields for the quantities, since some themes put buttons around them, and gives back those whose quantity the customer has changed while the answer was on its way.
+	const keepQuantities = (
+		next: Element,
+		sent: FormData
+	): HTMLInputElement[] =>
+		Array.from(
+			next.querySelectorAll< HTMLInputElement >( 'input[name^="cart["]' )
+		).flatMap( ( answered ) => {
+			const field = root.querySelector< HTMLInputElement >(
+				`input[name="${ answered.name }"]`
+			);
+			const cell = field?.closest( 'td' );
+			if ( ! field || ! cell || field.type !== answered.type ) {
+				return [];
+			}
+
+			answered.closest( 'td' )?.replaceWith( cell );
+			field.min = answered.min;
+			field.max = answered.max;
+			field.step = answered.step;
+			if ( field.value !== sent.get( field.name ) ) {
+				return [ field ];
+			}
+
+			field.value = answered.value;
+			return [];
+		} );
+
+	// Shows the answer, leaves the keyboard where it was, and says whether the shop has nothing to tell the customer.
 	const showAnswer = ( html: string, sent: FormData ): boolean => {
 		const page = new DOMParser().parseFromString( html, 'text/html' );
 		const active = root.ownerDocument.activeElement;
+		const changed: HTMLInputElement[] = [];
 		root.querySelectorAll< HTMLElement >( '[data-region]' ).forEach(
 			( region ) => {
 				const next = page.querySelector(
@@ -19,36 +48,36 @@ const start = ( root: HTMLElement, form: HTMLFormElement ): void => {
 					throw new Error( 'The answer does not hold the request.' );
 				}
 
+				changed.push( ...keepQuantities( next, sent ) );
 				region.replaceWith( next );
 			}
 		);
 
-		if ( active && ! active.isConnected ) {
-			const field = root.querySelector< HTMLElement >(
-				active instanceof HTMLInputElement
-					? `input[name="${ active.name }"]`
-					: `button[value="${ active.getAttribute( 'value' ) }"]`
-			);
-			(
-				field ??
-				root.querySelector< HTMLElement >( '[data-region="items"]' )
-			)?.focus();
-			if (
-				field instanceof HTMLInputElement &&
-				active instanceof HTMLInputElement &&
-				active.value !== sent.get( active.name )
-			) {
-				field.value = active.value;
-				field.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-			}
+		if (
+			active instanceof HTMLElement &&
+			active !== root.ownerDocument.activeElement
+		) {
+			const target = active.isConnected
+				? active
+				: ( root.querySelector< HTMLElement >(
+						`button[value="${ active.getAttribute( 'value' ) }"]`
+					) ??
+					root.querySelector< HTMLElement >(
+						'[data-region="items"]'
+					) );
+			target?.focus();
 		}
 
-		const problem = root.querySelector(
-			'[data-region="notices"] [role="alert"]'
+		changed.forEach( ( field ) =>
+			field.dispatchEvent( new Event( 'change', { bubbles: true } ) )
 		);
-		problem?.scrollIntoView( { block: 'nearest' } );
 
-		return ! problem;
+		const notices = root.querySelector( '[data-region="notices"]' );
+		notices
+			?.querySelector( '[role="alert"]' )
+			?.scrollIntoView( { block: 'nearest' } );
+
+		return ! notices?.childElementCount;
 	};
 
 	// Changes go one after the other, and only the last one's answer shows, so that an older one never undoes a newer.
@@ -68,6 +97,10 @@ const start = ( root: HTMLElement, form: HTMLFormElement ): void => {
 					headers: { Accept: 'application/json' },
 					body,
 				} );
+				if ( ! response.ok ) {
+					throw new Error( response.statusText );
+				}
+
 				const { html } = ( await response.json() ) as { html: string };
 				pending--;
 				if ( pending > 0 ) {
@@ -91,15 +124,26 @@ const start = ( root: HTMLElement, form: HTMLFormElement ): void => {
 	};
 
 	form.classList.add( 'tiparna-quote-requests__request--live' );
-	form.addEventListener( 'change', ( event ) => {
+	const onChange = ( { target }: { target: EventTarget | null } ): void => {
 		if (
 			isLive &&
-			event.target instanceof HTMLInputElement &&
-			event.target.name.startsWith( 'cart[' )
+			target instanceof HTMLInputElement &&
+			target.name.startsWith( 'cart[' )
 		) {
 			change( 'update' );
 		}
-	} );
+	};
+	const { jQuery } = window as Window & {
+		jQuery?: ( target: Element ) => {
+			on: ( name: string, listener: typeof onChange ) => void;
+		};
+	};
+	if ( jQuery ) {
+		jQuery( form ).on( 'change', onChange ); // The buttons of some themes tell of their change through jQuery alone.
+	} else {
+		form.addEventListener( 'change', onChange );
+	}
+
 	form.addEventListener( 'submit', ( event ) => {
 		const button = event.submitter;
 		if ( ! isLive || ! ( button instanceof HTMLButtonElement ) ) {

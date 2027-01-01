@@ -66,7 +66,7 @@
 
 		"lint": "npm run lint:scripts && npm run lint:styles && npm run lint:types",
 		"lint:scripts": "wp-scripts lint-js assets/src blocks/src tests/EndToEnd eslint.config.mjs stylelint.config.js playwright.config.js",
-		"lint:styles": "wp-scripts lint-style 'assets/src/**/*.scss'",
+		"lint:styles": "wp-scripts lint-style 'assets/src/**/*.scss' 'blocks/src/**/*.scss'",
 		"lint:types": "tsc",
 		"lint:all": "composer lint:php && npm run lint",
 

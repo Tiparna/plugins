@@ -211,7 +211,8 @@ final class QuoteEmails implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function send_to_visitor( string $id, \Tiparna_QRWC_Quote $quote, string $purpose ): bool {
-		$limit = "tiparna_qrwc_{$purpose}_" . \md5( \strtolower( $quote->get_billing_email() ) );
+		$address = (string) \preg_replace( '/\+[^@]*(?=@)/', '', \strtolower( $quote->get_billing_email() ) ); // Many providers put what comes after the plus into the same mailbox.
+		$limit   = "tiparna_qrwc_{$purpose}_" . \md5( $address );
 		if ( \WC_Rate_Limiter::retried_too_soon( $limit ) ) {
 			return false;
 		}

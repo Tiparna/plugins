@@ -41,7 +41,6 @@ final class QuotePage implements ComponentInterface {
 	 */
 	public const array DEFAULT_BLOCK = array( 'blockName' => self::BLOCK ) + Blocks::EMPTY_BLOCK;
 
-
 	// endregion
 
 	// region MAGIC METHODS

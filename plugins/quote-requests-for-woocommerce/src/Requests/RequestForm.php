@@ -4,7 +4,6 @@ namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Customer\Blocks;
 use Tiparna\QuoteRequests\Options;
-use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
@@ -57,7 +56,7 @@ final class RequestForm implements ComponentInterface {
 	);
 
 	/**
-	 * The session's key for the id of the quote that the customer's last request became, with the fingerprint of its products.
+	 * The session's key for the address of the quote that the customer's last request became, with the fingerprint of its products. The address holds the quote's key as it was then, which opens nothing once the shop has given the quote to somebody else.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -149,7 +148,7 @@ final class RequestForm implements ComponentInterface {
 		 */
 		$fields = apply_filters( 'quote_requests_for_woocommerce/request_form/fields', $fields ); // @phpstan-ignore parameter.phpDocType (WooCommerce documents no type for its fields.)
 		foreach ( $fields as $key => $field ) {
-			$fields[ $key ] = array( 'default' => $this->get_value( $key, $field['type'] ?? 'text' ) ) + $field + array( 'maxlength' => 100 );
+			$fields[ $key ] = array( 'default' => $this->get_value( $key, $field ) ) + $field + array( 'maxlength' => 100 );
 			if ( isset( $this->problems[ $key ] ) ) {
 				$fields[ $key ]['class'][] = 'woocommerce-invalid';
 
@@ -180,15 +179,14 @@ final class RequestForm implements ComponentInterface {
 			return;
 		}
 
-		$quote = null;
+		$url = null;
 		if ( false === wp_verify_nonce( \is_string( $_POST['_wpnonce'] ?? null ) ? sanitize_key( $_POST['_wpnonce'] ) : '', self::ACTION ) ) {
 			wc_add_notice( esc_html__( 'Nothing was changed or sent because the page was open for too long. Please try again.', 'quote-requests-for-woocommerce' ), 'error' );
 		} else {
-			$quote = $this->change_or_send( $action );
+			$url = $this->change_or_send( $action );
 		}
 
-		if ( ! \is_null( $quote ) ) {
-			$url = $quote->get_view_order_url();
+		if ( ! \is_null( $url ) ) {
 			wp_safe_redirect( '' === $url ? Options::get_request_page_url() : $url );
 			exit;
 		}
@@ -210,17 +208,17 @@ final class RequestForm implements ComponentInterface {
 	 *
 	 * @param   string $action What the customer asked for.
 	 *
-	 * @return  \Tiparna_QRWC_Quote|null The quote of the request, or null where none was sent.
+	 * @return  string|null The address of the request's quote, which is empty where the shop has no page for it, or null where no request was sent.
 	 */
-	protected function change_or_send( string $action ): ?\Tiparna_QRWC_Quote {
+	protected function change_or_send( string $action ): ?string {
 		$quote = null;
 		$cart  = $this->requests->open();
 		try {
-			$this->change_products( $cart, $action );
+			$is_as_entered = $this->change_products( $cart, $action );
 			$cart->calculate_totals();
 			$is_sending = 'send' === $action && ! $cart->is_empty();
 			$values     = $this->get_values();
-			if ( $is_sending && $this->can_send( $cart, $values ) ) {
+			if ( $is_sending && $this->can_send( $cart, $values, $is_as_entered ) ) {
 				$quote = $this->sending->store( $cart, $values );
 			}
 		} finally {
@@ -228,14 +226,16 @@ final class RequestForm implements ComponentInterface {
 		}
 
 		if ( ! \is_null( $quote ) ) {
-			WC()->session->set( self::SESSION_KEY, array( $quote->get_id(), self::get_posted_hash() ) );
+			$url = $quote->get_view_order_url();
+			WC()->session->set( self::SESSION_KEY, array( $url, self::get_posted_hash() ) );
 			$this->sending->announce( $quote );
-		} elseif ( 'send' === $action && ! $is_sending ) {
-			list( $id, $hash ) = (array) WC()->session->get( self::SESSION_KEY ) + array( 0, '' );
-			$quote             = self::get_posted_hash() === $hash ? OrderType::get_quote( $id ) : null; // A second press finds the products gone, and the browser shows its answer alone.
+
+			return $url;
 		}
 
-		return $quote;
+		// A second press finds the products gone, and the browser shows its answer alone.
+		list( $url, $hash ) = (array) WC()->session->get( self::SESSION_KEY ) + array( '', '' );
+		return 'send' === $action && ! $is_sending && self::get_posted_hash() === $hash && \is_string( $url ) ? $url : null;
 	}
 
 	/**
@@ -247,12 +247,17 @@ final class RequestForm implements ComponentInterface {
 	 * @param   RequestCart $cart   The request's products.
 	 * @param   string      $action What the customer asked for.
 	 *
-	 * @return  void
+	 * @return  bool Whether the request holds every quantity the customer entered.
 	 */
-	protected function change_products( RequestCart $cart, string $action ): void {
+	protected function change_products( RequestCart $cart, string $action ): bool {
 		$entered = \is_array( $_POST['cart'] ?? null ) ? wc_clean( wp_unslash( $_POST['cart'] ) ) : array(); // phpcs:ignore WordPress.Security -- wc_clean() goes through arrays, and take_request() has checked the nonce.
 		$removed = \str_starts_with( $action, 'remove-' ) ? \substr( $action, 7 ) : '';
+		$result  = true;
 		foreach ( $cart->get_products() as $key => $item ) {
+			if ( array() === $cart->get_cart_item( $key ) ) {
+				continue; // It was a part of a product that has just left.
+			}
+
 			if ( $key === $removed && ! RequestCart::is_part( $item ) ) {
 				$cart->remove_cart_item( $key );
 				continue;
@@ -261,20 +266,32 @@ final class RequestForm implements ComponentInterface {
 			$row      = (array) ( $entered[ $key ] ?? array() );
 			$quantity = $row['qty'] ?? null;
 			$quantity = \is_numeric( $quantity ) ? \max( 0, wc_stock_amount( $quantity ) ) : $item['quantity']; // @phpstan-ignore argument.type (PHP makes the largest number of a text with more digits, and warns of a float.)
-			if ( $quantity === $item['quantity'] || ! (bool) apply_filters( 'woocommerce_update_cart_validation', true, $key, $item, $quantity ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+			if ( $quantity === $item['quantity'] ) {
+				continue;
+			}
+
+			if ( ! (bool) apply_filters( 'woocommerce_update_cart_validation', true, $key, $item, $quantity ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+				$result = false;
 				continue;
 			}
 
 			$cart->set_quantity( $key, $quantity, false ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
-			$stock = $item['data']->is_sold_individually() && $quantity > 1
+			if ( $quantity < $item['quantity'] ) {
+				continue; // Less is always fine, also while another product is short.
+			}
+
+			$stock = $item['data']->is_sold_individually()
 				/* translators: %s: product name */
 				? new \WP_Error( 'sold-individually', \sprintf( __( 'You can only request one of &ldquo;%s&rdquo;.', 'quote-requests-for-woocommerce' ), $item['data']->get_name() ) )
 				: $cart->check_cart_item_stock();
 			if ( is_wp_error( $stock ) ) {
 				wc_add_notice( wp_kses_post( $stock->get_error_message() ), 'error' );
-				$cart->set_quantity( $key, $item['quantity'], false );
+				$cart->set_quantity( $key, $item['quantity'], false ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+				$result = false;
 			}
 		}
+
+		return $result;
 	}
 
 	/**
@@ -283,18 +300,20 @@ final class RequestForm implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   RequestCart           $cart   The request's products.
-	 * @param   array<string, string> $values What the customer entered, by field.
+	 * @param   RequestCart           $cart          The request's products.
+	 * @param   array<string, string> $values        What the customer entered, by field.
+	 * @param   bool                  $is_as_entered Whether the request holds every quantity the customer entered.
 	 *
 	 * @return  bool
 	 */
-	protected function can_send( RequestCart $cart, array $values ): bool {
-		if ( self::get_posted_hash() !== $cart->get_hash() ) {
+	protected function can_send( RequestCart $cart, array $values, bool $is_as_entered ): bool {
+		if ( ! $is_as_entered || self::get_posted_hash() !== $cart->get_hash() ) {
 			wc_add_notice( esc_html__( 'Your request is not sent yet, because its products or prices have changed since you saw them. Please check them and send it again.', 'quote-requests-for-woocommerce' ), 'error' );
 			return false;
 		}
 
-		$errors = new \WP_Error();
+		$this->problems = array();
+		$errors         = new \WP_Error();
 		foreach ( $this->get_fields() as $key => $field ) {
 			$label = $field['label'] ?? '';
 			/* translators: %s: The label of a field. */
@@ -389,7 +408,11 @@ final class RequestForm implements ComponentInterface {
 	protected function get_values(): array {
 		$values = array();
 		foreach ( $this->get_fields() as $key => $field ) {
-			$values[ $key ] = $this->get_value( $key, $field['type'] ?? 'text' );
+			$values[ $key ] = $this->get_value( $key, $field );
+		}
+
+		if ( isset( $values['shipping_postcode'] ) ) {
+			$values['shipping_postcode'] = wc_format_postcode( $values['shipping_postcode'], $values['shipping_country'] ?? '' );
 		}
 
 		return $values;
@@ -401,20 +424,22 @@ final class RequestForm implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $key  The field's name.
-	 * @param   string $type Optional. The field's type. Default is one line of text.
+	 * @param   string               $key   The field's name.
+	 * @param   array<string, mixed> $field Optional. The field, whose own default counts where WooCommerce knows nothing. Default is one line of text.
+	 *
+	 * @phpstan-param Field          $field
 	 *
 	 * @return  string
 	 */
-	protected function get_value( string $key, string $type = 'text' ): string {
+	protected function get_value( string $key, array $field = array() ): string {
 		if ( ! isset( $_POST[ self::BUTTON ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- It only decides what the form prints.
-			$value = WC()->checkout()->get_value( $key );
-			return \is_string( $value ) ? $value : '';
+			$value = WC()->checkout()->get_value( $key ) ?? $field['default'] ?? '';
+			return \is_scalar( $value ) ? (string) $value : '';
 		}
 
 		$value = $_POST[ $key ] ?? ''; // phpcs:ignore WordPress.Security -- The form prints what was typed, whatever its nonce says, take_request() has checked it before it stores anything, and the value is sanitized below.
 		$value = \is_string( $value ) ? wp_unslash( $value ) : '';
-		return 'textarea' === $type ? sanitize_textarea_field( \str_replace( "\r\n", "\n", $value ) ) : sanitize_text_field( $value );
+		return 'textarea' === ( $field['type'] ?? '' ) ? sanitize_textarea_field( \str_replace( "\r\n", "\n", $value ) ) : sanitize_text_field( $value );
 	}
 
 	// endregion

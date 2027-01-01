@@ -42,7 +42,8 @@ if ( array() !== $tiparna_qrwc_shipping ) {
 		<div class="woocommerce-shipping-fields">
 			<?php
 			foreach ( $tiparna_qrwc_shipping as $tiparna_qrwc_name => $tiparna_qrwc_field ) {
-				woocommerce_form_field( $tiparna_qrwc_name, $tiparna_qrwc_field );
+				// WooCommerce's button for browsers without scripts asks its checkout for the fields of another country.
+				echo preg_replace( '/name="woocommerce_checkout_update_totals" value="[^"]*"/', 'name="' . esc_attr( RequestForm::BUTTON ) . '" value="update" formnovalidate', (string) woocommerce_form_field( $tiparna_qrwc_name, array( 'return' => true ) + $tiparna_qrwc_field ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce escapes the field.
 			}
 			?>
 		</div>

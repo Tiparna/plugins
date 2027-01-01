@@ -43,7 +43,9 @@ final readonly class RequestSending {
 	 * @return  \Tiparna_QRWC_Quote|null
 	 */
 	public function store( RequestCart $cart, array $values ): ?\Tiparna_QRWC_Quote {
-		$limit = 'tiparna_qrwc_request_' . \md5( \WC_Geolocation::get_ip_address() );
+		// Anybody can write the headers in which a proxy names the visitor.
+		$visitor = \is_string( $_SERVER['REMOTE_ADDR'] ?? null ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$limit   = 'tiparna_qrwc_request_' . \md5( is_user_logged_in() ? (string) get_current_user_id() : $visitor );
 		if ( \WC_Rate_Limiter::retried_too_soon( $limit ) ) {
 			wc_add_notice( esc_html__( 'Your request is not sent yet, because another one came from your connection just before. Please send it again in a few seconds.', 'quote-requests-for-woocommerce' ), 'error' );
 			return null;
@@ -143,17 +145,21 @@ final readonly class RequestSending {
 		$quote->set_currency( get_woocommerce_currency() );
 		$quote->set_prices_include_tax( wc_prices_include_tax() );
 		$quote->set_customer_note( $values['order_comments'] ?? '' );
-		foreach ( array(
-			'billing'  => $account->get_billing(),
-			'shipping' => $account->get_shipping(),
-		) as $type => $address ) {
-			foreach ( $values as $key => $value ) {
-				if ( \str_starts_with( $key, "{$type}_" ) ) {
-					$address[ \substr( $key, \strlen( $type ) + 1 ) ] = $value;
-				}
+		$quote->set_address( $account->get_billing(), 'billing' );
+		$quote->set_address( $account->get_shipping(), 'shipping' );
+		foreach ( $values as $key => $value ) {
+			if ( 1 !== \preg_match( '/^(?:billing|shipping)_/', $key ) ) {
+				continue;
 			}
 
-			$quote->set_address( $address, $type );
+			// Where an order has no property for it, WooCommerce's checkout stores it under this name, such as a VAT number.
+			$set = array( $quote, "set_$key" );
+			\is_callable( $set ) ? $set( $value ) : $quote->update_meta_data( "_$key", $value );
+		}
+
+		$quote->add_meta_data( 'is_vat_exempt', $cart->get_customer()->get_is_vat_exempt() ? 'yes' : 'no' ); // WooCommerce goes by it when staff work out the totals again.
+		if ( isset( $values['shipping_country'] ) ) {
+			$cart->ship_to( $values['shipping_country'], $values['shipping_state'] ?? '', $values['shipping_postcode'] ?? '', $values['shipping_city'] ?? '' );
 		}
 
 		$checkout = WC()->checkout();
