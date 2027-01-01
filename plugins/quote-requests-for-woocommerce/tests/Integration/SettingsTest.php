@@ -16,7 +16,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message', 'tiparna_qrwc_price_disclaimer', 'tiparna_qrwc_requests_ask_shipping_address' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -65,7 +65,7 @@ final class SettingsTest extends TestCase {
 		\ksort( $seeded );
 
 		self::assertSame( $seeded, \array_intersect_key( $defaults, $seeded ) );
-		self::assertSame( array( 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_request_page', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_tracking_page' ), \array_keys( \array_diff_key( $defaults, $seeded ) ) );
+		self::assertSame( array( 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_price_disclaimer', 'tiparna_qrwc_request_page', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_tracking_page' ), \array_keys( \array_diff_key( $defaults, $seeded ) ) );
 	}
 
 	public function test_the_customers_side_round_trips_through_woocommerces_save(): void {
@@ -115,6 +115,7 @@ final class SettingsTest extends TestCase {
 					'tiparna_qrwc_requests_products'  => 'groups',
 					'tiparna_qrwc_requests_terms_product_cat' => array( $chosen ), // Found while typing, so not among the choices the field was printed with.
 					'tiparna_qrwc_removed_from_list_message' => '',
+					'tiparna_qrwc_price_disclaimer'   => '',
 				),
 				'requests'
 			);
@@ -128,6 +129,7 @@ final class SettingsTest extends TestCase {
 					'tiparna_qrwc_requests_customers' => 'guests',
 					'tiparna_qrwc_requests_products'  => 'all',
 					'tiparna_qrwc_removed_from_list_message' => '',
+					'tiparna_qrwc_price_disclaimer'   => '',
 				),
 				'requests'
 			);
@@ -138,18 +140,20 @@ final class SettingsTest extends TestCase {
 	}
 
 	public function test_what_customers_see_of_requests_round_trips_through_woocommerces_save(): void {
-		$names = array( 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message' );
+		$names = array( 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message', 'tiparna_qrwc_price_disclaimer' );
 		\array_walk( $names, 'delete_option' );
 		$form = $this->render( 'requests' );
 		self::assertSame( 'Request a quote', $form->getElementById( 'tiparna_qrwc_request_button_text' )?->getAttribute( 'placeholder' ) );
 		self::assertStringContainsString( '{product_name}', (string) $form->getElementById( 'tiparna_qrwc_removed_from_list_message' )?->getAttribute( 'placeholder' ) );
 
-		$values = array( '1', 'Ask us', '<em>{product_name}</em> is gone.' );
-		$this->save( \array_combine( $names, $values ), 'requests' );
-		self::assertSame( $values, \array_map( 'get_option', $names ) );
+		self::assertStringStartsWith( 'These prices can still change.', (string) $form->getElementById( 'tiparna_qrwc_price_disclaimer' )?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+
+		$values = array( '1', 'Ask us', '<em>{product_name}</em> is gone.', '<b>Net</b> prices' );
+		$this->save( \array_combine( $names, $values ) + array( 'tiparna_qrwc_requests_ask_shipping_address' => '1' ), 'requests' );
+		self::assertSame( array( ...$values, 'yes' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_shipping_address' ) ) );
 
 		$this->save( \array_fill_keys( $names, '' ), 'requests' );
-		self::assertSame( array( '', '', '' ), \array_map( 'get_option', $names ) );
+		self::assertSame( array( '', '', '', '', 'no' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_shipping_address' ) ) );
 	}
 
 	public function test_each_group_of_products_has_a_list_but_not_their_attributes(): void {

@@ -17,13 +17,15 @@ final class QuotePreviewTest extends TestCase {
 	use ReadsPagesTrait;
 
 	protected const array TEXTS = array(
-		'status'     => 'Quote #1234 of',
-		'items'      => 'Quote details',
-		'conditions' => 'Conditions',
-		'answer'     => 'Accept quote',
-		'messages'   => 'Messages',
-		'addresses'  => 'Billing address',
-		'lookup'     => 'Show quote',
+		'quote-status'     => 'Quote #1234 of',
+		'quote-items'      => 'Quote details',
+		'quote-conditions' => 'Conditions',
+		'quote-answer'     => 'Accept quote',
+		'quote-messages'   => 'Messages',
+		'quote-addresses'  => 'Billing address',
+		'quote-lookup'     => 'Show quote',
+		'request-items'    => 'Product 1 $100.00',
+		'request-form'     => 'Send request',
 	);
 
 	// WooCommerce answers some questions about an order without an id, such as the sample, with what all orders hold.
@@ -74,7 +76,7 @@ final class QuotePreviewTest extends TestCase {
 
 	#[DataProvider( 'users' )]
 	public function test_the_sample_is_gone_after_its_request( string $role, int $status ): void {
-		self::assertSame( $status, $this->preview( 'status', $this->create_user( 'evelyn', $role ) )->get_status() );
+		self::assertSame( $status, $this->preview( 'quote-status', $this->create_user( 'evelyn', $role ) )->get_status() );
 
 		self::assertSame( '', do_blocks( '<!-- wp:tiparna-quote-requests/quote-status /-->' ) );
 	}
@@ -92,7 +94,7 @@ final class QuotePreviewTest extends TestCase {
 	protected function preview( string $name, int $user_id ): \WP_REST_Response {
 		wp_set_current_user( $user_id );
 		try {
-			$request = new \WP_REST_Request( 'GET', "/wp/v2/block-renderer/tiparna-quote-requests/quote-$name" );
+			$request = new \WP_REST_Request( 'GET', "/wp/v2/block-renderer/tiparna-quote-requests/$name" );
 			$request->set_query_params( array( 'context' => 'edit' ) );
 			return rest_do_request( $request );
 		} finally {

@@ -106,6 +106,7 @@ final class MigrationsTest extends TestCase {
 				'tiparna_qrwc_requests_customers'        => 'all',
 				'tiparna_qrwc_requests_roles'            => array(),
 				'tiparna_qrwc_requests_products'         => 'all',
+				'tiparna_qrwc_requests_ask_shipping_address' => 'no',
 				'tiparna_qrwc_validity_days'             => '14',
 				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
 				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
@@ -117,7 +118,7 @@ final class MigrationsTest extends TestCase {
 	}
 
 	public function test_a_shop_gets_one_page_for_its_quotes_and_keeps_the_one_it_has(): void {
-		$create = Migrations::get_steps()[ \count( Migrations::get_steps() ) - 1 ];
+		$create = Migrations::get_steps()[5];
 		delete_option( 'tiparna_qrwc_tracking_page' );
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'no' );
 		$create();
@@ -147,6 +148,20 @@ final class MigrationsTest extends TestCase {
 		} finally {
 			wp_delete_post( $old, true );
 		}
+	}
+
+	// Every other shop gets that page when it starts to take requests.
+	public function test_a_v1_shop_that_takes_requests_gets_the_page_for_them(): void {
+		foreach ( array( 'no', 'yes' ) as $takes_requests ) {
+			delete_option( 'tiparna_qrwc_request_page' );
+			update_option( 'tiparna_qrwc_requests_enabled', $takes_requests );
+			Migrations::get_steps()[6]();
+			$page = (int) get_option( 'tiparna_qrwc_request_page' );
+
+			self::assertSame( 'yes' === $takes_requests ? '<!-- wp:tiparna-quote-requests/request /-->' : '', get_post_field( 'post_content', $page ), $takes_requests );
+		}
+
+		wp_delete_post( $page, true );
 	}
 
 	// The step runs for whoever opens the first page after an update, such as an administrator who reads wp-admin in another language.

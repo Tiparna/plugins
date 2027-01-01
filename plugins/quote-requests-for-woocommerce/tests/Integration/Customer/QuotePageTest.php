@@ -5,6 +5,7 @@ namespace Tiparna\QuoteRequests\Tests\Integration\Customer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Customer\Blocks;
 use Tiparna\QuoteRequests\Customer\QuotePage;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
@@ -12,6 +13,7 @@ use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
+#[CoversClass( Blocks::class )]
 #[CoversClass( QuotePage::class )]
 final class QuotePageTest extends TestCase {
 	use CreatesOffersTrait;

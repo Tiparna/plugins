@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Tests\Integration\Emails;
 
 use Automattic\WooCommerce\Internal\Admin\EmailPreview\EmailPreview;
+use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -42,6 +43,12 @@ final class QuoteEmailsTest extends TestCase {
 	use RecordsMessagesTrait;
 
 	protected const string CUSTOMER = 'grace@example.com';
+
+	#[After]
+	protected function forget_the_limits(): void {
+		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna%'" );
+		wp_cache_flush();
+	}
 
 	// WooCommerce reads an email's settings once per process, so a row sets them on the email itself.
 	protected static function get_email( string $id ): \WC_Email {
@@ -175,11 +182,28 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		self::assertSame( 'plain' === $format, \str_contains( $messages['tiparna_qrwc_new_request'], "==========\n" ) ); // The line WooCommerce draws below the items of a plain text email.
 		$received = $messages['tiparna_qrwc_customer_request_received'];
-		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call <early> or <9 today." ) as $text ) {
-			self::assertStringContainsString( $text, $received );
+		self::assertStringContainsString( 'Engine', $received );
+		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
+		self::assertMatchesRegularExpression( '/Please don.t call/u', $messages['tiparna_qrwc_new_request'] );
+		self::assertDoesNotMatchRegularExpression( "/O'Brien|Please don't call|Main Street/", $received ); // Anybody can have this email sent to any address.
+	}
+
+	// A visitor can enter anybody's address, and send as many requests as they like.
+	public function test_an_address_gets_one_confirmation_in_ten_minutes_and_staff_every_request(): void {
+		$sent = array();
+		foreach ( array( 'grace@example.com', 'GRACE@example.com', 'ada@example.com' ) as $address ) {
+			$quote = $this->create_offer( 0, 'quote-request' );
+			$quote->set_created_via( 'checkout' );
+			$quote->set_billing_email( $address );
+			$quote->save();
+			$this->take_emails();
+			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
+			$sent[] = \array_column( $this->take_emails(), 1 );
 		}
 
-		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
+		$staff = get_option( 'admin_email' );
+		self::assertSame( array( array( $staff, 'grace@example.com' ), array( $staff ), array( $staff, 'ada@example.com' ) ), $sent );
+		self::assertEqualsWithDelta( \time() + 600, (int) $GLOBALS['wpdb']->get_var( "SELECT MIN( rate_limit_expiry ) FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna_qrwc_confirmation_%'" ), 30 );
 	}
 
 	public function test_a_customer_whose_data_the_shop_erased_gets_no_email(): void {

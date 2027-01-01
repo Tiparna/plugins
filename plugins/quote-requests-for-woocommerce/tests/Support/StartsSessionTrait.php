@@ -25,6 +25,8 @@ trait StartsSessionTrait {
 		$this->customer = WC()->customer;
 		WC()->customer  = new \WC_Customer( 0, true );
 		self::assertSame( array(), WC()->cart->get_cart() );
+
+		new \ReflectionProperty( \WC_Checkout::class, 'logged_in_customer' )->setValue( WC()->checkout(), null ); // It keeps the first account whose details it filled in.
 	}
 
 	#[After]

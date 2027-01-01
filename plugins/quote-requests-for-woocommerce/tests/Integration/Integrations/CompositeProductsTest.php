@@ -43,4 +43,14 @@ final class CompositeProductsTest extends TestCase {
 		self::assertStringContainsString( 'wc_composite_admin_order_params', $params );
 		self::assertStringContainsString( wp_create_nonce( 'wc_bto_edit_composite' ), $params );
 	}
+
+	#[RunInSeparateProcess]
+	public function test_the_parts_come_and_go_with_their_product_on_a_request(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/composite-products.php';
+		new CompositeProducts()->register_hooks();
+
+		$is_part = static fn ( array $item ): mixed => apply_filters( 'quote_requests_for_woocommerce/request/is_part', false, $item );
+		self::assertSame( array( true, false ), array( $is_part( array( 'composite_parent' => 'ab12' ) ), $is_part( array( 'quantity' => 1 ) ) ) );
+		self::assertTrue( apply_filters( 'quote_requests_for_woocommerce/request/is_part', true, array( 'quantity' => 1 ) ) );
+	}
 }

@@ -34,6 +34,7 @@ final class LinkSendingTest extends TestCase {
 	public function test_a_visitor_by_number_has_the_link_sent_to_the_address_on_the_quote_once_in_ten_minutes( string $status, string $origin, string $email ): void {
 		foreach ( self::storages() as $storage => list( $hpos, $sync ) ) {
 			$this->delete_orders_and_restore_storage();
+			$this->forget_the_limits();
 			$this->use_storage( $hpos, $sync );
 			$quote = $this->create_offer( 0, $status );
 			$quote->set_created_via( $origin );
@@ -46,9 +47,19 @@ final class LinkSendingTest extends TestCase {
 			self::assertCount( 1, $said['success'] ?? array(), $storage );
 			self::assertSame( array(), $this->press( $fields ), $storage );
 			self::assertSame( $said, wc_get_notices(), $storage );
-			$limits = $GLOBALS['wpdb']->get_col( $GLOBALS['wpdb']->prepare( "SELECT rate_limit_expiry FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key = %s", "tiparna_qrwc_send_link_{$quote->get_id()}" ) );
+			$limits = $GLOBALS['wpdb']->get_col( $GLOBALS['wpdb']->prepare( "SELECT rate_limit_expiry FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key = %s", 'tiparna_qrwc_link_' . \md5( 'grace@example.com' ) ) );
 			self::assertEqualsWithDelta( \time() + 600, (int) ( $limits[0] ?? 0 ), 30, $storage );
 		}
+	}
+
+	// Anybody can make a quote for anybody's address by sending a request.
+	public function test_the_limit_holds_for_all_quotes_of_an_address(): void {
+		$first  = $this->create_offer();
+		$second = $this->create_offer();
+		$this->take_emails();
+
+		self::assertCount( 1, $this->press( $this->get_button_fields( $first ) ) );
+		self::assertSame( array(), $this->press( $this->get_button_fields( $second ) ) );
 	}
 
 	public function test_nothing_goes_out_for_a_quote_the_visitor_does_not_know_or_must_log_in_for(): void {
