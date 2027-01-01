@@ -156,8 +156,9 @@ final class SettingsTest extends TestCase {
 		self::assertSame( array( '', '', '', '', 'no' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_shipping_address' ) ) );
 	}
 
-	public function test_each_group_of_products_has_a_list_but_not_their_attributes(): void {
+	public function test_each_group_of_products_that_staff_work_with_has_a_list_but_not_their_attributes(): void {
 		register_taxonomy( 'acme_line', 'product', array( 'label' => 'Lines' ) );
+		register_taxonomy( 'acme_ledger', 'product', array( 'show_ui' => false ) );
 		register_taxonomy( 'pa_colour', 'product', array( 'label' => 'Colours' ) );
 		$GLOBALS['wc_product_attributes']['pa_colour'] = (object) array( 'attribute_name' => 'colour' );
 
@@ -165,6 +166,7 @@ final class SettingsTest extends TestCase {
 			$lists = \array_filter( self::$tab->get_settings_for_section( 'requests' ), static fn ( array $field ): bool => \str_starts_with( $field['id'], 'tiparna_qrwc_requests_terms_' ) );
 		} finally {
 			unregister_taxonomy( 'acme_line' );
+			unregister_taxonomy( 'acme_ledger' );
 			unregister_taxonomy( 'pa_colour' );
 			unset( $GLOBALS['wc_product_attributes']['pa_colour'] );
 		}

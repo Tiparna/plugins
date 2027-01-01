@@ -67,6 +67,27 @@ final class QuotePreviewTest extends TestCase {
 		self::assertSame( $before, $count() );
 	}
 
+	// WooCommerce loads no cart for the editor, and plugins that change the checkout's fields by what is in it expect one.
+	public function test_the_sample_form_shows_where_a_plugin_asks_the_cart_about_its_fields(): void {
+		$cart = WC()->cart;
+		add_filter(
+			'woocommerce_checkout_fields',
+			static function ( array $fields ): array {
+				$fields['billing']['billing_company']['label'] = WC()->cart->is_empty() ? 'Workshop' : 'Company';
+				return $fields;
+			}
+		);
+		WC()->cart = null;
+
+		try {
+			$preview = self::text( self::parse( $this->preview( 'request-form', $this->create_user( 'evelyn', 'editor' ) )->get_data()['rendered'] ?? '' )->body );
+		} finally {
+			WC()->cart = $cart;
+		}
+
+		self::assertStringContainsString( 'Workshop', $preview );
+	}
+
 	public static function users(): array {
 		return array(
 			'an-editor'  => array( 'editor', 200 ),

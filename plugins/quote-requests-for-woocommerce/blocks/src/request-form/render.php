@@ -20,34 +20,32 @@ if ( ! $tiparna_qrwc_view instanceof RequestView || array() === $tiparna_qrwc_vi
 	return;
 }
 
-$tiparna_qrwc_shipping = array_filter( $tiparna_qrwc_view->fields, static fn ( string $tiparna_qrwc_name ): bool => str_starts_with( $tiparna_qrwc_name, 'shipping_' ), ARRAY_FILTER_USE_KEY );
-if ( array() !== $tiparna_qrwc_shipping ) {
+if ( array() !== array_diff_key( $tiparna_qrwc_view->fields, array( 'details' => true ) ) ) {
 	wp_enqueue_script( 'wc-country-select' );
 	wp_enqueue_script( 'wc-address-i18n' );
 }
 
+$tiparna_qrwc_headings = array(
+	'details'  => __( 'Your details', 'quote-requests-for-woocommerce' ),
+	'billing'  => __( 'Billing and shipping address', 'quote-requests-for-woocommerce' ),
+	'shipping' => __( 'Shipping address', 'quote-requests-for-woocommerce' ),
+);
+
 ?>
 <section <?php echo get_block_wrapper_attributes( array( 'class' => 'tiparna-quote-requests__fields' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
-	<h2><?php esc_html_e( 'Your details', 'quote-requests-for-woocommerce' ); ?></h2>
-	<div class="woocommerce-billing-fields">
-		<?php
-		foreach ( array_diff_key( $tiparna_qrwc_view->fields, $tiparna_qrwc_shipping ) as $tiparna_qrwc_name => $tiparna_qrwc_field ) {
-			woocommerce_form_field( $tiparna_qrwc_name, $tiparna_qrwc_field );
-		}
-		?>
-	</div>
-
-	<?php if ( array() !== $tiparna_qrwc_shipping ) : ?>
-		<h2><?php esc_html_e( 'Shipping address', 'quote-requests-for-woocommerce' ); ?></h2>
-		<div class="woocommerce-shipping-fields">
+	<?php foreach ( $tiparna_qrwc_view->fields as $tiparna_qrwc_set => $tiparna_qrwc_fields ) : ?>
+		<?php if ( isset( $tiparna_qrwc_headings[ $tiparna_qrwc_set ] ) ) : ?>
+			<h2><?php echo esc_html( $tiparna_qrwc_headings[ $tiparna_qrwc_set ] ); ?></h2>
+		<?php endif; ?>
+		<div class="woocommerce-<?php echo 'shipping' === $tiparna_qrwc_set ? 'shipping' : 'billing'; ?>-fields">
 			<?php
-			foreach ( $tiparna_qrwc_shipping as $tiparna_qrwc_name => $tiparna_qrwc_field ) {
+			foreach ( $tiparna_qrwc_fields as $tiparna_qrwc_name => $tiparna_qrwc_field ) {
 				// WooCommerce's button for browsers without scripts asks its checkout for the fields of another country.
 				echo preg_replace( '/name="woocommerce_checkout_update_totals" value="[^"]*"/', 'name="' . esc_attr( RequestForm::BUTTON ) . '" value="update" formnovalidate', (string) woocommerce_form_field( $tiparna_qrwc_name, array( 'return' => true ) + $tiparna_qrwc_field ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce escapes the field.
 			}
 			?>
 		</div>
-	<?php endif; ?>
+	<?php endforeach; ?>
 
 	<?php
 	/**

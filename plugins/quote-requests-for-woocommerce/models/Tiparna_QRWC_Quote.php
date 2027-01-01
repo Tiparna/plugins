@@ -216,6 +216,19 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	}
 
 	/**
+	 * {@inheritDoc}
+	 *
+	 * A request has an address before staff choose a shipping method, by which WooCommerce goes.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function needs_shipping_address(): bool {
+		return parent::needs_shipping_address() || ( array() === $this->get_shipping_methods() && $this->has_shipping_address() );
+	}
+
+	/**
 	 * Returns whether staff can edit the quote's items, which stay as the customer sees them while the customer can accept the quote.
 	 *
 	 * @since   1.0.0

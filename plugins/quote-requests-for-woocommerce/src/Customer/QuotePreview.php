@@ -193,6 +193,7 @@ final class QuotePreview implements ComponentInterface {
 			'value' => '<strong>' . $quote->get_formatted_order_total() . '</strong>',
 		);
 
+		wc_load_cart(); // WooCommerce has none for the editor, and plugins that change the checkout's fields can ask it what is in it.
 		$context['tiparna-quote-requests/request'] = new RequestView(
 			rows: $rows,
 			totals: array( $total ),

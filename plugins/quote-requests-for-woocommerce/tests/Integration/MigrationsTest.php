@@ -175,20 +175,21 @@ final class MigrationsTest extends TestCase {
 	// The steps run for whoever opens the first page after an update, such as an administrator who reads wp-admin in another language.
 	public function test_the_pages_are_made_in_the_sites_language(): void {
 		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
-		$pages = array(
-			'tiparna_qrwc_tracking_page' => array( 5, 'Your quote in en_US' ),
-			'tiparna_qrwc_request_page'  => array( 6, 'Your quote request in en_US' ),
-		);
+		$titles = array();
 		wp_delete_post( (int) get_option( 'tiparna_qrwc_tracking_page' ), true );
-		foreach ( $pages as $option => list( $step, $title ) ) {
-			$this->work_in_german( Migrations::get_steps()[ $step ] );
 
-			self::assertSame( $title, get_post_field( 'post_title', (int) get_option( $option ) ) );
-			wp_delete_post( (int) get_option( $option ), true );
+		try {
+			foreach ( array( 5 => 'tiparna_qrwc_tracking_page', 6 => 'tiparna_qrwc_request_page' ) as $step => $option ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The steps.
+				$this->work_in_german( Migrations::get_steps()[ $step ] );
+				$titles[] = get_post_field( 'post_title', (int) get_option( $option ) );
+				wp_delete_post( (int) get_option( $option ), true );
+			}
+		} finally {
+			Migrations::get_steps()[5]();
+			$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
 		}
 
-		Migrations::get_steps()[5]();
-		$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
+		self::assertSame( array( 'Your quote in en_US', 'Your quote request in en_US' ), $titles );
 	}
 
 	// v1 let staff take an accepted quote back and left it the number of its order.

@@ -23,6 +23,8 @@ use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+use Tiparna\QuoteRequests\Tests\Support\WorksInGermanTrait;
 
 #[CoversClass( QuoteEmails::class )]
 #[CoversClass( AbstractQuoteEmail::class )]
@@ -42,6 +44,10 @@ final class QuoteEmailsTest extends TestCase {
 	use OpensScreensTrait;
 	use RecordsEmailsTrait;
 	use RecordsMessagesTrait;
+	use RestoresOptionsTrait;
+	use WorksInGermanTrait;
+
+	protected const array OPTIONS = array( 'woocommerce_email_from_name', 'woocommerce_email_from_address', 'woocommerce_email_reply_to_enabled', 'woocommerce_email_reply_to_name', 'woocommerce_email_reply_to_address' );
 
 	protected const string CUSTOMER = 'grace@example.com';
 
@@ -180,7 +186,6 @@ final class QuoteEmailsTest extends TestCase {
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
 		self::assertStringContainsString( "Reply-to: O'Brien Hopper <grace@example.com>\r\n", $headers['tiparna_qrwc_new_request'] );
 		self::assertStringNotContainsString( self::CUSTOMER, $headers['tiparna_qrwc_customer_request_received'] ); // The customer's answer goes to the shop.
-		self::assertFalse( self::get_email( 'tiparna_qrwc_customer_request_received' )->get_reply_to_enabled() );
 		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		self::assertSame( 'plain' === $format, \str_contains( $messages['tiparna_qrwc_new_request'], "==========\n" ) ); // The line WooCommerce draws below the items of a plain text email.
@@ -192,6 +197,31 @@ final class QuoteEmailsTest extends TestCase {
 			self::assertStringContainsString( $entry, $received );
 		}
 		self::assertStringNotContainsString( 'Gasket', $received );
+	}
+
+	public function test_a_customers_answer_goes_to_the_address_the_shop_chose_for_it(): void {
+		update_option( 'woocommerce_email_from_name', 'Acme' );
+		update_option( 'woocommerce_email_from_address', 'shop@example.com' );
+		update_option( 'woocommerce_email_reply_to_name', 'Sales' );
+		update_option( 'woocommerce_email_reply_to_address', 'sales@example.com' );
+		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote->set_created_via( 'checkout' );
+
+		foreach ( array(
+			'yes' => 'Sales <sales@example.com>',
+			'no'  => 'Acme <shop@example.com>',
+		) as $is_chosen => $address ) {
+			$this->clear_rate_limits();
+			$this->emails = array();
+			update_option( 'woocommerce_email_reply_to_enabled', $is_chosen );
+
+			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
+
+			$headers = \array_column( $this->emails, 'headers', 'id' );
+			self::assertCount( 2, $headers );
+			self::assertStringContainsString( "Reply-to: $address\r\n", $headers['tiparna_qrwc_customer_request_received'] );
+			self::assertStringContainsString( "Reply-to: Grace Hopper <grace@example.com>\r\n", $headers['tiparna_qrwc_new_request'] );
+		}
 	}
 
 	// A visitor can enter anybody's address, and send as many requests as they like.
@@ -290,19 +320,19 @@ final class QuoteEmailsTest extends TestCase {
 			$locales[] = determine_locale();
 			return $sent;
 		};
-		update_user_meta( 1, 'locale', 'de_DE' );
-		$GLOBALS['current_screen'] = \WP_Screen::get( 'dashboard' ); // Only is_admin() has to be true, so no screen hooks run.
+		self::get_email( 'tiparna_qrwc_customer_quote_ready' );
 		add_filter( 'pre_wp_mail', $read );
 
 		try {
-			$quote->update_status( 'quote-waiting' );
-			$locales[] = determine_locale();
+			$this->work_in_german( static fn () => $quote->update_status( 'quote-waiting' ) );
 		} finally {
 			remove_filter( 'pre_wp_mail', $read );
-			delete_user_meta( 1, 'locale' );
 		}
 
-		self::assertSame( array( 'en_US', 'de_DE' ), $locales );
+		self::assertSame( array( 'en_US' ), $locales );
+		self::assertStringContainsString( 'in en_US', $this->emails[0]['subject'] );
+		self::assertStringContainsString( 'in en_US', $this->emails[0]['message'] );
+		self::assertStringNotContainsString( 'in de_DE', $this->emails[0]['subject'] . $this->emails[0]['message'] );
 	}
 
 	public function test_a_pdf_that_fails_leaves_its_email_without_a_file(): void {

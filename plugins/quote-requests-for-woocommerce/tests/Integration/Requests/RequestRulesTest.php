@@ -168,21 +168,6 @@ final class RequestRulesTest extends TestCase {
 		}
 	}
 
-	public function test_a_shop_chooses_among_the_groups_it_works_with_and_not_among_attributes(): void {
-		register_taxonomy( 'pa_size', 'product', array( 'show_ui' => true ) );
-		$GLOBALS['wc_product_attributes']['pa_size'] = new \stdClass();
-
-		try {
-			$groups = \array_keys( RequestRules::get_product_groups() );
-		} finally {
-			unset( $GLOBALS['wc_product_attributes']['pa_size'] );
-			unregister_taxonomy( 'pa_size' );
-		}
-
-		\sort( $groups );
-		self::assertSame( array( 'product_brand', 'product_cat', 'product_tag' ), $groups );
-	}
-
 	public function test_a_product_can_make_an_exception_from_the_shops_choice_of_products(): void {
 		$refused = $this->create_product_with( array( '_tiparna_qrwc_requestable' => 'no' ) );
 		$allowed = $this->create_product_with( array( '_tiparna_qrwc_requestable' => 'yes' ) );

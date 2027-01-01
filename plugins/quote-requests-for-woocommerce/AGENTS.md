@@ -27,7 +27,8 @@ src/                         the plugin's classes, each named for its concept, i
 ├── Requests/                the requests customers make on the website
 │   ├── RequestButton.php    the button that puts a product on a request, beside WooCommerce's own in product forms and lists, and what its press does
 │   ├── RequestCart.php      the requested products as a WooCommerce cart beside the customer's own, which stays as it is
-│   ├── RequestForm.php      the fields a customer fills in, and what each press on the page does: change a quantity, take a product out, or send the request
+│   ├── RequestCheckout.php  the fields a customer fills in, chosen, read and checked by WooCommerce's checkout
+│   ├── RequestForm.php      what each press on the page does: change a quantity, take a product out, or send the request
 │   ├── RequestList.php      keeps the products in the session and puts them in the place of the customer's cart while something works on them
 │   ├── RequestLock.php      lets the presses of one customer happen one after the other
 │   ├── RequestPage.php      makes the page for requests, keeps it out of caches, and hands its blocks what the customer has on their request

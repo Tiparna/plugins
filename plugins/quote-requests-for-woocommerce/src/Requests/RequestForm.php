@@ -16,8 +16,6 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
  *
  * @phpstan-import-type Item from RequestCart
  *
- * @phpstan-type Field array{label?: string, required?: bool, hidden?: bool, type?: string, validate?: array<string>, maxlength?: int, class?: array<string>, custom_attributes?: array<string, scalar>, default?: mixed, ...}
- * @phpstan-type FilledField Field&array{default: string, ...}
  */
 final class RequestForm implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -41,22 +39,6 @@ final class RequestForm implements ComponentInterface {
 	 * @var     string
 	 */
 	public const string ACTION = 'woocommerce-tiparna-qrwc-request';
-
-	/**
-	 * The classes that place the fields which the form takes from WooCommerce's billing address, by field. Whether the shop asks for a company and a phone number is WooCommerce's setting.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     array<string, string>
-	 */
-	protected const array BILLING_FIELDS = array(
-		'billing_first_name' => 'form-row-first',
-		'billing_last_name'  => 'form-row-last',
-		'billing_email'      => 'form-row-first',
-		'billing_phone'      => 'form-row-last',
-		'billing_company'    => 'form-row-wide',
-	);
 
 	/**
 	 * The names of the fields that kept the request from being sent, as keys.
@@ -106,49 +88,27 @@ final class RequestForm implements ComponentInterface {
 	// region METHODS
 
 	/**
-	 * Returns the form's fields as woocommerce_form_field() takes them, each with what the customer entered, or else with what their account holds, as its default.
+	 * Returns the form's fields by set and name, as woocommerce_form_field() takes them, each with what the customer entered, or else with what WooCommerce knows of them, as its default.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  array<string, FilledField>
+	 * @return  array<string, array<string, array<string, mixed>>>
 	 */
 	public function get_fields(): array {
-		$countries = WC()->countries;
-		$billing   = $countries->get_address_fields( $countries->get_base_country(), 'billing_' );
-		$fields    = array();
-		foreach ( \array_intersect_key( self::BILLING_FIELDS, $billing ) as $key => $class ) {
-			$fields[ $key ] = array( 'class' => array( $class ) ) + (array) $billing[ $key ];
-		}
+		$checkout = new RequestCheckout();
+		$entered  = isset( $_POST[ self::BUTTON ] ) ? $checkout->get_values() : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form prints what was typed, whatever its nonce says.
+		$fields   = $checkout->get_fields();
+		foreach ( $fields as $set => $set_fields ) {
+			foreach ( $set_fields as $key => $field ) {
+				$field['default'] = \is_null( $entered ) ? $checkout->get_value( $key ) ?? $field['default'] ?? '' : $entered[ $key ] ?? '';
+				if ( isset( $this->invalid_fields[ $key ] ) ) {
+					$field['class'][] = 'woocommerce-invalid';
 
-		$fields['order_comments'] = array(
-			'type'        => 'textarea',
-			'label'       => __( 'Your message', 'quote-requests-for-woocommerce' ),
-			'description' => '',
-			'class'       => array( 'form-row-wide' ),
-			'maxlength'   => 5000,
-			'input_class' => array( 'tiparna-quote-requests__message-field' ),
-		);
-		if ( Options::get_bool( 'tiparna_qrwc_requests_ask_shipping_address' ) ) {
-			$country = $this->get_value( 'shipping_country' );
-			$fields += $countries->get_address_fields( '' === $country ? $countries->get_base_country() : $country, 'shipping_' );
-		}
+					$field['custom_attributes']['aria-invalid'] = 'true';
+				}
 
-		/**
-		 * Filters the fields of the form that sends a request. What a customer enters in them comes with quote_requests_for_woocommerce/quote/before_request.
-		 *
-		 * @since   2.0.0
-		 * @version 2.0.0
-		 *
-		 * @param   array<string, Field> $fields The fields by name, as woocommerce_form_field() takes them. Those whose names start with shipping_ stand below the others, under a heading of their own.
-		 */
-		$fields = apply_filters( 'quote_requests_for_woocommerce/request_form/fields', $fields ); // @phpstan-ignore parameter.phpDocType (WooCommerce documents no type for its fields.)
-		foreach ( $fields as $key => $field ) {
-			$fields[ $key ] = array( 'default' => $this->get_value( $key, $field ) ) + $field + array( 'maxlength' => 100 );
-			if ( isset( $this->invalid_fields[ $key ] ) ) {
-				$fields[ $key ]['class'][] = 'woocommerce-invalid';
-
-				$fields[ $key ]['custom_attributes']['aria-invalid'] = 'true';
+				$fields[ $set ][ $key ] = $field;
 			}
 		}
 
@@ -214,9 +174,8 @@ final class RequestForm implements ComponentInterface {
 			$cart->calculate_totals();
 			$is_sending = 'send' === $action && ! $cart->is_empty();
 			if ( $is_sending ) {
-				$fields = $this->get_fields();
-				$values = self::get_values( $fields );
-				$quote  = $this->can_send( $cart, $fields, $values, $is_as_entered ) ? $this->sending->store( $cart, $values ) : null;
+				$values = $this->get_valid_values( $cart, $is_as_entered );
+				$quote  = \is_null( $values ) ? null : $this->sending->store( $cart, $values );
 			}
 		} finally {
 			$this->requests->close();
@@ -322,36 +281,25 @@ final class RequestForm implements ComponentInterface {
 	}
 
 	/**
-	 * Returns whether the request can be sent as it stands, and otherwise tells the customer why not.
+	 * Returns what the customer entered where the request can be sent as it stands, and otherwise tells them why not and returns null.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   RequestCart           $cart          The request's products.
-	 * @param   array<string, Field>  $fields        The form's fields by name.
-	 * @param   array<string, string> $values        What the customer entered, by field.
-	 * @param   bool                  $is_as_entered Whether every change of a quantity was accepted.
+	 * @param   RequestCart $cart          The request's products.
+	 * @param   bool        $is_as_entered Whether every change of a quantity was accepted.
 	 *
-	 * @return  bool
+	 * @return  array<string, string>|null
 	 */
-	protected function can_send( RequestCart $cart, array $fields, array $values, bool $is_as_entered ): bool {
+	protected function get_valid_values( RequestCart $cart, bool $is_as_entered ): ?array {
 		if ( ! $is_as_entered || self::get_posted_hash() !== $cart->get_hash() ) {
 			wc_add_notice( esc_html__( 'Your request is not sent yet, because its products or prices have changed since you saw them. Please check them and send it again.', 'quote-requests-for-woocommerce' ), 'error' );
-			return false;
+			return null;
 		}
 
-		$this->invalid_fields = array();
-		$errors               = new \WP_Error();
-		foreach ( $fields as $key => $field ) {
-			$label = $field['label'] ?? '';
-			/* translators: %s: The label of a field. */
-			$label   = \str_starts_with( $key, 'shipping_' ) ? \sprintf( __( 'Shipping address: %s', 'quote-requests-for-woocommerce' ), $label ) : $label;
-			$problem = $this->find_problem( $label, $field, $values[ $key ], $values['shipping_country'] ?? '' );
-			if ( '' !== $problem ) {
-				$this->invalid_fields[ $key ] = true;
-				$errors->add( $key, $problem );
-			}
-		}
+		$checkout = new RequestCheckout();
+		$errors   = new \WP_Error();
+		$values   = $checkout->validate( $checkout->get_values(), $errors );
 
 		/**
 		 * Fires while a request is checked before it is sent, for further checks, such as a captcha.
@@ -359,13 +307,20 @@ final class RequestForm implements ComponentInterface {
 		 * @since   2.0.0
 		 * @version 2.0.0
 		 *
-		 * @param   \WP_Error            $errors What is wrong so far. The customer reads each message that is added, and the request stays unsent while there is one.
+		 * @param   \WP_Error             $errors What is wrong so far. The customer reads each message that is added, and the request stays unsent while there is one. An entry id in the data of an error names the field to mark.
 		 * @param   array<string, string> $values What the customer entered, by field.
 		 */
 		do_action( 'quote_requests_for_woocommerce/request_form/errors', $errors, $values );
+
+		$this->invalid_fields = array();
 		foreach ( $errors->get_error_codes() as $code ) {
+			$data = (array) $errors->get_error_data( $code );
+			if ( \is_string( $data['id'] ?? null ) ) {
+				$this->invalid_fields[ $data['id'] ] = true;
+			}
+
 			foreach ( $errors->get_error_messages( $code ) as $message ) {
-				wc_add_notice( wp_kses_post( $message ), 'error', isset( $this->invalid_fields[ $code ] ) ? array( 'id' => $code ) : array() );
+				wc_add_notice( wp_kses_post( $message ), 'error', $data );
 			}
 		}
 
@@ -373,7 +328,7 @@ final class RequestForm implements ComponentInterface {
 		$is_valid = (bool) $cart->check_cart_items(); // A theme can keep its messages back.
 		do_action( 'woocommerce_check_cart_items' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own action, on which other plugins check their products.
 
-		return $is_valid && ! $errors->has_errors() && wc_notice_count( 'error' ) === $count;
+		return $is_valid && ! $errors->has_errors() && wc_notice_count( 'error' ) === $count ? $values : null;
 	}
 
 	/**
@@ -386,86 +341,6 @@ final class RequestForm implements ComponentInterface {
 	 */
 	protected static function get_posted_hash(): string {
 		return \is_string( $_POST['request_hash'] ?? null ) ? sanitize_key( $_POST['request_hash'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- take_request() has checked it.
-	}
-
-	/**
-	 * Returns what the customer has to correct in a field, or an empty string where it is right.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string               $label   What the customer knows the field by.
-	 * @param   array<string, mixed> $field   The field.
-	 * @param   string               $value   What the customer entered.
-	 * @param   string               $country The country of the shipping address, by which its other fields are checked.
-	 *
-	 * @phpstan-param Field          $field
-	 *
-	 * @return  string
-	 */
-	protected function find_problem( string $label, array $field, string $value, string $country ): string {
-		$label = '<strong>' . esc_html( $label ) . '</strong>';
-		if ( '' === $value ) {
-			/* translators: %s: The field's label. */
-			return true === ( $field['required'] ?? false ) && true !== ( $field['hidden'] ?? false ) ? \sprintf( __( '%s is a required field.', 'quote-requests-for-woocommerce' ), $label ) : '';
-		}
-
-		$states = WC()->countries->get_states( $country );
-		$checks = $field['validate'] ?? array();
-		return match ( true ) {
-			/* translators: 1: The field's label, 2: A number. */
-			\mb_strlen( $value ) > ( $field['maxlength'] ?? 0 ) => \sprintf( __( '%1$s can have at most %2$d characters.', 'quote-requests-for-woocommerce' ), $label, $field['maxlength'] ?? 0 ),
-			\in_array( 'email', $checks, true ) && false === is_email( $value ),
-			\in_array( 'phone', $checks, true ) && ! \WC_Validation::is_phone( $value ),
-			\in_array( 'postcode', $checks, true ) && ! \WC_Validation::is_postcode( $value, $country ),
-			\in_array( 'state', $checks, true ) && \is_array( $states ) && array() !== $states && ! isset( $states[ $value ] ),
-			/* translators: %s: The field's label. */
-			'country' === ( $field['type'] ?? '' ) && ! isset( WC()->countries->get_shipping_countries()[ $value ] ) => \sprintf( __( '%s is not valid. Please check it.', 'quote-requests-for-woocommerce' ), $label ),
-			default => '',
-		};
-	}
-
-	/**
-	 * Returns what the customer entered, by field.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   array<string, FilledField> $fields The form's fields by name.
-	 *
-	 * @return  array<string, string>
-	 */
-	protected static function get_values( array $fields ): array {
-		$values = \array_map( static fn ( array $field ): string => $field['default'], $fields );
-		if ( isset( $values['shipping_postcode'] ) ) {
-			$values['shipping_postcode'] = wc_format_postcode( $values['shipping_postcode'], $values['shipping_country'] ?? '' );
-		}
-
-		return $values;
-	}
-
-	/**
-	 * Returns what the customer entered in a field, or what WooCommerce knows of them where the form was not sent yet.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   string               $key   The field's name.
-	 * @param   array<string, mixed> $field Optional. The field, whose own default counts where WooCommerce knows nothing. Default is one line of text.
-	 *
-	 * @phpstan-param Field          $field
-	 *
-	 * @return  string
-	 */
-	protected function get_value( string $key, array $field = array() ): string {
-		if ( ! isset( $_POST[ self::BUTTON ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- It only decides what the form prints.
-			$value = WC()->checkout()->get_value( $key ) ?? $field['default'] ?? '';
-			return \is_scalar( $value ) ? (string) $value : '';
-		}
-
-		$value = $_POST[ $key ] ?? ''; // phpcs:ignore WordPress.Security -- The form prints what was typed, whatever its nonce says, take_request() has checked it before it stores anything, and the value is sanitized below.
-		$value = \is_string( $value ) ? wp_unslash( $value ) : '';
-		return 'textarea' === ( $field['type'] ?? '' ) ? sanitize_textarea_field( \str_replace( "\r\n", "\n", $value ) ) : sanitize_text_field( $value );
 	}
 
 	// endregion

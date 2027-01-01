@@ -16,7 +16,7 @@ final class RequestCart extends \WC_Cart {
 	// region FIELDS AND CONSTANTS
 
 	/**
-	 * The customer with the shipping address entered for this request, or null where the session's customer counts.
+	 * The customer at the addresses of the quote that this request becomes, or null where the session's customer counts.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -124,22 +124,29 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
-	 * Works out the totals with the taxes of a shipping address, which stays out of the session, since the customer's own cart goes by the one there.
+	 * Works out the totals again with the taxes of a quote's addresses. Where there is no shipping address, the billing address counts, and where the quote has none that counts, that of the session's customer.
+	 *
+	 * The quote's addresses stay out of the session, since the customer's own cart goes by those there.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   string $country  The country's code.
-	 * @param   string $state    The state's code or name.
-	 * @param   string $postcode The postcode.
-	 * @param   string $city     The city.
+	 * @param   \WC_Order $quote The quote.
 	 *
 	 * @return  void
 	 */
-	public function ship_to( string $country, string $state, string $postcode, string $city ): void {
+	public function calculate_totals_for( \WC_Order $quote ): void {
 		$own_customer   = WC()->customer;
 		$this->customer = clone $own_customer;
-		$this->customer->set_shipping_location( $country, $state, $postcode, $city );
+		if ( '' !== $quote->get_billing_country() ) {
+			// The shipping location too, since WooCommerce taxes an order without a shipping address by its billing address.
+			$this->customer->set_location( $quote->get_billing_country(), $quote->get_billing_state(), $quote->get_billing_postcode(), $quote->get_billing_city() );
+		}
+
+		if ( '' !== $quote->get_shipping_country() ) {
+			$this->customer->set_shipping_location( $quote->get_shipping_country(), $quote->get_shipping_state(), $quote->get_shipping_postcode(), $quote->get_shipping_city() );
+		}
+
 		WC()->customer = $this->customer; // Plugins that exempt a customer go by this one, as does WooCommerce for the tax on a discount.
 		try {
 			$this->calculate_totals();

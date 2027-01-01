@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 
 $tiparna_qrwc_shop      = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 $tiparna_qrwc_validity  = Options::get_end_date_message( $quote );
-$tiparna_qrwc_shipping  = $quote->get_formatted_shipping_address();
+$tiparna_qrwc_shipping  = ! wc_ship_to_billing_address_only() && $quote->needs_shipping_address() ? $quote->get_formatted_shipping_address() : '';
 $tiparna_qrwc_countries = WC()->countries;
 $tiparna_qrwc_meta_tags = array_fill_keys( array( 'ul', 'li', 'p', 'strong', 'br' ), array( 'class' => true ) ); // In a PDF, the link of an option would lead to a file of the server.
 

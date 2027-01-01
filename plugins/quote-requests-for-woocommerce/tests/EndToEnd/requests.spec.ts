@@ -233,13 +233,21 @@ test.describe( 'Requests', () => {
 			field.after( button );
 		} );
 		await page.route( shop.page, async ( route ) => {
-			sent++;
+			const notice =
+				sent++ === 0 ? '<p role="status">The lamp has left.</p>' : '';
 			const { html } = ( await ( await route.fetch() ).json() ) as {
 				html: string;
 			};
 			await held;
 			await route.fulfill( {
-				json: { html: html.replace( '</tbody>', `${ part }</tbody>` ) },
+				json: {
+					html: html
+						.replace( '</tbody>', `${ part }</tbody>` )
+						.replace(
+							'data-region="notices">',
+							`data-region="notices">${ notice }`
+						),
+				},
 			} );
 		} );
 
@@ -247,6 +255,7 @@ test.describe( 'Requests', () => {
 		await quantity.fill( '4' );
 		answer();
 		await expect( request ).toContainText( '$400.00' );
+		await expect( page.getByText( 'The lamp has left.' ) ).toBeVisible(); // The shop told so in the answer before.
 		await more.click();
 		await expect( request ).toContainText( '$500.00' );
 
@@ -314,12 +323,17 @@ test.describe( 'Requests', () => {
 		held = new Promise< void >( ( resolve ) => {
 			answer = resolve;
 		} );
+		notice =
+			'<p role="status" style="height: 600px">The lamp has left.</p>';
+		await quantity.fill( '5' );
+		await quantity.blur();
 		await quantity.fill( '4' );
 		await send.click();
 		answer();
 		await expect(
 			page.getByText( 'we do not have enough "E2E table"' )
-		).toBeVisible();
+		).toBeInViewport();
+		await expect( page.getByText( 'The lamp has left.' ) ).toBeAttached();
 		await expect( quantity ).toHaveValue( '3' );
 		expect( isSent ).toBe( false );
 

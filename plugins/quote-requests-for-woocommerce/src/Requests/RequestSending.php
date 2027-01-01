@@ -144,8 +144,17 @@ final readonly class RequestSending {
 		$quote->set_created_via( 'checkout' );
 		$quote->set_currency( get_woocommerce_currency() );
 		$quote->set_customer_note( $values['order_comments'] ?? '' );
-		$quote->set_address( $account->get_billing(), 'billing' );
-		$quote->set_address( $account->get_shipping(), 'shipping' );
+
+		// An address that the form asks for takes nothing over from the account, which can hold a line or a company that the form has no field for.
+		$requested = RequestCheckout::get_requested_address();
+		if ( 'billing' !== $requested ) {
+			$quote->set_billing_address( $account->get_billing() );
+		}
+
+		if ( 'shipping' !== $requested && array() !== WC()->countries->get_shipping_countries() ) {
+			$quote->set_shipping_address( $account->get_shipping() );
+		}
+
 		foreach ( $values as $key => $value ) {
 			if ( 1 !== \preg_match( '/^(?:billing|shipping)_/', $key ) ) {
 				continue;
@@ -156,10 +165,11 @@ final readonly class RequestSending {
 			\is_callable( $set ) ? $set( $value ) : $quote->update_meta_data( "_$key", $value );
 		}
 
-		if ( isset( $values['shipping_country'] ) ) {
-			$cart->ship_to( $values['shipping_country'], $values['shipping_state'] ?? '', $values['shipping_postcode'] ?? '', $values['shipping_city'] ?? '' );
+		if ( wc_ship_to_billing_address_only() ) { // WooCommerce shows the billing address alone in such a shop, and its checkout ships to it.
+			$quote->set_shipping_address( $quote->get_address( 'billing' ) );
 		}
 
+		$cart->calculate_totals_for( $quote );
 		$quote->add_meta_data( 'is_vat_exempt', $cart->get_customer()->get_is_vat_exempt() ? 'yes' : 'no' ); // WooCommerce goes by it when staff work out the totals again.
 
 		$checkout = WC()->checkout();

@@ -19,7 +19,7 @@ final class QuotePdfTest extends TestCase {
 	use RecordsMessagesTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'woocommerce_email_header_image' );
+	protected const array OPTIONS = array( 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'woocommerce_email_header_image', 'woocommerce_ship_to_destination' );
 
 	// One pixel without transparency, for which the PDF library would need ImageMagick's formats, which the container lacks.
 	protected const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
@@ -45,6 +45,29 @@ final class QuotePdfTest extends TestCase {
 
 		self::assertStringStartsWith( '%PDF-', (string) $pdf );
 		self::assertSame( array(), $this->logged );
+	}
+
+	public static function deliveries(): array {
+		return array(
+			'by-courier'             => array( 'flat_rate', 'shipping', true ),
+			'not-settled'            => array( null, 'shipping', true ),
+			'picked-up'              => array( 'local_pickup', 'shipping', false ),
+			'to-the-billing-address' => array( 'flat_rate', 'billing_only', false ),
+		);
+	}
+
+	// As on the quote's page and in the emails.
+	#[DataProvider( 'deliveries' )]
+	public function test_the_pdf_names_the_shipping_address_where_it_counts( ?string $method, string $destination, bool $is_named ): void {
+		update_option( 'woocommerce_ship_to_destination', $destination );
+		$quote = $this->create_offer();
+		\is_null( $method ) ? $quote->remove_order_items( 'shipping' ) : \current( $quote->get_shipping_methods() )->set_method_id( $method );
+
+		list( $html, $pdf ) = $this->make( $quote );
+
+		self::assertNotNull( $pdf );
+		self::assertStringContainsString( '1 Main Street', $html );
+		self::assertSame( $is_named, \str_contains( $html, '2 Side Street' ) );
 	}
 
 	public static function papers(): array {

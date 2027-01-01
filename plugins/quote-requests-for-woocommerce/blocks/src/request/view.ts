@@ -113,20 +113,24 @@ const start = ( root: HTMLElement, form: HTMLFormElement ): void => {
 					'text/html'
 				);
 				const notices = page.querySelector( '[data-region="notices"]' );
+				let isFine = true;
 				pending--;
+				if ( pending === 0 ) {
+					form.ariaBusy = null;
+					notices?.append( ...untold.splice( 0 ) ); // Above a refusal, they could push it off a small screen.
+					isFine = showAnswer( root, page, body );
+				}
+
+				// Showing an answer sends what was typed meanwhile. The next answer repeats a refusal that still holds, but not what has left the request.
 				if ( pending > 0 ) {
-					// The next answer repeats a refusal that still holds, but not what has left the request.
 					untold.push(
 						...( notices?.querySelectorAll(
 							':scope > :not([role="alert"])'
 						) ?? [] )
 					);
-					return true;
 				}
 
-				form.ariaBusy = null;
-				notices?.prepend( ...untold.splice( 0 ) );
-				return showAnswer( root, page, body );
+				return isFine;
 			} catch {
 				// The browser sends the form itself, and says what is wrong.
 				isLive = false;

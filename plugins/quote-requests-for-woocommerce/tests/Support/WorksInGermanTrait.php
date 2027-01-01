@@ -7,7 +7,8 @@ trait WorksInGermanTrait {
 	use LoadsAdminScreensTrait;
 
 	protected function work_in_german( \Closure $work ): void {
-		$name = static fn ( string $translation, string $text ): string => "$text in " . determine_locale();
+		$locale = get_user_meta( 1, 'locale', true );
+		$name   = static fn ( string $translation, string $text ): string => "$text in " . determine_locale();
 		update_user_meta( 1, 'locale', 'de_DE' );
 		wp_set_current_user( 1 );
 		$GLOBALS['current_screen'] = \WP_Screen::get( 'dashboard' ); // Only is_admin() has to be true, so no screen hooks run.
@@ -21,7 +22,7 @@ trait WorksInGermanTrait {
 			remove_filter( 'gettext_quote-requests-for-woocommerce', $name );
 			unset( $GLOBALS['current_screen'] );
 			wp_set_current_user( 0 );
-			delete_user_meta( 1, 'locale' );
+			update_user_meta( 1, 'locale', $locale );
 		}
 	}
 }
