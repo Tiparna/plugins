@@ -43,6 +43,7 @@ final class RequestSendingTest extends TestCase {
 		'billing_last_name'  => 'Aiken',
 		'billing_country'    => 'US',
 		'billing_address_1'  => '2 Side Street',
+		'billing_address_2'  => 'Apartment 4',
 		'billing_city'       => 'Philadelphia',
 		'billing_state'      => 'PA',
 		'billing_postcode'   => '19103',
@@ -86,16 +87,16 @@ final class RequestSendingTest extends TestCase {
 
 	public static function addresses(): array {
 		return array(
-			'asked-for'                      => array( 'yes', 'billing', '', array( '2 Side Street', '2 Side Street' ) ),
-			'of-the-account'                 => array( 'no', 'billing', '', array( '1 Main Street', '3 Back Street' ) ),
-			'delivered-to-the-billing-alone' => array( 'no', 'billing_only', '', array( '1 Main Street', '1 Main Street' ) ),
-			'in-a-shop-without-shipping'     => array( 'no', 'billing', 'disabled', array( '1 Main Street', '' ) ),
+			'asked-for'                      => array( 'yes', 'billing', '', array( '2 Side Street', 'Apartment 4' ), array( '2 Side Street', 'Apartment 4' ) ),
+			'of-the-account'                 => array( 'no', 'billing', '', array( '1 Main Street', 'Apartment 8' ), array( '3 Back Street', 'Apartment 8' ) ),
+			'delivered-to-the-billing-alone' => array( 'no', 'billing_only', '', array( '1 Main Street', 'Apartment 8' ), array( '1 Main Street', 'Apartment 8' ) ),
+			'in-a-shop-without-shipping'     => array( 'no', 'billing', 'disabled', array( '1 Main Street', 'Apartment 8' ), array( '', '' ) ),
 		);
 	}
 
 	// Without the address of the account, staff would have to ask for what the shop knows already.
 	#[DataProvider( 'addresses' )]
-	public function test_the_quote_takes_the_address_the_form_asks_for_or_else_the_accounts( string $is_asked, string $destination, string $ships_to, array $expected ): void {
+	public function test_the_quote_takes_the_address_the_form_asks_for_or_else_the_accounts( string $is_asked, string $destination, string $ships_to, array $billing, array $shipping ): void {
 		update_option( 'tiparna_qrwc_requests_ask_address', $is_asked );
 		update_option( 'woocommerce_ship_to_destination', $destination );
 		update_option( 'woocommerce_ship_to_countries', $ships_to );
@@ -109,11 +110,15 @@ final class RequestSendingTest extends TestCase {
 
 		$quote = $this->get_quotes()[0];
 		self::assertSame( array( 'Ada', 'Analytical Engines' ), array( $quote->get_billing_first_name(), $quote->get_billing_company() ) );
-		self::assertSame( $expected, array( $quote->get_billing_address_1(), $quote->get_shipping_address_1() ) );
+		self::assertSame( $billing, array( $quote->get_billing_address_1(), $quote->get_billing_address_2() ) );
+		self::assertSame( $shipping, array( $quote->get_shipping_address_1(), $quote->get_shipping_address_2() ) );
+
+		// The quote's page and both emails show where it goes, although nobody has chosen a shipping method yet.
 		$shown = array( self::text( $this->visit_with_key( $quote, $user )->body ), ...$this->read_emails() );
 		self::assertCount( 3, $shown );
 		foreach ( $shown as $text ) {
-			self::assertStringContainsString( $expected[0], $text );
+			self::assertStringContainsString( $billing[0], $text );
+			self::assertStringContainsString( $shipping[0], $text );
 		}
 	}
 
@@ -206,6 +211,7 @@ final class RequestSendingTest extends TestCase {
 		update_option( 'woocommerce_calc_taxes', 'yes' );
 		update_option( 'woocommerce_tax_based_on', 'shipping' );
 		$this->create_tax_rate( '10' );
+		$this->create_tax_rate( '5', 'US', '90210' );
 		$this->create_tax_rate( '23', 'PL', '00-227' );
 		WC()->customer->set_shipping_location( 'US', 'CA', '90210', 'Beverly Hills' );
 		WC()->cart->add_to_cart( $this->create_product( 5 )->get_id() );
@@ -214,7 +220,7 @@ final class RequestSendingTest extends TestCase {
 		$this->add_to_request( $this->create_product( 5 ) );
 		add_action( 'woocommerce_cart_calculate_fees', static fn ( \WC_Cart $cart ) => $cart->add_fee( 'Discount', -100 ) );
 		$form = $this->get_form( 'send' );
-		self::assertStringContainsString( 'Total $988.90', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
+		self::assertStringContainsString( 'Total $943.95', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
 
 		$this->send_form(
 			array(
@@ -245,7 +251,10 @@ final class RequestSendingTest extends TestCase {
 		WC()->customer->set_is_vat_exempt( true );
 		$this->add_to_request( $this->create_product( 5 ) );
 
-		$this->send_form( array( 'billing_vat_id' => 'ATU12345678' ) + self::BILLING + $this->get_form( 'send' ) );
+		$form = $this->get_form( 'send' );
+		self::assertArrayHasKey( 'billing_vat_id', $form );
+
+		$this->send_form( array( 'billing_vat_id' => 'ATU12345678' ) + self::BILLING + $form );
 
 		$quote = $this->get_quotes()[0];
 		self::assertSame( array( 'ATU12345678', 'yes', true ), array( $quote->get_meta( '_billing_vat_id' ), $quote->get_meta( 'is_vat_exempt' ), $quote->get_prices_include_tax() ) );
@@ -307,6 +316,8 @@ final class RequestSendingTest extends TestCase {
 		$rows = array(
 			'before-the-quote' => array( false, false, 'quote_requests_for_woocommerce/quote/before_request', $fail ),
 			'in-the-quote'     => array( false, false, 'woocommerce_before_order_object_save', $fail ),
+			'in-a-tax'         => array( false, false, 'woocommerce_new_order_item', static fn (): \Closure => static fn ( int $item ) => \WC_Order_Factory::get_order_item( $item ) instanceof \WC_Order_Item_Tax ? throw new \RuntimeException( 'No.' ) : null ),
+			'with-its-total'   => array( false, false, 'woocommerce_before_order_object_save', static fn (): \Closure => static fn ( \WC_Order $quote ) => 0 < (float) $quote->get_total() ? throw new \RuntimeException( 'No.' ) : null ),
 		);
 		foreach ( self::storages() as $storage => $arguments ) {
 			$rows[ "in-an-item-$storage" ]      = array( ...$arguments, 'woocommerce_new_order_item', static fn (): \Closure => static fn () => throw new \RuntimeException( 'No.' ) );
@@ -321,6 +332,8 @@ final class RequestSendingTest extends TestCase {
 	#[DataProvider( 'failures' )]
 	public function test_a_request_that_is_not_stored_whole_is_not_stored_at_all( bool $hpos, bool $sync, string $hook, \Closure $fail ): void {
 		$this->use_storage( $hpos, $sync );
+		update_option( 'woocommerce_calc_taxes', 'yes' );
+		$this->create_tax_rate( '20' );
 		$requested = did_action( 'quote_requests_for_woocommerce/quote/requested' );
 		$key       = $this->add_to_request( $this->create_product( 5 ) );
 		$form      = $this->get_form( 'send' );

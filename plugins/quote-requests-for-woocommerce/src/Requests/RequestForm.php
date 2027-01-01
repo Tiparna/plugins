@@ -295,9 +295,8 @@ final class RequestForm implements ComponentInterface {
 			return null;
 		}
 
-		$checkout = new RequestCheckout();
-		$errors   = new \WP_Error();
-		$values   = $checkout->validate( $checkout->get_values(), $errors );
+		$errors = new \WP_Error();
+		$values = new RequestCheckout()->get_checked_values( $errors );
 
 		/**
 		 * Fires while a request is checked before it is sent, for further checks, such as a captcha.

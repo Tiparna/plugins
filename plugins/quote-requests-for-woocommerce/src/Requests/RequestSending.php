@@ -70,10 +70,11 @@ final readonly class RequestSending {
 			 */
 			do_action( 'quote_requests_for_woocommerce/quote/before_request', $quote, $values );
 
-			$quote->save();
-			$error = $quote->get_last_save_error(); // WooCommerce catches what is thrown while it saves.
+			// By the quote's own addresses, as where staff work them out again. Each step saves the quote. WooCommerce catches what is thrown meanwhile, and the next save forgets it.
+			$quote->calculate_taxes();
+			$error = $quote->get_last_save_error();
 			if ( \is_null( $error ) ) {
-				$quote->calculate_totals(); // By the quote's own addresses, as where staff work them out again. WooCommerce needs the stored items for the tax on a discount.
+				$quote->calculate_totals( false );
 				$error = $quote->get_last_save_error();
 			}
 		} catch ( \Throwable $exception ) {

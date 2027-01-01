@@ -82,6 +82,8 @@ final class QuotePreviewTest extends TestCase {
 		WC()->cart = null;
 
 		try {
+			$this->preview( 'quote-status', $this->create_user( 'vannevar', 'editor' ) );
+			self::assertNull( WC()->cart ); // Loading it can change what the editor has in their own.
 			$preview = self::text( self::parse( $this->preview( 'request-form', $this->create_user( 'evelyn', 'editor' ) )->get_data()['rendered'] ?? '' )->body );
 		} finally {
 			WC()->cart = $cart;

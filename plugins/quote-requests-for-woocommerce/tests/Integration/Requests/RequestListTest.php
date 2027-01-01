@@ -59,6 +59,16 @@ final class RequestListTest extends TestCase {
 		wp_set_current_user( 0 );
 	}
 
+	protected function create_zone(): \WC_Shipping_Zone {
+		$zone = new \WC_Shipping_Zone();
+		$zone->set_zone_name( 'Everywhere' );
+		$zone->add_location( 'US', 'country' );
+		$zone->save();
+		$this->zones[] = $zone;
+
+		return $zone;
+	}
+
 	// What the next page shows: the quantity of each product by its key.
 	protected function read(): array {
 		$list = new RequestList();
@@ -112,13 +122,9 @@ final class RequestListTest extends TestCase {
 	public function test_the_customers_own_cart_stays_as_it_is_whatever_happens_to_the_request(): void {
 		$bought    = $this->create_product( 5 );
 		$requested = $this->create_product( 5 );
-		$zone      = new \WC_Shipping_Zone();
-		$zone->set_zone_name( 'Everywhere' );
-		$zone->add_location( 'US', 'country' );
-		$zone->save();
-		$this->zones[] = $zone;
-		$courier       = $zone->add_shipping_method( 'flat_rate' );
-		$pickup        = $zone->add_shipping_method( 'local_pickup' );
+		$zone      = $this->create_zone();
+		$courier   = $zone->add_shipping_method( 'flat_rate' );
+		$pickup    = $zone->add_shipping_method( 'local_pickup' );
 		\WC_Cache_Helper::get_transient_version( 'shipping', true );
 		$coupon = new \WC_Coupon();
 		$coupon->set_code( 'spring' );
@@ -278,15 +284,29 @@ final class RequestListTest extends TestCase {
 		self::assertFalse( tiparna_qrwc_is_request_cart( null ) );
 	}
 
-	public function test_a_request_needs_no_shipping_and_has_its_products_total(): void {
-		$this->add_to_request( $this->create_product( 5 ), 2 );
+	// The shop names them in its quote.
+	public function test_a_request_has_the_total_of_its_products_without_shipping_costs(): void {
+		$this->create_zone()->add_shipping_method( 'flat_rate' );
+		\WC_Cache_Helper::get_transient_version( 'shipping', true );
+		add_filter(
+			'woocommerce_package_rates',
+			static function ( array $rates ): array {
+				\array_walk( $rates, static fn ( \WC_Shipping_Rate $rate ) => $rate->set_cost( '5' ) );
+				return $rates;
+			}
+		);
+		$product = $this->create_product( 5 );
+		WC()->cart->add_to_cart( $product->get_id() );
+		WC()->cart->calculate_totals();
+		self::assertSame( '1004.00', WC()->cart->get_total( 'edit' ) );
+		$this->add_to_request( $product, 2 );
 
 		$list = new RequestList();
 		$cart = $list->open();
 		$cart->calculate_totals();
 		$list->close();
 
-		self::assertSame( array( false, '1998.00' ), array( $cart->needs_shipping(), $cart->get_total( 'edit' ) ) );
+		self::assertSame( '1998.00', $cart->get_total( 'edit' ) );
 	}
 
 	public static function changes(): array {

@@ -93,31 +93,20 @@ final class RequestCheckout extends \WC_Checkout {
 	}
 
 	/**
-	 * Returns what the customer entered, by field.
+	 * Checks what the customer entered and returns it by field, as WooCommerce stores it, such as a postcode with its space.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  array<string, string>
-	 */
-	public function get_values(): array {
-		return \array_intersect_key( $this->get_posted_data(), $this->get_fields() ); // @phpstan-ignore return.type (WooCommerce documents no type for them, and keeps them as text.)
-	}
-
-	/**
-	 * Checks what the customer entered and returns it as WooCommerce stores it, such as a postcode with its space.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   array<string, string> $values What the customer entered, by field.
-	 * @param   \WP_Error             $errors Takes what is wrong, with the field's name as id in the data of each error.
+	 * @param   \WP_Error $errors Takes what is wrong, with the field's name as id in the data of each error.
 	 *
 	 * @return  array<string, string>
 	 */
-	public function validate( array $values, \WP_Error $errors ): array {
+	public function get_checked_values( \WP_Error $errors ): array {
+		$values = \array_map( static fn ( mixed $value ): string => \is_scalar( $value ) ? (string) $value : '', \array_intersect_key( $this->get_posted_data(), $this->get_fields() ) );
 		$this->validate_posted_data( $values, $errors );
-		return $values; // @phpstan-ignore return.type (WooCommerce documents no type for them, and keeps them as text.)
+
+		return $values; // @phpstan-ignore return.type (WooCommerce documents no type for what it checks, and keeps it as text.)
 	}
 
 	// endregion

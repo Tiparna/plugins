@@ -13,20 +13,6 @@ namespace Tiparna\QuoteRequests\Requests;
  * @phpstan-type Item array{key: string, data: \WC_Product, quantity: int|float, ...}
  */
 final class RequestCart extends \WC_Cart {
-	// region FIELDS AND CONSTANTS
-
-	/**
-	 * The customer at the addresses of the quote that this request becomes, or null where the session's customer counts.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @var     \WC_Customer|null
-	 */
-	protected ?\WC_Customer $customer = null;
-
-	// endregion
-
 	// region MAGIC METHODS
 
 	/**
@@ -67,16 +53,16 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
-	 * Returns that no shipping costs are worked out, since the shop names them in its quote and the chosen shipping method belongs to the customer's own cart.
+	 * Returns no package, since the shop names the shipping costs in its quote. With one, a pickup chosen for the customer's own cart would also tax the request where the shop is.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  bool
+	 * @return  array<mixed>
 	 */
 	#[\Override]
-	public function show_shipping(): bool {
-		return false;
+	public function get_shipping_packages(): array {
+		return array();
 	}
 
 	// endregion

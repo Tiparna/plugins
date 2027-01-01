@@ -97,12 +97,17 @@ final class RequestPageTest extends TestCase {
 	}
 
 	// WooCommerce's button for browsers without scripts would send the form to the checkout, which leads on to the cart.
-	public function test_a_country_changes_without_a_script_and_without_the_checkout(): void {
-		update_option( 'tiparna_qrwc_requests_ask_address', 'yes' );
+	public function test_a_country_changes_with_and_without_a_script_and_without_the_checkout(): void {
+		\WC_Frontend_Scripts::load_scripts();
+		wp_dequeue_script( 'wc-address-i18n' );
 		$this->add_to_request( $this->create_product( 5 ) );
+		$this->open_request();
+		self::assertNotContains( 'wc-address-i18n', wp_scripts()->queue );
+		update_option( 'tiparna_qrwc_requests_ask_address', 'yes' );
 
 		$button = $this->open_request()->querySelector( 'noscript button' );
 
+		self::assertContains( 'wc-address-i18n', wp_scripts()->queue );
 		self::assertSame( array( 'tiparna_qrwc_request', 'update', true ), array( $button?->getAttribute( 'name' ), $button?->getAttribute( 'value' ), $button?->hasAttribute( 'formnovalidate' ) ) );
 	}
 

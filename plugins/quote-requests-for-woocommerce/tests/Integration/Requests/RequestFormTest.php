@@ -281,18 +281,18 @@ final class RequestFormTest extends TestCase {
 			'missing-email'     => array( array( 'billing_email' => '' ), 'billing_email', 'Email address is a required field.' ),
 			'invalid-email'     => array( array( 'billing_email' => 'grace@example' ), 'billing_email', 'Email address is not a valid email address.' ),
 			'invalid-phone'     => array( array( 'billing_phone' => 'call me' ), 'billing_phone', 'Phone is not a valid phone number.' ),
-			'invalid-postcode'  => array( array( 'billing_postcode' => '1' ), 'billing_postcode', 'Billing ZIP Code is not a valid postcode / ZIP.' ),
-			'missing-postcode'  => array( array( 'billing_country' => 'GB', 'billing_state' => '', 'billing_postcode' => '' ), 'billing_postcode', 'Billing Postcode is a required field.' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address, whose country calls it so.
-			'missing-state'     => array( array( 'billing_state' => '' ), 'billing_state', 'Billing State is a required field.' ),
+			'list-for-an-email' => array( array( 'billing_email' => array( 'grace@example.com' ) ), 'billing_email', 'Email address is a required field.' ),
+			'invalid-postcode'  => array( array( 'billing_postcode' => '1' ), 'billing_postcode', 'Billing ZIP Code is not a valid postcode / ZIP.', 'yes' ),
+			'missing-postcode'  => array( array( 'billing_country' => 'GB', 'billing_state' => '', 'billing_postcode' => '' ), 'billing_postcode', 'Billing Postcode is a required field.', 'yes' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address, whose country calls it so.
+			'missing-state'     => array( array( 'billing_state' => '' ), 'billing_state', 'Billing State is a required field.', 'yes' ),
 		);
 	}
 
 	#[DataProvider( 'incomplete_forms' )]
-	public function test_an_invalid_field_keeps_the_request_from_being_sent_and_is_marked( array $change, string $field, string $message ): void {
-		$is_address = \str_starts_with( $message, 'Billing ' );
-		update_option( 'tiparna_qrwc_requests_ask_address', $is_address ? 'yes' : 'no' );
+	public function test_an_invalid_field_keeps_the_request_from_being_sent_and_is_marked( array $change, string $field, string $message, string $is_asked = 'no' ): void {
+		update_option( 'tiparna_qrwc_requests_ask_address', $is_asked );
 		$key     = $this->add_to_request( $this->create_product( 5 ) );
-		$address = $is_address ? array(
+		$address = 'yes' === $is_asked ? array(
 			'billing_country'   => 'US',
 			'billing_address_1' => '2 Side Street',
 			'billing_city'      => 'Philadelphia',
@@ -370,6 +370,10 @@ final class RequestFormTest extends TestCase {
 					'label'   => 'Needed by',
 					'default' => '2027-01-15',
 				),
+				'acme_invoice'  => array(
+					'type'  => 'checkbox',
+					'label' => 'Send an invoice',
+				),
 				'acme_branch'   => array(
 					'type'     => 'hidden',
 					'label'    => 'Branch',
@@ -378,11 +382,11 @@ final class RequestFormTest extends TestCase {
 				),
 			)
 		);
-		add_action( 'quote_requests_for_woocommerce/request_form/errors', static fn ( \WP_Error $errors, array $values ) => '2027-02-01' === $values['acme_deadline'] ? null : $errors->add( 'acme', 'Please tell us <b>when</b>.<script>' ), 10, 2 );
+		add_action( 'quote_requests_for_woocommerce/request_form/errors', static fn ( \WP_Error $errors, array $values ) => '' !== $values['acme_deadline'] ? null : $errors->add( 'acme', 'Please tell us <b>when</b>.<script>' ), 10, 2 );
 		add_action(
 			'quote_requests_for_woocommerce/quote/before_request',
 			static function ( \Tiparna_QRWC_Quote $quote, array $values ) use ( &$seen ): void {
-				$seen = array( $quote->get_id(), $values['acme_deadline'] );
+				$seen = array( $quote->get_id(), $values['acme_deadline'], $values['acme_invoice'] );
 			},
 			10,
 			2
@@ -395,8 +399,8 @@ final class RequestFormTest extends TestCase {
 		self::assertSame( array( 'Please tell us <b>when</b>.' ), \array_column( wc_get_notices( 'error' ), 'notice' ) );
 		$_POST = array( 'acme_deadline' => '' ) + $form;
 		self::assertSame( '', $this->get_form( 'send' )['acme_deadline'] );
-		self::assertNotNull( $this->send_form( array( 'acme_deadline' => '2027-02-01' ) + $form ) );
-		self::assertSame( array( 0, '2027-02-01' ), $seen );
+		self::assertNotNull( $this->send_form( array( 'acme_deadline' => '2027-02-01', 'acme_invoice' => '1' ) + $form ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One form.
+		self::assertSame( array( 0, '2027-02-01', '1' ), $seen );
 	}
 
 	// What a shop asks for is a setting of WooCommerce's checkout, or up to a plugin that changes its fields.
