@@ -467,9 +467,11 @@ final class QuotePageTest extends TestCase {
 	// Code that renders the page in wp-admin finds neither WooCommerce's session nor its notices.
 	public function test_the_block_shows_the_form_in_wp_admin(): void {
 		delete_transient( '_wc_activation_redirect' ); // For 30 seconds after its activation, WooCommerce sends the first request in wp-admin to its setup.
-		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ) ) );', '--context=admin' );
+		// The first request in wp-admin of a new shop turns on WooCommerce's cache of products, which this process would read from without the hooks that empty it.
+		$not_new = "--exec=WP_CLI::add_wp_hook( 'pre_option_woocommerce_newly_installed', static fn (): string => 'no' );";
+		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ), did_action( "woocommerce_newly_installed" ) ) );', '--context=admin', $not_new );
 
-		self::assertSame( '[true,false,true]', $request['last'], $request['output'] );
+		self::assertSame( '[true,false,true,0]', $request['last'], $request['output'] );
 	}
 
 	public function test_the_old_shortcode_shows_the_same_as_the_block(): void {
