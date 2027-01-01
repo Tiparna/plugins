@@ -4,6 +4,7 @@ namespace Tiparna\QuoteRequests\Tests\Integration\Customer;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Customer\QuotePreview;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
@@ -67,7 +68,8 @@ final class QuotePreviewTest extends TestCase {
 		self::assertSame( $before, $count() );
 	}
 
-	// WooCommerce loads no cart for the editor, and plugins that change the checkout's fields by what is in it expect one.
+	// WooCommerce loads no cart for the editor, and plugins that change the checkout's fields by what is in it expect one. A second cart would overwrite what the first stores.
+	#[RunInSeparateProcess]
 	public function test_the_sample_form_shows_where_a_plugin_asks_the_cart_about_its_fields(): void {
 		$cart = WC()->cart;
 		add_filter(

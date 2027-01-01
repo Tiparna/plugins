@@ -21,7 +21,7 @@ final class RequestFormTest extends TestCase {
 		'tiparna_qrwc_requests_customers',
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
-		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_requests_ask_address',
 		'woocommerce_checkout_phone_field',
 		'woocommerce_checkout_company_field',
 	);
@@ -281,32 +281,25 @@ final class RequestFormTest extends TestCase {
 			'missing-email'     => array( array( 'billing_email' => '' ), 'billing_email', 'Email address is a required field.' ),
 			'invalid-email'     => array( array( 'billing_email' => 'grace@example' ), 'billing_email', 'Email address is not a valid email address.' ),
 			'invalid-phone'     => array( array( 'billing_phone' => 'call me' ), 'billing_phone', 'Phone is not a valid phone number.' ),
-			'long-name'         => array( array( 'billing_first_name' => \str_repeat( 'é', 101 ) ), 'billing_first_name', 'First name can have at most 100 characters.' ),
-			'long-message'      => array( array( 'order_comments' => \str_repeat( 'a', 5001 ) ), 'order_comments', 'Your message can have at most 5000 characters.' ),
-			'list-for-an-email' => array( array( 'billing_email' => array( 'grace@example.com' ) ), 'billing_email', 'Email address is a required field.' ),
-			'another-country'   => array( array( 'shipping_country' => 'AT', 'shipping_postcode' => '1010' ), 'shipping_country', 'We do not ship to Austria. Please enter another address.' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address.
-			'invalid-postcode'  => array( array( 'shipping_postcode' => '1' ), 'shipping_postcode', 'Shipping ZIP Code is not a valid postcode / ZIP.' ),
-			'missing-postcode'  => array( array( 'shipping_country' => 'GB', 'shipping_state' => '', 'shipping_postcode' => '' ), 'shipping_postcode', 'Shipping Postcode is a required field.' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address, whose country calls it so.
-			'missing-state'     => array( array( 'shipping_state' => '' ), 'shipping_state', 'Shipping State is a required field.' ),
+			'invalid-postcode'  => array( array( 'billing_postcode' => '1' ), 'billing_postcode', 'Billing ZIP Code is not a valid postcode / ZIP.' ),
+			'missing-postcode'  => array( array( 'billing_country' => 'GB', 'billing_state' => '', 'billing_postcode' => '' ), 'billing_postcode', 'Billing Postcode is a required field.' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address, whose country calls it so.
+			'missing-state'     => array( array( 'billing_state' => '' ), 'billing_state', 'Billing State is a required field.' ),
 		);
 	}
 
 	#[DataProvider( 'incomplete_forms' )]
 	public function test_an_invalid_field_keeps_the_request_from_being_sent_and_is_marked( array $change, string $field, string $message ): void {
-		\str_starts_with( $field, 'shipping_' ) && update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		update_option( 'woocommerce_ship_to_countries', 'specific' );
-		update_option( 'woocommerce_specific_ship_to_countries', array( 'US', 'GB' ) );
-		$key      = $this->add_to_request( $this->create_product( 5 ) );
-		$shipping = \str_starts_with( $field, 'shipping_' ) ? array(
-			'shipping_first_name' => 'Howard',
-			'shipping_last_name'  => 'Aiken',
-			'shipping_country'    => 'US',
-			'shipping_address_1'  => '2 Side Street',
-			'shipping_city'       => 'Philadelphia',
-			'shipping_state'      => 'PA',
-			'shipping_postcode'   => '19103',
+		$is_address = \str_starts_with( $message, 'Billing ' );
+		update_option( 'tiparna_qrwc_requests_ask_address', $is_address ? 'yes' : 'no' );
+		$key     = $this->add_to_request( $this->create_product( 5 ) );
+		$address = $is_address ? array(
+			'billing_country'   => 'US',
+			'billing_address_1' => '2 Side Street',
+			'billing_city'      => 'Philadelphia',
+			'billing_state'     => 'PA',
+			'billing_postcode'  => '19103',
 		) : array();
-		$form     = $change + $shipping + array( 'order_comments' => 'Kept "as" typed' ) + $this->get_form( 'send' );
+		$form    = $change + $address + array( 'order_comments' => 'Kept "as" typed' ) + $this->get_form( 'send' );
 
 		self::assertNull( $this->send_form( $form ) );
 		self::assertSame( array( $message ), $this->get_errors() );
@@ -317,13 +310,7 @@ final class RequestFormTest extends TestCase {
 		$_POST = wp_slash( $form );
 		$page  = $this->open_request();
 		self::assertSame( array( $field ), \array_map( static fn ( \Dom\Element $invalid ): string => $invalid->id, \iterator_to_array( $page->querySelectorAll( '[aria-invalid="true"]' ) ) ) );
-		'order_comments' !== $field && self::assertSame( 'Kept "as" typed', self::text( $page->getElementById( 'order_comments' ) ) );
-	}
-
-	public function test_a_field_takes_as_many_characters_as_it_says(): void {
-		$this->add_to_request( $this->create_product( 5 ) );
-
-		self::assertNotNull( $this->send_form( array( 'billing_first_name' => \str_repeat( 'é', 100 ) ) + $this->get_form( 'send' ) ) );
+		self::assertSame( 'Kept "as" typed', self::text( $page->getElementById( 'order_comments' ) ) );
 	}
 
 	public static function changes(): array {
@@ -379,17 +366,15 @@ final class RequestFormTest extends TestCase {
 		add_filter(
 			'quote_requests_for_woocommerce/request_form/fields',
 			static fn ( array $fields ): array => $fields + array(
-				'acme' => array(
-					'acme_deadline' => array(
-						'label'   => 'Needed by',
-						'default' => '2027-01-15',
-					),
-					'acme_branch'   => array(
-						'type'     => 'hidden',
-						'label'    => 'Branch',
-						'required' => true,
-						'hidden'   => true,
-					),
+				'acme_deadline' => array(
+					'label'   => 'Needed by',
+					'default' => '2027-01-15',
+				),
+				'acme_branch'   => array(
+					'type'     => 'hidden',
+					'label'    => 'Branch',
+					'required' => true,
+					'hidden'   => true,
 				),
 			)
 		);
@@ -429,19 +414,29 @@ final class RequestFormTest extends TestCase {
 
 		$fields = \array_keys( $this->get_fields( $this->open_request()->querySelector( '.tiparna-quote-requests__request' ) ) );
 
-		self::assertSame( array( 'billing_first_name', 'billing_last_name', 'billing_email', 'billing_company', 'order_comments' ), \array_values( \array_filter( $fields, static fn ( string $field ): bool => \str_starts_with( $field, 'billing_' ) || 'order_comments' === $field ) ) );
+		self::assertSame( array( 'billing_first_name', 'billing_last_name', 'billing_company', 'billing_email', 'order_comments' ), \array_values( \array_filter( $fields, static fn ( string $field ): bool => \str_starts_with( $field, 'billing_' ) || 'order_comments' === $field ) ) );
 		self::assertNull( $this->send_form( array( 'billing_last_name' => '' ) + $this->get_form( 'send' ) ) );
 		self::assertSame( array( 'Company name is a required field.' ), $this->get_errors() );
 	}
 
-	// Some shops take the address out of their checkout.
-	public function test_a_request_is_sent_without_the_address_fields_that_a_plugin_takes_out(): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		add_filter( 'woocommerce_checkout_fields', static fn ( array $fields ): array => \array_diff_key( $fields, array( 'shipping' => true ) ) );
+	// Such as one that joins the street and the house number, which a second pass would join again.
+	public function test_the_form_keeps_what_was_typed_and_the_quote_takes_what_a_plugin_makes_of_it(): void {
+		add_filter( 'woocommerce_checkout_fields', static fn ( array $fields ): array => \array_replace_recursive( $fields, array( 'billing' => array( 'billing_company' => array( 'class' => 'form-row-wide' ) ) ) ) );
+		add_filter( 'woocommerce_checkout_posted_data', static fn ( array $data ): array => array( 'billing_last_name' => $data['billing_last_name'] . ' 12' ) + $data );
+		update_option( 'woocommerce_checkout_company_field', 'required' );
+		$user = $this->create_user( 'grace', 'customer' );
+		update_user_meta( $user, 'billing_company', 'Navy Yard' );
 		$this->add_to_request( $this->create_product( 5 ) );
+		$form = array( 'billing_company' => '' ) + $this->get_form( 'send', $user );
 
-		self::assertStringNotContainsString( 'Shipping address', self::text( $this->open_request()->body ) );
-		self::assertNotNull( $this->send_form( $this->get_form( 'send' ) ) );
+		self::assertNull( $this->send_form( $form, $user ) );
+		self::assertSame( array( 'Company name is a required field.' ), $this->get_errors() );
+		$_POST = $form;
+		$again = $this->get_answer( $this->open_request( $user ), 'send' );
+		self::assertSame( array( 'Hopper', '' ), array( $again['billing_last_name'], $again['billing_company'] ) );
+
+		self::assertNotNull( $this->send_form( array( 'billing_company' => 'Eckert' ) + $again, $user ) );
+		self::assertSame( array( 'Hopper 12', 'Eckert' ), array( $this->get_quotes()[0]->get_billing_last_name(), $this->get_quotes()[0]->get_billing_company() ) );
 	}
 
 	public function test_an_account_finds_its_own_details_filled_in(): void {

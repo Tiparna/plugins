@@ -217,9 +217,9 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 			Options::prepare_field(
 				array(
 					'type'  => 'checkbox',
-					'id'    => 'tiparna_qrwc_requests_ask_shipping_address',
-					'title' => __( 'Shipping address', 'quote-requests-for-woocommerce' ),
-					'desc'  => __( 'Ask customers for their shipping address', 'quote-requests-for-woocommerce' ),
+					'id'    => 'tiparna_qrwc_requests_ask_address',
+					'title' => __( 'Address', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Ask customers for their billing address, which is also where you deliver', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			array(

@@ -27,7 +27,7 @@ final class RequestPageTest extends TestCase {
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
 		'tiparna_qrwc_price_disclaimer',
-		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_requests_ask_address',
 		'woocommerce_calc_taxes',
 		'woocommerce_prices_include_tax',
 		'woocommerce_tax_display_cart',
@@ -98,7 +98,7 @@ final class RequestPageTest extends TestCase {
 
 	// WooCommerce's button for browsers without scripts would send the form to the checkout, which leads on to the cart.
 	public function test_a_country_changes_without_a_script_and_without_the_checkout(): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
+		update_option( 'tiparna_qrwc_requests_ask_address', 'yes' );
 		$this->add_to_request( $this->create_product( 5 ) );
 
 		$button = $this->open_request()->querySelector( 'noscript button' );

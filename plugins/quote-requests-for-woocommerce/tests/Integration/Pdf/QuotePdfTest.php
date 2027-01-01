@@ -50,7 +50,7 @@ final class QuotePdfTest extends TestCase {
 	public static function deliveries(): array {
 		return array(
 			'by-courier'             => array( 'flat_rate', 'shipping', true ),
-			'not-settled'            => array( null, 'shipping', true ),
+			'not-settled'            => array( null, 'shipping', false ),
 			'picked-up'              => array( 'local_pickup', 'shipping', false ),
 			'to-the-billing-address' => array( 'flat_rate', 'billing_only', false ),
 		);

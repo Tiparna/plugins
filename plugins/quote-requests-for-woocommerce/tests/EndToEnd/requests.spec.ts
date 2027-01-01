@@ -43,7 +43,7 @@ test.describe( 'Requests', () => {
 			tiparna_qrwc_requests_enabled: 'yes',
 			tiparna_qrwc_requests_customers: 'all',
 			tiparna_qrwc_requests_products: 'all',
-			tiparna_qrwc_requests_ask_shipping_address: 'no',
+			tiparna_qrwc_requests_ask_address: 'no',
 			tiparna_qrwc_request_page: '',
 		} );
 		shop = JSON.parse(

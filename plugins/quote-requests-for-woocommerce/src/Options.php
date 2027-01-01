@@ -50,12 +50,12 @@ final class Options {
 	 */
 	public const array SETTINGS = array(
 		'bool'   => array(
-			'tiparna_qrwc_requests_enabled'              => array( 'default' => 'no' ),
-			'tiparna_qrwc_requests_ask_shipping_address' => array( 'default' => 'no' ),
-			'tiparna_qrwc_linked_orders_link_quotes'     => array( 'default' => 'no' ),
+			'tiparna_qrwc_requests_enabled'          => array( 'default' => 'no' ),
+			'tiparna_qrwc_requests_ask_address'      => array( 'default' => 'no' ),
+			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
-			'tiparna_qrwc_require_decline_reason'        => array( 'default' => 'no' ),
-			self::DELETE_DATA                            => array( 'default' => 'no' ),
+			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
+			self::DELETE_DATA                        => array( 'default' => 'no' ),
 		),
 		'int'    => array(
 			'tiparna_qrwc_validity_days' => array(

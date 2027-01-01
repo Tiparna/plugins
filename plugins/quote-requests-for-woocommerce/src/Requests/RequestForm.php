@@ -15,7 +15,6 @@ use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
  * @version 2.0.0
  *
  * @phpstan-import-type Item from RequestCart
- *
  */
 final class RequestForm implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
@@ -88,27 +87,26 @@ final class RequestForm implements ComponentInterface {
 	// region METHODS
 
 	/**
-	 * Returns the form's fields by set and name, as woocommerce_form_field() takes them, each with what the customer entered, or else with what WooCommerce knows of them, as its default.
+	 * Returns the form's fields by name, as woocommerce_form_field() takes them, each with what the customer entered, or else with what WooCommerce knows of them, as its default.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @return  array<string, array<string, array<string, mixed>>>
+	 * @return  array<string, array<string, mixed>>
 	 */
 	public function get_fields(): array {
 		$checkout = new RequestCheckout();
-		$entered  = isset( $_POST[ self::BUTTON ] ) ? $checkout->get_values() : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form prints what was typed, whatever its nonce says.
 		$fields   = $checkout->get_fields();
-		foreach ( $fields as $set => $set_fields ) {
-			foreach ( $set_fields as $key => $field ) {
-				$field['default'] = \is_null( $entered ) ? $checkout->get_value( $key ) ?? $field['default'] ?? '' : $entered[ $key ] ?? '';
-				if ( isset( $this->invalid_fields[ $key ] ) ) {
-					$field['class'][] = 'woocommerce-invalid';
+		foreach ( $fields as $key => $field ) {
+			$entered = $_POST[ $key ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- The form prints what was typed, whatever its nonce says, and it is cleaned below.
 
-					$field['custom_attributes']['aria-invalid'] = 'true';
-				}
+			$fields[ $key ]['default'] = isset( $_POST[ self::BUTTON ] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- As above.
+				? ( \is_string( $entered ) ? sanitize_textarea_field( wp_unslash( $entered ) ) : '' )
+				: $checkout->get_value( $key ) ?? $field['default'] ?? '';
+			if ( isset( $this->invalid_fields[ $key ] ) ) {
+				$fields[ $key ]['class'] = array( ...(array) ( $field['class'] ?? array() ), 'woocommerce-invalid' );
 
-				$fields[ $set ][ $key ] = $field;
+				$fields[ $key ]['custom_attributes']['aria-invalid'] = 'true';
 			}
 		}
 

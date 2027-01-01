@@ -67,20 +67,7 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
-	 * Returns the customer whose address and exemption the taxes follow.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  \WC_Customer
-	 */
-	#[\Override]
-	public function get_customer(): \WC_Customer {
-		return $this->customer ?? WC()->customer;
-	}
-
-	/**
-	 * Returns that nothing is shipped yet, since the shop names the shipping costs in its quote and the chosen shipping method belongs to the customer's own cart.
+	 * Returns that no shipping costs are worked out, since the shop names them in its quote and the chosen shipping method belongs to the customer's own cart.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -88,21 +75,8 @@ final class RequestCart extends \WC_Cart {
 	 * @return  bool
 	 */
 	#[\Override]
-	public function needs_shipping(): bool {
+	public function show_shipping(): bool {
 		return false;
-	}
-
-	/**
-	 * Returns no package. With one, a pickup chosen for the customer's own cart would tax the request where the shop is.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  array<mixed>
-	 */
-	#[\Override]
-	public function get_shipping_packages(): array {
-		return array();
 	}
 
 	// endregion
@@ -121,38 +95,6 @@ final class RequestCart extends \WC_Cart {
 	 */
 	public function get_products(): array {
 		return $this->get_cart(); // @phpstan-ignore return.type (WooCommerce documents no type for what a cart holds.)
-	}
-
-	/**
-	 * Works out the totals again with the taxes of a quote's addresses. Where there is no shipping address, the billing address counts, and where the quote has none that counts, that of the session's customer.
-	 *
-	 * The quote's addresses stay out of the session, since the customer's own cart goes by those there.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   \WC_Order $quote The quote.
-	 *
-	 * @return  void
-	 */
-	public function calculate_totals_for( \WC_Order $quote ): void {
-		$own_customer   = WC()->customer;
-		$this->customer = clone $own_customer;
-		if ( '' !== $quote->get_billing_country() ) {
-			// The shipping location too, since WooCommerce taxes an order without a shipping address by its billing address.
-			$this->customer->set_location( $quote->get_billing_country(), $quote->get_billing_state(), $quote->get_billing_postcode(), $quote->get_billing_city() );
-		}
-
-		if ( '' !== $quote->get_shipping_country() ) {
-			$this->customer->set_shipping_location( $quote->get_shipping_country(), $quote->get_shipping_state(), $quote->get_shipping_postcode(), $quote->get_shipping_city() );
-		}
-
-		WC()->customer = $this->customer; // Plugins that exempt a customer go by this one, as does WooCommerce for the tax on a discount.
-		try {
-			$this->calculate_totals();
-		} finally {
-			WC()->customer = $own_customer;
-		}
 	}
 
 	/**

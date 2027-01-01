@@ -16,7 +16,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message', 'tiparna_qrwc_price_disclaimer', 'tiparna_qrwc_requests_ask_shipping_address' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message', 'tiparna_qrwc_price_disclaimer', 'tiparna_qrwc_requests_ask_address' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -149,11 +149,11 @@ final class SettingsTest extends TestCase {
 		self::assertStringStartsWith( 'These prices can still change.', (string) $form->getElementById( 'tiparna_qrwc_price_disclaimer' )?->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 
 		$values = array( '1', 'Ask us', '<em>{product_name}</em> is gone.', '<b>Net</b> prices' );
-		$this->save( \array_combine( $names, $values ) + array( 'tiparna_qrwc_requests_ask_shipping_address' => '1' ), 'requests' );
-		self::assertSame( array( ...$values, 'yes' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_shipping_address' ) ) );
+		$this->save( \array_combine( $names, $values ) + array( 'tiparna_qrwc_requests_ask_address' => '1' ), 'requests' );
+		self::assertSame( array( ...$values, 'yes' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_address' ) ) );
 
 		$this->save( \array_fill_keys( $names, '' ), 'requests' );
-		self::assertSame( array( '', '', '', '', 'no' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_shipping_address' ) ) );
+		self::assertSame( array( '', '', '', '', 'no' ), \array_map( 'get_option', array( ...$names, 'tiparna_qrwc_requests_ask_address' ) ) );
 	}
 
 	public function test_each_group_of_products_that_staff_work_with_has_a_list_but_not_their_attributes(): void {

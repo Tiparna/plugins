@@ -28,26 +28,14 @@ final class RequestSendingTest extends TestCase {
 		'tiparna_qrwc_requests_customers',
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
-		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_requests_ask_address',
 		'woocommerce_calc_taxes',
 		'woocommerce_prices_include_tax',
 		'woocommerce_tax_based_on',
 		'woocommerce_ship_to_countries',
-		'woocommerce_specific_ship_to_countries',
 		'woocommerce_ship_to_destination',
 		'woocommerce_checkout_address_2_field',
 		'woocommerce_checkout_company_field',
-		'woocommerce_checkout_phone_field',
-	);
-
-	protected const array SHIPPING = array(
-		'shipping_first_name' => 'Howard',
-		'shipping_last_name'  => 'Aiken',
-		'shipping_country'    => 'US',
-		'shipping_address_1'  => '2 Side Street',
-		'shipping_city'       => 'Philadelphia',
-		'shipping_state'      => 'PA',
-		'shipping_postcode'   => '19103',
 	);
 
 	protected const array BILLING = array(
@@ -98,187 +86,65 @@ final class RequestSendingTest extends TestCase {
 
 	public static function addresses(): array {
 		return array(
-			'asked-for'     => array( 'yes', array( 'Howard', '2 Side Street', 'US' ) ),
-			'not-asked-for' => array( 'no', array( 'Grace', '3 Back Street', 'US' ) ),
+			'asked-for'                      => array( 'yes', 'billing', '', array( '2 Side Street', '2 Side Street' ) ),
+			'of-the-account'                 => array( 'no', 'billing', '', array( '1 Main Street', '3 Back Street' ) ),
+			'delivered-to-the-billing-alone' => array( 'no', 'billing_only', '', array( '1 Main Street', '1 Main Street' ) ),
+			'in-a-shop-without-shipping'     => array( 'no', 'billing', 'disabled', array( '1 Main Street', '' ) ),
 		);
 	}
 
 	// Without the address of the account, staff would have to ask for what the shop knows already.
 	#[DataProvider( 'addresses' )]
-	public function test_the_quote_takes_the_accounts_addresses_and_what_the_form_asks_for( string $setting, array $expected ): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', $setting );
-		$user = $this->create_customer();
-		$this->add_to_request( $this->create_product( 5 ) );
-
-		$this->send_form(
-			array( 'billing_first_name' => 'Ada' ) + self::SHIPPING + $this->get_form( 'send', $user ),
-			$user
-		);
-
-		$quote = $this->get_quotes()[0];
-		self::assertSame( array( 'Ada', '1 Main Street' ), array( $quote->get_billing_first_name(), $quote->get_billing_address_1() ) );
-		self::assertSame( $expected, array( $quote->get_shipping_first_name(), $quote->get_shipping_address_1(), $quote->get_shipping_country() ) );
-
-		// The quote's page and both emails show it, although nobody has chosen a shipping method yet.
-		$shown = array( self::text( $this->visit_with_key( $quote, $user )->body ), ...$this->read_emails() );
-		self::assertCount( 3, $shown );
-		foreach ( $shown as $text ) {
-			self::assertMatchesRegularExpression( "/billing address.*1 Main Street.*shipping address.*$expected[1]/i", $text );
-		}
-
-		// Once there is a method, it decides, on an offer too.
-		$quote->set_status( 'quote-waiting' );
-		$pickup = new \WC_Order_Item_Shipping();
-		$pickup->set_method_id( 'local_pickup' );
-		$quote->add_item( $pickup );
-		self::assertFalse( $quote->needs_shipping_address() );
-		$quote->remove_order_items( 'shipping' );
-		self::assertTrue( $quote->needs_shipping_address() );
-		$quote->set_shipping_address_1( '' );
-		$quote->set_shipping_address_2( '' );
-		self::assertFalse( $quote->needs_shipping_address() );
-	}
-
-	// WooCommerce shows no shipping address in such a shop, and takes the billing address for it. The taxes go by the address on the quote.
-	public function test_the_form_asks_for_the_billing_address_where_the_shop_delivers_to_no_other(): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		update_option( 'woocommerce_ship_to_destination', 'billing_only' );
-		update_option( 'woocommerce_calc_taxes', 'yes' );
-		update_option( 'woocommerce_tax_based_on', 'billing' );
-		$this->create_tax_rate( '10' );
-		$this->create_tax_rate( '8', 'US', '19103' );
-		$user = $this->create_customer();
-		WC()->customer->set_billing_location( 'US', 'CA', '90210', 'Beverly Hills' );
-		$this->add_to_request( $this->create_product( 5 ) );
-
-		$this->send_form(
-			array(
-				'billing_address_2' => 'Apartment 4',
-			) + self::BILLING + $this->get_form( 'send', $user ),
-			$user
-		);
-
-		$quote    = $this->get_quotes()[0];
-		$expected = array( 'Howard', 'Aiken', '2 Side Street', 'Apartment 4', 'Philadelphia', 'PA', '19103', 'US' );
-		foreach ( array( 'billing', 'shipping' ) as $type ) {
-			$address = $quote->get_address( $type );
-			self::assertSame( $expected, \array_map( static fn ( string $part ): string => $address[ $part ], array( 'first_name', 'last_name', 'address_1', 'address_2', 'city', 'state', 'postcode', 'country' ) ) );
-		}
-
-		self::assertSame( array( '79.92', '90210' ), array( $quote->get_cart_tax(), WC()->customer->get_billing_postcode() ) );
-		$shown = array( self::text( $this->visit_with_key( $quote, $user )->body ), ...$this->read_emails() );
-		self::assertCount( 3, $shown );
-		foreach ( $shown as $text ) {
-			self::assertStringContainsString( '2 Side Street', $text );
-		}
-	}
-
-	public static function known_addresses(): array {
-		return array(
-			'shipping'     => array( 'shipping', 'shipping', array( '3 Back Street', 'Chicago', '60601' ) ),
-			'billing-only' => array( 'billing_only', 'billing', array( '1 Main Street', 'Arlington', '22201' ) ),
-		);
-	}
-
-	#[DataProvider( 'known_addresses' )]
-	public function test_the_form_starts_with_the_address_the_shop_delivers_to( string $destination, string $type, array $expected ): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
+	public function test_the_quote_takes_the_address_the_form_asks_for_or_else_the_accounts( string $is_asked, string $destination, string $ships_to, array $expected ): void {
+		update_option( 'tiparna_qrwc_requests_ask_address', $is_asked );
 		update_option( 'woocommerce_ship_to_destination', $destination );
-		$user = $this->create_customer();
-		$this->add_to_request( $this->create_product( 5 ) );
-
-		$form = $this->get_form( 'send', $user );
-
-		self::assertSame( $expected, array( $form[ "{$type}_address_1" ], $form[ "{$type}_city" ], $form[ "{$type}_postcode" ] ) );
-	}
-
-	public static function shops_without_shipping(): array {
-		return array(
-			'switched-off' => array( 'disabled' ),
-			'no-countries' => array( 'specific' ),
-		);
-	}
-
-	// Nobody could fill in an address without a country to choose, and WooCommerce's own checkout takes none from the account either.
-	#[DataProvider( 'shops_without_shipping' )]
-	public function test_a_shop_that_ships_nowhere_knows_no_shipping_address( string $ships_to ): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
 		update_option( 'woocommerce_ship_to_countries', $ships_to );
-		update_option( 'woocommerce_specific_ship_to_countries', array() );
-		$this->tax_by( 'shipping' );
+		update_option( 'woocommerce_checkout_company_field', 'optional' );
 		$user = $this->create_customer();
 		$this->add_to_request( $this->create_product( 5 ) );
 		$form = $this->get_form( 'send', $user );
+		self::assertSame( 'yes' === $is_asked ? '1 Main Street' : null, $form['billing_address_1'] ?? null );
 
-		$this->send_form( $form, $user );
-
-		self::assertSame( array(), \preg_grep( '/_address_1$/', \array_keys( $form ) ) );
-		$quote = $this->get_quotes()[0];
-		self::assertSame( array( '', '79.92' ), array( $quote->get_shipping_postcode(), $quote->get_cart_tax() ) );
-	}
-
-	public function test_an_account_ships_to_its_billing_address_where_the_shop_delivers_to_no_other(): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'no' );
-		update_option( 'woocommerce_ship_to_destination', 'billing_only' );
-		$user = $this->create_customer();
-		$this->add_to_request( $this->create_product( 5 ) );
-
-		$this->send_form( array( 'billing_first_name' => 'Howard' ) + $this->get_form( 'send', $user ), $user );
+		$this->send_form( array( 'billing_first_name' => 'Ada', 'billing_company' => 'Analytical Engines' ) + self::BILLING + $form, $user ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One customer.
 
 		$quote = $this->get_quotes()[0];
-		self::assertSame( array( 'Howard', '1 Main Street', '22201' ), array( $quote->get_billing_first_name(), $quote->get_billing_address_1(), $quote->get_billing_postcode() ) );
-		self::assertSame( array( 'Howard', '1 Main Street', '22201' ), array( $quote->get_shipping_first_name(), $quote->get_shipping_address_1(), $quote->get_shipping_postcode() ) );
+		self::assertSame( array( 'Ada', 'Analytical Engines' ), array( $quote->get_billing_first_name(), $quote->get_billing_company() ) );
+		self::assertSame( $expected, array( $quote->get_billing_address_1(), $quote->get_shipping_address_1() ) );
+		$shown = array( self::text( $this->visit_with_key( $quote, $user )->body ), ...$this->read_emails() );
+		self::assertCount( 3, $shown );
+		foreach ( $shown as $text ) {
+			self::assertStringContainsString( $expected[0], $text );
+		}
 	}
 
 	public static function taxed_addresses(): array {
 		return array(
-			'billing'                      => array( 'billing', 'yes', array( 'billing', 'shipping' ), '19103', '79.92' ),
-			'shipping'                     => array( 'shipping', 'no', array( 'billing', 'shipping' ), '60601', '119.88' ),
-			'billing-for-want-of-shipping' => array( 'shipping', 'no', array( 'billing' ), '', '79.92' ),
+			'billing'                      => array( 'billing', 'no', array( 'billing', 'shipping' ), '79.92' ),
+			'shipping'                     => array( 'shipping', 'no', array( 'billing', 'shipping' ), '119.88' ),
+			'billing-for-want-of-shipping' => array( 'shipping', 'no', array( 'billing' ), '79.92' ),
+			'entered'                      => array( 'billing', 'yes', array( 'billing', 'shipping' ), '229.77' ),
+			'entered-to-ship-to'           => array( 'shipping', 'yes', array( 'billing', 'shipping' ), '229.77' ),
+			'the-shops-for-want-of-any'    => array( 'shipping', 'no', array(), '99.9' ),
 		);
 	}
 
 	// Staff who work out the totals again get the same taxes, whatever addresses the customer's own cart goes by.
 	#[DataProvider( 'taxed_addresses' )]
-	public function test_the_taxes_go_by_the_addresses_on_the_quote( string $based_on, string $is_asked, array $stored, string $postcode, string $tax ): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', $is_asked );
+	public function test_the_taxes_go_by_the_addresses_on_the_quote( string $based_on, string $is_asked, array $stored, string $tax ): void {
+		update_option( 'tiparna_qrwc_requests_ask_address', $is_asked );
 		$this->tax_by( $based_on );
-		$user = $this->create_customer( $stored );
+		$user = array() === $stored ? 0 : $this->create_customer( $stored );
 		WC()->customer->set_billing_location( 'US', 'CA', '90210', 'Beverly Hills' );
 		WC()->customer->set_shipping_location( 'US', 'CA', '90210', 'Beverly Hills' );
 		$this->add_to_request( $this->create_product( 5 ) );
 
-		$this->send_form( ( 'yes' === $is_asked ? self::SHIPPING : array() ) + $this->get_form( 'send', $user ), $user );
+		$this->send_form( ( 'yes' === $is_asked ? self::BILLING : array() ) + $this->get_form( 'send', $user ), $user );
 
 		$quote = $this->get_quotes()[0];
-		self::assertSame( array( $postcode, $tax ), array( $quote->get_shipping_postcode(), $quote->get_cart_tax() ) );
+		self::assertSame( $tax, $quote->get_cart_tax() );
 		$quote->calculate_totals();
 		self::assertSame( $tax, $quote->get_cart_tax() );
 		self::assertSame( array( '90210', '90210' ), array( WC()->customer->get_billing_postcode(), WC()->customer->get_shipping_postcode() ) );
-	}
-
-	public static function guests(): array {
-		return array(
-			'billing'      => array( 'billing', '60601', '', '49.95' ),
-			'billing-only' => array( 'billing_only', '90210', '19103', '229.77' ),
-		);
-	}
-
-	// The form starts with the address of a started checkout, but the quote takes only what the guest enters.
-	#[DataProvider( 'guests' )]
-	public function test_a_guest_is_taxed_by_the_billing_address_on_the_quote_or_else_in_the_session( string $destination, string $known, string $postcode, string $tax ): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		update_option( 'woocommerce_ship_to_destination', $destination );
-		$this->tax_by( 'billing' );
-		WC()->customer->set_billing_location( 'US', 'CA', '90210', 'Beverly Hills' );
-		WC()->customer->set_shipping_location( 'US', 'IL', '60601', 'Chicago' );
-		$this->add_to_request( $this->create_product( 5 ) );
-		$form = $this->get_form( 'send' );
-
-		$this->send_form( ( 'billing' === $destination ? self::SHIPPING : self::BILLING ) + $form );
-
-		$quote = $this->get_quotes()[0];
-		self::assertSame( array( $known, $postcode, $tax ), array( $form['shipping_postcode'] ?? $form['billing_postcode'], $quote->get_billing_postcode(), $quote->get_cart_tax() ) );
 	}
 
 	// A rate of its own for each address in these tests.
@@ -292,28 +158,19 @@ final class RequestSendingTest extends TestCase {
 		$this->create_tax_rate( '5', 'US', '90210' );
 	}
 
-	public static function destinations(): array {
-		return array(
-			'a-separate-address'      => array( 'billing', array( '1 Main Street', 'Apartment 8', 'Navy Yard' ) ),
-			'the-billing-address-too' => array( 'billing_only', array( '2 Side Street', '', '' ) ),
-		);
-	}
-
 	// Where the shop hides these fields, the form cannot empty them, and what is stored would end up on another street.
-	#[DataProvider( 'destinations' )]
-	public function test_no_line_of_an_old_address_is_left_on_a_new_one( string $destination, array $billing ): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		update_option( 'woocommerce_ship_to_destination', $destination );
+	public function test_no_line_of_an_old_address_is_left_on_a_new_one(): void {
+		update_option( 'tiparna_qrwc_requests_ask_address', 'yes' );
 		update_option( 'woocommerce_checkout_address_2_field', 'hidden' );
 		update_option( 'woocommerce_checkout_company_field', 'hidden' );
 		$user = $this->create_customer();
 		$this->add_to_request( $this->create_product( 5 ) );
 
-		$this->send_form( ( 'billing' === $destination ? self::SHIPPING : self::BILLING ) + $this->get_form( 'send', $user ), $user );
+		$this->send_form( self::BILLING + $this->get_form( 'send', $user ), $user );
 
 		$quote = $this->get_quotes()[0];
+		self::assertSame( array( '2 Side Street', '', '' ), array( $quote->get_billing_address_1(), $quote->get_billing_address_2(), $quote->get_billing_company() ) );
 		self::assertSame( array( '2 Side Street', '', '' ), array( $quote->get_shipping_address_1(), $quote->get_shipping_address_2(), $quote->get_shipping_company() ) );
-		self::assertSame( $billing, array( $quote->get_billing_address_1(), $quote->get_billing_address_2(), $quote->get_billing_company() ) );
 	}
 
 	protected function create_customer( array $stored = array( 'billing', 'shipping' ) ): int {
@@ -345,7 +202,7 @@ final class RequestSendingTest extends TestCase {
 
 	// The page shows the taxes of the address the shop knows, the quote those of the one the customer enters, also for a discount. The postcode reads as WooCommerce's checkout stores it.
 	public function test_the_taxes_go_by_the_address_the_customer_enters(): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
+		update_option( 'tiparna_qrwc_requests_ask_address', 'yes' );
 		update_option( 'woocommerce_calc_taxes', 'yes' );
 		update_option( 'woocommerce_tax_based_on', 'shipping' );
 		$this->create_tax_rate( '10' );
@@ -361,13 +218,13 @@ final class RequestSendingTest extends TestCase {
 
 		$this->send_form(
 			array(
-				'shipping_first_name' => 'Maria',
-				'shipping_last_name'  => 'Curie',
-				'shipping_country'    => 'PL',
-				'shipping_address_1'  => 'ul. Freta 16',
-				'shipping_city'       => 'Warszawa',
-				'shipping_state'      => '',
-				'shipping_postcode'   => '00227',
+				'billing_first_name' => 'Maria',
+				'billing_last_name'  => 'Curie',
+				'billing_country'    => 'PL',
+				'billing_address_1'  => 'ul. Freta 16',
+				'billing_city'       => 'Warszawa',
+				'billing_state'      => '',
+				'billing_postcode'   => '00227',
 			) + $form
 		);
 
@@ -378,22 +235,21 @@ final class RequestSendingTest extends TestCase {
 		self::assertSame( array( 'US', '90210' ), array( WC()->customer->get_shipping_country(), WC()->customer->get_shipping_postcode() ) );
 	}
 
-	// Such as a VAT number, which the shop's checkout would store too, and an exemption that depends on the country. Without it, a fee that staff add would tax the whole quote.
-	public function test_the_quote_keeps_a_plugins_address_field_and_the_tax_exemption(): void {
-		update_option( 'tiparna_qrwc_requests_ask_shipping_address', 'yes' );
-		add_filter( 'woocommerce_shipping_fields', static fn ( array $fields ): array => array( 'shipping_vat_id' => array( 'label' => 'VAT number' ) ) + \array_intersect_key( $fields, array( 'shipping_country' => true ) ) );
+	// Such as a VAT number, which the shop's checkout would store too, and the exemption that came with it there. Without it, a fee that staff add would tax the whole quote.
+	public function test_the_quote_keeps_a_plugins_field_and_the_tax_exemption(): void {
+		add_filter( 'woocommerce_billing_fields', static fn ( array $fields ): array => array( 'billing_vat_id' => array( 'label' => 'VAT number' ) ) + $fields );
+		update_option( 'tiparna_qrwc_requests_ask_address', 'yes' );
 		update_option( 'woocommerce_calc_taxes', 'yes' );
 		update_option( 'woocommerce_prices_include_tax', 'yes' );
-		add_action( 'woocommerce_before_calculate_totals', static fn () => WC()->customer->set_is_vat_exempt( 'AT' === WC()->customer->get_shipping_country() ) );
+		$this->create_tax_rate( '20' );
+		WC()->customer->set_is_vat_exempt( true );
 		$this->add_to_request( $this->create_product( 5 ) );
-		$customer = WC()->customer;
 
-		$this->send_form( array( 'shipping_vat_id' => 'ATU12345678', 'shipping_country' => 'AT' ) + $this->get_form( 'send' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One address.
+		$this->send_form( array( 'billing_vat_id' => 'ATU12345678' ) + self::BILLING + $this->get_form( 'send' ) );
 
 		$quote = $this->get_quotes()[0];
-		self::assertSame( array( 'ATU12345678', 'yes', true ), array( $quote->get_meta( '_shipping_vat_id' ), $quote->get_meta( 'is_vat_exempt' ), $quote->get_prices_include_tax() ) );
-		self::assertSame( $customer, WC()->customer );
-		self::assertFalse( $customer->get_is_vat_exempt() );
+		self::assertSame( array( 'ATU12345678', 'yes', true ), array( $quote->get_meta( '_billing_vat_id' ), $quote->get_meta( 'is_vat_exempt' ), $quote->get_prices_include_tax() ) );
+		self::assertSame( array( '832.50', '0' ), array( $quote->get_total(), $quote->get_cart_tax() ) );
 	}
 
 	// Each request sends emails and fills the shop's list. Anybody can write into the header in which a proxy names the visitor.
@@ -470,7 +326,12 @@ final class RequestSendingTest extends TestCase {
 		$form      = $this->get_form( 'send' );
 		$before    = $this->orders;
 
-		self::assertNull( self::interrupt( $hook, $fail(), fn (): ?string => $this->send_form( $form ) ) );
+		\set_error_handler( static fn ( int $level, string $message, string $file ): bool => \str_ends_with( $file, '/MetaToMetaTableMigrator.php' ), \E_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- WooCommerce copies an order to its other storage without looking whether the database still has it.
+		try {
+			self::assertNull( self::interrupt( $hook, $fail(), fn (): ?string => $this->send_form( $form ) ) );
+		} finally {
+			\restore_error_handler();
+		}
 
 		self::assertSame( array(), $this->get_quotes() );
 		self::assertSame( 0, self::count_items( ...\array_diff( $this->orders, $before ) ) );

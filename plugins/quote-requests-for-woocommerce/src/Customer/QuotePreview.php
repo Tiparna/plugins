@@ -119,7 +119,7 @@ final class QuotePreview implements ComponentInterface {
 	 */
 	public function start( mixed $response, array $handler, \WP_REST_Request $request ): mixed {
 		if ( \str_starts_with( $request->get_route(), '/wp/v2/block-renderer/tiparna-quote-requests/' ) ) {
-			add_filter( 'render_block_context', array( $this, 'add_sample' ) );
+			add_filter( 'render_block_context', array( $this, 'add_sample' ), 10, 2 );
 		}
 
 		return $response;
@@ -150,10 +150,11 @@ final class QuotePreview implements ComponentInterface {
 	 * @version 2.0.0
 	 *
 	 * @param   array<string, mixed> $context The block's context.
+	 * @param   array<string, mixed> $block   The block as WordPress has parsed it.
 	 *
 	 * @return  array<string, mixed>
 	 */
-	public function add_sample( array $context ): array {
+	public function add_sample( array $context, array $block ): array {
 		$message = array(
 			'comment_content' => __( 'We can deliver in two weeks.', 'quote-requests-for-woocommerce' ),
 			'comment_date'    => current_time( 'mysql' ),
@@ -193,12 +194,16 @@ final class QuotePreview implements ComponentInterface {
 			'value' => '<strong>' . $quote->get_formatted_order_total() . '</strong>',
 		);
 
-		wc_load_cart(); // WooCommerce has none for the editor, and plugins that change the checkout's fields can ask it what is in it.
+		$has_fields = 'tiparna-quote-requests/request-form' === $block['blockName'];
+		if ( $has_fields ) {
+			wc_load_cart(); // WooCommerce has none for the editor, and plugins that change the checkout's fields can ask it what is in it.
+		}
+
 		$context['tiparna-quote-requests/request'] = new RequestView(
 			rows: $rows,
 			totals: array( $total ),
 			hash: '',
-			fields: $this->form->get_fields()
+			fields: $has_fields ? $this->form->get_fields() : array()
 		);
 		return $context;
 	}

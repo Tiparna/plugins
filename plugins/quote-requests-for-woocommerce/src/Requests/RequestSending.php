@@ -2,6 +2,7 @@
 
 namespace Tiparna\QuoteRequests\Requests;
 
+use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Quotes\OrderType;
 use Tiparna\QuoteRequests\Quotes\Transaction;
 use Tiparna\QuoteRequests\Scoped\Psr\Log\LoggerInterface as PsrLoggerInterface;
@@ -71,6 +72,10 @@ final readonly class RequestSending {
 
 			$quote->save();
 			$error = $quote->get_last_save_error(); // WooCommerce catches what is thrown while it saves.
+			if ( \is_null( $error ) ) {
+				$quote->calculate_totals(); // By the quote's own addresses, as where staff work them out again. WooCommerce needs the stored items for the tax on a discount.
+				$error = $quote->get_last_save_error();
+			}
 		} catch ( \Throwable $exception ) {
 			$error = $exception;
 		}
@@ -145,14 +150,9 @@ final readonly class RequestSending {
 		$quote->set_currency( get_woocommerce_currency() );
 		$quote->set_customer_note( $values['order_comments'] ?? '' );
 
-		// An address that the form asks for takes nothing over from the account, which can hold a line or a company that the form has no field for.
-		$requested = RequestCheckout::get_requested_address();
-		if ( 'billing' !== $requested ) {
+		$asks_address = Options::get_bool( 'tiparna_qrwc_requests_ask_address' );
+		if ( ! $asks_address ) {
 			$quote->set_billing_address( $account->get_billing() );
-		}
-
-		if ( 'shipping' !== $requested && array() !== WC()->countries->get_shipping_countries() ) {
-			$quote->set_shipping_address( $account->get_shipping() );
 		}
 
 		foreach ( $values as $key => $value ) {
@@ -165,19 +165,15 @@ final readonly class RequestSending {
 			\is_callable( $set ) ? $set( $value ) : $quote->update_meta_data( "_$key", $value );
 		}
 
-		if ( wc_ship_to_billing_address_only() ) { // WooCommerce shows the billing address alone in such a shop, and its checkout ships to it.
-			$quote->set_shipping_address( $quote->get_address( 'billing' ) );
+		if ( wc_shipping_enabled() ) {
+			$quote->set_shipping_address( $asks_address || wc_ship_to_billing_address_only() ? $quote->get_address( 'billing' ) : $account->get_shipping() );
 		}
 
-		$cart->calculate_totals_for( $quote );
-		$quote->add_meta_data( 'is_vat_exempt', $cart->get_customer()->get_is_vat_exempt() ? 'yes' : 'no' ); // WooCommerce goes by it when staff work out the totals again.
+		$quote->add_meta_data( 'is_vat_exempt', WC()->customer->get_is_vat_exempt() ? 'yes' : 'no' ); // WooCommerce goes by it when it works out the taxes of an order.
 
 		$checkout = WC()->checkout();
 		$checkout->create_order_line_items( $quote, $cart );
 		$checkout->create_order_fee_lines( $quote, $cart );
-		$checkout->create_order_tax_lines( $quote, $cart );
-		$quote->set_cart_tax( (string) ( $cart->get_cart_contents_tax() + $cart->get_fee_tax() ) );
-		$quote->set_total( (string) $cart->get_total( 'edit' ) );
 		$quote->set_status( OrderType::STATUS_REQUEST );
 	}
 
