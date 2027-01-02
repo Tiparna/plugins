@@ -168,7 +168,7 @@ final class SellingRules implements ComponentInterface {
 	}
 
 	/**
-	 * Leaves PayPal's button, and its line on paying later, out of the form of a product sold only by quote, since PayPal Payments does not ask whether a product can be bought.
+	 * Leaves PayPal's button, and its line on paying later, out of the form of a product sold only by quote or without a price, since PayPal Payments does not ask whether a product can be bought.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -179,7 +179,7 @@ final class SellingRules implements ComponentInterface {
 	 * @return  bool
 	 */
 	public function leave_out_paypal( bool $is_supported, \WC_Product $product ): bool {
-		return $is_supported && ! Safeguards::is_buying_off( $product );
+		return $is_supported && ! Safeguards::is_buying_off( $product ) && RequestRules::shows_price( $product );
 	}
 
 	/**

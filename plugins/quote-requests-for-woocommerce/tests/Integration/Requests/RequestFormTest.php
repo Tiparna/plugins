@@ -63,7 +63,6 @@ final class RequestFormTest extends TestCase {
 		self::assertNull( $page->querySelector( '.woocommerce-column--shipping-address' ) ); // Nobody has asked for an address, so none is missing.
 	}
 
-	// A browser shows the answer to the second press of a double click alone.
 	public function test_staff_get_the_amounts_of_a_request_that_its_customer_never_saw(): void {
 		foreach ( array( 'disable_purchase', 'hide_price', 'allow_out_of_stock' ) as $rule ) {
 			update_option( "tiparna_qrwc_$rule", 'yes' );
@@ -92,6 +91,28 @@ final class RequestFormTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/999|1,?998/', (string) $this->visit_with_key( $quotes[0] )->querySelector( 'body' )?->innerHTML ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
+	// Such callbacks often run once per page, so that no discount is taken twice.
+	public function test_a_discount_that_a_plugin_works_out_once_reaches_the_quote(): void {
+		$this->add_to_request( $this->create_product( 5 ) );
+		$is_new_page = true;
+		add_action(
+			'woocommerce_before_calculate_totals',
+			static function ( \WC_Cart $cart ) use ( &$is_new_page ): void {
+				foreach ( $is_new_page ? $cart->get_cart() : array() as $item ) {
+					$item['data']->set_price( 900 );
+				}
+
+				$is_new_page = false;
+			}
+		);
+		$form        = $this->get_form( 'send' );
+		$is_new_page = true;
+
+		self::assertNotNull( $this->send_form( $form ) );
+		self::assertSame( '900.00', $this->get_quotes()[0]->get_total() );
+	}
+
+	// A browser shows the answer to the second press of a double click alone.
 	public function test_sending_the_same_request_twice_makes_one_quote_and_leads_to_it_both_times(): void {
 		$product = $this->create_product( 5 );
 		$this->add_to_request( $product );

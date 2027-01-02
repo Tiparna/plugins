@@ -165,18 +165,19 @@ final class RequestForm implements ComponentInterface {
 	 * @return  string|null The address of the request's quote, which is empty where the shop has no page for it, or null where no request was sent.
 	 */
 	protected function change_or_send( string $action ): ?string {
-		$quote = null;
-		$cart  = $this->requests->open();
+		$cart = $this->requests->open();
 		try {
 			$is_as_entered = $this->change_products( $cart, $action );
 			$cart->calculate_totals();
-			$is_sending = 'send' === $action && ! $cart->is_empty();
-			$values     = $is_sending ? $this->get_valid_values( $cart, $is_as_entered ) : null;
+			$shows_prices = $cart->shows_prices();
+			$is_sending   = 'send' === $action && ! $cart->is_empty();
+			$values       = $is_sending ? $this->get_valid_values( $cart, $is_as_entered ) : null;
+			$quote        = $shows_prices && ! \is_null( $values ) ? $this->sending->store( $cart, $values ) : null;
 		} finally {
 			$this->requests->close();
 		}
 
-		if ( ! \is_null( $values ) ) {
+		if ( ! $shows_prices && ! \is_null( $values ) ) {
 			$cart = $this->requests->open( with_prices: true );
 			try {
 				$cart->calculate_totals();

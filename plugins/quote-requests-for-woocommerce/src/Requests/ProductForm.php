@@ -166,6 +166,10 @@ final class ProductForm implements ComponentInterface {
 	 * @return  void
 	 */
 	public function lift_for_staff(): void {
+		if ( ! current_user_can( 'edit_shop_orders' ) ) {
+			return; // WordPress runs these calls for every customer who is logged in, and Composite Products shows them a part with its price.
+		}
+
 		Safeguards::lift(
 			array(
 				'priceless' => true,

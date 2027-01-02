@@ -26,6 +26,8 @@ final class RequestListTest extends TestCase {
 
 	protected const array OPTIONS = array(
 		'tiparna_qrwc_requests_enabled',
+		'tiparna_qrwc_disable_purchase',
+		'tiparna_qrwc_hide_price',
 		'tiparna_qrwc_requests_customers',
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_removed_from_list_message',

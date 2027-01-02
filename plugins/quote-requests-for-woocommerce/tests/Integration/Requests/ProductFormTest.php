@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Requests\ProductForm;
+use Tiparna\QuoteRequests\Requests\RequestRules;
 use Tiparna\QuoteRequests\Safeguards;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
@@ -194,27 +195,42 @@ final class ProductFormTest extends TestCase {
 	#[TestWith( array( 'configure_composite_order_item' ) )]
 	#[TestWith( array( 'edit_composite_in_order' ) )]
 	#[TestWith( array( 'get_composited_product_data' ) )]
-	public function test_staff_choose_parts_that_are_sold_only_by_quote( string $call ): void {
+	public function test_staff_alone_choose_parts_that_are_sold_only_by_quote( string $call ): void {
 		self::turn_on( 'disable_purchase', 'hide_price' );
-		$part = $this->create_product( 5 );
-		self::assertSame( array( false, '' ), array( $part->is_purchasable(), $part->get_price() ) );
-
-		try {
-			$this->run_hooked( "wp_ajax_woocommerce_$call", ProductForm::class );
-			self::assertSame( array( true, '999' ), array( $part->is_purchasable(), $part->get_price() ) );
-		} finally {
-			Safeguards::restore();
+		$part    = $this->create_product( 5 );
+		$answers = array();
+		foreach ( array( 'customer', 'shop_manager' ) as $role ) {
+			wp_set_current_user( $this->create_user( "qrwc-form-$role", $role ) );
+			try {
+				$this->run_hooked( "wp_ajax_woocommerce_$call", ProductForm::class );
+				$answers[ $role ] = array( $part->is_purchasable(), $part->get_price() );
+			} finally {
+				Safeguards::restore();
+			}
 		}
+
+		self::assertSame(
+			array(
+				'customer'     => array( false, '' ),
+				'shop_manager' => array( true, '999' ),
+			),
+			$answers
+		);
 	}
 
-	public function test_the_older_form_of_a_single_variation_offers_the_request(): void {
+	public function test_the_older_form_of_a_single_variation_follows_its_product(): void {
 		self::turn_on( 'disable_purchase' );
-		$variation = wc_get_product( $this->create_variable_product()->get_children()[1] );
+		$product   = $this->create_variable_product();
+		$variation = wc_get_product( $product->get_children()[1] );
 
 		$page = self::parse( self::render_in_product( $variation, '<!-- wp:woocommerce/add-to-cart-form /-->' ) );
 
 		self::assertSame( (string) $variation->get_id(), $page->querySelector( self::BUTTON )?->getAttribute( 'value' ) );
 		self::assertCount( 0, $page->querySelectorAll( self::BUY ) );
+
+		$product->update_meta_data( RequestRules::META_CUSTOMERS, 'logged_in' );
+		$product->save();
+		self::assertStringContainsString( 'log in', self::render_in_product( wc_get_product( $variation->get_id() ), '<!-- wp:woocommerce/add-to-cart-form /-->' ) );
 	}
 
 	// WooCommerce looks the chosen variation up in the background where a product has many of them.

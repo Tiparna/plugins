@@ -135,11 +135,16 @@ final class SellingRulesTest extends TestCase {
 
 		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
 		self::assertFalse( $ask( true ) );
+
+		update_option( 'tiparna_qrwc_disable_purchase', 'no' );
+		$product->set_price( '' );
+		self::assertFalse( $ask( true ) );
 	}
 
 	// WooCommerce keeps the highest price a filter offers for a day, and throws it away with its other data on products.
 	public function test_saving_the_settings_drops_the_prices_that_woocommerce_kept(): void {
 		$count = did_action( 'woocommerce_delete_product_transients' );
+		update_option( 'tiparna_qrwc_requests_enabled', 'no' ); // Saving would make the page for requests too.
 
 		do_action( 'woocommerce_update_options_tiparna-quote-requests_requests' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- As WooCommerce's settings page does.
 

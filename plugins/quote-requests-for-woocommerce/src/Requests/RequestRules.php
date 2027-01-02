@@ -132,14 +132,16 @@ final class RequestRules {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \WC_Product $product The product.
+	 * @param   \WC_Product $product The product or one of its variations.
 	 *
 	 * @return  bool
 	 */
 	public static function needs_login( \WC_Product $product ): bool {
+		$parent = $product->is_type( 'variation' ) ? wc_get_product( $product->get_parent_id() ) : $product;
 		return ! is_user_logged_in()
+			&& $parent instanceof \WC_Product
 			&& Safeguards::is_requestable( $product )
-			&& \in_array( self::get_customers( $product ), array( 'logged_in', 'roles' ), true )
+			&& \in_array( self::get_customers( $parent ), array( 'logged_in', 'roles' ), true )
 			&& ( $product->is_in_stock() || self::allows_out_of_stock( $product ) );
 	}
 

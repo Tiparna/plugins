@@ -336,7 +336,7 @@ final class SafeguardsTest extends TestCase {
 		$staff   = $this->create_user( 'howard', 'shop_manager' );
 		$ask     = static fn ( string $route ): array => self::request( "define( 'REST_REQUEST', true ); wp_set_current_user( $staff ); \$GLOBALS['wp']->query_vars['rest_route'] = '$route'; echo wp_json_encode( wc_get_product( {$product->get_id()} )->get_price() );" );
 
-		self::assertSame( array( '"500"', '""', '""' ), \array_map( static fn ( string $route ): string => $ask( $route )['last'], array( '/wc/v3/products', '/wc/store/v1/products', '/wp/v2/block-renderer/woocommerce/product-on-sale' ) ) );
+		self::assertSame( array( '"500"', '"500"', '""', '""', '""' ), \array_map( static fn ( string $route ): string => $ask( $route )['last'], array( '/wc/v3/products', '/wc-analytics/products', '/wc/store/v1/products', '/wp/v2/block-renderer/woocommerce/product-on-sale', '/acme/v1/feeds/7/generate' ) ) );
 	}
 
 	public function test_a_product_sold_only_by_quote_reaches_no_cart(): void {

@@ -322,9 +322,9 @@ final class Safeguards {
 	}
 
 	/**
-	 * Returns whether staff work with the shop's data, in the admin area, in WooCommerce's own background calls there, or over the REST API.
+	 * Returns whether staff work with the shop's data, in the admin area, in WooCommerce's own background calls there, or over its REST API.
 	 *
-	 * On the website staff see what customers see, so no cache keeps a page with a hidden price, and the same holds for what staff make for customers elsewhere: previews of blocks and widgets, and emails. Jobs can carry the login of whoever opened a page at the time, and other plugins make their feeds in background calls.
+	 * On the website staff see what customers see, so no cache keeps a page with a hidden price, and the same holds for what staff make for customers elsewhere: previews of blocks and widgets, and emails. Jobs can carry the login of whoever opened a page at the time, and other plugins can make their feeds in background calls or over the REST API.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -340,7 +340,7 @@ final class Safeguards {
 			$action = $_REQUEST['action'] ?? ''; // phpcs:ignore WordPress.Security -- Compared only.
 			$is_due = \is_string( $action ) && ( 0 === \strpos( $action, 'woocommerce_' ) || 'inline-save' === $action );
 		} elseif ( \defined( 'REST_REQUEST' ) && true === REST_REQUEST ) {
-			$is_due = ! $wp instanceof \WP || 1 !== \preg_match( '#^/(wc/store|wp)/#', $wp->query_vars['rest_route'] ?? '' ); // @phpstan-ignore argument.type (WordPress has read the route from the address as text.)
+			$is_due = $wp instanceof \WP && 1 === \preg_match( '#^/wc(-admin|-analytics)?/(?!store/)#', $wp->query_vars['rest_route'] ?? '' ); // @phpstan-ignore argument.type (WordPress has read the route from the address as text.)
 		} else {
 			$is_due = is_admin();
 		}
@@ -475,8 +475,9 @@ final class Safeguards {
 			}
 
 			// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filters, which Polylang answers too.
-			foreach ( \array_keys( (array) apply_filters( 'wpml_active_languages', null, 'skip_missing=0' ) ) as $language ) {
-				foreach ( $terms as $term ) {
+			$languages = \array_keys( (array) apply_filters( 'wpml_active_languages', null, 'skip_missing=0' ) );
+			foreach ( $terms as $term ) {
+				foreach ( $languages as $language ) {
 					$terms[] = apply_filters( 'wpml_object_id', $term, $taxonomy, true, $language );
 				}
 			}
