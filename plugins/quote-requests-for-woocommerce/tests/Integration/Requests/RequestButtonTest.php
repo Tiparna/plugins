@@ -6,6 +6,7 @@ use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Requests\RequestButton;
 use Tiparna\QuoteRequests\Requests\RequestList;
@@ -265,6 +266,7 @@ final class RequestButtonTest extends TestCase {
 
 	// Where a script of WooCommerce sends the form, the button belongs to an empty one, since that script puts whatever is sent into the cart.
 	#[DataProvider( 'places' )]
+	#[IgnoreDeprecations( 'Calling is_a\(\) with a string' )] // PHP 8.6 reports it in WooCommerce's ProductSchema, for the attributes of each variation.
 	public function test_each_place_shows_one_button( string $place, string $type, bool $has_own_form ): void {
 		$product = 'variable' === $type ? $this->create_variable_product() : $this->create_product( 5 );
 
