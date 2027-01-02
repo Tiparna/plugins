@@ -42,6 +42,11 @@ if ( $show_amounts ) {
 	WC()->mailer()->order_details( $quote, $sent_to_admin, $plain_text, $email );
 } elseif ( $show_items ) {
 	foreach ( $quote->get_items() as $tiparna_qrwc_item ) {
+		/** This filter is documented in woocommerce/templates/order/order-details-item.php */
+		if ( true !== apply_filters( 'woocommerce_order_item_visible', true, $tiparna_qrwc_item ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+			continue;
+		}
+
 		echo esc_html( $tiparna_qrwc_item->get_name() . ' x ' . $tiparna_qrwc_item->get_quantity() ) . "\n";
 	}
 

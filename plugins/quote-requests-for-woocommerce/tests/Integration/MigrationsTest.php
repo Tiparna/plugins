@@ -12,27 +12,28 @@ use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
-use Tiparna\QuoteRequests\Tests\Support\LoadsAdminScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+use Tiparna\QuoteRequests\Tests\Support\WorksInGermanTrait;
 
 #[CoversNothing]
 final class MigrationsTest extends TestCase {
 	use CreatesQuotesTrait;
-	use LoadsAdminScreensTrait;
 	use RestoresOptionsTrait;
+	use WorksInGermanTrait;
 
 	protected const string REVISION = Plugin::PREFIX . '_revision';
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'woocommerce_queue_flush_rewrite_rules', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_request_page', ...self::COPIED, ...self::V1, 'quote_requests_for_woocommerce_version', 'woocommerce_queue_flush_rewrite_rules', 'tiparna_ic_post_types', 'dws-internal-comments_general' );
 
 	// The options the copy of v1's settings writes, beside the uninstall consent.
 	protected const array COPIED = array(
 		'tiparna_qrwc_requests_enabled',
 		'tiparna_qrwc_requests_customers',
+		'tiparna_qrwc_requests_roles',
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_requests_terms_product_cat',
 		'tiparna_qrwc_requests_terms_product_tag',
-		'tiparna_qrwc_requests_ask_shipping_address',
+		'tiparna_qrwc_requests_ask_address',
 		'tiparna_qrwc_validity_days',
 		'tiparna_qrwc_linked_orders_link_quotes',
 		'tiparna_qrwc_linked_orders_quotes_as_children',
@@ -54,7 +55,6 @@ final class MigrationsTest extends TestCase {
 		'dws-qrwc_requests_valid-products',
 		'dws-qrwc_requests_valid-products-categories',
 		'dws-qrwc_requests_valid-products-tags',
-		'dws-qrwc_requests_disable-shipping-fields',
 		'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking',
 		'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-as-order-children',
 		'dws-qrwc_plugin_remove-data-uninstall',
@@ -76,7 +76,7 @@ final class MigrationsTest extends TestCase {
 		'tiparna_qrwc_requests_products'                => 'all',
 		'tiparna_qrwc_requests_terms_product_cat'       => array(),
 		'tiparna_qrwc_requests_terms_product_tag'       => array(),
-		'tiparna_qrwc_requests_ask_shipping_address'    => 'no',
+		'tiparna_qrwc_requests_ask_address'             => 'yes',
 		'tiparna_qrwc_validity_days'                    => '0',
 		'tiparna_qrwc_linked_orders_link_quotes'        => 'no',
 		'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
@@ -101,6 +101,11 @@ final class MigrationsTest extends TestCase {
 		self::assertSame(
 			array(
 				'tiparna_qrwc_delete_data'               => 'no',
+				'tiparna_qrwc_requests_enabled'          => 'no',
+				'tiparna_qrwc_requests_customers'        => 'all',
+				'tiparna_qrwc_requests_roles'            => array(),
+				'tiparna_qrwc_requests_products'         => 'all',
+				'tiparna_qrwc_requests_ask_address'      => 'no',
 				'tiparna_qrwc_validity_days'             => '14',
 				'tiparna_qrwc_linked_orders_link_quotes' => 'no',
 				'tiparna_qrwc_linked_orders_quotes_as_children' => 'no',
@@ -112,7 +117,7 @@ final class MigrationsTest extends TestCase {
 	}
 
 	public function test_a_shop_gets_one_page_for_its_quotes_and_keeps_the_one_it_has(): void {
-		$create = Migrations::get_steps()[ \count( Migrations::get_steps() ) - 1 ];
+		$create = Migrations::get_steps()[5];
 		delete_option( 'tiparna_qrwc_tracking_page' );
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'no' );
 		$create();
@@ -144,33 +149,46 @@ final class MigrationsTest extends TestCase {
 		}
 	}
 
-	// The step runs for whoever opens the first page after an update, such as an administrator who reads wp-admin in another language.
-	public function test_the_page_is_made_in_the_sites_language(): void {
-		$create = Migrations::get_steps()[5];
-		wp_delete_post( (int) get_option( 'tiparna_qrwc_tracking_page' ), true );
-		$name = static fn ( string $translation, string $text ): string => 'Your quote' === $text ? 'Your quote in ' . determine_locale() : $translation;
-		$user = get_user_by( 'id', 1 );
-		update_user_meta( 1, 'locale', 'de_DE' );
-		wp_set_current_user( 1 );
-		$GLOBALS['current_screen'] = \WP_Screen::get( 'dashboard' ); // Only is_admin() has to be true, so no screen hooks run.
-		add_filter( 'gettext_quote-requests-for-woocommerce', $name, 10, 2 );
+	// Every other shop gets that page when it starts to take requests.
+	public function test_a_v1_shop_that_takes_requests_gets_the_page_for_them(): void {
+		self::assertSame( '0', $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM {$GLOBALS['wpdb']->posts} WHERE post_type = 'page' AND post_content LIKE '%wp:tiparna-quote-requests/request /%'" ), 'WooCommerce would take over the page that is there, and this row deletes it.' );
+		$newest = (int) $GLOBALS['wpdb']->get_var( "SELECT MAX(ID) FROM {$GLOBALS['wpdb']->posts}" );
 
 		try {
-			self::assertSame( 'de_DE', determine_locale() );
-			$create();
-			self::assertSame( 'de_DE', determine_locale() );
+			foreach ( array( 'no', 'yes' ) as $takes_requests ) {
+				delete_option( 'tiparna_qrwc_request_page' );
+				update_option( 'tiparna_qrwc_requests_enabled', $takes_requests );
+				Migrations::get_steps()[6]();
+				$page = (int) get_option( 'tiparna_qrwc_request_page' );
+
+				self::assertSame( 'yes' === $takes_requests, $page > 0, $takes_requests );
+			}
+
+			self::assertSame( array( 'publish', '<!-- wp:tiparna-quote-requests/request /-->' ), array( get_post_status( $page ), get_post_field( 'post_content', $page ) ) );
 		} finally {
-			remove_filter( 'gettext_quote-requests-for-woocommerce', $name );
-			unset( $GLOBALS['current_screen'] );
-			wp_set_current_user( 0 );
-			delete_user_meta( $user->ID, 'locale' );
+			$page = (int) get_option( 'tiparna_qrwc_request_page' );
+			$page > $newest && wp_delete_post( $page, true );
+		}
+	}
+
+	// The steps run for whoever opens the first page after an update, such as an administrator who reads wp-admin in another language.
+	public function test_the_pages_are_made_in_the_sites_language(): void {
+		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
+		$titles = array();
+		wp_delete_post( (int) get_option( 'tiparna_qrwc_tracking_page' ), true );
+
+		try {
+			foreach ( array( 5 => 'tiparna_qrwc_tracking_page', 6 => 'tiparna_qrwc_request_page' ) as $step => $option ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The steps.
+				$this->work_in_german( Migrations::get_steps()[ $step ] );
+				$titles[] = get_post_field( 'post_title', (int) get_option( $option ) );
+				wp_delete_post( (int) get_option( $option ), true );
+			}
+		} finally {
+			Migrations::get_steps()[5]();
+			$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
 		}
 
-		$page = (int) get_option( 'tiparna_qrwc_tracking_page' );
-		self::assertSame( 'Your quote in en_US', get_post_field( 'post_title', $page ) );
-		wp_delete_post( $page, true );
-		$create();
-		$this->stored_options['tiparna_qrwc_tracking_page'] = get_option( 'tiparna_qrwc_tracking_page' ); // The site keeps the new page.
+		self::assertSame( array( 'Your quote in en_US', 'Your quote request in en_US' ), $titles );
 	}
 
 	// v1 let staff take an accepted quote back and left it the number of its order.
@@ -287,14 +305,12 @@ final class MigrationsTest extends TestCase {
 					'dws-qrwc_requests_valid-products'  => 'categories',
 					'dws-qrwc_requests_valid-products-categories' => array( '15', '16' ),
 					'dws-qrwc_requests_valid-products-tags' => array( '17' ), // Chosen once and out of use since.
-					'dws-qrwc_requests_disable-shipping-fields' => 'no',
 				),
 				array(
 					'tiparna_qrwc_requests_enabled'   => 'yes',
 					'tiparna_qrwc_requests_customers' => 'guests',
 					'tiparna_qrwc_requests_products'  => 'groups',
 					'tiparna_qrwc_requests_terms_product_cat' => array( 15, 16 ),
-					'tiparna_qrwc_requests_ask_shipping_address' => 'yes',
 				),
 			),
 			'chosen-tags'       => array(

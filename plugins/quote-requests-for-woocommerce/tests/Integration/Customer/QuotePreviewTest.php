@@ -4,6 +4,7 @@ namespace Tiparna\QuoteRequests\Tests\Integration\Customer;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Customer\QuotePreview;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
@@ -17,13 +18,15 @@ final class QuotePreviewTest extends TestCase {
 	use ReadsPagesTrait;
 
 	protected const array TEXTS = array(
-		'status'     => 'Quote #1234 of',
-		'items'      => 'Quote details',
-		'conditions' => 'Conditions',
-		'answer'     => 'Accept quote',
-		'messages'   => 'Messages',
-		'addresses'  => 'Billing address',
-		'lookup'     => 'Show quote',
+		'quote-status'     => 'Quote #1234 of',
+		'quote-items'      => 'Quote details',
+		'quote-conditions' => 'Conditions',
+		'quote-answer'     => 'Accept quote',
+		'quote-messages'   => 'Messages',
+		'quote-addresses'  => 'Billing address',
+		'quote-lookup'     => 'Show quote',
+		'request-items'    => 'Product 1 $100.00',
+		'request-form'     => 'Send request',
 	);
 
 	// WooCommerce answers some questions about an order without an id, such as the sample, with what all orders hold.
@@ -65,6 +68,30 @@ final class QuotePreviewTest extends TestCase {
 		self::assertSame( $before, $count() );
 	}
 
+	// WooCommerce loads no cart for the editor, and plugins that change the checkout's fields by what is in it expect one. A second cart would overwrite what the first stores.
+	#[RunInSeparateProcess]
+	public function test_the_sample_form_shows_where_a_plugin_asks_the_cart_about_its_fields(): void {
+		$cart = WC()->cart;
+		add_filter(
+			'woocommerce_checkout_fields',
+			static function ( array $fields ): array {
+				$fields['billing']['billing_company']['label'] = WC()->cart->is_empty() ? 'Workshop' : 'Company';
+				return $fields;
+			}
+		);
+		WC()->cart = null;
+
+		try {
+			$this->preview( 'quote-status', $this->create_user( 'vannevar', 'editor' ) );
+			self::assertNull( WC()->cart ); // Loading it can change what the editor has in their own.
+			$preview = self::text( self::parse( $this->preview( 'request-form', $this->create_user( 'evelyn', 'editor' ) )->get_data()['rendered'] ?? '' )->body );
+		} finally {
+			WC()->cart = $cart;
+		}
+
+		self::assertStringContainsString( 'Workshop', $preview );
+	}
+
 	public static function users(): array {
 		return array(
 			'an-editor'  => array( 'editor', 200 ),
@@ -74,7 +101,7 @@ final class QuotePreviewTest extends TestCase {
 
 	#[DataProvider( 'users' )]
 	public function test_the_sample_is_gone_after_its_request( string $role, int $status ): void {
-		self::assertSame( $status, $this->preview( 'status', $this->create_user( 'evelyn', $role ) )->get_status() );
+		self::assertSame( $status, $this->preview( 'quote-status', $this->create_user( 'evelyn', $role ) )->get_status() );
 
 		self::assertSame( '', do_blocks( '<!-- wp:tiparna-quote-requests/quote-status /-->' ) );
 	}
@@ -92,7 +119,7 @@ final class QuotePreviewTest extends TestCase {
 	protected function preview( string $name, int $user_id ): \WP_REST_Response {
 		wp_set_current_user( $user_id );
 		try {
-			$request = new \WP_REST_Request( 'GET', "/wp/v2/block-renderer/tiparna-quote-requests/quote-$name" );
+			$request = new \WP_REST_Request( 'GET', "/wp/v2/block-renderer/tiparna-quote-requests/$name" );
 			$request->set_query_params( array( 'context' => 'edit' ) );
 			return rest_do_request( $request );
 		} finally {

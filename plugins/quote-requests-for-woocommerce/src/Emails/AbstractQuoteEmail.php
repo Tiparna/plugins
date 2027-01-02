@@ -121,6 +121,45 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 	 * @version 2.0.0
 	 */
 	#[\Override]
+	public function get_reply_to_enabled(): bool {
+		return ! \is_null( $this->get_quote_to_reply_to() ) || parent::get_reply_to_enabled();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function get_reply_to_name( $reply_to_name = '' ): string {
+		$quote = $this->get_quote_to_reply_to();
+		$name  = \trim( $quote?->get_formatted_billing_full_name() ?? '' );
+		return match ( true ) {
+			\is_null( $quote ) => parent::get_reply_to_name( $reply_to_name ),
+			'' === $name => $quote->get_billing_email(), // WooCommerce would print the shop's name beside the customer's address.
+			default => $name,
+		};
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function get_reply_to_address( $reply_to_email = '' ): string {
+		return $this->get_quote_to_reply_to()?->get_billing_email() ?? parent::get_reply_to_address( $reply_to_email );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
 	public function get_content_html(): string {
 		return $this->render( $this->template_html, false );
 	}
@@ -196,6 +235,18 @@ abstract class AbstractQuoteEmail extends \WC_Email {
 			'url'   => $this->customer_email ? $quote->get_view_order_url() : $quote->get_edit_order_url(),
 			'label' => $this->customer_email ? __( 'View and answer the quote', 'quote-requests-for-woocommerce' ) : __( 'Open the quote', 'quote-requests-for-woocommerce' ),
 		);
+	}
+
+	/**
+	 * Returns the quote whose customer gets the shop's reply to the email, or null where a reply goes to the address of WooCommerce's settings.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  \Tiparna_QRWC_Quote|null
+	 */
+	protected function get_quote_to_reply_to(): ?\Tiparna_QRWC_Quote {
+		return ! $this->customer_email && $this->object instanceof \Tiparna_QRWC_Quote && false !== is_email( $this->object->get_billing_email() ) ? $this->object : null;
 	}
 
 	/**

@@ -138,6 +138,7 @@ final class OrderType implements ComponentInterface {
 		add_filter( 'wp_untrash_post_status', array( $this, 'restore_status' ), 10, 3 );
 		add_filter( 'wc_order_types', array( $this, 'add_type_to_clean_up' ), 10, 2 );
 		add_filter( 'woocommerce_prevent_adjust_line_item_product_stock', array( $this, 'keep_stock' ), 10, 2 );
+		add_filter( 'woocommerce_order_needs_shipping_address', array( $this, 'show_shipping_address' ), 5, 3 );
 	}
 
 	// endregion
@@ -322,6 +323,22 @@ final class OrderType implements ComponentInterface {
 	 */
 	public function keep_stock( bool $prevent, \WC_Order_Item $item ): bool {
 		return $prevent || $item->get_order() instanceof \Tiparna_QRWC_Quote;
+	}
+
+	/**
+	 * Shows the shipping address of a quote that has no shipping method yet, by which WooCommerce goes.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   bool          $is_shown Whether WooCommerce shows the order's shipping address.
+	 * @param   array<string> $methods  The shipping methods whose orders do without one, such as a pickup.
+	 * @param   \WC_Order     $order    The order.
+	 *
+	 * @return  bool
+	 */
+	public function show_shipping_address( bool $is_shown, array $methods, \WC_Order $order ): bool {
+		return $is_shown || ( $order instanceof \Tiparna_QRWC_Quote && array() === $order->get_shipping_methods() && $order->has_shipping_address() );
 	}
 
 	// endregion

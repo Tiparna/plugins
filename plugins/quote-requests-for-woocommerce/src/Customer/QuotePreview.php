@@ -3,19 +3,35 @@
 namespace Tiparna\QuoteRequests\Customer;
 
 use Tiparna\QuoteRequests\Quotes\OrderType;
+use Tiparna\QuoteRequests\Requests\RequestForm;
+use Tiparna\QuoteRequests\Requests\RequestView;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Shows a sample quote in the blocks of a quote while a shop arranges them in the editor.
+ * Shows a sample in the blocks of a quote and of a request while a shop arranges them in the editor.
  *
- * The editor asks WordPress's block renderer for each of them alone, without the block around them that finds the visitor's quote.
+ * The editor asks WordPress's block renderer for each of them alone, without the block around them that finds what the visitor has.
  *
  * @since   2.0.0
  * @version 2.0.0
  */
 final class QuotePreview implements ComponentInterface {
+	// region MAGIC METHODS
+
+	/**
+	 * Constructor.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   RequestForm $form The form that sends a request, whose fields the sample shows.
+	 */
+	public function __construct( protected RequestForm $form ) {}
+
+	// endregion
+
 	// region INHERITED METHODS
 
 	/**
@@ -103,7 +119,7 @@ final class QuotePreview implements ComponentInterface {
 	 */
 	public function start( mixed $response, array $handler, \WP_REST_Request $request ): mixed {
 		if ( \str_starts_with( $request->get_route(), '/wp/v2/block-renderer/tiparna-quote-requests/' ) ) {
-			add_filter( 'render_block_context', array( $this, 'add_sample' ) );
+			add_filter( 'render_block_context', array( $this, 'add_sample' ), 10, 2 );
 		}
 
 		return $response;
@@ -134,17 +150,20 @@ final class QuotePreview implements ComponentInterface {
 	 * @version 2.0.0
 	 *
 	 * @param   array<string, mixed> $context The block's context.
+	 * @param   array<string, mixed> $block   The block as WordPress has parsed it.
 	 *
 	 * @return  array<string, mixed>
 	 */
-	public function add_sample( array $context ): array {
+	public function add_sample( array $context, array $block ): array {
 		$message = array(
 			'comment_content' => __( 'We can deliver in two weeks.', 'quote-requests-for-woocommerce' ),
 			'comment_date'    => current_time( 'mysql' ),
 		);
 
+		$quote = self::create_sample();
+
 		$context['tiparna-quote-requests/view'] = new QuoteView(
-			quote: self::create_sample(),
+			quote: $quote,
 			number: '1234',
 			is_customer: true,
 			notes: array( new \WP_Comment( (object) $message ) ),
@@ -152,6 +171,39 @@ final class QuotePreview implements ComponentInterface {
 				'number' => '',
 				'email'  => '',
 			)
+		);
+
+		$rows = array();
+		foreach ( $quote->get_items() as $item ) {
+			$amount = $quote->get_formatted_line_subtotal( $item );
+			$rows[] = array(
+				'key'      => '',
+				'class'    => 'cart_item',
+				'image'    => wc_placeholder_img(),
+				'name'     => esc_html( $item->get_name() ),
+				'title'    => $item->get_name(),
+				'price'    => $amount,
+				'quantity' => woocommerce_quantity_input( array(), new \WC_Product(), false ),
+				'subtotal' => $amount,
+				'is_part'  => false,
+			);
+		}
+
+		$total = array(
+			'label' => __( 'Total', 'quote-requests-for-woocommerce' ),
+			'value' => '<strong>' . $quote->get_formatted_order_total() . '</strong>',
+		);
+
+		$has_fields = 'tiparna-quote-requests/request-form' === $block['blockName'];
+		if ( $has_fields ) {
+			wc_load_cart(); // WooCommerce has none for the editor, and plugins that change the checkout's fields can ask it what is in it.
+		}
+
+		$context['tiparna-quote-requests/request'] = new RequestView(
+			rows: $rows,
+			totals: array( $total ),
+			hash: '',
+			fields: $has_fields ? $this->form->get_fields() : array()
 		);
 		return $context;
 	}

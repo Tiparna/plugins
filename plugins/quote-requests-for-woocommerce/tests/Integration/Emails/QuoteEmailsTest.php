@@ -17,11 +17,14 @@ use Tiparna\QuoteRequests\Emails\CustomerRequestReceived;
 use Tiparna\QuoteRequests\Emails\DeclinedQuote;
 use Tiparna\QuoteRequests\Emails\NewRequest;
 use Tiparna\QuoteRequests\Emails\QuoteEmails;
+use Tiparna\QuoteRequests\Tests\Support\ClearsRateLimitsTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsEmailsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
+use Tiparna\QuoteRequests\Tests\Support\WorksInGermanTrait;
 
 #[CoversClass( QuoteEmails::class )]
 #[CoversClass( AbstractQuoteEmail::class )]
@@ -35,11 +38,16 @@ use Tiparna\QuoteRequests\Tests\Support\RecordsMessagesTrait;
 #[CoversClass( CustomerQuoteExpired::class )]
 #[CoversClass( CustomerQuoteNote::class )]
 final class QuoteEmailsTest extends TestCase {
+	use ClearsRateLimitsTrait;
 	use CreatesOffersTrait;
 	use InterruptsHooksTrait;
 	use OpensScreensTrait;
 	use RecordsEmailsTrait;
 	use RecordsMessagesTrait;
+	use RestoresOptionsTrait;
+	use WorksInGermanTrait;
+
+	protected const array OPTIONS = array( 'woocommerce_email_from_name', 'woocommerce_email_from_address', 'woocommerce_email_reply_to_enabled', 'woocommerce_email_reply_to_name', 'woocommerce_email_reply_to_address' );
 
 	protected const string CUSTOMER = 'grace@example.com';
 
@@ -121,6 +129,7 @@ final class QuoteEmailsTest extends TestCase {
 			$answer( $quote->get_id() );
 
 			$message = $this->emails[0]['message'] ?? '';
+			self::assertStringContainsString( "Reply-to: Grace Hopper <grace@example.com>\r\n", $this->emails[0]['headers'] ?? '', $storage );
 			self::assertSame( array( array( $id, get_option( 'admin_email' ) ) ), $this->take_emails(), $storage );
 			$order = tiparna_qrwc_get_quote( $quote->get_id() )?->get_accepted_order();
 			self::assertStringContainsString( 'order' === $text ? "#{$order?->get_order_number()}" : $text, $message, $storage );
@@ -129,7 +138,7 @@ final class QuoteEmailsTest extends TestCase {
 		}
 	}
 
-	public function test_staff_read_of_the_customer_where_a_request_has_no_name(): void {
+	public function test_staff_read_of_the_customer_and_answer_them_where_a_request_has_no_name(): void {
 		$quote = $this->create_offer( 0, 'quote-request' );
 		$quote->set_billing_first_name( '' );
 		$quote->set_billing_last_name( '' );
@@ -138,6 +147,7 @@ final class QuoteEmailsTest extends TestCase {
 		tiparna_qrwc_cancel_quote( $quote->get_id() );
 
 		self::assertStringContainsString( 'The customer cancelled this request.', $this->emails[0]['message'] ?? '' );
+		self::assertStringContainsString( "Reply-to: grace@example.com <grace@example.com>\r\n", $this->emails[0]['headers'] ?? '' );
 	}
 
 	public static function formats(): array {
@@ -150,31 +160,88 @@ final class QuoteEmailsTest extends TestCase {
 	// Staff can still be working on the amounts of a request.
 	#[DataProvider( 'formats' )]
 	public function test_a_new_request_reaches_staff_and_without_an_amount_its_customer( string $format ): void {
+		$this->clear_rate_limits();
 		self::get_email( 'tiparna_qrwc_new_request' )->email_type               = $format;
 		self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = $format;
 		$quote = $this->create_offer( 0, 'quote-request' );
 		$quote->set_created_via( 'checkout' ); // The customer sees the page of a request they sent themselves.
 		$quote->set_billing_first_name( "O'Brien" );
 		$quote->set_customer_note( "Please don't call <early> or &#60;9 today." );
+		$part = new \WC_Order_Item_Product();
+		$part->set_name( 'Gasket' );
+		$quote->add_item( $part );
+		$hide = static fn ( bool $is_visible, \WC_Order_Item $item ): bool => $is_visible && 'Gasket' !== $item->get_name(); // As a plugin for bundles hides a part.
+		add_filter( 'woocommerce_order_item_visible', $hide, 10, 2 );
 
 		try {
 			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
 		} finally {
+			remove_filter( 'woocommerce_order_item_visible', $hide );
 			self::get_email( 'tiparna_qrwc_new_request' )->email_type               = 'html';
 			self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = 'html';
 		}
 
+		self::assertStringContainsString( $quote->get_view_order_url(), \html_entity_decode( \array_column( $this->emails, 'message', 'id' )['tiparna_qrwc_customer_request_received'] ?? '' ) );
 		$messages = \array_map( static fn ( string $message ): string => \html_entity_decode( 'html' === $format ? wp_strip_all_tags( $message ) : $message, \ENT_QUOTES ), \array_column( $this->emails, 'message', 'id' ) );
+		$headers  = \array_column( $this->emails, 'headers', 'id' );
 		self::assertEqualsCanonicalizing( array( array( 'tiparna_qrwc_new_request', get_option( 'admin_email' ) ), array( 'tiparna_qrwc_customer_request_received', self::CUSTOMER ) ), $this->take_emails() );
+		self::assertStringContainsString( "Reply-to: O'Brien Hopper <grace@example.com>\r\n", $headers['tiparna_qrwc_new_request'] );
+		self::assertStringNotContainsString( self::CUSTOMER, $headers['tiparna_qrwc_customer_request_received'] ); // The customer's answer goes to the shop.
 		self::assertStringContainsString( '¥333.33', $messages['tiparna_qrwc_new_request'] );
 		self::assertStringContainsString( "O'Brien Hopper asked for a quote.", $messages['tiparna_qrwc_new_request'] );
 		self::assertSame( 'plain' === $format, \str_contains( $messages['tiparna_qrwc_new_request'], "==========\n" ) ); // The line WooCommerce draws below the items of a plain text email.
 		$received = $messages['tiparna_qrwc_customer_request_received'];
-		foreach ( array( 'Engine', "Hi O'Brien,", "Please don't call <early> or <9 today." ) as $text ) {
-			self::assertStringContainsString( $text, $received );
+		self::assertStringContainsString( 'Engine', $received );
+		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
+		self::assertMatchesRegularExpression( '/Please don.t call/u', $messages['tiparna_qrwc_new_request'] );
+		foreach ( array( "Hi O'Brien,", "Please don't call <early> or <9 today.", 'Hopper', 'Main Street' ) as $entry ) {
+			self::assertStringContainsString( $entry, $received );
+		}
+		self::assertStringNotContainsString( 'Gasket', $received );
+	}
+
+	public function test_a_customers_answer_goes_to_the_address_the_shop_chose_for_it(): void {
+		update_option( 'woocommerce_email_from_name', 'Acme' );
+		update_option( 'woocommerce_email_from_address', 'shop@example.com' );
+		update_option( 'woocommerce_email_reply_to_name', 'Sales' );
+		update_option( 'woocommerce_email_reply_to_address', 'sales@example.com' );
+		$quote = $this->create_offer( 0, 'quote-request' );
+		$quote->set_created_via( 'checkout' );
+
+		foreach ( array(
+			'yes' => 'Sales <sales@example.com>',
+			'no'  => 'Acme <shop@example.com>',
+		) as $is_chosen => $address ) {
+			$this->clear_rate_limits();
+			$this->emails = array();
+			update_option( 'woocommerce_email_reply_to_enabled', $is_chosen );
+
+			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
+
+			$headers = \array_column( $this->emails, 'headers', 'id' );
+			self::assertCount( 2, $headers );
+			self::assertStringContainsString( "Reply-to: $address\r\n", $headers['tiparna_qrwc_customer_request_received'] );
+			self::assertStringContainsString( "Reply-to: Grace Hopper <grace@example.com>\r\n", $headers['tiparna_qrwc_new_request'] );
+		}
+	}
+
+	// A visitor can enter anybody's address, and send as many requests as they like.
+	public function test_an_address_gets_one_confirmation_in_ten_minutes_and_staff_every_request(): void {
+		$this->clear_rate_limits();
+		$sent = array();
+		foreach ( array( 'grace@example.com', 'GRACE+shop@example.com', 'ada@example.com' ) as $address ) {
+			$quote = $this->create_offer( 0, 'quote-request' );
+			$quote->set_created_via( 'checkout' );
+			$quote->set_billing_email( $address );
+			$quote->save();
+			$this->take_emails();
+			do_action( 'quote_requests_for_woocommerce/quote/requested', $quote );
+			$sent[] = \array_column( $this->take_emails(), 1 );
 		}
 
-		self::assertDoesNotMatchRegularExpression( '/333\.33|301\.50|250\.25|¥/', $received );
+		$staff = get_option( 'admin_email' );
+		self::assertSame( array( array( $staff, 'grace@example.com' ), array( $staff ), array( $staff, 'ada@example.com' ) ), $sent );
+		self::assertEqualsWithDelta( \time() + 600, (int) $GLOBALS['wpdb']->get_var( "SELECT MIN( rate_limit_expiry ) FROM {$GLOBALS['wpdb']->prefix}wc_rate_limits WHERE rate_limit_key LIKE 'tiparna_qrwc_confirmation_%'" ), 30 );
 	}
 
 	public function test_a_customer_whose_data_the_shop_erased_gets_no_email(): void {
@@ -254,19 +321,19 @@ final class QuoteEmailsTest extends TestCase {
 			$locales[] = determine_locale();
 			return $sent;
 		};
-		update_user_meta( 1, 'locale', 'de_DE' );
-		$GLOBALS['current_screen'] = \WP_Screen::get( 'dashboard' ); // Only is_admin() has to be true, so no screen hooks run.
+		self::get_email( 'tiparna_qrwc_customer_quote_ready' );
 		add_filter( 'pre_wp_mail', $read );
 
 		try {
-			$quote->update_status( 'quote-waiting' );
-			$locales[] = determine_locale();
+			$this->work_in_german( static fn () => $quote->update_status( 'quote-waiting' ) );
 		} finally {
 			remove_filter( 'pre_wp_mail', $read );
-			delete_user_meta( 1, 'locale' );
 		}
 
-		self::assertSame( array( 'en_US', 'de_DE' ), $locales );
+		self::assertSame( array( 'en_US' ), $locales );
+		self::assertStringContainsString( 'in en_US', $this->emails[0]['subject'] );
+		self::assertStringContainsString( 'in en_US', $this->emails[0]['message'] );
+		self::assertStringNotContainsString( 'in de_DE', $this->emails[0]['subject'] . $this->emails[0]['message'] );
 	}
 
 	public function test_a_pdf_that_fails_leaves_its_email_without_a_file(): void {

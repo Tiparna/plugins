@@ -199,6 +199,29 @@ final class QuoteEmails implements ComponentInterface {
 	}
 
 	/**
+	 * Sends an email that a visitor set off, once in ten minutes for its purpose and address, because a visitor can enter anybody's address, and as often as they like.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string              $id      The email's id.
+	 * @param   \Tiparna_QRWC_Quote $quote   The quote, whose email address counts.
+	 * @param   string              $purpose What the email is for, which has a limit of its own.
+	 *
+	 * @return  void
+	 */
+	public function send_to_visitor( string $id, \Tiparna_QRWC_Quote $quote, string $purpose ): void {
+		$address = (string) \preg_replace( '/\+[^@]*(?=@)/', '', \strtolower( $quote->get_billing_email() ) ); // Many providers put what comes after the plus into the same mailbox.
+		$limit   = "tiparna_qrwc_{$purpose}_" . \md5( $address );
+		if ( \WC_Rate_Limiter::retried_too_soon( $limit ) ) {
+			return;
+		}
+
+		\WC_Rate_Limiter::set_rate_limit( $limit, 10 * \MINUTE_IN_SECONDS );
+		$this->send( $id, $quote );
+	}
+
+	/**
 	 * Returns whether the shop sends an email about a quote.
 	 *
 	 * @since   2.0.0
@@ -292,7 +315,7 @@ final class QuoteEmails implements ComponentInterface {
 	 */
 	public function announce_request( \Tiparna_QRWC_Quote $quote ): void {
 		$this->send( self::NEW_REQUEST, $quote );
-		$this->send( self::REQUEST_RECEIVED, $quote );
+		$this->send_to_visitor( self::REQUEST_RECEIVED, $quote, 'confirmation' );
 	}
 
 	/**

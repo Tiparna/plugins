@@ -31,6 +31,7 @@ final class ProductBundlesTest extends TestCase {
 	#[RunInSeparateProcess]
 	public function test_staff_configure_a_bundle_in_a_quote_as_in_an_order( bool $hpos, bool $sync ): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/class-wc-pb-admin.php';
 		self::assertTrue( ProductBundles::should_load() );
 		$this->use_storage( $hpos, $sync );
 		$integration = new ProductBundles();
@@ -63,5 +64,15 @@ final class ProductBundlesTest extends TestCase {
 
 		self::assertTrue( wp_script_is( 'wc-pb-admin-order-panel' ) );
 		self::assertFalse( has_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) ) );
+	}
+
+	#[RunInSeparateProcess]
+	public function test_a_request_tells_a_part_by_the_product_it_belongs_to(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
+		new ProductBundles()->register_hooks();
+
+		$is_part = static fn ( array $item ): mixed => apply_filters( 'quote_requests_for_woocommerce/request/is_part', false, $item );
+		self::assertSame( array( true, false ), array( $is_part( array( 'bundled_by' => 'ab12' ) ), $is_part( array( 'quantity' => 1 ) ) ) );
+		self::assertTrue( apply_filters( 'quote_requests_for_woocommerce/request/is_part', true, array( 'quantity' => 1 ) ) );
 	}
 }

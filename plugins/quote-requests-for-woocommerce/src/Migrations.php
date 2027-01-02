@@ -41,6 +41,7 @@ final class Migrations {
 			self::rename_v1_order_type_in_internal_comments( ... ),
 			self::rename_v1_product_fields( ... ),
 			self::create_quote_page( ... ),
+			self::create_request_page( ... ),
 		);
 	}
 
@@ -74,25 +75,25 @@ final class Migrations {
 		// An empty list of categories let v1 take every product that has a category, which WooCommerce gives each product.
 		$takes_all = 'all' === $products || ( 'categories' === $products && array() === $terms['product_cat'] );
 		$settings  = array(
-			'tiparna_qrwc_requests_enabled'              => get_option( 'dws-qrwc_requests_enabled', 'no' ),
-			'tiparna_qrwc_requests_customers'            => match ( get_option( 'dws-qrwc_requests_valid-customers', 'logged-in' ) ) {
+			'tiparna_qrwc_requests_enabled'           => get_option( 'dws-qrwc_requests_enabled', 'no' ),
+			'tiparna_qrwc_requests_customers'         => match ( get_option( 'dws-qrwc_requests_valid-customers', 'logged-in' ) ) {
 				'all'        => 'all',
 				'logged-out' => 'guests',
 				'logged-in'  => 'logged_in',
 				default      => 'roles', // v1 let nobody request on a value it did not know, as an empty list of roles does.
 			},
-			'tiparna_qrwc_requests_products'             => $takes_all ? 'all' : 'groups',
-			'tiparna_qrwc_requests_terms_product_cat'    => $terms['product_cat'],
-			'tiparna_qrwc_requests_terms_product_tag'    => $terms['product_tag'],
-			'tiparna_qrwc_requests_ask_shipping_address' => 'no' === get_option( 'dws-qrwc_requests_disable-shipping-fields', 'yes' ) ? 'yes' : 'no',
-			'tiparna_qrwc_price_disclaimer'              => get_option( 'dws-qrwc_request-messages_price-subject-to-change' ),
-			'tiparna_qrwc_request_button_text'           => get_option( 'dws-qrwc_request-lists_add-to-list-text' ),
-			'tiparna_qrwc_removed_from_list_message'     => get_option( 'dws-qrwc_request-list-messages_removed-invalid-product-from-list' ),
-			'tiparna_qrwc_tracking_page'                 => get_option( 'dws-qrwc_general_tracking-page' ),
-			'tiparna_qrwc_validity_days'                 => '0', // v1 gave its quotes no end date.
-			'tiparna_qrwc_linked_orders_link_quotes'     => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking', 'no' ),
+			'tiparna_qrwc_requests_products'          => $takes_all ? 'all' : 'groups',
+			'tiparna_qrwc_requests_terms_product_cat' => $terms['product_cat'],
+			'tiparna_qrwc_requests_terms_product_tag' => $terms['product_tag'],
+			'tiparna_qrwc_requests_ask_address'       => 'yes', // v1 always asked for the billing address.
+			'tiparna_qrwc_price_disclaimer'           => get_option( 'dws-qrwc_request-messages_price-subject-to-change' ),
+			'tiparna_qrwc_request_button_text'        => get_option( 'dws-qrwc_request-lists_add-to-list-text' ),
+			'tiparna_qrwc_removed_from_list_message'  => get_option( 'dws-qrwc_request-list-messages_removed-invalid-product-from-list' ),
+			'tiparna_qrwc_tracking_page'              => get_option( 'dws-qrwc_general_tracking-page' ),
+			'tiparna_qrwc_validity_days'              => '0', // v1 gave its quotes no end date.
+			'tiparna_qrwc_linked_orders_link_quotes'  => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-linking', 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => get_option( 'dws-qrwc_linked-orders-for-wc-integration_allow-quotes-as-order-children', 'no' ),
-			'tiparna_qrwc_delete_data'                   => get_option( 'dws-qrwc_plugin_remove-data-uninstall', 'no' ),
+			'tiparna_qrwc_delete_data'                => get_option( 'dws-qrwc_plugin_remove-data-uninstall', 'no' ),
 			'woocommerce_tiparna_qrwc_new_request_settings' => get_option( 'woocommerce_dws_new_quote_request_settings' ),
 			'woocommerce_tiparna_qrwc_cancelled_request_settings' => get_option( 'woocommerce_dws_cancelled_quote_request_settings' ),
 			'woocommerce_tiparna_qrwc_declined_quote_settings' => get_option( 'woocommerce_dws_rejected_quote_settings' ),
@@ -233,6 +234,25 @@ final class Migrations {
 		wc_restore_locale();
 
 		update_option( 'woocommerce_queue_flush_rewrite_rules', 'yes' );
+	}
+
+	/**
+	 * Creates the page on which customers review and send their request, where the shop takes requests and has none. Every other shop gets it once it switches them on.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	protected static function create_request_page(): void {
+		if ( 'yes' !== get_option( 'tiparna_qrwc_requests_enabled' ) ) {
+			return;
+		}
+
+		require_once WC()->plugin_path() . '/includes/admin/wc-admin-functions.php';
+		wc_switch_to_site_locale();
+		wc_create_page( _x( 'your-quote-request', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_request_page', __( 'Your quote request', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/request /-->' );
+		wc_restore_locale();
 	}
 
 	// endregion

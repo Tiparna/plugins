@@ -48,6 +48,12 @@ if ( $show_amounts ) {
 	<h2 class="email-order-detail-heading"><?php esc_html_e( 'Quote details', 'quote-requests-for-woocommerce' ); ?></h2>
 	<ul>
 		<?php foreach ( $quote->get_items() as $tiparna_qrwc_item ) : ?>
+			<?php
+			/** This filter is documented in woocommerce/templates/order/order-details-item.php */
+			if ( true !== apply_filters( 'woocommerce_order_item_visible', true, $tiparna_qrwc_item ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+				continue;
+			}
+			?>
 			<li><?php echo esc_html( $tiparna_qrwc_item->get_name() ); ?> &times;&nbsp;<?php echo esc_html( (string) $tiparna_qrwc_item->get_quantity() ); ?></li>
 		<?php endforeach; ?>
 	</ul>

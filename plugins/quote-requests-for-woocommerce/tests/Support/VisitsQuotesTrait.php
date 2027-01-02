@@ -48,8 +48,12 @@ trait VisitsQuotesTrait {
 	protected function get_fields( ?\Dom\Element $form ): array {
 		self::assertNotNull( $form );
 		$fields = array();
-		foreach ( $form->querySelectorAll( 'input, textarea' ) as $field ) {
-			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) $field->getAttribute( 'value' );
+		foreach ( $form->querySelectorAll( 'input:not([type="checkbox"]:not([checked])), textarea' ) as $field ) { // A browser leaves out a box that is not ticked.
+			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) ( $field->hasAttribute( 'value' ) ? $field->getAttribute( 'value' ) : $field->textContent ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		}
+
+		foreach ( $form->querySelectorAll( 'select' ) as $field ) {
+			$fields[ (string) $field->getAttribute( 'name' ) ] = (string) ( $field->querySelector( 'option[selected]' ) ?? $field->querySelector( 'option' ) )?->getAttribute( 'value' );
 		}
 
 		return $fields;
@@ -65,7 +69,7 @@ trait VisitsQuotesTrait {
 	}
 
 	// Returns the address an answer leads to, or null where the visitor stays on the page.
-	protected function send( array $fields, int $user_id = 0, string $method = 'POST' ): ?string {
+	protected function send( array $fields, int $user_id = 0, string $method = 'POST', string $component = CustomerAnswers::class ): ?string {
 		wp_set_current_user( $user_id );
 		wc_clear_notices();
 		$_SERVER['REQUEST_METHOD'] = $method;
@@ -77,7 +81,7 @@ trait VisitsQuotesTrait {
 		add_filter( 'wp_redirect', $leave );
 
 		try {
-			$this->run_hooked( 'template_redirect', CustomerAnswers::class );
+			$this->run_hooked( 'template_redirect', $component );
 			return null;
 		} catch ( \UnexpectedValueException $left ) {
 			return $left->getMessage();

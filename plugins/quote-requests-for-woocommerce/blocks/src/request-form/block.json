@@ -1,0 +1,35 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "tiparna-quote-requests/request-form",
+	"version": "2.0.0",
+	"title": "Quote Request Form",
+	"category": "woocommerce",
+	"icon": "feedback",
+	"description": "Asks customers for their name, email address and message, and sends the request.",
+	"ancestor": [
+		"tiparna-quote-requests/request"
+	],
+	"usesContext": [
+		"tiparna-quote-requests/request"
+	],
+	"supports": {
+		"autoRegister": true,
+		"html": false,
+		"multiple": false,
+		"color": {
+			"link": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"visibility": false
+	},
+	"textdomain": "quote-requests-for-woocommerce",
+	"render": "file:./render.php"
+}

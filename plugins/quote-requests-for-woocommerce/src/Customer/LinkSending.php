@@ -118,10 +118,8 @@ final class LinkSending implements ComponentInterface {
 
 		if ( ! \is_null( $quote ) && QuoteAccess::LinkToAnswer === Permissions::get_access( $quote, '', $email ) ) {
 			$email_id = $this->get_email_id( $quote );
-			$limit    = "tiparna_qrwc_send_link_{$quote->get_id()}";
-			if ( '' !== $email_id && ! \WC_Rate_Limiter::retried_too_soon( $limit ) ) {
-				\WC_Rate_Limiter::set_rate_limit( $limit, 10 * \MINUTE_IN_SECONDS );
-				$this->emails->send( $email_id, $quote );
+			if ( '' !== $email_id ) {
+				$this->emails->send_to_visitor( $email_id, $quote, 'link' );
 			}
 		}
 

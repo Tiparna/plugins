@@ -5,6 +5,7 @@ namespace Tiparna\QuoteRequests\Tests\Integration\Customer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tiparna\QuoteRequests\Customer\Blocks;
 use Tiparna\QuoteRequests\Customer\QuotePage;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
@@ -12,6 +13,7 @@ use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
+#[CoversClass( Blocks::class )]
 #[CoversClass( QuotePage::class )]
 final class QuotePageTest extends TestCase {
 	use CreatesOffersTrait;
@@ -130,6 +132,28 @@ final class QuotePageTest extends TestCase {
 			default => array(),
 		};
 		self::assertSame( $answers, self::get_offered_answers( $page ) );
+	}
+
+	// As a plugin for bundles hides a part.
+	public function test_a_hidden_part_stays_off_a_request_and_an_offer(): void {
+		$hide = static fn ( bool $is_visible, \WC_Order_Item $item ): bool => $is_visible && 'Gasket' !== $item->get_name();
+		add_filter( 'woocommerce_order_item_visible', $hide, 10, 2 );
+		try {
+			foreach ( array( 'quote-request', 'quote-waiting' ) as $status ) {
+				$quote = $this->create_offer( 0, $status );
+				$quote->set_created_via( 'checkout' );
+				$part = new \WC_Order_Item_Product();
+				$part->set_name( 'Gasket' );
+				$quote->add_item( $part );
+				$quote->save();
+
+				$text = self::text( $this->visit_with_key( $quote )->body );
+				self::assertStringContainsString( 'Engine', $text, $status );
+				self::assertStringNotContainsString( 'Gasket', $text, $status );
+			}
+		} finally {
+			remove_filter( 'woocommerce_order_item_visible', $hide );
+		}
 	}
 
 	public function test_a_waiting_quote_whose_end_date_has_passed_shows_as_expired(): void {
@@ -443,9 +467,11 @@ final class QuotePageTest extends TestCase {
 	// Code that renders the page in wp-admin finds neither WooCommerce's session nor its notices.
 	public function test_the_block_shows_the_form_in_wp_admin(): void {
 		delete_transient( '_wc_activation_redirect' ); // For 30 seconds after its activation, WooCommerce sends the first request in wp-admin to its setup.
-		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ) ) );', '--context=admin' );
+		// The first request in wp-admin of a new shop turns on WooCommerce's cache of products, which this process would read from without the hooks that empty it.
+		$not_new = "--exec=WP_CLI::add_wp_hook( 'pre_option_woocommerce_newly_installed', static fn (): string => 'no' );";
+		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ), did_action( "woocommerce_newly_installed" ) ) );', '--context=admin', $not_new );
 
-		self::assertSame( '[true,false,true]', $request['last'], $request['output'] );
+		self::assertSame( '[true,false,true,0]', $request['last'], $request['output'] );
 	}
 
 	public function test_the_old_shortcode_shows_the_same_as_the_block(): void {
