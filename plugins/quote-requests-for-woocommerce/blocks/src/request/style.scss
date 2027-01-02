@@ -36,7 +36,8 @@
 		width: 4em;
 	}
 
-	// WooCommerce stacks the cells there, and the label of an empty one runs into the next.
+	// WooCommerce stacks the cells there, and the label of an empty one runs
+	// into the next.
 	@media (max-width: 768px) {
 
 		&__request &__products td:empty {
