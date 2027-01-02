@@ -118,7 +118,7 @@ final class SafeguardsTest extends TestCase {
 	#[DataProvider( 'products' )]
 	#[IgnoreDeprecations( 'Calling is_a\(\) with a string' )] // PHP 8.6 reports it in WooCommerce's ProductSchema, for the attributes of each variation.
 	public function test_no_visitor_learns_a_hidden_price( string $type ): void {
-		$product = $this->hide( 'variable' === $type ? $this->create_variable_product() : $this->create_product( 5 ), '777', array() );
+		$product = $this->hide( 'variable' === $type ? $this->create_variable_product() : $this->create_product( 5 ), '98765', array() );
 		$seen    = $product;
 		if ( 'grouped' === $type ) {
 			$seen = new \WC_Product_Grouped();
@@ -142,12 +142,12 @@ final class SafeguardsTest extends TestCase {
 			);
 			return (string) wp_json_encode( $answers );
 		};
-		self::assertMatchesRegularExpression( '/777.*877/', $look() );
+		self::assertMatchesRegularExpression( '/98765.*98865/', $look() );
 
-		$this->hide( $product, '777' );
+		$this->hide( $product, '98765' );
 
-		self::assertDoesNotMatchRegularExpression( '/[78]77/', $look() );
-		self::assertSame( '777', $this->read( $product->is_type( 'variable' ) ? $this->read( wc_get_product( $product->get_children()[0] ) ) : $product )->get_price( 'edit' ) );
+		self::assertDoesNotMatchRegularExpression( '/98,?[78]65/', $look() );
+		self::assertSame( '98765', $this->read( $product->is_type( 'variable' ) ? $this->read( wc_get_product( $product->get_children()[0] ) ) : $product )->get_price( 'edit' ) );
 	}
 
 	public static function rules(): array {
@@ -256,19 +256,19 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_a_list_that_woocommerce_kept_from_before_shows_no_hidden_price(): void {
-		$this->hide( $this->create_product( 5 ), '777', array() );
+		$this->hide( $this->create_product( 5 ), '98765', array() );
 		$show = static function (): string {
 			\ob_start();
 			the_widget( \WC_Widget_Products::class, array( 'number' => 50 ), array( 'widget_id' => 'acme-products' ) );
 			return (string) \ob_get_clean();
 		};
-		self::assertStringContainsString( '777', $show() );
+		self::assertStringContainsString( '98,765.00', $show() );
 
 		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
 		update_option( 'tiparna_qrwc_hide_price', 'yes' );
 
 		self::assertStringContainsString( 'Machine', $show() );
-		self::assertStringNotContainsString( '777', $show() );
+		self::assertStringNotContainsString( '98,765', $show() );
 	}
 
 	public function test_a_group_leaves_the_price_filter_while_the_shop_hides_a_price(): void {

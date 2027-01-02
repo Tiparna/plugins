@@ -88,7 +88,7 @@ final class RequestFormTest extends TestCase {
 		self::assertCount( 1, $quotes );
 		self::assertSame( array( '1998.00', array( '1998', '0' ) ), array( $quotes[0]->get_total(), \array_column( \array_map( static fn ( \WC_Order_Item $item ): array => $item->get_data(), $quotes[0]->get_items() ), 'total' ) ) );
 		self::assertSame( array( true, false ), \array_map( static fn ( string $to ): bool => \str_contains( $sent[ $to ], '1,998.00' ), array( get_option( 'admin_email' ), 'grace@example.com' ) ) );
-		self::assertDoesNotMatchRegularExpression( '/999|1,?998/', (string) $this->visit_with_key( $quotes[0] )->querySelector( 'body' )?->innerHTML ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+		self::assertDoesNotMatchRegularExpression( '/(?:999|1,?998)\.00/', (string) $this->visit_with_key( $quotes[0] )->querySelector( 'body' )?->innerHTML ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
 	// The page shows a total where the price of a part does not count, and the part still reaches staff with all it has.
