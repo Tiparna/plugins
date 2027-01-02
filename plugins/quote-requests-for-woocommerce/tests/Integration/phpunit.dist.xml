@@ -31,6 +31,7 @@
 			<directory>../../src</directory>
 			<directory>../../includes</directory>
 			<directory>../../models</directory>
+			<file>../../Safeguards.php</file>
 		</include>
 	</source>
 </phpunit>

@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Options;
+use Tiparna\QuoteRequests\Safeguards;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -46,14 +47,34 @@ final class RequestRules {
 	public const string META_ROLES = '_tiparna_qrwc_request_roles';
 
 	/**
-	 * The types of products that can be requested.
+	 * The product meta that holds whether the product is sold only by quote: yes, no, or nothing to follow the shop's setting.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     list<string>
+	 * @var     string
 	 */
-	protected const array TYPES = array( 'simple', 'variable', 'bundle', 'composite' );
+	public const string META_DISABLE_PURCHASE = '_tiparna_qrwc_disable_purchase';
+
+	/**
+	 * The product meta that holds whether the product's price is hidden where it is sold only by quote: yes, no, or nothing to follow the shop's setting.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_HIDE_PRICE = '_tiparna_qrwc_hide_price';
+
+	/**
+	 * The product meta that holds whether the product can be requested while it is not in stock: yes, no, or nothing to follow the shop's setting.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string META_ALLOW_OUT_OF_STOCK = '_tiparna_qrwc_allow_out_of_stock';
 
 	// endregion
 
@@ -88,7 +109,7 @@ final class RequestRules {
 		}
 
 		$parent = $product->is_type( 'variation' ) ? wc_get_product( $product->get_parent_id() ) : $product;
-		$can    = $parent instanceof \WC_Product && $parent->is_type( self::TYPES ) && $product->is_purchasable() && self::is_requestable( $parent ) && self::is_customer( $parent, $user_id );
+		$can    = $parent instanceof \WC_Product && Safeguards::is_requestable( $product ) && self::is_customer( $parent, $user_id ) && self::is_sellable( $product );
 
 		/**
 		 * Filters whether a customer can request a quote for a product, while the shop takes requests.
@@ -103,6 +124,88 @@ final class RequestRules {
 		 * @param   int         $user_id The customer's id, or 0 for a visitor who is not logged in.
 		 */
 		return (bool) apply_filters( 'quote_requests_for_woocommerce/request/can_request_product', $can, $product, $user_id );
+	}
+
+	/**
+	 * Returns whether a visitor could request a quote for a product once they are logged in, as far as the shop's rules tell beforehand.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  bool
+	 */
+	public static function needs_login( \WC_Product $product ): bool {
+		return ! is_user_logged_in() && Safeguards::is_requestable( $product ) && \in_array( self::get_customers( $product ), array( 'logged_in', 'roles' ), true );
+	}
+
+	/**
+	 * Returns whether customers see a price for a product.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product or one of its variations.
+	 *
+	 * @return  bool
+	 */
+	public static function shows_price( \WC_Product $product ): bool {
+		if ( Safeguards::should_hide_price( $product ) ) {
+			return false;
+		}
+
+		// The price of a bundle or composite can come from its parts alone.
+		return '' !== $product->get_price() || ( \method_exists( $product, 'contains' ) && true === $product->contains( 'priced_individually' ) );
+	}
+
+	/**
+	 * Returns whether a product can be requested while it is not in stock.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product or one of its variations.
+	 *
+	 * @return  bool
+	 */
+	public static function allows_out_of_stock( \WC_Product $product ): bool {
+		return Safeguards::is_chosen( $product, 'allow_out_of_stock' ) && Safeguards::is_requestable( $product );
+	}
+
+	/**
+	 * Lifts what keeps WooCommerce from selling a product until the matching Safeguards::restore().
+	 *
+	 * A part of a bundle stays refused where its own price is hidden and the bundle shows one, since the difference would tell it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  void
+	 */
+	public static function lift_for( \WC_Product $product ): void {
+		Safeguards::lift(
+			array(
+				'priceless' => ! self::shows_price( $product ),
+				'prices'    => false,
+			)
+		);
+	}
+
+	/**
+	 * Returns a product to ask again once something was lifted, since bundles and composites keep their first answer.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  \WC_Product
+	 */
+	public static function read_again( \WC_Product $product ): \WC_Product {
+		return $product->is_type( array( 'bundle', 'composite' ) ) ? new ( \get_class( $product ) )( $product->get_id() ) : $product;
 	}
 
 	/**
@@ -124,32 +227,22 @@ final class RequestRules {
 	// region HELPERS
 
 	/**
-	 * Returns whether the product itself says that it can be requested, or else whether the shop chose it.
+	 * Returns whether WooCommerce would sell a product if the shop had not turned that off and every price were set.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \WC_Product $product The product.
+	 * @param   \WC_Product $product The product or one of its variations.
 	 *
 	 * @return  bool
 	 */
-	protected static function is_requestable( \WC_Product $product ): bool {
-		$exception = $product->get_meta( self::META_REQUESTABLE );
-		if ( \in_array( $exception, array( 'yes', 'no' ), true ) || 'all' === Options::get_choice( 'tiparna_qrwc_requests_products' ) ) {
-			return 'no' !== $exception;
+	protected static function is_sellable( \WC_Product $product ): bool {
+		self::lift_for( $product );
+		try {
+			return self::read_again( $product )->is_purchasable();
+		} finally {
+			Safeguards::restore();
 		}
-
-		foreach ( \array_keys( self::get_product_groups() ) as $taxonomy ) {
-			$chosen = Options::get_request_terms( $taxonomy );
-			$terms  = array() === $chosen ? array() : wp_parse_id_list( wc_get_product_term_ids( $product->get_id(), $taxonomy ) );
-			foreach ( $terms as $term ) {
-				if ( array() !== \array_intersect( $chosen, array( $term, ...get_ancestors( $term, $taxonomy, 'taxonomy' ) ) ) ) {
-					return true;
-				}
-			}
-		}
-
-		return false;
 	}
 
 	/**
@@ -164,9 +257,7 @@ final class RequestRules {
 	 * @return  bool
 	 */
 	protected static function is_customer( \WC_Product $product, int $user_id ): bool {
-		$exception     = $product->get_meta( self::META_CUSTOMERS );
-		$has_exception = Options::is_choice( 'tiparna_qrwc_requests_customers', $exception );
-		switch ( $has_exception ? $exception : Options::get_choice( 'tiparna_qrwc_requests_customers' ) ) {
+		switch ( self::get_customers( $product ) ) {
 			case 'all':
 				return true;
 			case 'guests':
@@ -175,9 +266,24 @@ final class RequestRules {
 				return 0 !== $user_id;
 		}
 
-		$roles = $has_exception ? \array_filter( (array) $product->get_meta( self::META_ROLES ), 'is_string' ) : Options::get_list( 'tiparna_qrwc_requests_roles' );
+		$roles = Options::is_choice( 'tiparna_qrwc_requests_customers', $product->get_meta( self::META_CUSTOMERS ) ) ? \array_filter( (array) $product->get_meta( self::META_ROLES ), 'is_string' ) : Options::get_list( 'tiparna_qrwc_requests_roles' );
 		$user  = get_current_user_id() === $user_id ? wp_get_current_user() : get_userdata( $user_id ); // By id, WordPress reads the user afresh, without the roles a plugin adds to the current one at run time.
 		return $user instanceof \WP_User && array() !== \array_intersect( $user->roles, $roles );
+	}
+
+	/**
+	 * Returns which customers can request a product, by its own choice or else the shop's.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  string One of the choices of the setting for customers.
+	 */
+	protected static function get_customers( \WC_Product $product ): string {
+		$exception = $product->get_meta( self::META_CUSTOMERS );
+		return Options::is_choice( 'tiparna_qrwc_requests_customers', $exception ) ? $exception : Options::get_choice( 'tiparna_qrwc_requests_customers' );
 	}
 
 	// endregion

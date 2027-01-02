@@ -80,6 +80,23 @@ final class RequestButton implements ComponentInterface {
 
 	// endregion
 
+	// region METHODS
+
+	/**
+	 * Returns whether the visitor sees the button of a product, and can press it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  bool
+	 */
+	public static function can_show( \WC_Product $product ): bool {
+		return self::can_request() && ( $product->is_in_stock() || RequestRules::allows_out_of_stock( $product ) ) && RequestRules::can_request_product( $product, get_current_user_id() );
+	}
+	// endregion
+
 	// region HOOKS
 
 	/**
@@ -248,7 +265,8 @@ final class RequestButton implements ComponentInterface {
 			/* translators: 1: text of the button, 2: product name */
 			'aria-label' => \sprintf( __( '%1$s: &ldquo;%2$s&rdquo;', 'quote-requests-for-woocommerce' ), Options::get_request_button_text( $product ), wp_strip_all_tags( $product->get_name() ) ),
 		);
-		return $html . self::render_button( $product, $attributes + $look, $box );
+		$is_sold    = $product->is_purchasable() && $product->is_in_stock(); // Else WooCommerce's link only leads to the product.
+		return ( $is_sold ? $html : '' ) . self::render_button( $product, $attributes + $look, $box );
 	}
 
 	/**
@@ -335,20 +353,6 @@ final class RequestButton implements ComponentInterface {
 	}
 
 	/**
-	 * Returns whether the visitor sees the button of a product, and can press it.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @param   \WC_Product $product The product.
-	 *
-	 * @return  bool
-	 */
-	protected static function can_show( \WC_Product $product ): bool {
-		return self::can_request() && $product->is_in_stock() && RequestRules::can_request_product( $product, get_current_user_id() );
-	}
-
-	/**
 	 * Returns the button of a product in a box of its own, in which the script also shows the messages.
 	 *
 	 * @since   2.0.0
@@ -369,7 +373,7 @@ final class RequestButton implements ComponentInterface {
 		);
 
 		$attributes['class'] .= ' tiparna-quote-requests-button__button ' . wc_wp_theme_get_element_class_name( 'button' );
-		$box['class']         = 'tiparna-quote-requests-button ' . ( $box['class'] ?? '' );
+		$box['class']         = 'tiparna-quote-requests-button ' . ( RequestRules::shows_price( $product ) ? '' : 'tiparna-quote-requests-button--without-price ' ) . ( $box['class'] ?? '' );
 		return \sprintf( '<div %1$s><button %2$s>%3$s</button></div>', wc_implode_html_attributes( $box ), wc_implode_html_attributes( $attributes ), esc_html( Options::get_request_button_text( $product ) ) );
 	}
 

@@ -8,13 +8,15 @@ includes:
 parameters:
 	paths:
 		- quote-requests-for-woocommerce.php
-	# The entry runs before the floor gate, so it is analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets.
+		- Safeguards.php
+	# The safeguards name WooCommerce's products, which exist only where WooCommerce runs.
+	scanFiles:
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+		- functions.php # The accessor, which the entry's hooks call.
+	# The entry and the safeguards run before the floor gate, so they are analyzed at the oldest PHP and WordPress the bootstrap package runs on, which the framework's phpstan.bootstrap.neon sets.
 	phpVersion: 70400
 	WPCompat:
 		requiresAtLeast: '5.2'
-	# The entry's hooks call the accessor.
-	scanFiles:
-		- functions.php
 	# The entry loads the scoped bootstrap package by path, before any autoloader.
 	scanDirectories:
 		- vendor-prefixed/tiparna/framework-bootstrap

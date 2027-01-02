@@ -14,7 +14,9 @@ parameters:
 		- includes
 		- models
 		- src
+	# phpstan.safeguards.neon analyzes the safeguards at the oldest runtime they parse on, so this profile only scans them.
 	scanFiles:
+		- Safeguards.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
 		- tests/Fixtures/class-wc-pb-admin.php

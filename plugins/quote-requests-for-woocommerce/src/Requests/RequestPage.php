@@ -108,17 +108,18 @@ final class RequestPage implements ComponentInterface {
 		$cart = $this->requests->open();
 		try {
 			$cart->calculate_totals();
-			$rows = array();
+			$shows_prices = $cart->shows_prices();
+			$rows         = array();
 			foreach ( $cart->get_products() as $key => $item ) {
 				$is_part = RequestCart::is_part( $item );
 				if ( ! $is_part || (bool) apply_filters( 'woocommerce_cart_item_visible', true, $item, $key ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
-					$rows[] = $this->make_row( $cart, $key, $item, $is_part );
+					$rows[] = $this->make_row( $cart, $key, $item, $is_part, $shows_prices );
 				}
 			}
 
 			$context['tiparna-quote-requests/request'] = new RequestView(
 				rows: $rows,
-				totals: $this->get_totals( $cart ),
+				totals: $shows_prices ? $this->get_totals( $cart ) : null,
 				hash: $cart->get_hash(),
 				fields: $this->form->get_fields()
 			);
@@ -173,16 +174,17 @@ final class RequestPage implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   RequestCart          $cart    The request's products.
-	 * @param   string               $key     The product's key among them.
-	 * @param   array<string, mixed> $item    The product as the cart holds it.
-	 * @param   bool                 $is_part Whether it is only a part of another one, such as a product in a bundle.
+	 * @param   RequestCart          $cart         The request's products.
+	 * @param   string               $key          The product's key among them.
+	 * @param   array<string, mixed> $item         The product as the cart holds it.
+	 * @param   bool                 $is_part      Whether it is only a part of another one, such as a product in a bundle.
+	 * @param   bool                 $shows_prices Whether customers see the prices of the request.
 	 *
 	 * @phpstan-param Item           $item
 	 *
 	 * @return  Row
 	 */
-	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part ): array {
+	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part, bool $shows_prices ): array {
 		$product = $item['data'];
 		$title   = esc_html( wp_strip_all_tags( $cart->get_item_product_name( $item ) ) );
 		$url     = self::filter( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ); // @phpstan-ignore arguments.count (A variation takes the choices of its item.)
@@ -208,9 +210,9 @@ final class RequestPage implements ComponentInterface {
 			'image'    => self::filter( 'woocommerce_cart_item_thumbnail', $product->get_image(), $item, $key ),
 			'name'     => $name,
 			'title'    => $title,
-			'price'    => self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ),
+			'price'    => $shows_prices ? self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ) : '',
 			'quantity' => \is_string( $amount ) ? $amount : $input,
-			'subtotal' => self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ), // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+			'subtotal' => $shows_prices ? self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ) : '', // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
 			'is_part'  => $is_part,
 		);
 	}

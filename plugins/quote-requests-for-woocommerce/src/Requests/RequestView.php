@@ -21,14 +21,14 @@ final readonly class RequestView {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   list<Row>                                 $rows   The requested products, each with its key in the request, its name and details as plain text in title, and the HTML of the other columns.
-	 * @param   list<array{label: string, value: string}> $totals The amounts below the products, with the HTML of each.
-	 * @param   string                                    $hash   The fingerprint of the products as they show here.
-	 * @param   array<string, array<string, mixed>>       $fields The form's fields by name, as woocommerce_form_field() takes them, each with its value as default.
+	 * @param   list<Row>                                      $rows   The requested products, each with its key in the request, its name and details as plain text in title, and the HTML of the other columns.
+	 * @param   list<array{label: string, value: string}>|null $totals The amounts below the products, with the HTML of each, or null where customers see no prices.
+	 * @param   string                                         $hash   The fingerprint of the products as they show here.
+	 * @param   array<string, array<string, mixed>>            $fields The form's fields by name, as woocommerce_form_field() takes them, each with its value as default.
 	 */
 	public function __construct(
 		public array $rows,
-		public array $totals,
+		public ?array $totals,
 		public string $hash,
 		public array $fields
 	) {}

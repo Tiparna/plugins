@@ -52,6 +52,9 @@ final class Options {
 		'bool'   => array(
 			'tiparna_qrwc_requests_enabled'          => array( 'default' => 'no' ),
 			'tiparna_qrwc_requests_ask_address'      => array( 'default' => 'no' ),
+			'tiparna_qrwc_disable_purchase'          => array( 'default' => 'no' ),
+			'tiparna_qrwc_hide_price'                => array( 'default' => 'no' ),
+			'tiparna_qrwc_allow_out_of_stock'        => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
 			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
@@ -209,7 +212,7 @@ final class Options {
 	}
 
 	/**
-	 * Returns the id of the page on which customers without an account see their quotes, or 0 where the shop has none.
+	 * Returns the id of the page on which customers without an account see their quotes, in the visitor's language where the shop has translated it, or 0 where the shop has none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -217,7 +220,7 @@ final class Options {
 	 * @return  int
 	 */
 	public static function get_tracking_page(): int {
-		return \filter_var( get_option( 'tiparna_qrwc_tracking_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+		return self::find_page( get_option( 'tiparna_qrwc_tracking_page' ) );
 	}
 
 	/**
@@ -229,8 +232,7 @@ final class Options {
 	 * @return  int
 	 */
 	public static function get_request_page(): int {
-		$page = \filter_var( get_option( 'tiparna_qrwc_request_page' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
-		$page = \filter_var( apply_filters( 'wpml_object_id', $page, 'page', true ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, which Polylang answers too, for the page in the visitor's language.
+		$page = self::find_page( get_option( 'tiparna_qrwc_request_page' ) );
 		return 0 !== $page && 'publish' === get_post_status( $page ) ? $page : 0;
 	}
 
@@ -271,6 +273,30 @@ final class Options {
 	 */
 	public static function get_default_request_button_text(): string {
 		return __( 'Request a quote', 'quote-requests-for-woocommerce' );
+	}
+
+	/**
+	 * Returns what stands in the place of a hidden price.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_hidden_price_text(): string {
+		return self::find_text( get_option( 'tiparna_qrwc_hidden_price_text' ) ) ?? self::get_default_hidden_price_text();
+	}
+
+	/**
+	 * Returns that text as it reads until the shop writes its own, in the site's language.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  string
+	 */
+	public static function get_default_hidden_price_text(): string {
+		return __( 'Price on request', 'quote-requests-for-woocommerce' );
 	}
 
 	/**
@@ -400,6 +426,21 @@ final class Options {
 	// endregion
 
 	// region HELPERS
+
+	/**
+	 * Returns the id of a page that a setting names, in the visitor's language where the shop has translated it, or 0 where it names none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   mixed $page The setting's value.
+	 *
+	 * @return  int
+	 */
+	protected static function find_page( mixed $page ): int {
+		$page = \filter_var( $page, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
+		return \filter_var( apply_filters( 'wpml_object_id', $page, 'page', true ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filter, which Polylang answers too, for the page in the visitor's language.
+	}
 
 	/**
 	 * Returns the first of several stored values that is a text and not blank, or null where none is, for what a customer must be able to read.

@@ -92,6 +92,10 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 		}
 
 		$follow = array( '' => __( 'As in the shop\'s settings', 'quote-requests-for-woocommerce' ) );
+		$choice = $follow + array(
+			'yes' => __( 'Yes', 'quote-requests-for-woocommerce' ),
+			'no'  => __( 'No', 'quote-requests-for-woocommerce' ),
+		);
 		return array(
 			'label'  => __( 'Quote requests', 'quote-requests-for-woocommerce' ),
 			'class'  => array( 'hide_if_grouped', 'hide_if_external' ),
@@ -102,10 +106,7 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 							'type'    => 'select',
 							'id'      => RequestRules::META_REQUESTABLE,
 							'title'   => __( 'Can be requested', 'quote-requests-for-woocommerce' ),
-							'options' => $follow + array(
-								'yes' => __( 'Yes', 'quote-requests-for-woocommerce' ),
-								'no'  => __( 'No', 'quote-requests-for-woocommerce' ),
-							),
+							'options' => $choice,
 						),
 						array(
 							'type'    => 'select',
@@ -123,6 +124,29 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 							'id'          => Options::META_BUTTON_TEXT,
 							'title'       => __( 'Text of the button', 'quote-requests-for-woocommerce' ),
 							'placeholder' => Options::get_request_button_text(),
+						),
+					),
+				),
+				array(
+					'fields' => array(
+						array(
+							'type'    => 'select',
+							'id'      => RequestRules::META_DISABLE_PURCHASE,
+							'title'   => __( 'Sold only by quote', 'quote-requests-for-woocommerce' ),
+							'options' => $choice,
+						),
+						array(
+							'type'    => 'select',
+							'id'      => RequestRules::META_HIDE_PRICE,
+							'title'   => __( 'Hide the price', 'quote-requests-for-woocommerce' ),
+							'desc'    => __( 'Only a product that is sold only by quote can hide its price.', 'quote-requests-for-woocommerce' ),
+							'options' => $choice,
+						),
+						array(
+							'type'    => 'select',
+							'id'      => RequestRules::META_ALLOW_OUT_OF_STOCK,
+							'title'   => __( 'Can be requested out of stock', 'quote-requests-for-woocommerce' ),
+							'options' => $choice,
 						),
 					),
 				),
@@ -186,9 +210,52 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 				)
 			),
 			...self::get_product_group_fields(),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_allow_out_of_stock',
+					'title' => __( 'Out of stock', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Let customers request products that are not in stock', 'quote-requests-for-woocommerce' ),
+				)
+			),
 			array(
 				'type' => 'sectionend',
 				'id'   => 'tiparna_qrwc_requests',
+			),
+			array(
+				'type'  => 'title',
+				'id'    => 'tiparna_qrwc_selling',
+				'title' => __( 'Selling only by quote', 'quote-requests-for-woocommerce' ),
+				'desc'  => __( 'This applies to the products that can be requested. Exceptions for a single product are set in its own settings.', 'quote-requests-for-woocommerce' ),
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_disable_purchase',
+					'title' => __( 'Buying', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Turn off buying, so customers can only request a quote', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'     => 'checkbox',
+					'id'       => 'tiparna_qrwc_hide_price',
+					'title'    => __( 'Prices', 'quote-requests-for-woocommerce' ),
+					'desc'     => __( 'Hide the prices of products that customers cannot buy', 'quote-requests-for-woocommerce' ),
+					'desc_tip' => __( 'Nobody sees them on the website, and search engines and product feeds do not get them either. You see them in the admin area. If your shop uses a page cache, empty it after a change. The prices show again when you deactivate this plugin.', 'quote-requests-for-woocommerce' ),
+				)
+			),
+			array(
+				'type'              => 'text',
+				'id'                => 'tiparna_qrwc_hidden_price_text',
+				'title'             => __( 'Text instead of the price', 'quote-requests-for-woocommerce' ),
+				'placeholder'       => Options::get_default_hidden_price_text(),
+				'css'               => 'min-width: 400px;',
+				'skip_initial_save' => true,
+			),
+			array(
+				'type' => 'sectionend',
+				'id'   => 'tiparna_qrwc_selling',
 			),
 			array(
 				'type'  => 'title',

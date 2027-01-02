@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Options;
+use Tiparna\QuoteRequests\Safeguards;
 
 \defined( 'ABSPATH' ) || exit;
 
@@ -81,6 +82,13 @@ final class RequestList {
 			remove_action( $hook, array( $this->own_cart, $method ), $priority );
 		}
 
+		Safeguards::lift(
+			array(
+				'priceless' => true,
+				'prices'    => true,
+			)
+		);
+
 		$cart      = new RequestCart();
 		WC()->cart = $cart;
 		$this->load( $cart );
@@ -112,6 +120,7 @@ final class RequestList {
 			WC()->session->set_customer_session_cookie( true ); // WooCommerce does this for a visitor only once something is in the cart.
 		}
 
+		Safeguards::restore();
 		WC()->cart = $this->own_cart;
 		foreach ( self::CART_HOOKS as list( $hook, $method, $priority ) ) {
 			add_action( $hook, array( $this->own_cart, $method ), $priority, 0 );

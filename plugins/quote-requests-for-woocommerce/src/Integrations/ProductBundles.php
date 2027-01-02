@@ -3,6 +3,8 @@
 namespace Tiparna\QuoteRequests\Integrations;
 
 use Tiparna\QuoteRequests\Quotes\OrderType;
+use Tiparna\QuoteRequests\Requests\RequestRules;
+use Tiparna\QuoteRequests\Safeguards;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
 
@@ -39,6 +41,8 @@ final class ProductBundles implements ComponentInterface, ConditionalComponentIn
 	#[\Override]
 	public function register_hooks(): void {
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', array( $this, 'find_part' ), 10, 2 );
+		add_filter( 'woocommerce_bundled_item_hash', array( $this, 'tell_lifts_apart' ) );
+		add_filter( 'woocommerce_bundle_empty_price_html', array( $this, 'show_price' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_order_script' ), 20 ); // After that plugin registers it.
 	}
 
@@ -59,6 +63,44 @@ final class ProductBundles implements ComponentInterface, ConditionalComponentIn
 	 */
 	public function find_part( bool $is_part, array $item ): bool {
 		return $is_part || wc_pb_maybe_is_bundled_cart_item( $item );
+	}
+
+	/**
+	 * Has the parts of a bundle that can only be requested judged anew for its form, since that plugin keeps its first answer about them under this key.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<mixed> $hash What tells the key apart from others.
+	 *
+	 * @return  array<mixed>
+	 */
+	public function tell_lifts_apart( array $hash ): array {
+		return array( ...$hash, Safeguards::get_lift() );
+	}
+
+	/**
+	 * Shows the price of a bundle that can only be requested, or the shop's text where it is hidden, since that plugin shows none of a bundle that cannot be bought.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   string      $html   What the bundle shows in place of a price.
+	 * @param   \WC_Product $bundle The bundle.
+	 *
+	 * @return  string
+	 */
+	public function show_price( string $html, \WC_Product $bundle ): string {
+		if ( ! \is_null( Safeguards::get_lift() ) || ! Safeguards::is_buying_off( $bundle ) ) {
+			return $html;
+		}
+
+		RequestRules::lift_for( $bundle );
+		try {
+			return RequestRules::read_again( $bundle )->get_price_html();
+		} finally {
+			Safeguards::restore();
+		}
 	}
 
 	/**

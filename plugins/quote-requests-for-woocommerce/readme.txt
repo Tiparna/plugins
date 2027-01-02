@@ -20,6 +20,8 @@ Customers see their quotes in their account, or without an account through a lin
 
 Customers can request a quote on your website, once you switch that on. A button beside WooCommerce's own puts a product on their request with the options they chose, and leaves their cart as it is. On a page of its own they change quantities, write a message and send the request, with or without an account. You choose who can request a quote and for which products, for the whole shop or for a single product.
 
+You can also sell products only by quote. Customers then request them and cannot buy them, and you can hide their prices, so that nobody reads them on your website, not in its page source or its product data for search engines either. Products that are not in stock can be requested too, if you allow it.
+
 Staff write a quote from nothing, or for the customer of an existing order from a button in the order. Each quote ends on a day of its own, after the number of days set for the shop, or never, and can name its conditions.
 
 Customers get an email when their quote is ready, with the quote as a PDF, a reminder before it ends, and another when it has expired. Your notes for them go out by email too, while they can see the quote. The shop gets one when a customer accepts or declines a quote. Each email has its own settings among WooCommerce's emails.
@@ -64,7 +66,13 @@ Yes. The quotes' list and editor and the button on an order work whether WooComm
 
 = Which products can customers request a quote for? =
 
-Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, as long as they have a price and WooCommerce would let customers buy them, which includes products on backorder. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
+Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, as long as they have a price and WooCommerce would let customers buy them, which includes products on backorder. Products that are not in stock can be requested where you allow it, and products without a price where you hide the prices. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
+
+= What happens when I hide the price of a product? =
+
+Customers read `Price on request`, or a text of your own, in its place, and can request a quote for it but not buy it. The price of their request stays hidden too, until you send them the quote. Staff see the prices in the admin area. A product without a visible price stays out of results filtered by price, comes last where customers sort by price, and is likely to be left out of product feeds and of search engines' product listings, which ask for a price.
+
+If your shop uses a page cache or a CDN, empty it after you change these settings, since pages from before still hold the prices. When you deactivate the plugin, the products can be bought again and their prices show.
 
 = Can customers request a quote and buy other products at the same time? =
 

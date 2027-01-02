@@ -4,6 +4,24 @@
 	grid-column: 1 / -1;
 	margin-block-start: 0.75em;
 
+	// It takes the place of the button to buy where there is none. Bundles and
+	// composites have the quantity in a box of its own.
+	form.cart:not(:has(
+		.single_add_to_cart_button, .bundle_button, .composite_button
+	)) & {
+		clear: none;
+		display: inline-block;
+		grid-column: 2;
+		margin-block-start: 0;
+		vertical-align: middle;
+	}
+
+	// The scripts of bundles and composites add up the prices that are left,
+	// to zero.
+	form.cart:has(&--without-price) :is(.bundle_price, .composite_price) {
+		display: none !important;
+	}
+
 	&__button[aria-busy="true"] {
 		cursor: progress;
 		opacity: 0.6;

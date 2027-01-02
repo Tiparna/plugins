@@ -3,6 +3,7 @@
 namespace Tiparna\QuoteRequests\Integrations;
 
 use Tiparna\QuoteRequests\Quotes\OrderType;
+use Tiparna\QuoteRequests\Safeguards;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ConditionalComponentInterface;
 
@@ -39,6 +40,8 @@ final class CompositeProducts implements ComponentInterface, ConditionalComponen
 	#[\Override]
 	public function register_hooks(): void {
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', array( $this, 'find_part' ), 10, 2 );
+		add_filter( 'woocommerce_composite_component_hash', array( $this, 'tell_lifts_apart' ) );
+		add_filter( 'woocommerce_composite_component_option_prices_hide', array( $this, 'hide_option_prices' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_order_script' ), 20 ); // After that plugin registers it.
 	}
 
@@ -59,6 +62,34 @@ final class CompositeProducts implements ComponentInterface, ConditionalComponen
 	 */
 	public function find_part( bool $is_part, array $item ): bool {
 		return $is_part || wc_cp_maybe_is_composited_cart_item( $item );
+	}
+
+	/**
+	 * Has the parts of a composite that can only be requested judged anew for its form, since that plugin keeps its first answer about them under this key.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<mixed> $hash What tells the key apart from others.
+	 *
+	 * @return  array<mixed>
+	 */
+	public function tell_lifts_apart( array $hash ): array {
+		return array( ...$hash, Safeguards::get_lift() );
+	}
+
+	/**
+	 * Leaves the prices out of the choices of a composite that shows none itself, where that plugin would name each with a zero.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   bool $is_hidden Whether the choices show no prices.
+	 *
+	 * @return  bool
+	 */
+	public function hide_option_prices( bool $is_hidden ): bool {
+		return $is_hidden || ( Safeguards::get_lift()['priceless'] ?? false );
 	}
 
 	/**
