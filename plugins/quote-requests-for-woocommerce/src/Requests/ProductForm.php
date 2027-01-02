@@ -52,7 +52,7 @@ final class ProductForm implements ComponentInterface {
 	 */
 	#[\Override]
 	public function register_hooks(): void {
-		foreach ( Safeguards::TYPES as $type ) {
+		foreach ( array( ...Safeguards::TYPES, 'variation' ) as $type ) { // WooCommerce's older form block prints a single variation by a name of its own.
 			add_action( "woocommerce_{$type}_add_to_cart", array( $this, 'open_form' ), \PHP_INT_MIN );
 			add_action( "woocommerce_{$type}_add_to_cart", array( $this, 'close_form' ), \PHP_INT_MAX );
 		}
@@ -63,6 +63,11 @@ final class ProductForm implements ComponentInterface {
 		// In the background, WooCommerce looks up a variation, and Composite Products what a customer can choose.
 		foreach ( array( 'get_variation', 'woocommerce_show_composited_product', 'woocommerce_show_component_options' ) as $call ) {
 			add_action( "wc_ajax_$call", array( $this, 'lift_for_lookup' ), -1 ); // Before Product Bundles, which drops the name of its bundle.
+		}
+
+		// The parts of a bundle or composite go through the checks customers meet when staff put one in an order.
+		foreach ( array( 'add_order_item', 'configure_bundle_order_item', 'edit_bundle_in_order', 'configure_composite_order_item', 'edit_composite_in_order', 'get_composited_product_data' ) as $call ) {
+			add_action( "wp_ajax_woocommerce_$call", array( $this, 'lift_for_staff' ), 0 );
 		}
 	}
 
@@ -145,11 +150,28 @@ final class ProductForm implements ComponentInterface {
 	 */
 	public function lift_for_lookup(): void {
 		// phpcs:ignore WordPress.Security -- WooCommerce asks for no nonce either, nothing is stored, and only a whole number gets any further.
-		$id      = ( (array) ( $_POST['custom_data'] ?? array() ) )['bundle_id'] ?? $_POST['composite_id'] ?? $_POST['product_id'] ?? '';
+		$id      = doing_action( 'wc_ajax_get_variation' ) ? ( (array) ( $_POST['custom_data'] ?? array() ) )['bundle_id'] ?? $_POST['product_id'] ?? '' : $_POST['composite_id'] ?? '';
 		$product = wc_get_product( \filter_var( $id, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0 );
 		if ( $product instanceof \WC_Product && self::is_only_requested( $product ) ) {
 			RequestRules::lift_for( $product ); // Until the answer ends the request.
 		}
+	}
+
+	/**
+	 * Lets staff choose the parts of a bundle or composite in a quote or an order, also those the shop sells only by quote.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function lift_for_staff(): void {
+		Safeguards::lift(
+			array(
+				'priceless' => true,
+				'prices'    => true,
+			)
+		); // Until the answer ends the request.
 	}
 
 	// endregion
@@ -237,7 +259,7 @@ final class ProductForm implements ComponentInterface {
 			$text = \sprintf( __( 'This product cannot be bought online. Please <a href="%s">log in</a> to request a quote for it.', 'quote-requests-for-woocommerce' ), esc_url( wc_get_page_permalink( 'myaccount' ) ) );
 		}
 
-		return '<p class="tiparna-quote-requests-refusal">' . wp_kses_post( $text ) . '</p>';
+		return wc_get_stock_html( $product ) . '<p class="tiparna-quote-requests-refusal">' . wp_kses_post( $text ) . '</p>';
 	}
 
 	// endregion

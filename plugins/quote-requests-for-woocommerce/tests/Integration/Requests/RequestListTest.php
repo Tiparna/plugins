@@ -260,6 +260,30 @@ final class RequestListTest extends TestCase {
 		self::assertSame( array( array( true, 2 ) ), $loaded );
 	}
 
+	// Plugins that count visitors print what goes into a cart, and WooCommerce makes a cookie of what the session keeps of it.
+	public function test_neither_other_plugins_nor_the_session_learn_a_hidden_price_from_a_request(): void {
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		update_option( 'tiparna_qrwc_hide_price', 'yes' );
+		$product = $this->create_product( 5 );
+		$prices  = array();
+		$follow  = static function () use ( $product, &$prices ): void {
+			$prices[] = $product->get_price();
+		};
+		add_action( 'woocommerce_add_to_cart', $follow );
+		add_action( 'woocommerce_cart_loaded_from_session', $follow );
+
+		$key  = $this->add_to_request( $product );
+		$list = new RequestList();
+		$list->open()->set_quantity( $key, 2 );
+		$list->close();
+
+		self::assertSame( array( '', '', '' ), $prices );
+		self::assertSame( array( 2, 0.0 ), array( WC()->session->get( RequestList::SESSION_KEY )[ $key ]['quantity'], (float) WC()->session->get( RequestList::SESSION_KEY )[ $key ]['line_total'] ) );
+		$list->open( with_prices: true );
+		$list->close();
+		self::assertSame( '999', \end( $prices ) );
+	}
+
 	public function test_only_a_request_counts_as_a_request_cart(): void {
 		$list = new RequestList();
 

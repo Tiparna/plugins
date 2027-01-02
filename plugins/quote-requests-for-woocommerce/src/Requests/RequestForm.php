@@ -171,12 +171,19 @@ final class RequestForm implements ComponentInterface {
 			$is_as_entered = $this->change_products( $cart, $action );
 			$cart->calculate_totals();
 			$is_sending = 'send' === $action && ! $cart->is_empty();
-			if ( $is_sending ) {
-				$values = $this->get_valid_values( $cart, $is_as_entered );
-				$quote  = \is_null( $values ) ? null : $this->sending->store( $cart, $values );
-			}
+			$values     = $is_sending ? $this->get_valid_values( $cart, $is_as_entered ) : null;
 		} finally {
 			$this->requests->close();
+		}
+
+		if ( ! \is_null( $values ) ) {
+			$cart = $this->requests->open( with_prices: true );
+			try {
+				$cart->calculate_totals();
+				$quote = $this->sending->store( $cart, $values );
+			} finally {
+				$this->requests->close();
+			}
 		}
 
 		if ( ! \is_null( $quote ) ) {

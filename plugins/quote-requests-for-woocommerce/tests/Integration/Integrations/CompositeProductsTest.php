@@ -64,6 +64,26 @@ final class CompositeProductsTest extends TestCase {
 	}
 
 	#[RunInSeparateProcess]
+	public function test_the_choices_show_no_price_to_who_sees_none(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/composite-products.php';
+		new CompositeProducts()->register_hooks();
+		$ask = static function ( ?array $lift, bool $is_hidden = false ): mixed {
+			Safeguards::lift( $lift );
+			try {
+				return apply_filters( 'woocommerce_composite_component_option_prices_hide', $is_hidden );
+			} finally {
+				Safeguards::restore();
+			}
+		};
+
+		$lift = static fn ( bool $priceless, bool $prices ): array => array(
+			'priceless' => $priceless,
+			'prices'    => $prices,
+		);
+		self::assertSame( array( false, true, true, false, false ), array( $ask( null ), $ask( null, true ), $ask( $lift( true, false ) ), $ask( $lift( false, false ) ), $ask( $lift( true, true ) ) ) );
+	}
+
+	#[RunInSeparateProcess]
 	public function test_a_request_tells_a_part_by_the_product_it_belongs_to(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/composite-products.php';
 		new CompositeProducts()->register_hooks();

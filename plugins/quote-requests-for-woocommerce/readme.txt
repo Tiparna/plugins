@@ -66,13 +66,13 @@ Yes. The quotes' list and editor and the button on an order work whether WooComm
 
 = Which products can customers request a quote for? =
 
-Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, as long as they have a price and WooCommerce would let customers buy them, which includes products on backorder. Products that are not in stock can be requested where you allow it, and products without a price where you hide the prices. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
+Simple products and those with variations, and the bundles of Product Bundles and the composites of Composite Products, on backorder too, and also those without a price, in which case customers read no amounts on their request until you send the quote. Products that are not in stock can be requested where you allow it. In the settings you limit that to certain categories, tags or brands, and in a product's own `Quote requests` tab you make an exception for it.
 
 = What happens when I hide the price of a product? =
 
-Customers read `Price on request`, or a text of your own, in its place, and can request a quote for it but not buy it. The price of their request stays hidden too, until you send them the quote. Staff see the prices in the admin area. A product without a visible price stays out of results filtered by price, comes last where customers sort by price, and is likely to be left out of product feeds and of search engines' product listings, which ask for a price.
+Customers read `Price on request`, or a text of your own, in its place, and can request a quote for it but not buy it. The price of their request stays hidden too, until you send them the quote. Staff see the prices in the admin area. A product without a visible price stays out of results filtered by price, comes last where customers sort by price, and is likely to be left out of product feeds and of search engines' product listings, which ask for a price. A grouped product stays out of the filtered results while you hide any price, since its price is the lowest of its parts.
 
-If your shop uses a page cache or a CDN, empty it after you change these settings, since pages from before still hold the prices. When you deactivate the plugin, the products can be bought again and their prices show.
+If your shop uses a page cache or a CDN, empty it after you change these settings, since pages from before still hold the prices. When you stop taking requests or deactivate the plugin, the products can be bought again and their prices show.
 
 = Can customers request a quote and buy other products at the same time? =
 

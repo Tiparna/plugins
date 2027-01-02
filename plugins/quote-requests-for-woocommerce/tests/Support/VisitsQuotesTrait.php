@@ -100,7 +100,12 @@ trait VisitsQuotesTrait {
 			foreach ( $callbacks as $callback ) {
 				if ( \is_array( $callback['function'] ) && $callback['function'][0] instanceof $component ) {
 					++$ran;
-					$callback['function']( ...$args );
+					$GLOBALS['wp_current_filter'][] = $hook; // So the callback can ask which hook runs.
+					try {
+						$callback['function']( ...$args );
+					} finally {
+						\array_pop( $GLOBALS['wp_current_filter'] );
+					}
 				}
 			}
 		}

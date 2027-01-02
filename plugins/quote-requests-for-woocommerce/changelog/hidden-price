@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-Shops can hide the price of products that are sold only by quote: customers read "Price on request" or the shop's own text, the price stays out of pages, product data for search engines, WooCommerce's APIs, its price filters and sorting, and requests, and stays hidden when the plugin fails to start; quote_requests_for_woocommerce/price/should_hide lets other plugins show it to certain customers.
+Shops can hide the price of products that are sold only by quote: customers read "Price on request" or the shop's own text, the price stays out of pages, product data for search engines, WooCommerce's APIs, its price filters and sorting, and requests, for a product's translations by WPML or Polylang too, and stays hidden when the plugin fails to start; quote_requests_for_woocommerce/price/should_hide lets other plugins show it to certain customers.

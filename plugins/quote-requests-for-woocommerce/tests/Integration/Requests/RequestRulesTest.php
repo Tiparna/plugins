@@ -240,11 +240,19 @@ final class RequestRulesTest extends TestCase {
 		};
 		self::assertFalse( $bundle->is_purchasable() );
 
-		self::assertTrue( tiparna_qrwc_can_request_product( $bundle ) );
+		self::assertTrue( RequestRules::can_request_product( $bundle, 0 ) );
 
 		$bundle->set_regular_price( '' );
 		$bundle->set_price( '' );
 		self::assertTrue( RequestRules::shows_price( $bundle ) );
+	}
+
+	public function test_wpml_and_polylang_copy_each_rule_of_a_product_to_its_translations(): void {
+		$rules  = \array_filter( new \ReflectionClass( RequestRules::class )->getConstants(), static fn ( string $name ): bool => \str_starts_with( $name, 'META_' ), \ARRAY_FILTER_USE_KEY );
+		$config = \simplexml_load_file( \dirname( TIPARNA_QRWC_FILE ) . '/wpml-config.xml' );
+		$copied = \array_map( 'strval', $config->xpath( 'custom-fields/custom-field[@action="copy"]' ) );
+
+		self::assertEqualsCanonicalizing( \array_values( $rules ), $copied );
 	}
 
 	public function test_what_another_shop_sells_or_is_no_product_cannot_be_requested(): void {

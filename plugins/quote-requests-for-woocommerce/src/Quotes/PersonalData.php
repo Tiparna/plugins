@@ -153,7 +153,7 @@ final class PersonalData implements ComponentInterface {
 	}
 
 	/**
-	 * Adds a quote's conditions to what WooCommerce exports, since staff write them for the customer.
+	 * Adds a quote's conditions to what WooCommerce exports once the customer has an offer, since staff write them for the customer.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -164,7 +164,7 @@ final class PersonalData implements ComponentInterface {
 	 * @return  list<array{name: string, value: string}>
 	 */
 	public function export_conditions( array $data, \WC_Order $order ): array {
-		if ( $order instanceof \Tiparna_QRWC_Quote && '' !== $order->get_conditions() ) {
+		if ( $order instanceof \Tiparna_QRWC_Quote && $order->has_offer() && '' !== $order->get_conditions() ) {
 			$data[] = array(
 				'name'  => __( 'Conditions', 'quote-requests-for-woocommerce' ),
 				'value' => $order->get_conditions(),

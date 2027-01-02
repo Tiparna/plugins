@@ -80,7 +80,7 @@ final class RequestPageTest extends TestCase {
 		$page = $this->open_request();
 
 		self::assertCount( 2, $page->querySelectorAll( '.tiparna-quote-requests__products tbody tr' ) );
-		self::assertSame( array( 0, 0, 0 ), \array_map( static fn ( string $part ): int => $page->querySelectorAll( $part )->length, array( '.product-price', '.product-subtotal', '.tiparna-quote-requests__totals tr' ) ) );
+		self::assertSame( array( 0, 0, 0 ), \array_map( static fn ( string $part ): int => $page->querySelectorAll( $part )->length, array( '.product-price', '.product-subtotal', '.tiparna-quote-requests__totals dd' ) ) );
 		self::assertDoesNotMatchRegularExpression( '/\$|999|998|997/', (string) $page->querySelector( '.tiparna-quote-requests__request' )?->textContent );
 		self::assertStringContainsString( 'You get the prices with our quote.', self::text( $page->querySelector( '.tiparna-quote-requests__request' ) ) );
 

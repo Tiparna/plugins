@@ -413,16 +413,21 @@ final class Safeguards {
 			$types[ $type ] = $term instanceof \WP_Term ? $term->term_taxonomy_id : 0;
 		}
 
-		$groups = array( 0 );
-		foreach ( self::get_chosen_terms() as $taxonomy => $terms ) {
-			foreach ( $terms as $id ) {
-				$term     = get_term( $id, $taxonomy );
-				$groups[] = $term instanceof \WP_Term ? $term->term_taxonomy_id : 0;
+		$requestable = '1';
+		if ( 'groups' === get_option( 'tiparna_qrwc_requests_products' ) ) {
+			$groups = array( 0 );
+			foreach ( self::get_chosen_terms() as $taxonomy => $terms ) {
+				foreach ( $terms as $id ) {
+					$term     = get_term( $id, $taxonomy );
+					$groups[] = $term instanceof \WP_Term ? $term->term_taxonomy_id : 0;
+				}
 			}
+
+			$requestable = "EXISTS ( SELECT 1 FROM $wpdb->term_relationships qrwc_group WHERE qrwc_group.object_id = qrwc_type.object_id AND qrwc_group.term_taxonomy_id IN (" . \implode( ',', $groups ) . ') )';
 		}
 
 		$rules = array(
-			'requestable'      => 'groups' === get_option( 'tiparna_qrwc_requests_products' ) ? "EXISTS ( SELECT 1 FROM $wpdb->term_relationships qrwc_group WHERE qrwc_group.object_id = qrwc_type.object_id AND qrwc_group.term_taxonomy_id IN (" . \implode( ',', $groups ) . ') )' : '1',
+			'requestable'      => $requestable,
 			'disable_purchase' => self::is_on( 'tiparna_qrwc_disable_purchase' ) ? '1' : '0',
 			'hide_price'       => self::is_on( 'tiparna_qrwc_hide_price' ) ? '1' : '0',
 		);
@@ -454,7 +459,7 @@ final class Safeguards {
 	}
 
 	/**
-	 * Returns the terms whose products the shop lets customers request, with the terms below them, by taxonomy.
+	 * Returns the terms whose products the shop lets customers request, with their translations and the terms below them, by taxonomy.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -464,14 +469,23 @@ final class Safeguards {
 	protected static function get_chosen_terms(): array {
 		$chosen = array();
 		foreach ( get_object_taxonomies( 'product' ) as $taxonomy ) {
-			$terms = wp_parse_id_list( (array) get_option( "tiparna_qrwc_requests_terms_$taxonomy", array() ) );
-			foreach ( $terms as $term ) {
-				$below = is_taxonomy_hierarchical( $taxonomy ) ? get_term_children( $term, $taxonomy ) : array();
-				$terms = \array_merge( $terms, \is_array( $below ) ? wp_parse_id_list( $below ) : array() );
+			$terms = taxonomy_is_product_attribute( $taxonomy ) ? array() : wp_parse_id_list( (array) get_option( "tiparna_qrwc_requests_terms_$taxonomy", array() ) );
+			if ( array() === $terms ) {
+				continue;
 			}
 
-			if ( array() !== $terms ) {
-				$chosen[ $taxonomy ] = $terms;
+			// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WPML's own filters, which Polylang answers too.
+			foreach ( \array_keys( (array) apply_filters( 'wpml_active_languages', null, 'skip_missing=0' ) ) as $language ) {
+				foreach ( $terms as $term ) {
+					$terms[] = apply_filters( 'wpml_object_id', $term, $taxonomy, true, $language );
+				}
+			}
+			// phpcs:enable
+
+			$chosen[ $taxonomy ] = wp_parse_id_list( $terms );
+			foreach ( is_taxonomy_hierarchical( $taxonomy ) ? $chosen[ $taxonomy ] : array() as $term ) {
+				$below               = get_term_children( $term, $taxonomy );
+				$chosen[ $taxonomy ] = \array_merge( $chosen[ $taxonomy ], \is_array( $below ) ? wp_parse_id_list( $below ) : array() );
 			}
 		}
 

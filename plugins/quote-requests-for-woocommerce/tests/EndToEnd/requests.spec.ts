@@ -489,7 +489,10 @@ test.describe( 'Requests', () => {
 
 			await page.goto( shop.blockForm );
 			await expectNoPrice();
-			await button.click();
+			await page
+				.getByRole( 'spinbutton', { name: 'quantity' } )
+				.first()
+				.press( 'Enter' );
 			await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
 
 			await page.goto( shop.page );

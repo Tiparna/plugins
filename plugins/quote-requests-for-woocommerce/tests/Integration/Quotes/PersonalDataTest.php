@@ -22,7 +22,7 @@ final class PersonalDataTest extends TestCase {
 	public function test_the_export_holds_a_customers_quotes_in_any_status_and_no_orders( bool $hpos, bool $sync ): void {
 		$this->use_storage( $hpos, $sync );
 		$user  = $this->create_user( 'grace', 'customer' );
-		$guest = $this->create_offer( 0, 'quote-request' );
+		$guest = $this->create_offer();
 		$own   = $this->create_offer( $user, 'quote-expired' );
 		$guest->set_billing_email( 'grace@example.org' ); // The account's own quote names another address.
 		$guest->save();
@@ -42,13 +42,13 @@ final class PersonalDataTest extends TestCase {
 		}
 	}
 
-	public function test_the_export_leaves_out_what_a_request_comes_to_until_the_customer_has_an_offer(): void {
+	public function test_the_export_leaves_out_total_and_conditions_until_the_customer_has_an_offer(): void {
 		$this->create_offer( 0, 'quote-request' );
 		$this->create_offer( 0, 'quote-waiting' );
 
-		$totals = \array_map( static fn ( array $item ): array => \array_column( \array_filter( $item['data'], static fn ( array $value ): bool => 'Order Total' === $value['name'] ), 'value' ), $this->use_tool( 'exporter', 'grace@example.com' )['data'] );
+		$found = \array_map( static fn ( array $item ): array => \array_values( \array_intersect( array( '333.33', "Half in advance.\nThe rest on delivery." ), \array_column( $item['data'], 'value' ) ) ), $this->use_tool( 'exporter', 'grace@example.com' )['data'] );
 
-		self::assertEqualsCanonicalizing( array( array(), array( '333.33' ) ), $totals );
+		self::assertEqualsCanonicalizing( array( array(), array( '333.33', "Half in advance.\nThe rest on delivery." ) ), $found );
 	}
 
 	// Another plugin can keep something of its own under the same key.

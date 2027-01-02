@@ -205,6 +205,28 @@ final class SafeguardsTest extends TestCase {
 		self::assertSame( $is_hidden ? array( $products['dear'], $products['cheap'], $products['hidden'] ) : \array_reverse( $sorted ), $this->find( array( 'orderby' => 'price', 'order' => 'desc' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One order.
 	}
 
+	// WPML and Polylang answer these two filters, and each translation of a category is a term of its own.
+	public function test_a_chosen_category_stands_for_its_translations(): void {
+		$product        = $this->hide( $this->create_product( 5 ), '500' );
+		$chosen         = wp_insert_term( 'Machines', 'product_cat' );
+		$this->category = $chosen['term_id'];
+		$translation    = wp_insert_term( 'Maschinen', 'product_cat' );
+		wp_set_object_terms( $product->get_id(), $translation['term_id'], 'product_cat' );
+		update_option( 'tiparna_qrwc_requests_products', 'groups' );
+		update_option( 'tiparna_qrwc_requests_terms_product_cat', array( (string) $this->category ) );
+		$around = array(
+			'min_price' => '49900',
+			'max_price' => '50100',
+		);
+		self::assertSame( array( '500', array( $product->get_id() ) ), array( $this->read( $product )->get_price(), $this->find( $around ) ) );
+
+		add_filter( 'wpml_active_languages', static fn (): array => \array_fill_keys( array( 'en', 'de' ), array() ) );
+		add_filter( 'wpml_object_id', static fn ( int $id, string $type, bool $or_original, string $language ): int => array( $chosen['term_id'], 'product_cat', 'de' ) === array( $id, $type, $language ) ? $translation['term_id'] : $id, 10, 4 );
+
+		self::assertSame( array( '', array() ), array( $this->read( $product )->get_price(), $this->find( $around ) ) );
+		wp_delete_term( $translation['term_id'], 'product_cat' );
+	}
+
 	// Each is a query of its own in WooCommerce, with the same words. The widget's spans the whole shop.
 	public function test_the_block_and_the_widget_for_prices_leave_a_hidden_one_out(): void {
 		$hidden = $this->hide( $this->create_product( 5 ), '98765', array() );
@@ -332,12 +354,13 @@ final class SafeguardsTest extends TestCase {
 	}
 
 	public function test_both_rules_hold_while_the_plugin_has_not_booted_whatever_others_say(): void {
-		$product = $this->hide( $this->create_product( 5 ), '500' );
-		$probe   = "add_filter( '" . self::FILTER . "', '__return_false' ); \$product = wc_get_product( {$product->get_id()} ); echo wp_json_encode( array( did_action( 'quote_requests_for_woocommerce/boot/succeeded' ), \$product->get_price(), \$product->is_purchasable() ) );";
+		$hidden = $this->hide( $this->create_product( 5 ), '500' )->get_id();
+		$shown  = $this->hide( $this->create_product( 5 ), '200', array( '_tiparna_qrwc_disable_purchase' => 'yes' ) )->get_id();
+		$probe  = "add_filter( '" . self::FILTER . "', '__return_false' ); foreach ( array( $hidden, $shown ) as \$id ) { \$product = wc_get_product( \$id ); \$answers[] = array( \$product->get_price(), \$product->is_purchasable() ); } echo wp_json_encode( array( did_action( 'quote_requests_for_woocommerce/boot/succeeded' ), \$answers ) );";
 
 		$request = self::request( $probe, "--exec=WP_CLI::add_wp_hook( 'plugins_loaded', static fn () => remove_all_actions( 'plugins_loaded', 15 ), 1 );" );
 
-		self::assertSame( '[0,"",false]', $request['last'], $request['output'] );
+		self::assertSame( '[0,[["",false],["200",false]]]', $request['last'], $request['output'] );
 	}
 
 	public function test_another_plugin_can_show_the_price_to_some(): void {

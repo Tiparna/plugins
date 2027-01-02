@@ -115,6 +115,37 @@ final class SellingRulesTest extends TestCase {
 		self::assertFalse( $shown->is_purchasable() );
 	}
 
+	// The plugins for bundles and composites store the sum of what a customer can have, where WooCommerce's price filters read it.
+	public function test_no_sum_is_stored_while_hidden_parts_count(): void {
+		$product = $this->create_product( 5 );
+		foreach ( array( 'bundles', 'composite' ) as $type ) {
+			$ask = static fn ( bool $should_store ): mixed => apply_filters( "woocommerce_{$type}_update_price_meta", $should_store, $product ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Those plugins' own filters.
+			self::assertSame( array( true, false ), array( $ask( true ), $ask( false ) ) );
+
+			RequestRules::lift_for( $product );
+			self::assertFalse( $ask( true ) );
+			Safeguards::restore();
+		}
+	}
+
+	public function test_paypals_button_goes_with_woocommerces(): void {
+		$product = $this->create_product( 5 );
+		$ask     = static fn ( bool $is_supported ): mixed => apply_filters( 'woocommerce_paypal_payments_product_supports_payment_request_button', $is_supported, $product ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- PayPal Payments' own filter.
+		self::assertSame( array( true, false ), array( $ask( true ), $ask( false ) ) );
+
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		self::assertFalse( $ask( true ) );
+	}
+
+	// WooCommerce keeps the highest price a filter offers for a day, and throws it away with its other data on products.
+	public function test_saving_the_settings_drops_the_prices_that_woocommerce_kept(): void {
+		$count = did_action( 'woocommerce_delete_product_transients' );
+
+		do_action( 'woocommerce_update_options_tiparna-quote-requests_requests' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- As WooCommerce's settings page does.
+
+		self::assertSame( $count + 1, did_action( 'woocommerce_delete_product_transients' ) );
+	}
+
 	public static function orders(): array {
 		return array(
 			'all-sold-only-by-quote'  => array( array( 'yes', 'yes' ), false ),

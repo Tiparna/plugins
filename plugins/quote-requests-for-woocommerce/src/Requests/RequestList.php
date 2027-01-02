@@ -73,9 +73,11 @@ final class RequestList {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
+	 * @param   bool $with_prices Whether the code that runs in between gets hidden prices too. Other plugins read a cart as it fills, and the session keeps what WooCommerce worked out from it.
+	 *
 	 * @return  RequestCart
 	 */
-	public function open(): RequestCart {
+	public function open( bool $with_prices = false ): RequestCart {
 		$this->own_cart = WC()->cart;
 		$this->own_cart->get_cart(); // Loads the cart if nothing has yet, since WooCommerce loads only the first one that is asked.
 		foreach ( self::CART_HOOKS as list( $hook, $method, $priority ) ) {
@@ -85,7 +87,7 @@ final class RequestList {
 		Safeguards::lift(
 			array(
 				'priceless' => true,
-				'prices'    => true,
+				'prices'    => $with_prices,
 			)
 		);
 

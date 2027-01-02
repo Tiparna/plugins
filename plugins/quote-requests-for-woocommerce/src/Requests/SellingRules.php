@@ -38,6 +38,11 @@ final class SellingRules implements ComponentInterface {
 		add_filter( 'woocommerce_get_availability', array( $this, 'get_true_availability' ), 10, 2 );
 		add_filter( 'woocommerce_get_price_html', array( $this, 'get_price_text' ), \PHP_INT_MAX, 2 );
 		add_action( 'woocommerce_order_details_after_order_table', array( $this, 'leave_out_order_again' ), 1 );
+		add_filter( 'woocommerce_paypal_payments_product_supports_payment_request_button', array( $this, 'leave_out_paypal' ), 10, 2 );
+		foreach ( array( 'bundles', 'composite' ) as $type ) {
+			add_filter( "woocommerce_{$type}_update_price_meta", array( $this, 'keep_stored_price' ) );
+		}
+
 		add_action( 'woocommerce_update_options_' . Settings::TAB . '_' . RequestSettings::SECTION, 'wc_delete_product_transients', 10, 0 ); // WooCommerce keeps the lowest and highest price of its filters.
 	}
 
@@ -160,6 +165,35 @@ final class SellingRules implements ComponentInterface {
 		if ( array() !== $products && \array_all( $products, static fn ( mixed $product ): bool => $product instanceof \WC_Product && Safeguards::is_buying_off( $product ) ) ) {
 			remove_action( 'woocommerce_order_details_after_order_table', 'woocommerce_order_again_button' );
 		}
+	}
+
+	/**
+	 * Leaves PayPal's button, and its line on paying later, out of the form of a product sold only by quote, since PayPal Payments does not ask whether a product can be bought.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   bool        $is_supported Whether the button shows.
+	 * @param   \WC_Product $product      The product.
+	 *
+	 * @return  bool
+	 */
+	public function leave_out_paypal( bool $is_supported, \WC_Product $product ): bool {
+		return $is_supported && ! Safeguards::is_buying_off( $product );
+	}
+
+	/**
+	 * Keeps the plugins for bundles and composites from storing a price while something is lifted. They add up the parts a customer can have, and WooCommerce's price filters read the sum, which would then hold hidden prices.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   bool $should_store Whether to store it.
+	 *
+	 * @return  bool
+	 */
+	public function keep_stored_price( bool $should_store ): bool {
+		return $should_store && \is_null( Safeguards::get_lift() );
 	}
 
 	// endregion

@@ -242,7 +242,7 @@ final class RequestSettings implements ComponentInterface, ProductDataTabDefinit
 					'id'       => 'tiparna_qrwc_hide_price',
 					'title'    => __( 'Prices', 'quote-requests-for-woocommerce' ),
 					'desc'     => __( 'Hide the prices of products that customers cannot buy', 'quote-requests-for-woocommerce' ),
-					'desc_tip' => __( 'Nobody sees them on the website, and search engines and product feeds do not get them either. You see them in the admin area. If your shop uses a page cache, empty it after a change. The prices show again when you deactivate this plugin.', 'quote-requests-for-woocommerce' ),
+					'desc_tip' => __( 'Nobody sees them on the website, and search engines and product feeds do not get them either. You see them in the admin area. If your shop uses a page cache, empty it after a change. The prices show again when you stop taking requests or deactivate this plugin.', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			array(

@@ -89,7 +89,8 @@ final class CompositeProducts implements ComponentInterface, ConditionalComponen
 	 * @return  bool
 	 */
 	public function hide_option_prices( bool $is_hidden ): bool {
-		return $is_hidden || ( Safeguards::get_lift()['priceless'] ?? false );
+		$lift = Safeguards::get_lift();
+		return $is_hidden || ( ! \is_null( $lift ) && $lift['priceless'] && ! $lift['prices'] );
 	}
 
 	/**

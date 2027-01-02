@@ -1,4 +1,4 @@
 Significance: major
 Type: changed
 
-Customers see their quotes in their account and on the shop's page for quotes, which the new Quote block or v1's shortcode shows, from the moment a quote goes out: with its amounts, its conditions and the end date, never a request that staff prepared themselves.
+Customers see their quotes in their account and on the shop's page for quotes or its translation by WPML or Polylang, which the new Quote block or v1's shortcode shows, from the moment a quote goes out: with its amounts, its conditions and the end date, never a request that staff prepared themselves.

@@ -137,7 +137,10 @@ final class RequestRules {
 	 * @return  bool
 	 */
 	public static function needs_login( \WC_Product $product ): bool {
-		return ! is_user_logged_in() && Safeguards::is_requestable( $product ) && \in_array( self::get_customers( $product ), array( 'logged_in', 'roles' ), true );
+		return ! is_user_logged_in()
+			&& Safeguards::is_requestable( $product )
+			&& \in_array( self::get_customers( $product ), array( 'logged_in', 'roles' ), true )
+			&& ( $product->is_in_stock() || self::allows_out_of_stock( $product ) );
 	}
 
 	/**

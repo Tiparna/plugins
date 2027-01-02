@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Requests\ProductForm;
 use Tiparna\QuoteRequests\Safeguards;
@@ -139,29 +140,31 @@ final class ProductFormTest extends TestCase {
 			'a-guest-who-can-log-in'      => array( 'logged_in', '', 'This product cannot be bought online. Please log in to request a quote for it.' ),
 			'a-customer-it-is-not-for'    => array( 'guests', 'customer', 'This product cannot be bought online. Please contact us if you are interested in it.' ),
 			'a-guest-it-is-not-for-alone' => array( 'roles', 'subscriber', 'This product cannot be bought online. Please contact us if you are interested in it.' ),
+			'a-guest-while-it-is-gone'    => array( 'logged_in', '', 'This product cannot be bought online. Please contact us if you are interested in it.', 0 ),
 		);
 	}
 
 	#[DataProvider( 'refused' )]
-	public function test_who_can_neither_buy_nor_request_reads_why( string $customers, string $role, string $expected ): void {
+	public function test_who_can_neither_buy_nor_request_reads_why( string $customers, string $role, string $expected, int $stock = 5 ): void {
 		self::turn_on( 'disable_purchase' );
 		update_option( 'tiparna_qrwc_requests_customers', $customers );
-		$product = $this->create_product( 5 );
+		$product = $this->create_product( $stock );
 		'' !== $role && wp_set_current_user( $this->create_user( 'grace', $role ) );
 
 		foreach ( array( 'form', 'new-form' ) as $place ) {
 			$page = $this->show( $place, $product );
 
 			self::assertSame( $expected, self::text( $page->querySelector( '.tiparna-quote-requests-refusal' ) ), $place );
-			self::assertSame( '' === $role ? wc_get_page_permalink( 'myaccount' ) : null, $page->querySelector( '.tiparna-quote-requests-refusal a' )?->getAttribute( 'href' ) );
+			self::assertSame( 0 === $stock ? 'Out of stock' : '5 in stock', self::text( $page->querySelector( '.stock' ) ) );
+			self::assertSame( \str_contains( $expected, 'log in' ) ? wc_get_page_permalink( 'myaccount' ) : null, $page->querySelector( '.tiparna-quote-requests-refusal a' )?->getAttribute( 'href' ) );
 			self::assertCount( 0, $page->querySelectorAll( 'button, form.cart' ) );
 		}
 	}
 
 	public static function lookups(): array {
 		return array(
-			'a-variation-of-a-bundled-product' => array( 'get_variation', static fn ( int $id ): array => array( 'product_id' => '7', 'custom_data' => array( 'bundle_id' => (string) $id ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One call.
-			'a-choice-of-a-composite'          => array( 'woocommerce_show_composited_product', static fn ( int $id ): array => array( 'product_id' => '7', 'composite_id' => (string) $id ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One call.
+			'a-variation-of-a-bundled-product' => array( 'get_variation', static fn ( int $id ): array => array( 'product_id' => '7', 'composite_id' => '7', 'custom_data' => array( 'bundle_id' => (string) $id ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One call.
+			'a-choice-of-a-composite'          => array( 'woocommerce_show_composited_product', static fn ( int $id ): array => array( 'product_id' => '7', 'composite_id' => (string) $id, 'custom_data' => array( 'bundle_id' => '7' ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One call.
 			'more-choices-of-a-composite'      => array( 'woocommerce_show_component_options', static fn ( int $id ): array => array( 'composite_id' => (string) $id ) ),
 		);
 	}
@@ -183,6 +186,35 @@ final class ProductFormTest extends TestCase {
 				Safeguards::restore();
 			}
 		}
+	}
+
+	#[TestWith( array( 'add_order_item' ) )]
+	#[TestWith( array( 'configure_bundle_order_item' ) )]
+	#[TestWith( array( 'edit_bundle_in_order' ) )]
+	#[TestWith( array( 'configure_composite_order_item' ) )]
+	#[TestWith( array( 'edit_composite_in_order' ) )]
+	#[TestWith( array( 'get_composited_product_data' ) )]
+	public function test_staff_choose_parts_that_are_sold_only_by_quote( string $call ): void {
+		self::turn_on( 'disable_purchase', 'hide_price' );
+		$part = $this->create_product( 5 );
+		self::assertSame( array( false, '' ), array( $part->is_purchasable(), $part->get_price() ) );
+
+		try {
+			$this->run_hooked( "wp_ajax_woocommerce_$call", ProductForm::class );
+			self::assertSame( array( true, '999' ), array( $part->is_purchasable(), $part->get_price() ) );
+		} finally {
+			Safeguards::restore();
+		}
+	}
+
+	public function test_the_older_form_of_a_single_variation_offers_the_request(): void {
+		self::turn_on( 'disable_purchase' );
+		$variation = wc_get_product( $this->create_variable_product()->get_children()[1] );
+
+		$page = self::parse( self::render_in_product( $variation, '<!-- wp:woocommerce/add-to-cart-form /-->' ) );
+
+		self::assertSame( (string) $variation->get_id(), $page->querySelector( self::BUTTON )?->getAttribute( 'value' ) );
+		self::assertCount( 0, $page->querySelectorAll( self::BUY ) );
 	}
 
 	// WooCommerce looks the chosen variation up in the background where a product has many of them.

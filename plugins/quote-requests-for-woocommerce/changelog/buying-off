@@ -1,4 +1,4 @@
 Significance: major
 Type: added
 
-Shops can sell products only by quote, all that can be requested or single ones: customers can request but not buy them, "Request a quote" takes the place of WooCommerce's button, and who may not request a product reads how they can.
+Shops can sell products only by quote, all that can be requested or single ones: customers can request but not buy them, "Request a quote" takes the place of WooCommerce's button, and who may not request a product reads so, with a link to log in where that helps.
