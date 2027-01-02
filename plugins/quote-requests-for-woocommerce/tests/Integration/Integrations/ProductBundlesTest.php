@@ -108,9 +108,10 @@ final class ProductBundlesTest extends TestCase {
 	public function test_the_plugins_answers_about_a_part_are_kept_apart_while_its_bundle_can_only_be_requested(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
 		new ProductBundles()->register_hooks();
-		$get_key = static fn (): string => (string) wp_json_encode( apply_filters( 'woocommerce_bundled_item_hash', array( 7 ) ) );
+		$get_key = static fn ( int $part = 7 ): string => (string) wp_json_encode( apply_filters( 'woocommerce_bundled_item_hash', array( 5, $part ) ) );
 
 		$key = $get_key();
+		self::assertNotSame( $key, $get_key( 8 ) );
 		Safeguards::lift(
 			array(
 				'priceless' => true,

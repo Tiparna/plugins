@@ -307,7 +307,9 @@ final class Safeguards {
 	// region HELPERS
 
 	/**
-	 * Returns whether a product cannot be bought at the moment, as a part neither where its price is hidden and the whole shows one, which would give it away.
+	 * Returns whether a product cannot be bought at the moment.
+	 *
+	 * While the plugin lifts the refusal for a bundle or composite that shows its own price, a part with a hidden price stays refused, since the whole's price would give it away.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

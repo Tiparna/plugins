@@ -95,6 +95,7 @@ final class RequestButton implements ComponentInterface {
 	public static function can_show( \WC_Product $product ): bool {
 		return self::can_request() && ( $product->is_in_stock() || RequestRules::allows_out_of_stock( $product ) ) && RequestRules::can_request_product( $product, get_current_user_id() );
 	}
+
 	// endregion
 
 	// region HOOKS
