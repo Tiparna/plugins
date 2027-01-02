@@ -21,6 +21,8 @@
 	</testsuites>
 
 	<php>
+		<!-- The whole suite runs in one process, whose objects outgrow the 256 MB WordPress allows, first where a cache holds them too. -->
+		<ini name="memory_limit" value="512M"/>
 		<env name="WP_ENVIRONMENT_TYPE" value="production"/>
 	</php>
 
