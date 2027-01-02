@@ -481,7 +481,7 @@ final class MigrationsTest extends TestCase {
 	}
 
 	protected function delete_options(): void {
-		foreach ( self::OPTIONS as $key ) {
+		foreach ( array( ...self::OPTIONS, ...\array_keys( Options::get_defaults() ) ) as $key ) {
 			delete_option( $key );
 		}
 	}
