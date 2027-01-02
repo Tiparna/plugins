@@ -143,7 +143,7 @@ final class RequestRules {
 			$chosen = Options::get_request_terms( $taxonomy );
 			$terms  = array() === $chosen ? array() : wp_parse_id_list( wc_get_product_term_ids( $product->get_id(), $taxonomy ) );
 			foreach ( $terms as $term ) {
-				if ( array() !== \array_intersect( $chosen, array( $term, ...wp_parse_id_list( get_ancestors( $term, $taxonomy, 'taxonomy' ) ) ) ) ) {
+				if ( array() !== \array_intersect( $chosen, array( $term, ...get_ancestors( $term, $taxonomy, 'taxonomy' ) ) ) ) {
 					return true;
 				}
 			}

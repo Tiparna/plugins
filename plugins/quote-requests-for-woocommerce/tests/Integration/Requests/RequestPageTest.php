@@ -144,23 +144,50 @@ final class RequestPageTest extends TestCase {
 		self::assertNull( $rows[0]->querySelector( 'input, button' ) );
 	}
 
+	public static function sizes(): array {
+		return array(
+			'in-the-name'          => array( null, 'Shirt - %s' ),
+			'with-many-attributes' => array( static fn () => add_filter( 'woocommerce_product_variation_title_include_attributes', '__return_false' ), 'Shirt Size: %s' ),
+			'with-more-behind-it'  => array( static fn () => add_filter( 'woocommerce_cart_item_name', static fn ( string $name ): string => "$name <b>(new)</b>" ), 'Shirt - %s (new)' ),
+		);
+	}
+
 	// A variation for any size has none in its own name, so nobody who hears the page could tell the fields and buttons of two apart.
-	public function test_two_sizes_of_one_variation_have_names_of_their_own(): void {
+	#[DataProvider( 'sizes' )]
+	public function test_two_sizes_of_one_variation_have_names_of_their_own( ?\Closure $change, string $expected ): void {
+		\is_null( $change ) || $change();
 		$shirt = $this->create_variable_product( array( '' ) );
 		$list  = new RequestList();
-		$cart  = $list->open();
-		foreach ( array( 'S', 'L' ) as $size ) {
-			self::assertIsString( $cart->add_to_cart( $shirt->get_id(), 1, \current( $shirt->get_children() ), array( 'attribute_size' => $size ) ) );
+		try {
+			$cart = $list->open();
+			foreach ( array( 'S', 'L' ) as $size ) {
+				$cart->add_to_cart( $shirt->get_id(), 1, \current( $shirt->get_children() ), array( 'attribute_size' => $size ) );
+			}
+		} finally {
+			$list->close();
 		}
 
-		$list->close();
+		$rows = $this->open_request()->querySelectorAll( '.tiparna-quote-requests__products tbody tr' );
 
-		$page = $this->open_request();
+		self::assertCount( 2, $rows );
+		foreach ( array( 'S', 'L' ) as $row => $size ) {
+			$name = \sprintf( $expected, $size );
+			$seen = \str_replace( ' - ', ' – ', $name ); // WordPress sets the dash of a text.
+			self::assertSame( $seen, self::text( $rows[ $row ]->querySelector( '.product-name' ) ) );
+			self::assertSame( "$seen quantity", self::text( $rows[ $row ]->querySelector( '.product-quantity label' ) ) );
+			self::assertSame( "Remove “{$name}” from your quote request", $rows[ $row ]->querySelector( '.product-remove button' )?->getAttribute( 'aria-label' ) );
+		}
+	}
 
-		$read = static fn ( string $selector, ?string $attribute = null ): array => \array_map( static fn ( \Dom\Element $element ): string => \is_null( $attribute ) ? self::text( $element ) : (string) $element->getAttribute( $attribute ), \iterator_to_array( $page->querySelectorAll( ".tiparna-quote-requests__products tbody $selector" ) ) );
-		self::assertSame( array( 'Shirt – S', 'Shirt – L' ), $read( '.product-name' ) );
-		self::assertSame( array( 'Shirt – S quantity', 'Shirt – L quantity' ), $read( '.product-quantity label' ) );
-		self::assertSame( array( 'Remove “Shirt - S” from your quote request', 'Remove “Shirt - L” from your quote request' ), $read( '.product-remove button', 'aria-label' ) );
+	// A browser presses the form's first button where somebody presses Enter in a field.
+	public function test_enter_never_sends_the_request_wherever_the_shop_puts_the_products(): void {
+		$this->add_to_request( $this->create_product( 5 ) );
+
+		$form = $this->visit( array(), 0, '<!-- wp:tiparna-quote-requests/request --><!-- wp:tiparna-quote-requests/request-form /--><!-- wp:tiparna-quote-requests/request-items /--><!-- /wp:tiparna-quote-requests/request -->' )->querySelector( '.tiparna-quote-requests__request' );
+
+		self::assertSame( 'billing_first_name', $form?->querySelector( 'input:not([type="hidden"])' )?->getAttribute( 'name' ) );
+		$first = $form->querySelector( 'button:not([type="button"]), input[type="submit"]' );
+		self::assertSame( array( 'tiparna_qrwc_request', 'update', true ), array( $first?->getAttribute( 'name' ), $first?->getAttribute( 'value' ), $first?->hasAttribute( 'formnovalidate' ) ) );
 	}
 
 	public function test_other_plugins_change_a_row_as_in_the_cart(): void {
@@ -178,6 +205,7 @@ final class RequestPageTest extends TestCase {
 
 		self::assertStringEndsWith( 'class-For Ada', (string) $row?->getAttribute( 'class' ) );
 		self::assertSame( array( 'thumbnail-For Ada', 'MachineFor Ada Engraving: For Ada', 'price-For Ada', "For Ada, $key", 'subtotal-For Ada' ), \array_map( static fn ( string $column ): string => self::text( $row?->querySelector( ".product-$column" ) ), array( 'thumbnail', 'name', 'price', 'quantity', 'subtotal' ) ) );
+		self::assertSame( 'Remove “MachineFor Ada Engraving: For Ada” from your quote request', $row?->querySelector( '.product-remove button' )?->getAttribute( 'aria-label' ) );
 		self::assertStringContainsString( 'permalink-For%20Ada', (string) $row?->querySelector( '.product-name a' )?->getAttribute( 'href' ) );
 	}
 

@@ -23,19 +23,15 @@ if ( ! $tiparna_qrwc_view instanceof RequestView ) {
 	return;
 }
 
-$tiparna_qrwc_button = wc_wp_theme_get_element_class_name( 'button' );
-
 ?>
 <div <?php echo get_block_wrapper_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
 	<div data-region="items" tabindex="-1" role="group" aria-label="<?php esc_attr_e( 'Products on your quote request', 'quote-requests-for-woocommerce' ); ?>">
 		<?php if ( array() === $tiparna_qrwc_view->rows ) : ?>
 			<p><?php esc_html_e( 'There are no products on your quote request.', 'quote-requests-for-woocommerce' ); ?></p>
-			<p><a class="button <?php echo esc_attr( $tiparna_qrwc_button ); ?>" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><?php esc_html_e( 'Look for products', 'quote-requests-for-woocommerce' ); ?></a></p>
+			<p><a class="button <?php echo esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ); ?>" href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"><?php esc_html_e( 'Look for products', 'quote-requests-for-woocommerce' ); ?></a></p>
 		<?php else : ?>
 			<?php wp_nonce_field( RequestForm::ACTION, '_wpnonce', false ); ?>
 			<input type="hidden" name="request_hash" value="<?php echo esc_attr( $tiparna_qrwc_view->hash ); ?>" />
-			<?php // The form's first button, so that Enter in a field never takes a product out or sends the request. ?>
-			<button type="submit" class="button tiparna-quote-requests__update <?php echo esc_attr( $tiparna_qrwc_button ); ?>" name="<?php echo esc_attr( RequestForm::BUTTON ); ?>" value="update" formnovalidate><?php esc_html_e( 'Update quantities', 'quote-requests-for-woocommerce' ); ?></button>
 
 			<table class="shop_table shop_table_responsive cart woocommerce-cart-form__contents tiparna-quote-requests__products">
 				<thead>

@@ -22,6 +22,8 @@ const keepQuantities = (
 			return [];
 		}
 
+		field.ariaLabel =
+			answered.ariaLabel ?? answered.labels?.[ 0 ]?.textContent ?? null;
 		answered.closest( 'td' )?.replaceWith( cell );
 		field.min = answered.min;
 		field.max = answered.max;

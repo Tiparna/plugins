@@ -12,10 +12,8 @@
 		margin-block-end: 1em;
 	}
 
-	// The script takes over each changed quantity by itself, and the editor
-	// shows the page as it is with the script.
-	&__request--live &__update,
-	.editor-styles-wrapper &__update {
+	// The script takes over each changed quantity by itself.
+	&__request--live &__update {
 		display: none;
 	}
 
@@ -23,7 +21,8 @@
 		opacity: 0.5;
 	}
 
-	// The fields stay in the page while the script takes out the last product.
+	// These stay in the page while the script takes out the last product.
+	&:not(:has(&__products)) &__login,
 	&__request:not(:has(&__products)) &__fields {
 		display: none;
 	}

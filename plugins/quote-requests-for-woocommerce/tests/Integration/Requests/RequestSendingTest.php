@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Requests\RequestSending;
+use Tiparna\QuoteRequests\Tests\Support\CreatesShippingZonesTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesTaxRatesTrait;
 use Tiparna\QuoteRequests\Tests\Support\InterruptsHooksTrait;
 use Tiparna\QuoteRequests\Tests\Support\LosesTransactionsTrait;
@@ -16,6 +17,7 @@ use Tiparna\QuoteRequests\Tests\Support\VisitsRequestsTrait;
 
 #[CoversClass( RequestSending::class )]
 final class RequestSendingTest extends TestCase {
+	use CreatesShippingZonesTrait;
 	use CreatesTaxRatesTrait;
 	use InterruptsHooksTrait;
 	use LosesTransactionsTrait;
@@ -62,7 +64,11 @@ final class RequestSendingTest extends TestCase {
 		$this->create_tax_rate( '20' );
 		add_action( 'woocommerce_cart_calculate_fees', static fn ( \WC_Cart $cart ) => $cart->add_fee( 'Packing', 10, true ) );
 		add_action( 'woocommerce_checkout_create_order_line_item', static fn ( \WC_Order_Item_Product $item, string $key, array $values ) => $item->add_meta_data( 'Engraving', $values['engraving'] ), 10, 3 );
+		$this->create_zone()->add_shipping_method( 'flat_rate' );
+		add_filter( 'woocommerce_package_rates', static fn (): array => array( 'courier' => new \WC_Shipping_Rate( 'courier', 'Courier', '5' ) ) );
 		$product = $this->create_product( 5 );
+		WC()->cart->add_to_cart( $product->get_id(), 1, 0, array(), array( 'engraving' => 'For Grace' ) );
+		self::assertSame( '5', WC()->cart->get_shipping_total() );
 		$this->add_to_request( $product, 2, array( 'engraving' => 'For Ada' ) );
 		$shown = self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) );
 
@@ -82,6 +88,7 @@ final class RequestSendingTest extends TestCase {
 		);
 		self::assertSame( array( $product->get_id(), 2, 'For Ada' ), array( \current( $quote->get_items() )->get_product_id(), \current( $quote->get_items() )->get_quantity(), \current( $quote->get_items() )->get_meta( 'Engraving' ) ) );
 		self::assertCount( 1, $quote->get_taxes() );
+		self::assertSame( array(), $quote->get_shipping_methods() ); // The courier is the one of the customer's own cart.
 		self::assertSame( 5, wc_get_product( $product->get_id() )->get_stock_quantity() );
 	}
 
@@ -91,6 +98,7 @@ final class RequestSendingTest extends TestCase {
 			'of-the-account'                 => array( 'no', 'billing', '', array( '1 Main Street', 'Apartment 8' ), array( '3 Back Street', 'Apartment 8' ) ),
 			'delivered-to-the-billing-alone' => array( 'no', 'billing_only', '', array( '1 Main Street', 'Apartment 8' ), array( '1 Main Street', 'Apartment 8' ) ),
 			'in-a-shop-without-shipping'     => array( 'no', 'billing', 'disabled', array( '1 Main Street', 'Apartment 8' ), array( '', '' ) ),
+			'asked-for-without-shipping'     => array( 'yes', 'billing', 'disabled', array( '2 Side Street', 'Apartment 4' ), array( '', '' ) ),
 		);
 	}
 

@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Requests\RequestCart;
 use Tiparna\QuoteRequests\Requests\RequestList;
 use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
+use Tiparna\QuoteRequests\Tests\Support\CreatesShippingZonesTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\StartsSessionTrait;
@@ -18,6 +19,7 @@ use Tiparna\QuoteRequests\Tests\Support\StartsSessionTrait;
 #[CoversClass( RequestList::class )]
 final class RequestListTest extends TestCase {
 	use CreatesOffersTrait;
+	use CreatesShippingZonesTrait;
 	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 	use StartsSessionTrait;
@@ -32,8 +34,6 @@ final class RequestListTest extends TestCase {
 
 	protected array $coupons = array();
 
-	protected array $zones = array();
-
 	#[Before]
 	protected function open_requests_to_everyone(): void {
 		foreach ( self::OPTIONS as $option ) {
@@ -45,28 +45,13 @@ final class RequestListTest extends TestCase {
 	}
 
 	#[After]
-	protected function delete_coupons_and_zones(): void {
+	protected function delete_coupons(): void {
 		foreach ( $this->coupons as $coupon ) {
 			$coupon->delete( true );
 		}
 
-		foreach ( $this->zones as $zone ) {
-			$zone->delete( true );
-		}
-
 		$this->coupons = array();
-		$this->zones   = array();
 		wp_set_current_user( 0 );
-	}
-
-	protected function create_zone(): \WC_Shipping_Zone {
-		$zone = new \WC_Shipping_Zone();
-		$zone->set_zone_name( 'United States' );
-		$zone->add_location( 'US', 'country' );
-		$zone->save();
-		$this->zones[] = $zone;
-
-		return $zone;
 	}
 
 	// What the next page shows: the quantity of each product by its key.
@@ -282,30 +267,6 @@ final class RequestListTest extends TestCase {
 		self::assertTrue( tiparna_qrwc_is_request_cart( $list->open() ) );
 		$list->close();
 		self::assertFalse( tiparna_qrwc_is_request_cart( null ) );
-	}
-
-	// The shop names them in its quote.
-	public function test_a_request_has_the_total_of_its_products_without_shipping_costs(): void {
-		$this->create_zone()->add_shipping_method( 'flat_rate' );
-		add_filter(
-			'woocommerce_package_rates',
-			static function ( array $rates ): array {
-				\array_walk( $rates, static fn ( \WC_Shipping_Rate $rate ) => $rate->set_cost( '5' ) );
-				return $rates;
-			}
-		);
-		$product = $this->create_product( 5 );
-		WC()->cart->add_to_cart( $product->get_id() );
-		WC()->cart->calculate_totals();
-		self::assertSame( '1004.00', WC()->cart->get_total( 'edit' ) );
-		$this->add_to_request( $product, 2 );
-
-		$list = new RequestList();
-		$cart = $list->open();
-		$cart->calculate_totals();
-		$list->close();
-
-		self::assertSame( '1998.00', $cart->get_total( 'edit' ) );
 	}
 
 	public static function changes(): array {

@@ -164,6 +164,12 @@ test.describe( 'Requests', () => {
 		await page.getByLabel( 'E2E table quantity' ).fill( '3' );
 		await page.getByLabel( 'E2E table quantity' ).press( 'Tab' );
 		await expect( request ).toContainText( '$320.00' );
+		await expect(
+			page.getByRole( 'spinbutton', {
+				name: 'E2E table quantity',
+				exact: true,
+			} )
+		).toHaveValue( '3' );
 		await page
 			.getByRole( 'button', { name: /^Remove “E2E shirt/ } )
 			.click();
@@ -226,11 +232,12 @@ test.describe( 'Requests', () => {
 			const button = document.createElement( 'button' );
 			button.type = 'button';
 			button.textContent = 'One more';
+			field.labels?.[ 0 ]?.append( field ); // As a theme's own template can have it.
 			button.addEventListener( 'click', () => {
 				field.stepUp();
 				field.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 			} );
-			field.after( button );
+			field.closest( 'td' )?.append( button );
 		} );
 		await page.route( shop.page, async ( route ) => {
 			const notice =
@@ -243,6 +250,7 @@ test.describe( 'Requests', () => {
 				json: {
 					html: html
 						.replace( '</tbody>', `${ part }</tbody>` )
+						.replace( 'quantity</label>', 'quantity, new</label>' )
 						.replace(
 							'data-region="notices">',
 							`data-region="notices">${ notice }`
@@ -259,7 +267,9 @@ test.describe( 'Requests', () => {
 		await more.click();
 		await expect( request ).toContainText( '$500.00' );
 
-		await expect( quantity ).toHaveValue( '5' );
+		await expect(
+			page.getByLabel( 'E2E table quantity, new', { exact: true } )
+		).toHaveValue( '5' );
 		expect( sent ).toBeLessThan( 5 ); // The browser can tell of the typed number once more as the keyboard leaves the field.
 		await page.context().close();
 	} );
@@ -366,6 +376,12 @@ test.describe( 'Requests', () => {
 		await expect( page.locator( QUOTE ) ).toContainText(
 			'There are no products on your quote request.'
 		);
+		await expect(
+			page.getByText( 'Do you have an account? Log in' )
+		).toBeHidden();
+		await expect(
+			page.getByRole( 'button', { name: 'Send request' } )
+		).toBeHidden();
 		expect( isSent ).toBe( false );
 		await page.context().close();
 	} );

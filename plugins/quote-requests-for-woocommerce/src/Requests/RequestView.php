@@ -21,7 +21,7 @@ final readonly class RequestView {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   list<Row>                                 $rows   The requested products, each with its key in the request, its plain name as title, and the HTML of the other columns.
+	 * @param   list<Row>                                 $rows   The requested products, each with its key in the request, its name and details as plain text in title, and the HTML of the other columns.
 	 * @param   list<array{label: string, value: string}> $totals The amounts below the products, with the HTML of each.
 	 * @param   string                                    $hash   The fingerprint of the products as they show here.
 	 * @param   array<string, array<string, mixed>>       $fields The form's fields by name, as woocommerce_form_field() takes them, each with its value as default.

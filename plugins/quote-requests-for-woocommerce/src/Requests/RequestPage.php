@@ -145,7 +145,7 @@ final class RequestPage implements ComponentInterface {
 	}
 
 	/**
-	 * Makes the page where the shop takes requests and has none, or brings it back from the trash.
+	 * Makes the page where the shop takes requests and has none, or brings back one from the trash that still holds the block as it was made.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -184,9 +184,11 @@ final class RequestPage implements ComponentInterface {
 	 */
 	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part ): array {
 		$product = $item['data'];
-		$title   = wp_strip_all_tags( $cart->get_item_product_name( $item ) );
+		$title   = esc_html( wp_strip_all_tags( $cart->get_item_product_name( $item ) ) );
 		$url     = self::filter( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ); // @phpstan-ignore arguments.count (A variation takes the choices of its item.)
-		$name    = '' === $url ? esc_html( $title ) : \sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( $title ) );
+		$name    = self::filter( 'woocommerce_cart_item_name', '' === $url ? $title : \sprintf( '<a href="%s">%s</a>', esc_url( $url ), $title ), $item, $key );
+		$name   .= wc_get_formatted_cart_item_data( $item, false, $title );
+		$title   = wp_strip_all_tags( $name, true ); // The details can be all that tells two rows of one product apart.
 		$input   = $is_part ? '&times;&nbsp;' . esc_html( (string) $item['quantity'] ) : woocommerce_quantity_input(
 			array(
 				'input_name'   => "cart[$key][qty]", // As in WooCommerce's cart, because plugins for bundles print the field of a part themselves.
@@ -204,7 +206,7 @@ final class RequestPage implements ComponentInterface {
 			'key'      => $key,
 			'class'    => self::filter( 'woocommerce_cart_item_class', 'cart_item', $item, $key ),
 			'image'    => self::filter( 'woocommerce_cart_item_thumbnail', $product->get_image(), $item, $key ),
-			'name'     => self::filter( 'woocommerce_cart_item_name', $name, $item, $key ) . wc_get_formatted_cart_item_data( $item, false, $title ),
+			'name'     => $name,
 			'title'    => $title,
 			'price'    => self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ),
 			'quantity' => \is_string( $amount ) ? $amount : $input,
@@ -244,10 +246,6 @@ final class RequestPage implements ComponentInterface {
 	 * @return  list<array{label: string, value: string}>
 	 */
 	protected function get_totals( RequestCart $cart ): array {
-		if ( $cart->is_empty() ) {
-			return array();
-		}
-
 		$with_tax = $cart->display_prices_including_tax();
 		$totals   = array();
 		foreach ( $cart->get_fees() as $fee ) {
