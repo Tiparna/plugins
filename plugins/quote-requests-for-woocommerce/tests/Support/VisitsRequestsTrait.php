@@ -41,6 +41,7 @@ trait VisitsRequestsTrait {
 
 		$this->pages = array();
 		$this->go_to( 0 );
+		WC()->countries = new \WC_Countries(); // It keeps the address fields as the first test needed them, such as with a company that is required.
 	}
 
 	protected function create_page(): int {
