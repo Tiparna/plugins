@@ -26,6 +26,7 @@ final class PersonalData implements ComponentInterface {
 	public function register_hooks(): void {
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'add_exporter' ) );
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'add_eraser' ) );
+		add_filter( 'woocommerce_privacy_export_order_personal_data_props', array( $this, 'leave_out_total' ), 10, 2 );
 		add_filter( 'woocommerce_privacy_export_order_personal_data', array( $this, 'export_conditions' ), 10, 2 );
 		add_action( 'woocommerce_privacy_before_remove_order_personal_data', array( $this, 'remove_conditions' ) );
 	}
@@ -133,7 +134,26 @@ final class PersonalData implements ComponentInterface {
 	}
 
 	/**
-	 * Adds a quote's conditions to what WooCommerce exports, since staff write them for the customer.
+	 * Leaves the total out of the export of a request the shop has made no offer for, since customers do not see its amounts.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, string> $props The labels of what is exported, by property.
+	 * @param   \WC_Order             $order The order or quote.
+	 *
+	 * @return  array<string, string>
+	 */
+	public function leave_out_total( array $props, \WC_Order $order ): array {
+		if ( $order instanceof \Tiparna_QRWC_Quote && ! $order->has_offer() ) {
+			unset( $props['total'] );
+		}
+
+		return $props;
+	}
+
+	/**
+	 * Adds a quote's conditions to what WooCommerce exports once the customer has an offer, since staff write them for the customer.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -144,7 +164,7 @@ final class PersonalData implements ComponentInterface {
 	 * @return  list<array{name: string, value: string}>
 	 */
 	public function export_conditions( array $data, \WC_Order $order ): array {
-		if ( $order instanceof \Tiparna_QRWC_Quote && '' !== $order->get_conditions() ) {
+		if ( $order instanceof \Tiparna_QRWC_Quote && $order->has_offer() && '' !== $order->get_conditions() ) {
 			$data[] = array(
 				'name'  => __( 'Conditions', 'quote-requests-for-woocommerce' ),
 				'value' => $order->get_conditions(),

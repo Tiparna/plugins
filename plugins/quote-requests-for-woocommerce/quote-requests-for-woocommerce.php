@@ -36,6 +36,9 @@ defined( 'ABSPATH' ) || exit;
  */
 define( 'TIPARNA_QRWC_FILE', __FILE__ );
 
+require_once __DIR__ . '/Safeguards.php'; // Before the floor gate, so hidden prices stay hidden on any runtime that parses the plugin.
+Tiparna\QuoteRequests\Safeguards::register();
+
 $tiparna_qrwc_bootstrap = __DIR__ . '/vendor-prefixed/tiparna/framework-bootstrap/load.php';
 if ( ! is_readable( $tiparna_qrwc_bootstrap ) || ! is_readable( __DIR__ . '/blocks/build/blocks-manifest.php' ) || ! is_readable( __DIR__ . '/assets/build/quotes-screens.asset.php' ) ) { // The floor gate lives in the bootstrap package, and a checkout that skipped the script build lacks its blocks and style, so nothing built may load.
 	add_action(

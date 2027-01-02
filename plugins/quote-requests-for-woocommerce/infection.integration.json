@@ -2,9 +2,18 @@
 	"$schema": "vendor/infection/infection/resources/schema.json",
 	"source": {
 		"directories": [
-			"src",
-			"includes",
-			"models"
+			"."
+		],
+		"excludes": [
+			"assets",
+			"blocks",
+			"docs",
+			"languages",
+			"node_modules",
+			"templates",
+			"tests",
+			"vendor",
+			"vendor-prefixed"
 		]
 	},
 	"timeout": 180,

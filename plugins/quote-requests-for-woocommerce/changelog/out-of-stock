@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+Shops can let customers request products that are not in stock, all or single ones, and the customer can pay the order of the quote although they are still missing.

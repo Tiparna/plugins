@@ -4,13 +4,14 @@ This document describes how the plugin loads, boots, stores its data and leaves 
 
 ## Loading
 
-`quote-requests-for-woocommerce.php` is the only file WordPress includes to load the plugin, and it parses on PHP 7.4 so that a site below the floors gets a notice instead of a fatal error; `phpstan.safeguards.neon` analyzes it at PHP 7.4 and the oldest WordPress the bootstrap package runs on:
+`quote-requests-for-woocommerce.php` is the only file WordPress includes to load the plugin, and it parses on PHP 7.4 so that a site below the floors gets a notice instead of a fatal error; `phpstan.safeguards.neon` analyzes it and `Safeguards.php` at PHP 7.4 and the oldest WordPress the bootstrap package runs on:
 
 1. It defines `TIPARNA_QRWC_FILE`; translations come from wordpress.org's language packs, which WordPress loads just in time.
-2. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php`, the blocks' build manifest and the built style of the quotes' screens are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
-3. It requires `load.php`, then checks the `Requires PHP` and `Requires at least` headers. On a site below a floor, WordPress's own notice shows and nothing more loads.
-4. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
-5. From static closures, it boots the plugin on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded, declares the plugin compatible with WooCommerce's order tables and registers the deactivation callback.
+2. It requires `Safeguards.php` and registers its safeguards, which keep WooCommerce from selling what the shop sells only by quote, and its hidden prices from every visitor, as the section on selling only by quote describes. They hold on any runtime that parses the plugin: below the floors, on a partial deploy and when the boot fails.
+3. It checks that `vendor-prefixed/tiparna/framework-bootstrap/load.php`, the blocks' build manifest and the built style of the quotes' screens are present; where one is missing, it shows users who can activate plugins a notice that the plugin is missing files and loads nothing more.
+4. It requires `load.php`, then checks the `Requires PHP` and `Requires at least` headers. On a site below a floor, WordPress's own notice shows and nothing past the safeguards loads.
+5. It requires the autoloader and `functions.php`. A torn `vendor/` or an include that throws reaches WordPress's own fatal-error handler.
+6. From static closures, it boots the plugin on `plugins_loaded` at priority 15, after WooCommerce and Action Scheduler have loaded, declares the plugin compatible with WooCommerce's order tables and registers the deactivation callback.
 
 `functions.php` defines the `@api` `tiparna_qrwc_plugin()` accessor and requires every `includes/*.php` in name order except those whose names start with `_`. It hooks nothing.
 
@@ -90,14 +91,25 @@ Where the server checks what a request may do:
 | --- | --- | --- | --- | --- |
 | The shop has a published page for requests | yes | yes | yes | yes |
 | The shop takes requests, and `RequestRules` allow the product for this customer, where it is not a part of another one | yes | yes, a variation by its product | yes, or it leaves the request, with a message | yes |
-| WooCommerce lets the product be bought | yes | yes | yes, or it leaves the request | yes |
-| WooCommerce has enough in stock | only that it is in stock | yes | as a quantity goes up | yes |
+| WooCommerce lets the product be bought, or would if the shop did not sell it only by quote | yes | yes | yes, or it leaves the request | yes |
+| WooCommerce has enough in stock, where the product cannot be requested without | only that it is in stock | yes | as a quantity goes up | yes |
 | The nonce of the visitor's session | | | as a change arrives | yes |
-| The products, quantities, total and currency are those the customer saw | | | | yes |
+| The products, quantities, currency and the total, worked out without hidden prices, are those of the page the customer saw | | | | yes |
 | The fields, and what `quote_requests_for_woocommerce/request_form/errors` adds | | | | yes |
 | No other request came from the same account, or from a guest's connection, in ten seconds | | | | yes |
 
 A visitor can enter anybody's email address. The confirmation therefore goes to an address once in ten minutes.
+
+## Selling only by quote
+
+The shop, or a product for itself, can turn off buying, hide the price of what cannot be bought, and let customers request what is not in stock. The first two apply only to products that can be requested at all. They are safeguards in `Safeguards.php`, which reads the settings and the product fields itself, so they hold while the rest of the plugin does not load. Switching requests off or deactivating the plugin ends them, and the prices show again. In a shop in several languages a chosen category stands for its translations too, and `wpml-config.xml` has WPML and Polylang copy the product fields to a product's translations.
+
+- A product that cannot be bought answers so to WooCommerce, and the cart, the checkout, the Store API and every other way to buy follow. `RequestButton` stands in for WooCommerce's button, and where the customer may not request the product, `ProductForm` prints a line that says so, with a way to log in where that is what is missing. PayPal Payments does not ask whether a product can be bought, so `SellingRules` tells it where its button has no place.
+- A hidden price comes out of the product empty, as do the regular and the sale price, for everybody but staff in the admin area, in WooCommerce's own background calls there and over its REST API. WooCommerce itself then leaves the offer out of its structured data and prints no price in lists, feeds, emails and APIs. On the website staff see what customers see, so that they can check what the shop hides.
+- WooCommerce filters and sorts by prices in a table of its own, which still holds the hidden ones. The safeguards leave those products out of a query that filters by price, put them last in one that sorts by it, and leave them out of the lowest and highest price a filter offers. A grouped product counts as one of them while the shop hides any price, since its prices are those of its parts.
+- A lift is the time in which WooCommerce treats such a product as one it sells. It starts while a product form prints, while a form looks up a variation or a part in the background, while staff configure a bundle or composite in a quote or an order, and while the request stands in the cart's place, and `Safeguards::restore()` or the end of the request ends it. Under it, `SellingRules` lets a product pass without a price and, where it can be requested out of stock, without stock, while the page goes on telling the true stock. Prices stay hidden under it, also from other plugins that follow what goes into a cart. Only `RequestForm` opens a request with hidden prices once more with them, after all checks have passed, for as long as the quote is made.
+- A bundle or composite whose price shows and adds up its parts is not available with a part whose price is hidden, since the difference would tell it. Where the part is optional, customers can go without it. One fixed price for the whole tells nothing about a part, so customers can request the whole, though not buy it. As long as WooCommerce sells the whole without such a part, its form does not offer the part, and Composite Products counts every composite as sold, whatever its choices. Selling the whole only by quote offers it. `Integrations\ProductBundles` and `Integrations\CompositeProducts` have those plugins ask again under a lift, since both keep their first answers about the parts. Both also store the sum of the parts a customer can have where WooCommerce's price filters read it, so `SellingRules` keeps them from storing one under a lift.
+- The quote of a request holds the prices from the start, for staff. Its customer reads amounts only where `has_offer()` is true, as with every quote. On the page of a request, a product with a hidden price shows the shop's text, and the others keep their prices. A total would read like that of all products, so there is none once a price is missing in it. A part that adds nothing to its bundle or composite has an empty row, and no price of it is missing.
 
 ## Answers
 

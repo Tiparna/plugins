@@ -57,12 +57,15 @@ final class RequestSettingsTest extends TestCase {
 			'_tiparna_qrwc_request_customers'   => 'roles',
 			'_tiparna_qrwc_request_roles'       => array( 'customer' ),
 			'_tiparna_qrwc_request_button_text' => 'Ask for "bulk" prices',
+			'_tiparna_qrwc_disable_purchase'    => 'yes',
+			'_tiparna_qrwc_hide_price'          => 'no',
+			'_tiparna_qrwc_allow_out_of_stock'  => 'yes',
 		);
 		$product = $this->submit( $this->create_product( 5 ), $fields );
 
 		self::assertSame( $fields, \array_combine( \array_keys( $fields ), \array_map( $product->get_meta( ... ), \array_keys( $fields ) ) ) );
 		$chosen = \array_map( static fn ( \Dom\Element $option ): ?string => $option->getAttribute( 'value' ), \iterator_to_array( $this->render( $product )->querySelectorAll( '#' . self::TAB . '_product_data option[selected]' ) ) );
-		self::assertSame( array( 'yes', 'roles', 'customer' ), $chosen );
+		self::assertSame( array( 'yes', 'roles', 'customer', 'yes', 'no', 'yes' ), $chosen );
 		self::assertSame( 'Ask for "bulk" prices', $this->render( $product )->getElementById( '_tiparna_qrwc_request_button_text' )?->getAttribute( 'value' ) );
 
 		$product = $this->submit(
@@ -72,9 +75,12 @@ final class RequestSettingsTest extends TestCase {
 				'_tiparna_qrwc_request_customers'   => '',
 				'_tiparna_qrwc_request_roles'       => '',
 				'_tiparna_qrwc_request_button_text' => '',
+				'_tiparna_qrwc_disable_purchase'    => 'maybe',
+				'_tiparna_qrwc_hide_price'          => '',
+				'_tiparna_qrwc_allow_out_of_stock'  => '',
 			)
 		);
-		self::assertSame( array( 'yes', '', array(), '' ), \array_map( $product->get_meta( ... ), \array_keys( $fields ) ) );
+		self::assertSame( array( 'yes', '', array(), '', 'yes', '', '' ), \array_map( $product->get_meta( ... ), \array_keys( $fields ) ) );
 	}
 
 	public function test_the_tab_stays_away_while_requests_are_off_and_leaves_the_exceptions_alone(): void {

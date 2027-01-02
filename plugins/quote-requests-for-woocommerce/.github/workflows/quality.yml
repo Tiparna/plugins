@@ -57,7 +57,7 @@ jobs:
     uses: tiparna/configs/.github/workflows/reusable-php-syntax-check.yml@84fdbd5e675db208a9a7da9668430bc9eb5f5dac # v2.1.0
     with:
       php-versions: '["7.4"]'
-      paths: ${{ format('["{0}.php", "uninstall.php"]', needs.slug.outputs.slug) }}
+      paths: ${{ format('["{0}.php", "uninstall.php", "Safeguards.php"]', needs.slug.outputs.slug) }}
 
   readme-lint:
     name: readme.txt lint

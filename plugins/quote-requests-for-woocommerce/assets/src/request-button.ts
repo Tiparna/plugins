@@ -42,6 +42,27 @@ const send = async (
 	}
 };
 
+// Enter in a field sends a form by its own button, and the form of WooCommerce's newer block has none left where the product can only be requested.
+document.addEventListener(
+	'submit',
+	( event ) => {
+		const form = event.target as HTMLFormElement;
+		const button = form.querySelector< HTMLButtonElement >(
+			'button[name="tiparna_qrwc_request_product"]'
+		);
+		if (
+			button &&
+			button.form !== form &&
+			! form.querySelector( '.single_add_to_cart_button' )
+		) {
+			event.preventDefault();
+			event.stopPropagation(); // Before the block puts the product into the cart.
+			button.click();
+		}
+	},
+	true
+);
+
 // Lists can come later without a new page, so the document listens for all buttons.
 document.addEventListener( 'click', ( event ) => {
 	const button =

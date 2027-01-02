@@ -22,6 +22,9 @@ final class RequestFormTest extends TestCase {
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
 		'tiparna_qrwc_requests_ask_address',
+		'tiparna_qrwc_disable_purchase',
+		'tiparna_qrwc_hide_price',
+		'tiparna_qrwc_allow_out_of_stock',
 		'woocommerce_checkout_phone_field',
 		'woocommerce_checkout_company_field',
 		'woocommerce_ship_to_countries',
@@ -58,6 +61,72 @@ final class RequestFormTest extends TestCase {
 		$page = $this->visit_with_key( $quote, $user );
 		self::assertSame( 'grace@example.com', self::text( $page->querySelector( '.woocommerce-customer-details--email' ) ) );
 		self::assertNull( $page->querySelector( '.woocommerce-column--shipping-address' ) ); // Nobody has asked for an address, so none is missing.
+	}
+
+	public function test_staff_get_the_amounts_of_a_request_that_its_customer_never_saw(): void {
+		foreach ( array( 'disable_purchase', 'hide_price', 'allow_out_of_stock' ) as $rule ) {
+			update_option( "tiparna_qrwc_$rule", 'yes' );
+		}
+
+		$unpriced = $this->create_product( 0 );
+		$unpriced->set_regular_price( '' );
+		$unpriced->save();
+		$this->add_to_request( $this->create_product( 0 ), 2 );
+		$this->add_to_request( $unpriced, 3 );
+		$sent = array();
+		add_filter(
+			'wp_mail',
+			static function ( array $email ) use ( &$sent ): array {
+				$sent[ $email['to'] ] = $email['message'];
+				return $email;
+			}
+		);
+
+		$this->send_form( $this->get_form( 'send' ) );
+
+		$quotes = $this->get_quotes();
+		self::assertCount( 1, $quotes );
+		self::assertSame( array( '1998.00', array( '1998', '0' ) ), array( $quotes[0]->get_total(), \array_column( \array_map( static fn ( \WC_Order_Item $item ): array => $item->get_data(), $quotes[0]->get_items() ), 'total' ) ) );
+		self::assertSame( array( true, false ), \array_map( static fn ( string $to ): bool => \str_contains( $sent[ $to ], '1,998.00' ), array( get_option( 'admin_email' ), 'grace@example.com' ) ) );
+		self::assertDoesNotMatchRegularExpression( '/(?:999|1,?998)\.00/', (string) $this->visit_with_key( $quotes[0] )->querySelector( 'body' )?->innerHTML ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+	}
+
+	// The page shows a total where the price of a part does not count, and the part still reaches staff with all it has.
+	public function test_staff_get_the_price_of_a_part_that_its_customer_never_saw(): void {
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		$part = $this->create_product( 5 );
+		$part->update_meta_data( '_tiparna_qrwc_hide_price', 'yes' );
+		$part->save();
+		$this->add_to_request( $this->create_product( 5 ) );
+		$this->add_to_request( $part, 1, array( 'part_of' => 'bundle' ) );
+		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
+		add_filter( 'woocommerce_cart_item_price', static fn ( string $price, array $item ): string => isset( $item['part_of'] ) ? '' : $price, 10, 2 );
+		self::assertSame( 'Total $999.00', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
+
+		$this->send_form( $this->get_form( 'send' ) );
+
+		self::assertSame( '1998.00', $this->get_quotes()[0]->get_total() );
+	}
+
+	// Such callbacks often run once per page, so that no discount is taken twice.
+	public function test_a_discount_that_a_plugin_works_out_once_reaches_the_quote(): void {
+		$this->add_to_request( $this->create_product( 5 ) );
+		$is_new_page = true;
+		add_action(
+			'woocommerce_before_calculate_totals',
+			static function ( \WC_Cart $cart ) use ( &$is_new_page ): void {
+				foreach ( $is_new_page ? $cart->get_cart() : array() as $item ) {
+					$item['data']->set_price( 900 );
+				}
+
+				$is_new_page = false;
+			}
+		);
+		$form        = $this->get_form( 'send' );
+		$is_new_page = true;
+
+		self::assertNotNull( $this->send_form( $form ) );
+		self::assertSame( '900.00', $this->get_quotes()[0]->get_total() );
 	}
 
 	// A browser shows the answer to the second press of a double click alone.

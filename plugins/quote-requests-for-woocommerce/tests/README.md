@@ -38,7 +38,7 @@ node_modules/.bin/wp-env --config .wp-env.tests.json run cli --env-cwd=wp-conten
 Four limits apply when reading a report:
 
 - A mutant can escape one suite and be caught by the other, so a gap is a mutant that neither suite catches.
-- Infection changes only the lines of `src/`, `includes/` and `models/` that PHPUnit's own process runs, so the report is silent on the entry file, `functions.php` and `uninstall.php`, on the blocks in `blocks/src/`, and on code that the tests reach through a request of its own alone.
+- Infection changes only the lines of `src/`, `includes/`, `models/`, `functions.php` and `Safeguards.php` that PHPUnit's own process runs, so the report is silent on the entry file and `uninstall.php`, on the blocks in `blocks/src/`, and on code that the tests reach through a request of its own alone.
 - The plugin boots before the first test, and Infection tries a mutant only on the tests that run its line, so a mutant in the boot can escape although a test catches it.
 - The Integration run leaves out the groups `multisite` and `changes-files`. The second holds each test that changes the plugin's files, which the processes share, so a new such test joins it.
 
@@ -51,4 +51,4 @@ These are the mirror's workflows, which run after the split, and the monorepo ru
 - **Tests** runs Unit once, and Integration, its `multisite` group and the end-to-end suite once per WordPress branch, from the entry file's `Requires at least` up to the newest release, which WordPress's version API lists, so a new release joins without an edit. It runs Integration again behind Redis and behind SQLite on the newest WordPress, and Unit and Integration again on the newest PHP.
 - **Tests (nightly)** runs Integration, its `multisite` group and the end-to-end suite on WordPress trunk every day, outside pull requests.
 - **Release** builds the zip on a tag, runs Plugin Check and the archive checks, then activates the zip on a site and runs the end-to-end suite against it; the monorepo's Release Rehearsal does the same on every pull request without publishing.
-- **Quality** runs PHPCS, PHPStan, the PHP 7.4 parse of the entry file and `uninstall.php`, the script, style and type lints, the `block.json` schema, the `readme.txt` lint and the changelog fragments.
+- **Quality** runs PHPCS, PHPStan, the PHP 7.4 parse of the entry file, `uninstall.php` and `Safeguards.php`, the script, style and type lints, the `block.json` schema, the `readme.txt` lint and the changelog fragments.

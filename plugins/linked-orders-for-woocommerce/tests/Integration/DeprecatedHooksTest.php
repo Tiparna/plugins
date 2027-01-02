@@ -48,10 +48,14 @@ final class DeprecatedHooksTest extends TestCase {
 		wp_set_current_user( 1 );
 	}
 
+	// The column hooks of the orders list would stay for the tests after this one.
 	#[After]
 	protected function reset_the_screen(): void {
 		global $wp_meta_boxes;
 		$wp_meta_boxes = array();
+		$screen        = wc_get_page_screen_id( 'shop-order' );
+		remove_all_filters( "manage_{$screen}_columns" );
+		remove_all_actions( "manage_{$screen}_custom_column" );
 		unset( $GLOBALS['current_screen'] );
 		wp_set_current_user( 0 );
 	}

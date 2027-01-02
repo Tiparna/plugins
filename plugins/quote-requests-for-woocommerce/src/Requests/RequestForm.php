@@ -4,6 +4,7 @@ namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Customer\Blocks;
 use Tiparna\QuoteRequests\Options;
+use Tiparna\QuoteRequests\Safeguards;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
@@ -165,18 +166,26 @@ final class RequestForm implements ComponentInterface {
 	 * @return  string|null The address of the request's quote, which is empty where the shop has no page for it, or null where no request was sent.
 	 */
 	protected function change_or_send( string $action ): ?string {
-		$quote = null;
-		$cart  = $this->requests->open();
+		$cart = $this->requests->open();
 		try {
 			$is_as_entered = $this->change_products( $cart, $action );
 			$cart->calculate_totals();
-			$is_sending = 'send' === $action && ! $cart->is_empty();
-			if ( $is_sending ) {
-				$values = $this->get_valid_values( $cart, $is_as_entered );
-				$quote  = \is_null( $values ) ? null : $this->sending->store( $cart, $values );
-			}
+			$hides_price = \array_any( $cart->get_products(), static fn ( array $item ): bool => Safeguards::should_hide_price( $item['data'] ) );
+			$is_sending  = 'send' === $action && ! $cart->is_empty();
+			$values      = $is_sending ? $this->get_valid_values( $cart, $is_as_entered ) : null;
+			$quote       = ! $hides_price && ! \is_null( $values ) ? $this->sending->store( $cart, $values ) : null;
 		} finally {
 			$this->requests->close();
+		}
+
+		if ( $hides_price && ! \is_null( $values ) ) {
+			$cart = $this->requests->open( with_prices: true );
+			try {
+				$cart->calculate_totals();
+				$quote = $this->sending->store( $cart, $values );
+			} finally {
+				$this->requests->close();
+			}
 		}
 
 		if ( ! \is_null( $quote ) ) {

@@ -2,6 +2,8 @@
 
 namespace Tiparna\QuoteRequests\Requests;
 
+use Tiparna\QuoteRequests\Safeguards;
+
 \defined( 'ABSPATH' ) || exit;
 
 /**
@@ -122,7 +124,25 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
+	 * Returns whether customers see the price of a product on the request.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, mixed> $item The product as the cart holds it.
+	 *
+	 * @phpstan-param Item           $item
+	 *
+	 * @return  bool
+	 */
+	public static function shows_price( array $item ): bool {
+		return self::is_part( $item ) ? ! Safeguards::should_hide_price( $item['data'] ) : RequestRules::shows_price( $item['data'] );
+	}
+
+	/**
 	 * Returns a fingerprint of the products, their quantities, the total and the currency, by which the plugin notices that a request has changed since the customer saw it.
+	 *
+	 * The total tells nothing about a hidden price as long as the request is open without them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

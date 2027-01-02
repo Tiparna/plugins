@@ -44,6 +44,16 @@ final class PluginBootTest extends TestCase {
 		self::assertSame( 'skipped', $request['last'], $request['output'] );
 	}
 
+	public function test_the_entry_loads_its_safeguards_before_the_bootstrap_package_and_its_floor_gate(): void {
+		$root       = \dirname( TIPARNA_QRWC_FILE );
+		$safeguards = \array_search( $root . '/Safeguards.php', \get_included_files(), true );
+		$bootstrap  = \array_search( $root . '/vendor-prefixed/tiparna/framework-bootstrap/load.php', \get_included_files(), true );
+
+		self::assertIsInt( $safeguards );
+		self::assertIsInt( $bootstrap );
+		self::assertLessThan( $bootstrap, $safeguards );
+	}
+
 	public function test_a_request_brings_the_stored_data_to_the_revision_of_the_code(): void {
 		update_option( self::REVISION, 0 );
 		try {

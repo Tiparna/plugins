@@ -324,6 +324,19 @@ final class QuoteTest extends TestCase {
 		self::assertSame( $expected, tiparna_qrwc_get_quote( $quote->get_id() )?->get_offer_hash() !== $before );
 	}
 
+	// The form to cancel a request holds it too, and a customer who knew how it is made could try one amount after the other until it fits.
+	public function test_the_hash_of_an_offer_cannot_be_made_without_the_sites_secret(): void {
+		$quote  = $this->create_offer( 0, 'quote-request' );
+		$hash   = $quote->get_offer_hash();
+		$secret = static fn (): string => 'another secret';
+		add_filter( 'salt', $secret );
+		try {
+			self::assertNotSame( $hash, $quote->get_offer_hash() );
+		} finally {
+			remove_filter( 'salt', $secret );
+		}
+	}
+
 	// Staff can mistype an address, and the link sent there would go on showing the customer's name, address and prices to a stranger.
 	#[DataProvider( 'storages' )]
 	public function test_a_quotes_link_stops_working_once_its_email_address_changes( bool $hpos, bool $sync ): void {

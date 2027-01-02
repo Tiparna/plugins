@@ -1,0 +1,10 @@
+<wpml-config>
+	<custom-fields>
+		<custom-field action="copy">_tiparna_qrwc_requestable</custom-field>
+		<custom-field action="copy">_tiparna_qrwc_request_customers</custom-field>
+		<custom-field action="copy">_tiparna_qrwc_request_roles</custom-field>
+		<custom-field action="copy">_tiparna_qrwc_disable_purchase</custom-field>
+		<custom-field action="copy">_tiparna_qrwc_hide_price</custom-field>
+		<custom-field action="copy">_tiparna_qrwc_allow_out_of_stock</custom-field>
+	</custom-fields>
+</wpml-config>

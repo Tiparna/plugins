@@ -141,6 +141,8 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	/**
 	 * Returns a hash of everything the customer agrees to by accepting the stored quote, which changes when any part of it does.
 	 *
+	 * It holds for this site alone, because a customer also gets it for a request, whose amounts anybody could otherwise find by trying them.
+	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
@@ -154,7 +156,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 			$this->get_conditions(),
 			$this->get_meta( OrderType::META_DATES['expiring'] ),
 		);
-		return hash( 'sha256', (string) wp_json_encode( $offer ) );
+		return wp_hash( (string) wp_json_encode( $offer ), 'nonce', 'sha256' );
 	}
 
 	// endregion
