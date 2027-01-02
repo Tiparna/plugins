@@ -108,18 +108,17 @@ final class RequestPage implements ComponentInterface {
 		$cart = $this->requests->open();
 		try {
 			$cart->calculate_totals();
-			$shows_prices = $cart->shows_prices();
-			$rows         = array();
+			$rows = array();
 			foreach ( $cart->get_products() as $key => $item ) {
 				$is_part = RequestCart::is_part( $item );
 				if ( ! $is_part || (bool) apply_filters( 'woocommerce_cart_item_visible', true, $item, $key ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
-					$rows[] = $this->make_row( $cart, $key, $item, $is_part, $shows_prices );
+					$rows[] = $this->make_row( $cart, $key, $item, $is_part );
 				}
 			}
 
 			$context['tiparna-quote-requests/request'] = new RequestView(
 				rows: $rows,
-				totals: $shows_prices ? $this->get_totals( $cart ) : null,
+				totals: $cart->shows_total() ? $this->get_totals( $cart ) : null,
 				hash: $cart->get_hash(),
 				fields: $this->form->get_fields()
 			);
@@ -174,17 +173,16 @@ final class RequestPage implements ComponentInterface {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   RequestCart          $cart         The request's products.
-	 * @param   string               $key          The product's key among them.
-	 * @param   array<string, mixed> $item         The product as the cart holds it.
-	 * @param   bool                 $is_part      Whether it is only a part of another one, such as a product in a bundle.
-	 * @param   bool                 $shows_prices Whether customers see the prices of the request.
+	 * @param   RequestCart          $cart    The request's products.
+	 * @param   string               $key     The product's key among them.
+	 * @param   array<string, mixed> $item    The product as the cart holds it.
+	 * @param   bool                 $is_part Whether it is only a part of another one, such as a product in a bundle.
 	 *
 	 * @phpstan-param Item           $item
 	 *
 	 * @return  Row
 	 */
-	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part, bool $shows_prices ): array {
+	protected function make_row( RequestCart $cart, string $key, array $item, bool $is_part ): array {
 		$product = $item['data'];
 		$title   = esc_html( wp_strip_all_tags( $cart->get_item_product_name( $item ) ) );
 		$url     = self::filter( 'woocommerce_cart_item_permalink', $product->is_visible() ? $product->get_permalink( $item ) : '', $item, $key ); // @phpstan-ignore arguments.count (A variation takes the choices of its item.)
@@ -203,17 +201,27 @@ final class RequestPage implements ComponentInterface {
 			false
 		);
 
+		$is_shown = RequestCart::shows_price( $item );
+		$price    = self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key );
+		$subtotal = self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ); // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
+		if ( ! $is_shown ) { // What the product's own page shows in place of a price, but nothing where a plugin for bundles names no price because the whole has one.
+			$text     = $product->get_price_html();
+			$price    = '' === $price ? '' : $text;
+			$subtotal = '' === $subtotal ? '' : $text;
+		}
+
 		$amount = apply_filters( 'woocommerce_cart_item_quantity', $input, $key, $item ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter, which takes the key before the item, unlike those below.
 		return array(
-			'key'      => $key,
-			'class'    => self::filter( 'woocommerce_cart_item_class', 'cart_item', $item, $key ),
-			'image'    => self::filter( 'woocommerce_cart_item_thumbnail', $product->get_image(), $item, $key ),
-			'name'     => $name,
-			'title'    => $title,
-			'price'    => $shows_prices ? self::filter( 'woocommerce_cart_item_price', $cart->get_product_price( $product ), $item, $key ) : '',
-			'quantity' => \is_string( $amount ) ? $amount : $input,
-			'subtotal' => $shows_prices ? self::filter( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $product, $item['quantity'] ), $item, $key ) : '', // @phpstan-ignore argument.type (WooCommerce takes the decimals that other plugins allow.)
-			'is_part'  => $is_part,
+			'key'       => $key,
+			'class'     => self::filter( 'woocommerce_cart_item_class', 'cart_item', $item, $key ),
+			'image'     => self::filter( 'woocommerce_cart_item_thumbnail', $product->get_image(), $item, $key ),
+			'name'      => $name,
+			'title'     => $title,
+			'price'     => $price,
+			'quantity'  => \is_string( $amount ) ? $amount : $input,
+			'subtotal'  => $subtotal,
+			'has_price' => $is_shown && '' !== $price,
+			'is_part'   => $is_part,
 		);
 	}
 

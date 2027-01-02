@@ -104,6 +104,27 @@ final class ProductBundlesTest extends TestCase {
 		self::assertSame( '', $bundle->get_price_html() );
 	}
 
+	// A part that is sold only by quote keeps a bundle from being sold that the shop has no rule for.
+	#[RunInSeparateProcess]
+	public function test_a_bundle_shows_its_price_where_only_a_part_keeps_it_from_being_bought(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
+		new ProductBundles()->register_hooks();
+		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
+		$bundle = new class( $this->create_product( 5 )->get_id() ) extends \WC_Product_Simple {
+			public function is_purchasable(): bool {
+				return ! \is_null( Safeguards::get_lift() );
+			}
+
+			public function get_price_html( $deprecated = '' ): string {
+				return $this->is_purchasable() ? parent::get_price_html() : apply_filters( 'woocommerce_bundle_empty_price_html', '', $this );
+			}
+		};
+
+		self::assertSame( '$999.00', \html_entity_decode( wp_strip_all_tags( $bundle->get_price_html() ) ) );
+		update_post_meta( $bundle->get_id(), '_tiparna_qrwc_requestable', 'no' );
+		self::assertSame( '', $bundle->get_price_html() );
+	}
+
 	#[RunInSeparateProcess]
 	public function test_the_plugins_answers_about_a_part_are_kept_apart_while_its_bundle_can_only_be_requested(): void {
 		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';

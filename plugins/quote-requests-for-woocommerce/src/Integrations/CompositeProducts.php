@@ -79,7 +79,7 @@ final class CompositeProducts implements ComponentInterface, ConditionalComponen
 	}
 
 	/**
-	 * Leaves the prices out of the choices of a composite that shows none itself, where that plugin would name each with a zero.
+	 * Leaves the prices out of the choices of a composite that shows none itself or has one fixed price, where that plugin would name each with a zero.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

@@ -56,14 +56,79 @@ final class RequestPageTest extends TestCase {
 
 	public static function unpriced(): array {
 		return array(
-			'hidden' => array( '999', array( '_tiparna_qrwc_hide_price' => 'yes' ) ),
-			'none'   => array( '', array() ),
+			'hidden' => array( '999', array( '_tiparna_qrwc_hide_price' => 'yes' ), 'Price on request' ),
+			'none'   => array( '', array(), '' ),
 		);
 	}
 
-	// The prices of the others with the total would tell the one that is missing, and so would a fingerprint that follows it.
+	// A total of the others would read like that of all.
 	#[DataProvider( 'unpriced' )]
-	public function test_a_product_whose_price_customers_do_not_see_takes_all_amounts_from_the_page( string $price, array $meta ): void {
+	public function test_a_price_that_customers_do_not_see_takes_the_total_from_the_page_and_leaves_the_other_prices( string $price, array $meta, string $text ): void {
+		$product = $this->create_unpriced_product( $price, $meta );
+		$other   = $this->create_product( 5 );
+		$this->add_to_request( $product, 3 );
+
+		$page = $this->open_request();
+		self::assertSame( array( array( null, null ) ), self::get_prices( $page ) );
+		self::assertNull( $page->querySelector( 'th.product-price, th.product-subtotal, .tiparna-quote-requests__totals dd' ) );
+		self::assertSame( 'You get the prices with our quote.', self::text( $page->querySelector( '.tiparna-quote-requests__disclaimer' ) ) );
+
+		$this->add_to_request( $other, 2 );
+		$page = $this->open_request();
+		self::assertSame( array( array( $text, $text ), array( '$999.00', '$1,998.00' ) ), self::get_prices( $page ) );
+		self::assertSame( '', self::text( $page->querySelector( '.tiparna-quote-requests__totals' ) ) );
+		self::assertDoesNotMatchRegularExpression( '/2,?997|4,?995/', (string) $page->querySelector( '.tiparna-quote-requests__request' )?->textContent );
+		self::assertSame( 'These prices can still change. You get the final ones with our quote.', self::text( $page->querySelector( '.tiparna-quote-requests__disclaimer' ) ) );
+
+		// The fingerprint follows what the customer sees, and tells nothing about a hidden price.
+		$hash = self::get_hash( $page );
+		$product->set_regular_price( '' === $price ? '' : '555' );
+		$product->save();
+		self::assertSame( $hash, self::get_hash( $this->open_request() ) );
+		$other->set_regular_price( '55' );
+		$other->save();
+		self::assertNotSame( $hash, self::get_hash( $this->open_request() ) );
+	}
+
+	public static function wholes(): array {
+		return array(
+			'one-fixed-price'     => array( 'no', '', 'Total $999.00', array( array( null, null ), array( null, null ) ) ),
+			'prices-of-its-parts' => array( 'yes', 'Price on request', '', array( array( 'Price on request', 'Price on request' ), array( '$555.00', '$555.00' ) ) ),
+		);
+	}
+
+	// The plugins for bundles name no price for a part that adds nothing to the whole's.
+	#[DataProvider( 'wholes' )]
+	public function test_the_hidden_price_of_a_part_takes_the_total_from_the_page_only_where_it_counts( string $adds_up, string $text, string $total, array $other_way_round ): void {
+		$bundle = $this->create_product( 5 );
+		$bundle->update_meta_data( 'adds_up', $adds_up );
+		$bundle->save();
+		$class = new class() extends \WC_Product_Simple {
+			public function contains( string $what ): bool {
+				return 'priced_individually' === $what && 'yes' === $this->get_meta( 'adds_up' );
+			}
+		};
+		add_filter( 'woocommerce_product_class', static fn ( string $name, string $type, string $variation, int $id ): string => $bundle->get_id() === $id ? $class::class : $name, 10, 4 );
+		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
+		foreach ( array( 'price', 'subtotal' ) as $column ) {
+			add_filter( "woocommerce_cart_item_$column", static fn ( string $amount, array $item ): string => 'no' === $adds_up && isset( $item['part_of'] ) ? '' : $amount, 10, 2 );
+		}
+
+		$this->add_to_request( $bundle );
+		$part = $this->create_unpriced_product( '555', array( '_tiparna_qrwc_hide_price' => 'yes' ) );
+		$this->add_to_request( $part, 1, array( 'part_of' => 'bundle' ) );
+
+		$page = $this->open_request();
+
+		self::assertSame( array( array( '$999.00', '$999.00' ), array( $text, $text ) ), self::get_prices( $page ) );
+		self::assertSame( $total, self::text( $page->querySelector( '.tiparna-quote-requests__totals' ) ) );
+
+		update_post_meta( $part->get_id(), '_tiparna_qrwc_hide_price', 'no' );
+		update_post_meta( $bundle->get_id(), '_tiparna_qrwc_hide_price', 'yes' );
+		self::assertSame( $other_way_round, self::get_prices( $this->open_request() ) );
+	}
+
+	protected function create_unpriced_product( string $price, array $meta ): \WC_Product {
 		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
 		$product = $this->create_product( 5 );
 		$product->set_regular_price( $price );
@@ -72,24 +137,13 @@ final class RequestPageTest extends TestCase {
 		}
 
 		$product->save();
-		$other = $this->create_product( 5 );
-		$this->add_to_request( $other, 2 );
-		self::assertStringContainsString( '$1,998.00', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
-		$this->add_to_request( $product, 3 );
+		return $product;
+	}
 
-		$page = $this->open_request();
-
-		self::assertCount( 2, $page->querySelectorAll( '.tiparna-quote-requests__products tbody tr' ) );
-		self::assertSame( array( 0, 0, 0 ), \array_map( static fn ( string $part ): int => $page->querySelectorAll( $part )->length, array( '.product-price', '.product-subtotal', '.tiparna-quote-requests__totals dd' ) ) );
-		self::assertDoesNotMatchRegularExpression( '/\$|999|998|997/', (string) $page->querySelector( '.tiparna-quote-requests__request' )?->textContent );
-		self::assertStringContainsString( 'You get the prices with our quote.', self::text( $page->querySelector( '.tiparna-quote-requests__request' ) ) );
-
-		$hash = self::get_hash( $page );
-		$product->set_regular_price( '' === $price ? '' : '555' );
-		$product->save();
-		$other->set_regular_price( '55' );
-		$other->save();
-		self::assertSame( $hash, self::get_hash( $this->open_request() ) );
+	// The price and the subtotal of each row, or null where it has no such column.
+	protected static function get_prices( \Dom\HTMLDocument $page ): array {
+		$read = static fn ( ?\Dom\Element $cell ): ?string => \is_null( $cell ) ? null : self::text( $cell );
+		return \array_map( static fn ( \Dom\Element $row ): array => array( $read( $row->querySelector( '.product-price' ) ), $read( $row->querySelector( '.product-subtotal' ) ) ), \iterator_to_array( $page->querySelectorAll( '.tiparna-quote-requests__products tbody tr' ), false ) );
 	}
 
 	protected static function get_hash( \Dom\HTMLDocument $page ): string {

@@ -177,15 +177,16 @@ final class QuotePreview implements ComponentInterface {
 		foreach ( $quote->get_items() as $item ) {
 			$amount = $quote->get_formatted_line_subtotal( $item );
 			$rows[] = array(
-				'key'      => '',
-				'class'    => 'cart_item',
-				'image'    => wc_placeholder_img(),
-				'name'     => esc_html( $item->get_name() ),
-				'title'    => $item->get_name(),
-				'price'    => $amount,
-				'quantity' => woocommerce_quantity_input( array(), new \WC_Product(), false ),
-				'subtotal' => $amount,
-				'is_part'  => false,
+				'key'       => '',
+				'class'     => 'cart_item',
+				'image'     => wc_placeholder_img(),
+				'name'      => esc_html( $item->get_name() ),
+				'title'     => $item->get_name(),
+				'price'     => $amount,
+				'quantity'  => woocommerce_quantity_input( array(), new \WC_Product(), false ),
+				'subtotal'  => $amount,
+				'has_price' => true,
+				'is_part'   => false,
 			);
 		}
 

@@ -309,7 +309,7 @@ final class Safeguards {
 	/**
 	 * Returns whether a product cannot be bought at the moment.
 	 *
-	 * While the plugin lifts the refusal for a bundle or composite that shows its own price, a part with a hidden price stays refused, since the whole's price would give it away.
+	 * While the plugin lifts the refusal for a bundle or composite that shows a price made of its parts' prices, a part with a hidden one stays refused, since the whole's price would give it away.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -326,7 +326,7 @@ final class Safeguards {
 	/**
 	 * Returns whether staff work with the shop's data, in the admin area, in WooCommerce's own background calls there, or over its REST API.
 	 *
-	 * On the website staff see what customers see, so no cache keeps a page with a hidden price, and the same holds for what staff make for customers elsewhere: previews of blocks and widgets, and emails. Jobs can carry the login of whoever opened a page at the time, and other plugins can make their feeds in background calls or over the REST API.
+	 * On the website staff see what customers see, so that they can check what the shop hides, and the same holds for what staff make for customers elsewhere: previews of blocks and widgets, and emails. Jobs can carry the login of whoever opened a page at the time, and other plugins can make their feeds in background calls or over the REST API.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0

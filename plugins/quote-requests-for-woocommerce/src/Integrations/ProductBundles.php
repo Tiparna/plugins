@@ -91,7 +91,7 @@ final class ProductBundles implements ComponentInterface, ConditionalComponentIn
 	 * @return  string
 	 */
 	public function show_price( string $html, \WC_Product $bundle ): string {
-		if ( ! \is_null( Safeguards::get_lift() ) || ! Safeguards::is_buying_off( $bundle ) ) {
+		if ( ! \is_null( Safeguards::get_lift() ) || ! Safeguards::is_requestable( $bundle ) ) {
 			return $html;
 		}
 

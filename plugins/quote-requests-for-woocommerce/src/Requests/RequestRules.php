@@ -156,12 +156,21 @@ final class RequestRules {
 	 * @return  bool
 	 */
 	public static function shows_price( \WC_Product $product ): bool {
-		if ( Safeguards::should_hide_price( $product ) ) {
-			return false;
-		}
+		return ! Safeguards::should_hide_price( $product ) && ( '' !== $product->get_price() || self::adds_up_parts( $product ) );
+	}
 
-		// The price of a bundle or composite can come from its parts alone.
-		return '' !== $product->get_price() || ( \method_exists( $product, 'contains' ) && true === $product->contains( 'priced_individually' ) );
+	/**
+	 * Returns whether the price of a bundle or composite adds up prices of its parts, unlike one fixed price for the whole.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 *
+	 * @return  bool
+	 */
+	public static function adds_up_parts( \WC_Product $product ): bool {
+		return \method_exists( $product, 'contains' ) && true === $product->contains( 'priced_individually' );
 	}
 
 	/**
@@ -181,7 +190,7 @@ final class RequestRules {
 	/**
 	 * Lifts what keeps WooCommerce from selling a product until the matching Safeguards::restore().
 	 *
-	 * A part of a bundle stays refused where its own price is hidden and the bundle shows one, since the difference would tell it.
+	 * A part of a bundle stays refused where its own price is hidden and the bundle shows a price that adds up its parts, since the difference would tell it. One fixed price tells nothing about a part.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -191,9 +200,10 @@ final class RequestRules {
 	 * @return  void
 	 */
 	public static function lift_for( \WC_Product $product ): void {
+		$is_fixed = \method_exists( $product, 'contains' ) && ! self::adds_up_parts( $product );
 		Safeguards::lift(
 			array(
-				'priceless' => ! self::shows_price( $product ),
+				'priceless' => $is_fixed || ! self::shows_price( $product ),
 				'prices'    => false,
 			)
 		);

@@ -97,21 +97,32 @@ final class SellingRulesTest extends TestCase {
 	}
 
 	// WooCommerce leaves a part that cannot be bought out of the price of its bundle, so the difference would tell a hidden one.
-	public function test_a_part_with_a_hidden_price_stays_out_where_the_whole_shows_one(): void {
+	public function test_a_part_with_a_hidden_price_stays_out_unless_the_price_of_the_whole_tells_nothing_about_it(): void {
 		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
 		$shown  = $this->create_product( 5 );
 		$hidden = $this->create_product( 5 );
 		$hidden->update_meta_data( '_tiparna_qrwc_hide_price', 'yes' );
 		$hidden->save();
 
+		$sum = new class( $this->create_product( 5 )->get_id() ) extends \WC_Product_Simple {
+			public bool $adds_up = true;
+
+			public function contains( string $what ): bool {
+				return 'priced_individually' === $what && $this->adds_up;
+			}
+		};
+
+		$fixed          = clone $sum;
+		$fixed->adds_up = false;
+
 		$answers = array();
-		foreach ( array( $shown, $hidden ) as $whole ) {
+		foreach ( array( $shown, $hidden, $sum, $fixed ) as $whole ) {
 			RequestRules::lift_for( $whole );
 			$answers[] = array( $shown->is_purchasable(), $hidden->is_purchasable(), $hidden->get_price() );
 			Safeguards::restore();
 		}
 
-		self::assertSame( array( array( true, false, '' ), array( true, true, '' ) ), $answers );
+		self::assertSame( array( array( true, false, '' ), array( true, true, '' ), array( true, false, '' ), array( true, true, '' ) ), $answers );
 		self::assertFalse( $shown->is_purchasable() );
 	}
 

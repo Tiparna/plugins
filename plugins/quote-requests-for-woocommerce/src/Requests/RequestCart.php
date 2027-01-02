@@ -124,19 +124,39 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
-	 * Returns whether customers see the prices of the request, which they do not once one of its products has none for them, since the others and the total would tell it.
+	 * Returns whether customers see the price of a product on the request.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<string, mixed> $item The product as the cart holds it.
+	 *
+	 * @phpstan-param Item           $item
+	 *
+	 * @return  bool
+	 */
+	public static function shows_price( array $item ): bool {
+		return self::is_part( $item ) ? ! Safeguards::should_hide_price( $item['data'] ) : RequestRules::shows_price( $item['data'] );
+	}
+
+	/**
+	 * Returns whether customers see the total of the request, which they do not once the price of one of its products is missing in it. A part with a hidden price misses only where a bundle or composite adds up its parts.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
 	 * @return  bool
 	 */
-	public function shows_prices(): bool {
-		return \array_all( $this->get_products(), static fn ( array $item ): bool => self::is_part( $item ) ? ! Safeguards::should_hide_price( $item['data'] ) : RequestRules::shows_price( $item['data'] ) );
+	public function shows_total(): bool {
+		$products = $this->get_products();
+		$adds_up  = \array_any( $products, static fn ( array $item ): bool => RequestRules::adds_up_parts( $item['data'] ) );
+		return \array_all( $products, static fn ( array $item ): bool => self::shows_price( $item ) || ( ! $adds_up && self::is_part( $item ) ) );
 	}
 
 	/**
 	 * Returns a fingerprint of the products, their quantities, the total and the currency, by which the plugin notices that a request has changed since the customer saw it.
+	 *
+	 * The total tells nothing about a hidden price as long as the request is open without them.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -144,7 +164,7 @@ final class RequestCart extends \WC_Cart {
 	 * @return  string
 	 */
 	public function get_hash(): string {
-		return \md5( (string) wp_json_encode( array( \array_column( $this->get_products(), 'quantity', 'key' ), $this->shows_prices() ? $this->get_total( 'edit' ) : null, get_woocommerce_currency() ) ) );
+		return \md5( (string) wp_json_encode( array( \array_column( $this->get_products(), 'quantity', 'key' ), $this->get_total( 'edit' ), get_woocommerce_currency() ) ) );
 	}
 
 	// endregion

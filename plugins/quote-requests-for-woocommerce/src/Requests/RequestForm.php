@@ -4,6 +4,7 @@ namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Customer\Blocks;
 use Tiparna\QuoteRequests\Options;
+use Tiparna\QuoteRequests\Safeguards;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
@@ -169,15 +170,15 @@ final class RequestForm implements ComponentInterface {
 		try {
 			$is_as_entered = $this->change_products( $cart, $action );
 			$cart->calculate_totals();
-			$shows_prices = $cart->shows_prices();
-			$is_sending   = 'send' === $action && ! $cart->is_empty();
-			$values       = $is_sending ? $this->get_valid_values( $cart, $is_as_entered ) : null;
-			$quote        = $shows_prices && ! \is_null( $values ) ? $this->sending->store( $cart, $values ) : null;
+			$hides_price = \array_any( $cart->get_products(), static fn ( array $item ): bool => Safeguards::should_hide_price( $item['data'] ) );
+			$is_sending  = 'send' === $action && ! $cart->is_empty();
+			$values      = $is_sending ? $this->get_valid_values( $cart, $is_as_entered ) : null;
+			$quote       = ! $hides_price && ! \is_null( $values ) ? $this->sending->store( $cart, $values ) : null;
 		} finally {
 			$this->requests->close();
 		}
 
-		if ( ! $shows_prices && ! \is_null( $values ) ) {
+		if ( $hides_price && ! \is_null( $values ) ) {
 			$cart = $this->requests->open( with_prices: true );
 			try {
 				$cart->calculate_totals();

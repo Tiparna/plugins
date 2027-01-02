@@ -23,6 +23,8 @@ if ( ! $tiparna_qrwc_view instanceof RequestView ) {
 	return;
 }
 
+$tiparna_qrwc_has_prices = array_any( $tiparna_qrwc_view->rows, static fn ( array $row ): bool => $row['has_price'] );
+
 ?>
 <div <?php echo get_block_wrapper_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress escapes every attribute it returns. ?>>
 	<div data-region="items" tabindex="-1" role="group" aria-label="<?php esc_attr_e( 'Products on your quote request', 'quote-requests-for-woocommerce' ); ?>">
@@ -38,11 +40,11 @@ if ( ! $tiparna_qrwc_view instanceof RequestView ) {
 					<tr>
 						<th scope="col" class="product-thumbnail"><span class="screen-reader-text"><?php esc_html_e( 'Image', 'quote-requests-for-woocommerce' ); ?></span></th>
 						<th scope="col" class="product-name"><?php esc_html_e( 'Product', 'quote-requests-for-woocommerce' ); ?></th>
-						<?php if ( null !== $tiparna_qrwc_view->totals ) : ?>
+						<?php if ( $tiparna_qrwc_has_prices ) : ?>
 							<th scope="col" class="product-price"><?php esc_html_e( 'Price', 'quote-requests-for-woocommerce' ); ?></th>
 						<?php endif; ?>
 						<th scope="col" class="product-quantity"><?php esc_html_e( 'Quantity', 'quote-requests-for-woocommerce' ); ?></th>
-						<?php if ( null !== $tiparna_qrwc_view->totals ) : ?>
+						<?php if ( $tiparna_qrwc_has_prices ) : ?>
 							<th scope="col" class="product-subtotal"><?php esc_html_e( 'Subtotal', 'quote-requests-for-woocommerce' ); ?></th>
 						<?php endif; ?>
 						<th scope="col" class="product-remove"><span class="screen-reader-text"><?php esc_html_e( 'Remove', 'quote-requests-for-woocommerce' ); ?></span></th>
@@ -54,11 +56,11 @@ if ( ! $tiparna_qrwc_view instanceof RequestView ) {
 						<tr class="woocommerce-cart-form__cart-item <?php echo esc_attr( $tiparna_qrwc_row['class'] ); ?>">
 							<td class="product-thumbnail"><?php echo $tiparna_qrwc_row['image']; ?></td>
 							<td class="product-name" data-title="<?php esc_attr_e( 'Product', 'quote-requests-for-woocommerce' ); ?>"><?php echo $tiparna_qrwc_row['name']; ?></td>
-							<?php if ( null !== $tiparna_qrwc_view->totals ) : ?>
+							<?php if ( $tiparna_qrwc_has_prices ) : ?>
 								<td class="product-price" data-title="<?php esc_attr_e( 'Price', 'quote-requests-for-woocommerce' ); ?>"><?php echo $tiparna_qrwc_row['price']; ?></td>
 							<?php endif; ?>
 							<td class="product-quantity" data-title="<?php esc_attr_e( 'Quantity', 'quote-requests-for-woocommerce' ); ?>"><?php echo $tiparna_qrwc_row['quantity']; ?></td>
-							<?php if ( null !== $tiparna_qrwc_view->totals ) : ?>
+							<?php if ( $tiparna_qrwc_has_prices ) : ?>
 								<td class="product-subtotal" data-title="<?php esc_attr_e( 'Subtotal', 'quote-requests-for-woocommerce' ); ?>"><?php echo $tiparna_qrwc_row['subtotal']; ?></td>
 							<?php endif; ?>
 							<td class="product-remove">
@@ -81,7 +83,7 @@ if ( ! $tiparna_qrwc_view instanceof RequestView ) {
 				<?php endforeach; ?>
 			</dl>
 			<?php // phpcs:enable ?>
-			<?php if ( null === $tiparna_qrwc_view->totals ) : ?>
+			<?php if ( ! $tiparna_qrwc_has_prices ) : ?>
 				<div class="tiparna-quote-requests__disclaimer"><p><?php esc_html_e( 'You get the prices with our quote.', 'quote-requests-for-woocommerce' ); ?></p></div>
 			<?php elseif ( '' !== Options::get_price_disclaimer() ) : ?>
 				<div class="tiparna-quote-requests__disclaimer"><?php echo wp_kses_post( wpautop( Options::get_price_disclaimer() ) ); ?></div>

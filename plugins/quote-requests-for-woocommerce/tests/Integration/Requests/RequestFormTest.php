@@ -91,6 +91,22 @@ final class RequestFormTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/999|1,?998/', (string) $this->visit_with_key( $quotes[0] )->querySelector( 'body' )?->innerHTML ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
 	}
 
+	// The page shows a total where the price of a part does not count, and the part still reaches staff with all it has.
+	public function test_staff_get_the_price_of_a_part_that_its_customer_never_saw(): void {
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		$part = $this->create_product( 5 );
+		$part->update_meta_data( '_tiparna_qrwc_hide_price', 'yes' );
+		$part->save();
+		$this->add_to_request( $this->create_product( 5 ) );
+		$this->add_to_request( $part, 1, array( 'part_of' => 'bundle' ) );
+		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
+		self::assertSame( 'Total $999.00', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
+
+		$this->send_form( $this->get_form( 'send' ) );
+
+		self::assertSame( '1998.00', $this->get_quotes()[0]->get_total() );
+	}
+
 	// Such callbacks often run once per page, so that no discount is taken twice.
 	public function test_a_discount_that_a_plugin_works_out_once_reaches_the_quote(): void {
 		$this->add_to_request( $this->create_product( 5 ) );
