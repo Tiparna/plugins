@@ -55,7 +55,9 @@ final class RequestFormTest extends TestCase {
 		self::assertCount( 1, wc_get_notices( 'success' ) );
 		self::assertSame( array(), self::get_requested(), $key );
 		self::assertSame( $own, WC()->cart->get_cart_contents() );
-		self::assertNull( $this->visit_with_key( $quote, $user )->querySelector( '.woocommerce-column--shipping-address' ) ); // Nobody has asked for an address, so none is missing.
+		$page = $this->visit_with_key( $quote, $user );
+		self::assertSame( 'grace@example.com', self::text( $page->querySelector( '.woocommerce-customer-details--email' ) ) );
+		self::assertNull( $page->querySelector( '.woocommerce-column--shipping-address' ) ); // Nobody has asked for an address, so none is missing.
 	}
 
 	// A browser shows the answer to the second press of a double click alone.
@@ -322,9 +324,11 @@ final class RequestFormTest extends TestCase {
 			'price'      => array( 'price', $changed ),
 			'currency'   => array( 'currency', $changed ),
 			'quantities' => array( 'quantities', $changed ),
+			'product'    => array( 'product', $changed ),
 			'rules'      => array( 'rules', $changed ),
 			'stock'      => array( 'stock', 'Sorry, we do not have enough "Machine" in stock to fulfill your order (2 available). We apologize for any inconvenience caused.' ),
 			'plugin'     => array( 'plugin', 'Two at least.' ),
+			'field'      => array( 'field', 'No such VAT number.' ),
 		);
 	}
 
@@ -332,15 +336,18 @@ final class RequestFormTest extends TestCase {
 	public function test_a_request_that_is_no_longer_what_the_customer_saw_is_not_sent( string $change, string $message ): void {
 		$product = $this->create_product( 5 );
 		$key     = $this->add_to_request( $product, 3 );
-		$other   = $this->add_to_request( $this->create_product( 5 ) );
+		$second  = $this->create_product( 5 );
+		$other   = $this->add_to_request( $second );
 		$form    = $this->get_form( 'send' );
 		match ( $change ) {
 			'price'      => $product->set_regular_price( '1100' ),
 			'currency'   => add_filter( 'woocommerce_currency', static fn (): string => 'EUR' ),
 			'quantities' => $form = array( "cart[$key][qty]" => '1', "cart[$other][qty]" => '3' ) + $form, // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The total stays the same.
+			'product'    => array( $this->send_form( array( 'tiparna_qrwc_request' => "remove-$other" ) + $form ), $this->add_to_request( $second, 1, array( 'engraving' => 'For Ada' ) ) ), // In another tab, and at the same price.
 			'stock'      => $product->set_stock_quantity( 2 ),
 			'rules'      => $product->update_meta_data( '_tiparna_qrwc_requestable', 'no' ),
 			'plugin'     => add_action( 'woocommerce_check_cart_items', static fn () => wc_add_notice( 'Two at least.', 'error' ) ),
+			'field'      => add_filter( 'woocommerce_checkout_posted_data', array( self::class, 'refuse_vat_number' ) ),
 		};
 		$product->save();
 
@@ -349,7 +356,28 @@ final class RequestFormTest extends TestCase {
 		self::assertSame( array(), $this->get_quotes() );
 
 		// The page shows what has changed, and the customer sends that.
-		\in_array( $change, array( 'stock', 'plugin' ), true ) || self::assertNotNull( $this->send_form( $this->get_form( 'send' ) ) );
+		\in_array( $change, array( 'stock', 'plugin', 'field' ), true ) || self::assertNotNull( $this->send_form( $this->get_form( 'send' ) ) );
+	}
+
+	// As some plugins do it at the checkout, in place of an error in WooCommerce's list.
+	public static function refuse_vat_number( array $data ): array {
+		wc_add_notice( 'No such VAT number.', 'error' );
+
+		return $data;
+	}
+
+	// As WooCommerce leaves one when it takes a product out of the customer's own cart.
+	public function test_an_error_from_before_the_checks_keeps_no_request_back(): void {
+		$this->add_to_request( $this->create_product( 5 ) );
+		$form = $this->get_form( 'send' );
+		add_action( 'woocommerce_before_calculate_totals', static fn () => wc_add_notice( 'Your cart has changed.', 'error' ) );
+		add_filter( 'woocommerce_checkout_posted_data', array( self::class, 'refuse_vat_number' ) );
+		self::assertNull( $this->send_form( $form ) );
+		self::assertSame( array(), $this->get_quotes() );
+		remove_filter( 'woocommerce_checkout_posted_data', array( self::class, 'refuse_vat_number' ) );
+
+		self::assertNotNull( $this->send_form( $form ) );
+		self::assertContains( 'Your cart has changed.', $this->get_errors() );
 	}
 
 	// Some themes show what is in stock themselves and keep WooCommerce's message back.
@@ -400,6 +428,9 @@ final class RequestFormTest extends TestCase {
 
 		self::assertNull( $this->send_form( array( 'acme_deadline' => '' ) + $form ) );
 		self::assertSame( array( 'Please tell us <b>when</b>.' ), \array_column( wc_get_notices( 'error' ), 'notice' ) );
+		add_filter( 'woocommerce_add_error', '__return_empty_string' );
+		self::assertNull( $this->send_form( array( 'acme_deadline' => '' ) + $form ) );
+		remove_filter( 'woocommerce_add_error', '__return_empty_string' );
 		$_POST = array( 'acme_deadline' => '', 'acme_invoice' => '1' ) + $form; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- One form.
 		$form  = $this->get_form( 'send' );
 		self::assertSame( array( '', '1' ), array( $form['acme_deadline'], $form['acme_invoice'] ?? null ) );

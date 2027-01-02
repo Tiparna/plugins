@@ -134,12 +134,14 @@ final class RequestRulesTest extends TestCase {
 	public function test_a_product_qualifies_through_any_chosen_group_also_one_another_plugin_adds(): void {
 		register_taxonomy( 'acme_line', 'product', array( 'show_ui' => true ) );
 		$furniture = $this->create_term( 'Furniture', 'product_cat' );
-		$chairs    = $this->create_term( 'Chairs', 'product_cat', $furniture );
+		$seats     = $this->create_term( 'Seats', 'product_cat', $furniture );
+		$chairs    = $this->create_term( 'Chairs', 'product_cat', $seats );
+		$office    = $this->create_term( 'Office', 'product_cat' );
 		$lamps     = $this->create_term( 'Lamps', 'product_cat' );
 		$oak       = $this->create_term( 'Oak', 'product_tag' );
 		$classic   = $this->create_term( 'Classic', 'acme_line' );
 		$product   = $this->create_product( 5 );
-		wp_set_object_terms( $product->get_id(), $chairs, 'product_cat' );
+		wp_set_object_terms( $product->get_id(), array( $chairs, $office ), 'product_cat' );
 		wp_set_object_terms( $product->get_id(), $oak, 'product_tag' );
 		wp_set_object_terms( $product->get_id(), $classic, 'acme_line' );
 		update_option( 'tiparna_qrwc_requests_products', 'groups' );
@@ -147,7 +149,9 @@ final class RequestRulesTest extends TestCase {
 		$choices = array(
 			'nothing'        => array( array(), false ),
 			'its category'   => array( array( 'product_cat' => array( (string) $chairs ) ), true ),
-			'the one above'  => array( array( 'product_cat' => array( (string) $lamps, (string) $furniture ) ), true ),
+			'its second one' => array( array( 'product_cat' => array( (string) $office ) ), true ),
+			'the one above'  => array( array( 'product_cat' => array( (string) $seats ) ), true ),
+			'the topmost'    => array( array( 'product_cat' => array( (string) $lamps, (string) $furniture ) ), true ),
 			'another one'    => array( array( 'product_cat' => array( (string) $lamps ) ), false ),
 			'its tag'        => array(
 				array(

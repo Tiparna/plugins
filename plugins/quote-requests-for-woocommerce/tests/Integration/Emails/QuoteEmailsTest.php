@@ -160,6 +160,7 @@ final class QuoteEmailsTest extends TestCase {
 	// Staff can still be working on the amounts of a request.
 	#[DataProvider( 'formats' )]
 	public function test_a_new_request_reaches_staff_and_without_an_amount_its_customer( string $format ): void {
+		$this->clear_rate_limits();
 		self::get_email( 'tiparna_qrwc_new_request' )->email_type               = $format;
 		self::get_email( 'tiparna_qrwc_customer_request_received' )->email_type = $format;
 		$quote = $this->create_offer( 0, 'quote-request' );

@@ -295,8 +295,10 @@ final class RequestForm implements ComponentInterface {
 			return null;
 		}
 
-		$errors = new \WP_Error();
-		$values = new RequestCheckout()->get_checked_values( $errors );
+		$count    = wc_notice_count( 'error' );
+		$errors   = new \WP_Error();
+		$checkout = new RequestCheckout();
+		$values   = $checkout->get_checked_values( $errors );
 
 		/**
 		 * Fires while a request is checked before it is sent, for further checks, such as a captcha.
@@ -321,9 +323,8 @@ final class RequestForm implements ComponentInterface {
 			}
 		}
 
-		$count    = wc_notice_count( 'error' );
 		$is_valid = (bool) $cart->check_cart_items(); // A theme can keep its messages back.
-		do_action( 'woocommerce_check_cart_items' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own action, on which other plugins check their products.
+		$checkout->check_cart_items(); // Other plugins check their products on it.
 
 		return $is_valid && ! $errors->has_errors() && wc_notice_count( 'error' ) === $count ? $values : null;
 	}
