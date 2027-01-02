@@ -100,6 +100,7 @@ final class RequestFormTest extends TestCase {
 		$this->add_to_request( $this->create_product( 5 ) );
 		$this->add_to_request( $part, 1, array( 'part_of' => 'bundle' ) );
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
+		add_filter( 'woocommerce_cart_item_price', static fn ( string $price, array $item ): string => isset( $item['part_of'] ) ? '' : $price, 10, 2 );
 		self::assertSame( 'Total $999.00', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
 
 		$this->send_form( $this->get_form( 'send' ) );

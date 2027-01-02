@@ -140,20 +140,6 @@ final class RequestCart extends \WC_Cart {
 	}
 
 	/**
-	 * Returns whether customers see the total of the request, which they do not once the price of one of its products is missing in it. A part with a hidden price misses only where a bundle or composite adds up its parts.
-	 *
-	 * @since   2.0.0
-	 * @version 2.0.0
-	 *
-	 * @return  bool
-	 */
-	public function shows_total(): bool {
-		$products = $this->get_products();
-		$adds_up  = \array_any( $products, static fn ( array $item ): bool => RequestRules::adds_up_parts( $item['data'] ) );
-		return \array_all( $products, static fn ( array $item ): bool => self::shows_price( $item ) || ( ! $adds_up && self::is_part( $item ) ) );
-	}
-
-	/**
 	 * Returns a fingerprint of the products, their quantities, the total and the currency, by which the plugin notices that a request has changed since the customer saw it.
 	 *
 	 * The total tells nothing about a hidden price as long as the request is open without them.

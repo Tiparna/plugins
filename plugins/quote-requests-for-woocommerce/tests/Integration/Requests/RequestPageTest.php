@@ -92,23 +92,24 @@ final class RequestPageTest extends TestCase {
 
 	public static function wholes(): array {
 		return array(
-			'one-fixed-price'     => array( 'no', '', 'Total $999.00', array( array( null, null ), array( null, null ) ) ),
-			'prices-of-its-parts' => array( 'yes', 'Price on request', '', array( array( 'Price on request', 'Price on request' ), array( '$555.00', '$555.00' ) ) ),
+			'one-fixed-price'     => array( 'no', '', 'Total $1,998.00', array( array( 'Price on request', 'Price on request' ), array( '', '' ), array( '$999.00', '$999.00' ) ) ),
+			'prices-of-its-parts' => array( 'yes', 'Price on request', '', array( array( 'Price on request', 'Price on request' ), array( '$555.00', '$555.00' ), array( '$999.00', '$999.00' ) ) ),
 		);
 	}
 
 	// The plugins for bundles name no price for a part that adds nothing to the whole's.
 	#[DataProvider( 'wholes' )]
 	public function test_the_hidden_price_of_a_part_takes_the_total_from_the_page_only_where_it_counts( string $adds_up, string $text, string $total, array $other_way_round ): void {
-		$bundle = $this->create_product( 5 );
-		$bundle->update_meta_data( 'adds_up', $adds_up );
-		$bundle->save();
+		$bundle  = $this->create_product( 5 );
+		$another = $this->create_product( 5 ); // Adds up parts of its own, which says nothing about the first.
+		update_post_meta( $bundle->get_id(), 'adds_up', $adds_up );
+		update_post_meta( $another->get_id(), 'adds_up', 'yes' );
 		$class = new class() extends \WC_Product_Simple {
 			public function contains( string $what ): bool {
 				return 'priced_individually' === $what && 'yes' === $this->get_meta( 'adds_up' );
 			}
 		};
-		add_filter( 'woocommerce_product_class', static fn ( string $name, string $type, string $variation, int $id ): string => $bundle->get_id() === $id ? $class::class : $name, 10, 4 );
+		add_filter( 'woocommerce_product_class', static fn ( string $name, string $type, string $variation, int $id ): string => \in_array( $id, array( $bundle->get_id(), $another->get_id() ), true ) ? $class::class : $name, 10, 4 );
 		add_filter( 'quote_requests_for_woocommerce/request/is_part', static fn ( bool $is_part, array $item ): bool => isset( $item['part_of'] ), 10, 2 );
 		foreach ( array( 'price', 'subtotal' ) as $column ) {
 			add_filter( "woocommerce_cart_item_$column", static fn ( string $amount, array $item ): string => 'no' === $adds_up && isset( $item['part_of'] ) ? '' : $amount, 10, 2 );
@@ -117,10 +118,11 @@ final class RequestPageTest extends TestCase {
 		$this->add_to_request( $bundle );
 		$part = $this->create_unpriced_product( '555', array( '_tiparna_qrwc_hide_price' => 'yes' ) );
 		$this->add_to_request( $part, 1, array( 'part_of' => 'bundle' ) );
+		$this->add_to_request( $another );
 
 		$page = $this->open_request();
 
-		self::assertSame( array( array( '$999.00', '$999.00' ), array( $text, $text ) ), self::get_prices( $page ) );
+		self::assertSame( array( array( '$999.00', '$999.00' ), array( $text, $text ), array( '$999.00', '$999.00' ) ), self::get_prices( $page ) );
 		self::assertSame( $total, self::text( $page->querySelector( '.tiparna-quote-requests__totals' ) ) );
 
 		update_post_meta( $part->get_id(), '_tiparna_qrwc_hide_price', 'no' );

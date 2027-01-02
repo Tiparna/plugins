@@ -36,11 +36,12 @@
 		width: 4em;
 	}
 
-	// WooCommerce stacks the cells there, and the label of an empty one runs
-	// into the next.
+	// WooCommerce stacks the cells there, and an empty one leaves a gap or
+	// has its label run into the next.
 	@media (max-width: 768px) {
 
-		&__request &__products td:empty {
+		&__request &__products td:empty,
+		&__request &__products .product-remove:not(:has(button)) {
 			display: none;
 		}
 	}

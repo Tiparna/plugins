@@ -108,17 +108,20 @@ final class RequestPage implements ComponentInterface {
 		$cart = $this->requests->open();
 		try {
 			$cart->calculate_totals();
-			$rows = array();
+			$rows      = array();
+			$has_total = true;
 			foreach ( $cart->get_products() as $key => $item ) {
 				$is_part = RequestCart::is_part( $item );
 				if ( ! $is_part || (bool) apply_filters( 'woocommerce_cart_item_visible', true, $item, $key ) ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
-					$rows[] = $this->make_row( $cart, $key, $item, $is_part );
+					$row       = $this->make_row( $cart, $key, $item, $is_part );
+					$rows[]    = $row;
+					$has_total = $has_total && ( RequestCart::shows_price( $item ) || ( $is_part && '' === $row['price'] ) ); // A total without a price that is missing would read like that of all products. A part whose row is empty adds nothing to it.
 				}
 			}
 
 			$context['tiparna-quote-requests/request'] = new RequestView(
 				rows: $rows,
-				totals: $cart->shows_total() ? $this->get_totals( $cart ) : null,
+				totals: $has_total ? $this->get_totals( $cart ) : null,
 				hash: $cart->get_hash(),
 				fields: $this->form->get_fields()
 			);
