@@ -218,6 +218,7 @@ final class ProductFormTest extends TestCase {
 		);
 	}
 
+	#[IgnoreDeprecations( 'Calling is_a\(\) with a string' )] // PHP 8.6 reports it in WooCommerce's ProductSchema, for the attributes of each variation.
 	public function test_the_older_form_of_a_single_variation_follows_its_product(): void {
 		self::turn_on( 'disable_purchase' );
 		$product   = $this->create_variable_product();
