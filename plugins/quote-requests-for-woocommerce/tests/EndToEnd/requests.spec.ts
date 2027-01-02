@@ -111,7 +111,7 @@ test.describe( 'Requests', () => {
 	test.afterAll( () => {
 		cli(
 			'eval',
-			`foreach ( array( 'qrwc-e2e-visitor@example.org', 'qrwc-e2e-hurried@example.org', 'qrwc-e2e-requester@example.org' ) as $email ) {
+			`foreach ( array( 'qrwc-e2e-visitor@example.org', 'qrwc-e2e-hurried@example.org', 'qrwc-e2e-curious@example.org', 'qrwc-e2e-requester@example.org' ) as $email ) {
 				foreach ( wc_get_orders( array( 'type' => 'tiparna_shop_quote', 'status' => 'all', 'billing_email' => $email, 'limit' => -1 ) ) as $quote ) {
 					$quote->delete( true );
 				}
@@ -444,6 +444,77 @@ test.describe( 'Requests', () => {
 		await expect( page.getByLabel( 'E2E table quantity' ) ).toHaveValue(
 			'2'
 		);
+		await page.context().close();
+	} );
+
+	// WooCommerce's scripts refuse a variation that cannot be bought, and hold its price.
+	test( 'a shop that sells only by quote tells no price before it sends one', async ( {
+		browser,
+		baseURL,
+	} ) => {
+		const page = await visit( browser, baseURL );
+		const button = page.getByRole( 'button', {
+			name: REQUEST_BUTTON,
+			exact: true,
+		} );
+		const expectNoPrice = async (): Promise< void > =>
+			expect( await page.content() ).not.toMatch(
+				/\b(?:[12]00|20|220)\.00/
+			);
+		const restoreSelling = keepOptions( {
+			tiparna_qrwc_disable_purchase: 'yes',
+			tiparna_qrwc_hide_price: 'yes',
+		} );
+
+		try {
+			await page.goto( '/shop/' );
+			await expect(
+				page.getByText( 'Price on request' ).first()
+			).toBeVisible();
+			await expectNoPrice();
+
+			await page.goto( shop.table.url );
+			await expect(
+				page.locator( 'form.cart' ).getByRole( 'button' )
+			).toHaveText( [ REQUEST_BUTTON ] );
+			await expectNoPrice();
+			await button.click();
+			await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
+
+			await page.goto( shop.shirt.url );
+			await page.getByLabel( 'Size' ).selectOption( 'Large' );
+			await expectNoPrice();
+			await button.click();
+			await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
+
+			await page.goto( shop.blockForm );
+			await expectNoPrice();
+			await button.click();
+			await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
+
+			await page.goto( shop.page );
+			await expect(
+				page.getByText( 'You get the prices with our quote.' )
+			).toBeVisible();
+			await expectNoPrice();
+			await expectAccessible( page );
+			await enterContact( page, 'qrwc-e2e-curious@example.org' );
+			await page.getByRole( 'button', { name: 'Send request' } ).click();
+			await expect( page ).toHaveURL( /your-quote\/.*quote_key=/ );
+			await expectNoPrice();
+		} finally {
+			restoreSelling();
+		}
+
+		expect( getRequests( 'qrwc-e2e-curious@example.org' ) ).toEqual( [
+			[ '2 × E2E table', '1 × E2E shirt - Large', '' ],
+		] );
+		expect(
+			cli(
+				'eval',
+				`echo wc_get_orders( array( 'type' => 'tiparna_shop_quote', 'status' => 'all', 'billing_email' => 'qrwc-e2e-curious@example.org' ) )[0]->get_total();`
+			)
+		).toBe( '220.00' );
 		await page.context().close();
 	} );
 } );

@@ -42,6 +42,15 @@ final class PersonalDataTest extends TestCase {
 		}
 	}
 
+	public function test_the_export_leaves_out_what_a_request_comes_to_until_the_customer_has_an_offer(): void {
+		$this->create_offer( 0, 'quote-request' );
+		$this->create_offer( 0, 'quote-waiting' );
+
+		$totals = \array_map( static fn ( array $item ): array => \array_column( \array_filter( $item['data'], static fn ( array $value ): bool => 'Order Total' === $value['name'] ), 'value' ), $this->use_tool( 'exporter', 'grace@example.com' )['data'] );
+
+		self::assertEqualsCanonicalizing( array( array(), array( '333.33' ) ), $totals );
+	}
+
 	// Another plugin can keep something of its own under the same key.
 	public function test_the_export_of_an_order_leaves_its_meta_alone(): void {
 		require_once WC_ABSPATH . 'includes/class-wc-privacy-exporters.php';

@@ -271,23 +271,23 @@ final class RequestListTest extends TestCase {
 
 	public static function changes(): array {
 		return array(
-			'requests-are-off'         => array( static fn () => update_option( 'tiparna_qrwc_requests_enabled', 'no' ) ),
-			'only-for-who-logs-in'     => array( static fn () => update_option( 'tiparna_qrwc_requests_customers', 'logged_in' ) ),
-			'the-product-is-left-out'  => array(
+			'requests-are-off'        => array( static fn () => update_option( 'tiparna_qrwc_requests_enabled', 'no' ) ),
+			'only-for-who-logs-in'    => array( static fn () => update_option( 'tiparna_qrwc_requests_customers', 'logged_in' ) ),
+			'the-product-is-left-out' => array(
 				static function ( \WC_Product $product ): void {
 					$product->update_meta_data( '_tiparna_qrwc_requestable', 'no' );
 					$product->save();
 				},
 			),
-			'it-has-no-price-any-more' => array(
+			'it-is-withdrawn'         => array(
 				static function ( \WC_Product $product ): void {
-					$product->set_regular_price( '' );
+					$product->set_status( 'draft' );
 					$product->save();
 				},
 			),
-			'it-is-in-the-trash'       => array( static fn ( \WC_Product $product ) => $product->delete() ),
-			'another-plugin-says-so'   => array( static fn () => add_filter( 'woocommerce_cart_item_is_purchasable', '__return_false' ) ),
-			'it-is-deleted-for-good'   => array( static fn ( \WC_Product $product ) => $product->delete( true ), 'A product has been removed from your quote request because it no longer exists.' ),
+			'it-is-in-the-trash'      => array( static fn ( \WC_Product $product ) => $product->delete() ),
+			'another-plugin-says-so'  => array( static fn () => add_filter( 'woocommerce_cart_item_is_purchasable', '__return_false' ) ),
+			'it-is-deleted-for-good'  => array( static fn ( \WC_Product $product ) => $product->delete( true ), 'A product has been removed from your quote request because it no longer exists.' ),
 		);
 	}
 

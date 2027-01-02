@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Integrations\CompositeProducts;
+use Tiparna\QuoteRequests\Safeguards;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
 
@@ -42,6 +43,24 @@ final class CompositeProductsTest extends TestCase {
 		$params = (string) wp_scripts()->get_data( 'wc-composite-admin-order-panel', 'data' );
 		self::assertStringContainsString( 'wc_composite_admin_order_params', $params );
 		self::assertStringContainsString( wp_create_nonce( 'wc_bto_edit_composite' ), $params );
+	}
+
+	#[RunInSeparateProcess]
+	public function test_the_plugins_answers_about_a_part_are_kept_apart_while_its_composite_can_only_be_requested(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/composite-products.php';
+		new CompositeProducts()->register_hooks();
+		$get_key = static fn (): string => (string) wp_json_encode( apply_filters( 'woocommerce_composite_component_hash', array( 7 ) ) );
+
+		$key = $get_key();
+		Safeguards::lift(
+			array(
+				'priceless' => true,
+				'prices'    => false,
+			)
+		);
+		self::assertNotSame( $key, $get_key() );
+		Safeguards::restore();
+		self::assertSame( $key, $get_key() );
 	}
 
 	#[RunInSeparateProcess]

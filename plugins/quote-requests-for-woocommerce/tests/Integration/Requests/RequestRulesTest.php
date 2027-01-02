@@ -28,6 +28,7 @@ final class RequestRulesTest extends TestCase {
 		'tiparna_qrwc_requests_terms_product_cat',
 		'tiparna_qrwc_requests_terms_product_tag',
 		'tiparna_qrwc_requests_terms_acme_line',
+		'tiparna_qrwc_disable_purchase',
 	);
 
 	// The terms a row made, by taxonomy.
@@ -200,10 +201,53 @@ final class RequestRulesTest extends TestCase {
 		self::assertTrue( tiparna_qrwc_can_request_product( $variation->get_id() ) );
 	}
 
-	public function test_what_cannot_be_bought_or_is_no_product_of_the_shop_cannot_be_requested(): void {
-		$unpriced = $this->create_product( 5 );
-		$unpriced->set_regular_price( '' );
-		$unpriced->save();
+	public function test_a_product_without_a_price_can_be_requested_unless_the_shop_has_withdrawn_it(): void {
+		$product = $this->create_product( 5 );
+		$product->set_regular_price( '' );
+		$product->save();
+		$parent    = $this->create_variable_product();
+		$variation = wc_get_product( $parent->get_children()[0] );
+		$variation->set_regular_price( '' );
+		$variation->save();
+		self::assertSame( array( true, true ), \array_map( 'tiparna_qrwc_can_request_product', array( $product, $variation ) ) );
+
+		foreach ( array( $product, $parent ) as $withdrawn ) {
+			$withdrawn->set_status( 'draft' );
+			$withdrawn->save();
+		}
+
+		self::assertSame( array( false, false ), \array_map( 'tiparna_qrwc_can_request_product', array( $product, $variation ) ) );
+	}
+
+	// As the plugins for bundles and composites do, whose price can also come from the parts alone.
+	public function test_a_product_that_keeps_its_first_answer_can_be_requested_where_it_is_sold_only_by_quote(): void {
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		$id     = $this->create_product( 5 )->get_id();
+		$bundle = new class( $id ) extends \WC_Product_Simple {
+			protected ?bool $answer = null;
+
+			public function get_type(): string {
+				return 'bundle';
+			}
+
+			public function is_purchasable(): bool {
+				return $this->answer ??= parent::is_purchasable();
+			}
+
+			public function contains( string $what ): bool {
+				return 'priced_individually' === $what;
+			}
+		};
+		self::assertFalse( $bundle->is_purchasable() );
+
+		self::assertTrue( tiparna_qrwc_can_request_product( $bundle ) );
+
+		$bundle->set_regular_price( '' );
+		$bundle->set_price( '' );
+		self::assertTrue( RequestRules::shows_price( $bundle ) );
+	}
+
+	public function test_what_another_shop_sells_or_is_no_product_cannot_be_requested(): void {
 		$external = new \WC_Product_External();
 		$external->set_regular_price( '20' );
 		$this->products[] = $external->save();
@@ -219,7 +263,7 @@ final class RequestRulesTest extends TestCase {
 
 		try {
 			self::assertSame( array( 'subscription', true ), array( wc_get_product( $subscription )->get_type(), wc_get_product( $subscription )->is_purchasable() ) );
-			self::assertSame( array( false, false, false, false ), \array_map( 'tiparna_qrwc_can_request_product', array( $unpriced, $external, $subscription, 0 ) ) );
+			self::assertSame( array( false, false, false ), \array_map( 'tiparna_qrwc_can_request_product', array( $external, $subscription, 0 ) ) );
 		} finally {
 			remove_filter( 'woocommerce_product_class', $subscribe );
 		}

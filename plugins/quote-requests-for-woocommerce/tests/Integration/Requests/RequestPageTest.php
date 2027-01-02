@@ -28,6 +28,7 @@ final class RequestPageTest extends TestCase {
 		'tiparna_qrwc_request_page',
 		'tiparna_qrwc_price_disclaimer',
 		'tiparna_qrwc_requests_ask_address',
+		'tiparna_qrwc_disable_purchase',
 		'woocommerce_calc_taxes',
 		'woocommerce_prices_include_tax',
 		'woocommerce_tax_display_cart',
@@ -51,6 +52,51 @@ final class RequestPageTest extends TestCase {
 		self::assertSame( 'Remove “Engine "B" 2” from your quote request', $rows[0]->querySelector( '.product-remove button' )?->getAttribute( 'aria-label' ) );
 		self::assertSame( 'Total $1,998.00', self::text( $page->querySelector( '.tiparna-quote-requests__totals' ) ) );
 		self::assertSame( $own, WC()->cart->get_cart_contents_count() );
+	}
+
+	public static function unpriced(): array {
+		return array(
+			'hidden' => array( '999', array( '_tiparna_qrwc_hide_price' => 'yes' ) ),
+			'none'   => array( '', array() ),
+		);
+	}
+
+	// The prices of the others with the total would tell the one that is missing, and so would a fingerprint that follows it.
+	#[DataProvider( 'unpriced' )]
+	public function test_a_product_whose_price_customers_do_not_see_takes_all_amounts_from_the_page( string $price, array $meta ): void {
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		$product = $this->create_product( 5 );
+		$product->set_regular_price( $price );
+		foreach ( $meta as $key => $value ) {
+			$product->update_meta_data( $key, $value );
+		}
+
+		$product->save();
+		$other = $this->create_product( 5 );
+		$this->add_to_request( $other, 2 );
+		self::assertStringContainsString( '$1,998.00', self::text( $this->open_request()->querySelector( '.tiparna-quote-requests__totals' ) ) );
+		$this->add_to_request( $product, 3 );
+
+		$page = $this->open_request();
+
+		self::assertCount( 2, $page->querySelectorAll( '.tiparna-quote-requests__products tbody tr' ) );
+		self::assertSame( array( 0, 0, 0 ), \array_map( static fn ( string $part ): int => $page->querySelectorAll( $part )->length, array( '.product-price', '.product-subtotal', '.tiparna-quote-requests__totals tr' ) ) );
+		self::assertDoesNotMatchRegularExpression( '/\$|999|998|997/', (string) $page->querySelector( '.tiparna-quote-requests__request' )?->textContent );
+		self::assertStringContainsString( 'You get the prices with our quote.', self::text( $page->querySelector( '.tiparna-quote-requests__request' ) ) );
+
+		$hash = self::get_hash( $page );
+		$product->set_regular_price( '' === $price ? '' : '555' );
+		$product->save();
+		$other->set_regular_price( '55' );
+		$other->save();
+		self::assertSame( $hash, self::get_hash( $this->open_request() ) );
+	}
+
+	protected static function get_hash( \Dom\HTMLDocument $page ): string {
+		$hash = (string) $page->querySelector( '[name="request_hash"]' )?->getAttribute( 'value' );
+		self::assertNotSame( '', $hash );
+
+		return $hash;
 	}
 
 	// WooCommerce hides a field whose smallest and largest number are the same.

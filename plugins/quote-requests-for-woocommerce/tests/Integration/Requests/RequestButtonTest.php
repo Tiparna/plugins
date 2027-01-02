@@ -14,6 +14,7 @@ use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\CreatesUsersTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\RunsRequestsTrait;
+use Tiparna\QuoteRequests\Tests\Support\ShowsProductsTrait;
 use Tiparna\QuoteRequests\Tests\Support\StartsSessionTrait;
 use Tiparna\QuoteRequests\Tests\Support\VisitsQuotesTrait;
 
@@ -23,6 +24,7 @@ final class RequestButtonTest extends TestCase {
 	use CreatesUsersTrait;
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
+	use ShowsProductsTrait;
 	use StartsSessionTrait;
 	use VisitsQuotesTrait;
 
@@ -32,6 +34,9 @@ final class RequestButtonTest extends TestCase {
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
 		'tiparna_qrwc_request_button_text',
+		'tiparna_qrwc_disable_purchase',
+		'tiparna_qrwc_hide_price',
+		'tiparna_qrwc_allow_out_of_stock',
 		'woocommerce_cart_redirect_after_add',
 	);
 
@@ -159,6 +164,40 @@ final class RequestButtonTest extends TestCase {
 		);
 	}
 
+	public static function only_requested(): array {
+		return array(
+			// What the shop turns on, the product's price and stock, then how many are requested.
+			'sold-only-by-quote'       => array( array( 'disable_purchase' ), '20', 5, 2 ),
+			'with-a-hidden-price'      => array( array( 'disable_purchase', 'hide_price' ), '20', 5, 2 ),
+			'without-a-price'          => array( array(), '', 5, 2 ),
+			'not-in-stock'             => array( array( 'allow_out_of_stock' ), '20', 0, 2 ),
+			'more-than-there-is'       => array( array( 'allow_out_of_stock' ), '20', 1, 7 ),
+			'all-of-it-and-not-priced' => array( array( 'disable_purchase', 'hide_price', 'allow_out_of_stock' ), '', 0, 7 ),
+		);
+	}
+
+	#[DataProvider( 'only_requested' )]
+	public function test_what_cannot_be_bought_can_be_requested_and_never_reaches_the_cart( array $rules, string $price, int $stock, int $quantity ): void {
+		foreach ( $rules as $rule ) {
+			update_option( "tiparna_qrwc_$rule", 'yes' );
+		}
+
+		$product = $this->create_product( $stock );
+		$product->set_regular_price( $price );
+		$product->save();
+		wp_cache_flush(); // WooCommerce keeps the product for as long as a page takes, and the press is the next one.
+
+		$this->press(
+			array(
+				'quantity'                     => (string) $quantity,
+				'tiparna_qrwc_request_product' => (string) $product->get_id(),
+			)
+		);
+
+		self::assertSame( array( array( array( $product->get_id(), 0, array(), $quantity ) ), array() ), array( self::get_requested(), WC()->cart->get_cart() ) );
+		self::assertSame( array(), $this->get_errors() );
+	}
+
 	// A cached page can show the button after it has gone. The product must not end up in the cart then, though the form of a product with options names it.
 	#[DataProvider( 'refusals' )]
 	public function test_what_cannot_be_requested_ends_up_nowhere( \Closure $change, string $message ): void {
@@ -233,24 +272,6 @@ final class RequestButtonTest extends TestCase {
 
 		self::assertSame( array( array(), array() ), array( self::get_requested(), WC()->cart->get_cart() ) );
 		self::assertSame( array( 'A quote for this product cannot be requested.' ), $this->get_errors() );
-	}
-
-	protected static function render_in_product( \WC_Product $product, string $block ): string {
-		return do_blocks( '<!-- wp:woocommerce/single-product {"productId":' . $product->get_id() . '} -->' . $block . '<!-- /wp:woocommerce/single-product -->' );
-	}
-
-	// The places WooCommerce shows a product to buy, each as its page prints it.
-	protected function show( string $place, \WC_Product $product ): \Dom\HTMLDocument {
-		$GLOBALS['product'] = $product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- As a page sets it.
-		\ob_start();
-		match ( $place ) {
-			'form'      => woocommerce_template_single_add_to_cart(),
-			'list'      => woocommerce_template_loop_add_to_cart(),
-			'new-form'  => print self::render_in_product( $product, '<!-- wp:woocommerce/add-to-cart-with-options /-->' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The row parses it.
-			'new-list'  => print self::render_in_product( $product, '<!-- wp:woocommerce/product-button {"textAlign":"center","fontSize":"small","style":{"spacing":{"margin":{"bottom":"1rem"}}}} /-->' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The row parses it.
-		};
-		$this->run_hooked( 'wp_footer', RequestButton::class );
-		return self::parse( (string) \ob_get_clean() );
 	}
 
 	public static function places(): array {
@@ -347,6 +368,15 @@ final class RequestButtonTest extends TestCase {
 
 		self::assertCount( 0, $page->querySelectorAll( self::BUTTON ) );
 		self::assertNotSame( '', self::text( $page->querySelector( 'body' ) ) );
+	}
+
+	public function test_a_list_offers_only_the_request_where_a_product_cannot_be_bought(): void {
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+
+		foreach ( array( 'list', 'new-list' ) as $place ) {
+			$page = $this->show( $place, $this->create_product( 5 ) );
+			self::assertSame( array( 1, 0 ), array( $page->querySelectorAll( self::BUTTON )->length, $page->querySelectorAll( 'a.button, .add_to_cart_button' )->length ), $place );
+		}
 	}
 
 	// Ten products in a list mean ten buttons, which a screen reader lists without the products around them.

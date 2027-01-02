@@ -22,6 +22,9 @@ final class RequestFormTest extends TestCase {
 		'tiparna_qrwc_requests_products',
 		'tiparna_qrwc_request_page',
 		'tiparna_qrwc_requests_ask_address',
+		'tiparna_qrwc_disable_purchase',
+		'tiparna_qrwc_hide_price',
+		'tiparna_qrwc_allow_out_of_stock',
 		'woocommerce_checkout_phone_field',
 		'woocommerce_checkout_company_field',
 		'woocommerce_ship_to_countries',
@@ -61,6 +64,34 @@ final class RequestFormTest extends TestCase {
 	}
 
 	// A browser shows the answer to the second press of a double click alone.
+	public function test_staff_get_the_amounts_of_a_request_that_its_customer_never_saw(): void {
+		foreach ( array( 'disable_purchase', 'hide_price', 'allow_out_of_stock' ) as $rule ) {
+			update_option( "tiparna_qrwc_$rule", 'yes' );
+		}
+
+		$unpriced = $this->create_product( 0 );
+		$unpriced->set_regular_price( '' );
+		$unpriced->save();
+		$this->add_to_request( $this->create_product( 0 ), 2 );
+		$this->add_to_request( $unpriced, 3 );
+		$sent = array();
+		add_filter(
+			'wp_mail',
+			static function ( array $email ) use ( &$sent ): array {
+				$sent[ $email['to'] ] = $email['message'];
+				return $email;
+			}
+		);
+
+		$this->send_form( $this->get_form( 'send' ) );
+
+		$quotes = $this->get_quotes();
+		self::assertCount( 1, $quotes );
+		self::assertSame( array( '1998.00', array( '1998', '0' ) ), array( $quotes[0]->get_total(), \array_column( \array_map( static fn ( \WC_Order_Item $item ): array => $item->get_data(), $quotes[0]->get_items() ), 'total' ) ) );
+		self::assertSame( array( true, false ), \array_map( static fn ( string $to ): bool => \str_contains( $sent[ $to ], '1,998.00' ), array( get_option( 'admin_email' ), 'grace@example.com' ) ) );
+		self::assertDoesNotMatchRegularExpression( '/999|1,?998/', (string) $this->visit_with_key( $quotes[0] )->querySelector( 'body' )?->innerHTML ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- A DOM property.
+	}
+
 	public function test_sending_the_same_request_twice_makes_one_quote_and_leads_to_it_both_times(): void {
 		$product = $this->create_product( 5 );
 		$this->add_to_request( $product );

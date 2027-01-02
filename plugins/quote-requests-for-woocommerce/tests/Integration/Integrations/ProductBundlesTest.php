@@ -8,13 +8,22 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Integrations\ProductBundles;
-use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
+use Tiparna\QuoteRequests\Safeguards;
+use Tiparna\QuoteRequests\Tests\Support\CreatesOffersTrait;
 use Tiparna\QuoteRequests\Tests\Support\OpensScreensTrait;
+use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 
 #[CoversClass( ProductBundles::class )]
 final class ProductBundlesTest extends TestCase {
-	use CreatesQuotesTrait;
+	use CreatesOffersTrait;
 	use OpensScreensTrait;
+	use RestoresOptionsTrait;
+
+	protected const array OPTIONS = array(
+		'tiparna_qrwc_requests_enabled',
+		'tiparna_qrwc_disable_purchase',
+		'tiparna_qrwc_hide_price',
+	);
 
 	#[After]
 	protected function forget_the_script(): void {
@@ -64,6 +73,53 @@ final class ProductBundlesTest extends TestCase {
 
 		self::assertTrue( wp_script_is( 'wc-pb-admin-order-panel' ) );
 		self::assertFalse( has_action( 'admin_footer', array( 'WC_PB_Admin', 'admin_variation_template' ) ) );
+	}
+
+	// That plugin asks whether a bundle can be bought before it prints a price.
+	#[RunInSeparateProcess]
+	public function test_a_bundle_that_can_only_be_requested_shows_its_price_or_the_shops_text(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
+		new ProductBundles()->register_hooks();
+		update_option( 'tiparna_qrwc_requests_enabled', 'yes' );
+		wp_set_current_user( 0 );
+		$bundle = new class( $this->create_product( 5 )->get_id() ) extends \WC_Product_Simple {
+			public function get_type(): string {
+				return 'bundle';
+			}
+
+			public function get_price_html( $deprecated = '' ): string {
+				return $this->is_purchasable() ? parent::get_price_html() : apply_filters( 'woocommerce_bundle_empty_price_html', '', $this );
+			}
+		};
+		$price  = $bundle->get_price_html();
+
+		update_option( 'tiparna_qrwc_disable_purchase', 'yes' );
+		self::assertFalse( $bundle->is_purchasable() );
+		self::assertSame( $price, $bundle->get_price_html() );
+		update_option( 'tiparna_qrwc_hide_price', 'yes' );
+		self::assertSame( 'Price on request', wp_strip_all_tags( $bundle->get_price_html() ) );
+		update_option( 'tiparna_qrwc_requests_enabled', 'no' );
+		$bundle->set_regular_price( '' );
+		$bundle->set_price( '' );
+		self::assertSame( '', $bundle->get_price_html() );
+	}
+
+	#[RunInSeparateProcess]
+	public function test_the_plugins_answers_about_a_part_are_kept_apart_while_its_bundle_can_only_be_requested(): void {
+		require_once \dirname( __DIR__, 2 ) . '/Fixtures/product-bundles.php';
+		new ProductBundles()->register_hooks();
+		$get_key = static fn (): string => (string) wp_json_encode( apply_filters( 'woocommerce_bundled_item_hash', array( 7 ) ) );
+
+		$key = $get_key();
+		Safeguards::lift(
+			array(
+				'priceless' => true,
+				'prices'    => false,
+			)
+		);
+		self::assertNotSame( $key, $get_key() );
+		Safeguards::restore();
+		self::assertSame( $key, $get_key() );
 	}
 
 	#[RunInSeparateProcess]
